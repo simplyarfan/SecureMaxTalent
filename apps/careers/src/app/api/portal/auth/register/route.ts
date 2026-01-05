@@ -1,0 +1,102 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/db";
+import {
+  hashPassword,
+  validatePassword,
+  validateEmail,
+  generateToken,
+  createSession,
+} from "@/lib/portal-auth";
+import { sendVerificationEmail } from "@/lib/smtp-email";
+
+// POST /api/portal/auth/register - Register new candidate account
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { email, password, fullName, phone } = body;
+
+    // Validate required fields
+    if (!email || !password || !fullName) {
+      return NextResponse.json(
+        { success: false, error: "Email, password, and full name are required" },
+        { status: 400 }
+      );
+    }
+
+    // Validate email format
+    if (!validateEmail(email)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid email format" },
+        { status: 400 }
+      );
+    }
+
+    // Validate password strength
+    const passwordValidation = validatePassword(password);
+    if (!passwordValidation.valid) {
+      return NextResponse.json(
+        { success: false, error: passwordValidation.error },
+        { status: 400 }
+      );
+    }
+
+    // Check if account already exists
+    const existingAccount = await prisma.candidateAccount.findUnique({
+      where: { email: email.toLowerCase() },
+    });
+
+    if (existingAccount) {
+      return NextResponse.json(
+        { success: false, error: "An account with this email already exists" },
+        { status: 409 }
+      );
+    }
+
+    // Hash password
+    const passwordHash = await hashPassword(password);
+
+    // Generate verification token
+    const verificationToken = generateToken();
+
+    // Create account
+    const account = await prisma.candidateAccount.create({
+      data: {
+        email: email.toLowerCase(),
+        passwordHash,
+        fullName,
+        phone: phone || null,
+        verificationToken,
+        isEmailVerified: false,
+      },
+    });
+
+    // Create session and set cookie
+    await createSession({
+      id: account.id,
+      email: account.email,
+      fullName: account.fullName,
+    });
+
+    // Send verification email (fire and forget - don't block registration)
+    sendVerificationEmail(account.email, account.fullName, verificationToken).catch((err) => {
+      console.error("Failed to send verification email:", err);
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        id: account.id,
+        email: account.email,
+        fullName: account.fullName,
+        isEmailVerified: account.isEmailVerified,
+      },
+      message: "Account created successfully. Please check your email to verify your account.",
+    });
+  } catch (error) {
+    console.error("Error registering candidate:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to create account" },
+      { status: 500 }
+    );
+  }
+}

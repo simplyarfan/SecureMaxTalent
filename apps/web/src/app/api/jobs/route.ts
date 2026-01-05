@@ -1,0 +1,277 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import {
+  parsePaginationParams,
+  calculateSkip,
+  createPaginatedResponse,
+} from "@/lib/pagination";
+import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+
+// GET /api/jobs - List all jobs with filters and pagination
+export async function GET(request: Request) {
+  try {
+    // Get the authenticated user
+    const authUser = await getCurrentUser();
+    if (!authUser) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+    const companyId = authUser.companyId;
+
+    const { searchParams } = new URL(request.url);
+    const search = searchParams.get("search");
+    const status = searchParams.get("status");
+    const department = searchParams.get("department");
+
+    // Parse pagination params
+    const paginationParams = parsePaginationParams(searchParams);
+    const { page, limit, sortOrder } = paginationParams;
+    const skip = calculateSkip(page!, limit!);
+
+    // Build where clause once
+    const whereClause = {
+      companyId,
+      ...(search && {
+        OR: [
+          { title: { contains: search, mode: "insensitive" as const } },
+          { description: { contains: search, mode: "insensitive" as const } },
+        ],
+      }),
+      ...(status && { status: status as any }),
+      ...(department && { department }),
+    };
+
+    // Build cache key based on filters
+    const cacheKey = `${CACHE_KEYS.jobs(companyId)}:${search || "all"}:${status || "all"}:${department || "all"}:${page}:${limit}:${sortOrder}`;
+
+    const { total, jobs } = await cacheAside(
+      cacheKey,
+      async () => {
+        // Get total count and jobs in parallel
+        const [totalCount, jobsList] = await Promise.all([
+          prisma.job.count({ where: whereClause }),
+          prisma.job.findMany({
+            where: whereClause,
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              location: true,
+              employmentType: true,
+              salaryMin: true,
+              salaryMax: true,
+              salaryCurrency: true,
+              department: true,
+              status: true,
+              createdById: true,
+              publishedAt: true,
+              createdAt: true,
+              updatedAt: true,
+              visibility: true,
+              requiredSkills: true,
+              createdBy: {
+                select: { id: true, fullName: true, avatarUrl: true },
+              },
+              applications: {
+                select: { id: true, status: true },
+              },
+              publishRequests: {
+                where: {
+                  status: { in: ["APPROVED", "PUBLISHED"] },
+                },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: {
+                  id: true,
+                  status: true,
+                  approvedBy: {
+                    select: { id: true, fullName: true },
+                  },
+                },
+              },
+              _count: {
+                select: { applications: true },
+              },
+            },
+            orderBy: { createdAt: sortOrder },
+            skip,
+            take: limit,
+          }),
+        ]);
+        return { total: totalCount, jobs: jobsList };
+      },
+      CACHE_TTL.TINY // 30 seconds
+    );
+
+    // Calculate pipeline stats for each job
+    const jobsWithPipeline = jobs.map((job) => {
+      const pipeline = {
+        new: job.applications.filter((a) => a.status === "NEW").length,
+        screening: job.applications.filter((a) => a.status === "SCREENING").length,
+        interview: job.applications.filter((a) => a.status === "INTERVIEW").length,
+        offer: job.applications.filter((a) => a.status === "OFFER").length,
+        hired: job.applications.filter((a) => a.status === "HIRED").length,
+        rejected: job.applications.filter((a) => a.status === "REJECTED").length,
+        withdrawn: job.applications.filter((a) => a.status === "WITHDRAWN").length,
+      };
+
+      // Get the approver info from the most recent approved publish request
+      const approvedRequest = job.publishRequests[0];
+      const approvedBy = approvedRequest?.approvedBy || null;
+      // If the approver is the same as the creator, return null (will show as '-')
+      const approvedByInfo = approvedBy && approvedBy.id !== job.createdById
+        ? { id: approvedBy.id, fullName: approvedBy.fullName }
+        : null;
+
+      return {
+        ...job,
+        pipeline,
+        totalApplications: job.applications.length,
+        approvedBy: approvedByInfo,
+      };
+    });
+
+    // Return paginated response
+    const response = createPaginatedResponse(jobsWithPipeline, total, paginationParams);
+    return NextResponse.json({ success: true, ...response });
+  } catch (error) {
+    console.error("Error fetching jobs:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to fetch jobs" },
+      { status: 500 }
+    );
+  }
+}
+
+// POST /api/jobs - Create a new job
+export async function POST(request: Request) {
+  try {
+    // Get the authenticated user who is creating the job
+    const authUser = await getCurrentUser();
+    if (!authUser) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+
+    // Use the authenticated user's company
+    const companyId = authUser.companyId;
+    const createdById = authUser.id;
+
+    // Determine job status based on user role and requested action
+    // - Hiring Managers can publish directly (status: "ACTIVE")
+    // - Others must go through draft/approval workflow
+    const isHiringManager = authUser.role === "HIRING_MANAGER";
+    const wantsToPublish = body.status === "ACTIVE";
+    const canPublishDirectly = isHiringManager && wantsToPublish;
+
+    const jobStatus = canPublishDirectly ? "ACTIVE" : "DRAFT";
+
+    const job = await prisma.job.create({
+      data: {
+        title: body.title,
+        description: body.description,
+        location: body.location,
+        employmentType: body.employmentType || "FULL_TIME",
+        salaryMin: body.salaryMin,
+        salaryMax: body.salaryMax,
+        salaryCurrency: body.salaryCurrency || "USD",
+        requirements: body.requirements || [],
+        requiredSkills: body.requiredSkills || [],
+        preferredSkills: body.preferredSkills || [],
+        benefits: body.benefits || [],
+        department: body.department,
+        status: jobStatus,
+        companyId,
+        createdById,
+        // Set publishedAt if publishing directly
+        ...(canPublishDirectly && { publishedAt: new Date() }),
+      },
+    });
+
+    // Create job snapshot for audit trail
+    const jobSnapshot = {
+      title: job.title,
+      description: job.description,
+      location: job.location,
+      employmentType: job.employmentType,
+      salaryMin: job.salaryMin,
+      salaryMax: job.salaryMax,
+      salaryCurrency: job.salaryCurrency,
+      requirements: job.requirements,
+      requiredSkills: job.requiredSkills,
+      preferredSkills: job.preferredSkills,
+      benefits: job.benefits,
+      department: job.department,
+      submittedAt: new Date().toISOString(),
+    };
+
+    // If hiring manager publishes directly, create an auto-approved publish request for audit trail
+    if (canPublishDirectly) {
+      await prisma.jobPublishRequest.create({
+        data: {
+          jobId: job.id,
+          requestedById: createdById,
+          approvedById: createdById, // Self-approved
+          status: "APPROVED",
+          channels: ["WEBSITE"],
+          jobSnapshot,
+          approvalNotes: "Published directly by hiring manager",
+        },
+      });
+    }
+    // If submitForApproval is true (recruiter submitting for approval)
+    else if (body.submitForApproval) {
+      await prisma.jobPublishRequest.create({
+        data: {
+          jobId: job.id,
+          requestedById: createdById,
+          status: "PENDING",
+          channels: ["WEBSITE"],
+          jobSnapshot,
+        },
+      });
+
+      // Find a hiring manager to notify
+      const hiringManager = await prisma.user.findFirst({
+        where: { companyId, role: "HIRING_MANAGER" },
+      });
+
+      if (hiringManager) {
+        // Create notification for hiring manager
+        await prisma.notification.create({
+          data: {
+            userId: hiringManager.id,
+            type: "SYSTEM",
+            title: "New Job Pending Approval",
+            message: `"${job.title}" has been submitted for your approval by ${authUser.fullName}.`,
+            actionUrl: `/dashboard/jobs/${job.id}`,
+            metadata: { jobId: job.id, requestedBy: authUser.fullName },
+          },
+        });
+      }
+    }
+
+    // Invalidate jobs cache
+    cacheDelete(CACHE_KEYS.jobs(companyId)).catch(() => {});
+
+    // Invalidate career jobs cache when a job is published
+    if (canPublishDirectly) {
+      cacheDelete(CACHE_KEYS.careerJobs(companyId), "career:jobs:all").catch(() => {});
+    }
+
+    return NextResponse.json({ success: true, data: job });
+  } catch (error) {
+    console.error("Error creating job:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to create job" },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,70 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/db";
+
+// Secret key for cron authentication
+const CRON_SECRET = process.env.CRON_SECRET;
+
+/**
+ * GET /api/cron/keep-alive
+ *
+ * Lightweight database ping to prevent Neon serverless from suspending.
+ * Neon Free tier suspends after 5 minutes of inactivity, causing cold starts.
+ *
+ * Call this endpoint every 4 minutes from:
+ * - Vercel Cron (vercel.json)
+ * - External cron service (cron-job.org, easycron.com)
+ * - GitHub Actions scheduled workflow
+ *
+ * Example cron: */4 * * * * (every 4 minutes)
+ */
+export async function GET(request: Request) {
+  const startTime = Date.now();
+
+  try {
+    // Validate cron secret if configured
+    if (CRON_SECRET) {
+      const authHeader = request.headers.get("authorization");
+      const url = new URL(request.url);
+      const querySecret = url.searchParams.get("secret");
+
+      // Accept secret from header or query param
+      if (authHeader !== `Bearer ${CRON_SECRET}` && querySecret !== CRON_SECRET) {
+        return NextResponse.json(
+          { success: false, error: "Unauthorized" },
+          { status: 401 }
+        );
+      }
+    }
+
+    // Simple query to keep database connection alive
+    // This is the lightest possible query - just returns 1
+    const result = await prisma.$queryRaw<[{ ping: number }]>`SELECT 1 as ping`;
+
+    const responseTime = Date.now() - startTime;
+    const isWarm = responseTime < 500; // Cold start typically takes 3-5 seconds
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        status: "alive",
+        ping: result[0]?.ping === 1 ? "ok" : "error",
+        responseTime: `${responseTime}ms`,
+        databaseState: isWarm ? "warm" : "cold_start",
+        timestamp: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    const responseTime = Date.now() - startTime;
+    console.error("[Keep-Alive] Database ping failed:", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Database ping failed",
+        responseTime: `${responseTime}ms`,
+        timestamp: new Date().toISOString(),
+      },
+      { status: 500 }
+    );
+  }
+}

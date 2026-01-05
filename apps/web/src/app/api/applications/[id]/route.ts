@@ -1,0 +1,363 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/db";
+
+// GET /api/applications/[id] - Get application by ID (supports both guest and registered candidates)
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+
+    // Find the application by ID with all related data
+    const application = await prisma.application.findUnique({
+      where: { id },
+      include: {
+        job: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            department: true,
+            location: true,
+            employmentType: true,
+            salaryMin: true,
+            salaryMax: true,
+            requirements: true,
+            status: true,
+          },
+        },
+        candidate: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            phone: true,
+            linkedinUrl: true,
+            portfolioUrl: true,
+            location: true,
+            resumeUrl: true,
+            resumeFileName: true,
+            currentTitle: true,
+            currentCompany: true,
+            experienceYears: true,
+            skills: true,
+            summary: true,
+            experience: true,
+            education: true,
+            addedBy: {
+              select: {
+                id: true,
+                fullName: true,
+                role: true,
+              },
+            },
+          },
+        },
+        guestApplicant: true,
+        attachments: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            displayName: true,
+            fileName: true,
+            fileType: true,
+            fileSize: true,
+            fileUrl: true,
+            createdAt: true,
+          },
+        },
+        documents: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            fileName: true,
+            documentType: true,
+            downloadUrl: true,
+            webUrl: true,
+            fileSize: true,
+            mimeType: true,
+            createdAt: true,
+          },
+        },
+        aiMatchScore: true,
+        interviews: {
+          orderBy: { scheduledAt: "desc" },
+          include: {
+            interviewer: {
+              select: {
+                id: true,
+                fullName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+        notes: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            user: {
+              select: {
+                id: true,
+                fullName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+        emailLogs: {
+          orderBy: { sentAt: "desc" },
+          include: {
+            sentBy: {
+              select: {
+                id: true,
+                fullName: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      return NextResponse.json(
+        { success: false, error: "Application not found" },
+        { status: 404 }
+      );
+    }
+
+    // Get activities for this application
+    const rawActivities = await prisma.activity.findMany({
+      where: { applicationId: application.id },
+      include: {
+        user: {
+          select: { id: true, fullName: true, avatarUrl: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const activities = rawActivities.map((activity) => ({
+      id: activity.id,
+      type: activity.action,
+      description: activity.action.replace(/_/g, " "),
+      timestamp: activity.createdAt.toISOString(),
+      user: activity.user?.fullName,
+    }));
+
+    // Get linked applications (other jobs this candidate/guest has applied to)
+    const linkedApplications = application.candidateId
+      ? await prisma.application.findMany({
+          where: {
+            candidateId: application.candidateId,
+            id: { not: application.id },
+          },
+          include: {
+            job: {
+              select: {
+                id: true,
+                title: true,
+                department: true,
+                location: true,
+                status: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        })
+      : application.guestApplicantId
+      ? await prisma.application.findMany({
+          where: {
+            guestApplicantId: application.guestApplicantId,
+            id: { not: application.id },
+          },
+          include: {
+            job: {
+              select: {
+                id: true,
+                title: true,
+                department: true,
+                location: true,
+                status: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        })
+      : [];
+
+    // Determine if this is a guest application
+    const isGuest = !!application.guestApplicantId;
+
+    // Build candidate data from either candidate or guestApplicant
+    // For guests, also extract data from parsedData JSON if available
+    const guestParsedData = application.guestApplicant?.parsedData as Record<string, unknown> | null;
+    const candidateData = isGuest
+      ? {
+          id: application.guestApplicant?.id || "",
+          fullName: application.guestApplicant?.fullName || "",
+          email: application.guestApplicant?.email || "",
+          phone: application.guestApplicant?.phone || null,
+          location: application.guestApplicant?.location || null,
+          linkedinUrl: application.guestApplicant?.linkedinUrl || null,
+          portfolioUrl: application.guestApplicant?.portfolioUrl || null,
+          // Additional data from CV parsing
+          currentTitle: (guestParsedData?.currentTitle as string) || null,
+          currentCompany: (guestParsedData?.currentCompany as string) || null,
+          experienceYears: (guestParsedData?.experienceYears as number) || null,
+          skills: (guestParsedData?.skills as string[]) || [],
+          summary: (guestParsedData?.summary as string) || null,
+        }
+      : {
+          id: application.candidate?.id || "",
+          fullName: application.candidate?.fullName || "",
+          email: application.candidate?.email || "",
+          phone: application.candidate?.phone || null,
+          location: application.candidate?.location || null,
+          linkedinUrl: application.candidate?.linkedinUrl || null,
+          portfolioUrl: application.candidate?.portfolioUrl || null,
+          currentTitle: application.candidate?.currentTitle || null,
+          currentCompany: application.candidate?.currentCompany || null,
+          experienceYears: application.candidate?.experienceYears || null,
+          skills: application.candidate?.skills || [],
+          resumeUrl: application.candidate?.resumeUrl || null,
+        };
+
+    // Get resume URL from documents if not on candidate (for guest applicants)
+    const cvDocument = application.documents?.find(
+      (doc) => doc.documentType === "CV"
+    );
+    const resumeUrl = isGuest
+      ? cvDocument?.downloadUrl || cvDocument?.webUrl || application.guestApplicant?.cvFileUrl || null
+      : application.candidate?.resumeUrl || null;
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        id: application.id,
+        status: application.status,
+        matchScore: application.aiMatchScore?.overallScore || null,
+        source: application.source,
+        appliedAt: application.createdAt,
+        createdAt: application.createdAt,
+        updatedAt: application.updatedAt,
+        rejectedAt: application.rejectedAt,
+        rejectedAtStage: application.rejectedAtStage,
+        rejectionEmailSentAt: application.rejectionEmailSentAt,
+        isGuest,
+        job: application.job,
+        candidate: {
+          ...candidateData,
+          resumeUrl,
+          experience: isGuest
+            ? (guestParsedData?.experience as unknown[]) || []
+            : application.candidate?.experience || [],
+          education: isGuest
+            ? (guestParsedData?.education as unknown[]) || []
+            : application.candidate?.education || [],
+          addedBy: application.candidate?.addedBy || null,
+        },
+        guestApplicant: application.guestApplicant,
+        attachments: application.attachments,
+        documents: application.documents,
+        aiMatchScore: application.aiMatchScore,
+        interviews: application.interviews,
+        notes: application.notes,
+        emailLogs: application.emailLogs,
+        linkedApplications: linkedApplications.map((app) => ({
+          id: app.id,
+          jobId: app.job.id,
+          jobTitle: app.job.title,
+          department: app.job.department,
+          location: app.job.location,
+          jobStatus: app.job.status,
+          applicationStatus: app.status,
+          appliedAt: app.createdAt,
+        })),
+        activities,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching application:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to fetch application" },
+      { status: 500 }
+    );
+  }
+}
+
+// PATCH /api/applications/[id] - Update application status
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const body = await request.json();
+    const { status, rejectedAtStage } = body;
+
+    if (!status) {
+      return NextResponse.json(
+        { success: false, error: "Status is required" },
+        { status: 400 }
+      );
+    }
+
+    // Validate status
+    const validStatuses = [
+      "NEW",
+      "SCREENING",
+      "INTERVIEW",
+      "OFFER",
+      "HIRED",
+      "REJECTED",
+      "WITHDRAWN",
+    ];
+    if (!validStatuses.includes(status)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid status" },
+        { status: 400 }
+      );
+    }
+
+    // Build update data - include rejection fields when status is REJECTED
+    const updateData: { status: string; rejectedAt?: Date; rejectedAtStage?: string } = { status };
+    if (status === "REJECTED") {
+      updateData.rejectedAt = new Date();
+      if (rejectedAtStage) {
+        updateData.rejectedAtStage = rejectedAtStage;
+      }
+    }
+
+    // Update application
+    const updatedApplication = await prisma.application.update({
+      where: { id },
+      data: updateData,
+    });
+
+    // Create activity record for status change
+    await prisma.activity.create({
+      data: {
+        applicationId: id,
+        action: `STATUS_CHANGED_TO_${status}`,
+        entityType: "APPLICATION",
+        entityId: id,
+        metadata: {
+          newStatus: status,
+        },
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: updatedApplication,
+    });
+  } catch (error) {
+    console.error("Error updating application:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to update application" },
+      { status: 500 }
+    );
+  }
+}

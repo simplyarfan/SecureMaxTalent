@@ -1,0 +1,29 @@
+{
+  "name": "apex-talent",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "clean": "turbo run clean",
+    "dev:web": "turbo run dev --filter=web",
+    "dev:api": "turbo run dev --filter=api",
+    "dev:careers": "turbo run dev --filter=careers",
+    "db:generate": "turbo run db:generate --filter=@apex-talent/database",
+    "db:push": "turbo run db:push --filter=@apex-talent/database",
+    "db:studio": "turbo run db:studio --filter=@apex-talent/database"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "packageManager": "npm@10.2.0"
+}
