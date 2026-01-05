@@ -9,12 +9,32 @@ import { sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail } from 
 // Configuration
 // ============================================
 
-const JWT_SECRET = process.env.JWT_SECRET as string;
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET environment variable is required");
-}
 const JWT_EXPIRES_IN = "7d"; // 7 days
 const BCRYPT_ROUNDS = 12;
+
+// Lazy JWT_SECRET validation - only validate when actually needed
+function getJWTSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET environment variable is required");
+  }
+  if (secret.length < 32) {
+    throw new Error("JWT_SECRET must be at least 32 characters for security");
+  }
+  return secret;
+}
+
+// ============================================
+// Token Security Utilities
+// ============================================
+
+/**
+ * Hash a token using SHA-256 for secure storage
+ * SECURITY: Never store plaintext tokens in the database
+ */
+function hashTokenForStorage(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
 
 // Cookie settings
 const COOKIE_NAME = "auth_token";
@@ -100,7 +120,7 @@ export function validatePassword(password: string): { valid: boolean; message?: 
  * Generate a JWT token for a user
  */
 export function generateToken(payload: Omit<JWTPayload, "iat" | "exp">): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign(payload, getJWTSecret(), { expiresIn: JWT_EXPIRES_IN });
 }
 
 /**
@@ -108,7 +128,7 @@ export function generateToken(payload: Omit<JWTPayload, "iat" | "exp">): string 
  */
 export function verifyToken(token: string): JWTPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as JWTPayload;
+    return jwt.verify(token, getJWTSecret()) as JWTPayload;
   } catch {
     return null;
   }
@@ -274,6 +294,9 @@ export async function registerUser(data: {
     // Generate email verification token
     const { token: emailVerifyToken, expires: emailVerifyExpires } = generateEmailVerifyToken();
 
+    // SECURITY: Hash the token before storing in database
+    const hashedEmailVerifyToken = hashTokenForStorage(emailVerifyToken);
+
     // Create user
     const user = await prisma.user.create({
       data: {
@@ -281,7 +304,7 @@ export async function registerUser(data: {
         passwordHash,
         fullName: data.fullName,
         companyId,
-        emailVerifyToken,
+        emailVerifyToken: hashedEmailVerifyToken, // Store hashed token
         emailVerifyExpires,
         emailVerified: false,
       },
@@ -409,12 +432,16 @@ export async function logoutUser(): Promise<void> {
 
 /**
  * Verify email with token
+ * SECURITY: Token is hashed before comparison to prevent timing attacks
  */
 export async function verifyEmail(token: string): Promise<{ success: boolean; error?: string }> {
   try {
+    // Hash the incoming token for comparison
+    const hashedToken = hashTokenForStorage(token);
+
     const user = await prisma.user.findFirst({
       where: {
-        emailVerifyToken: token,
+        emailVerifyToken: hashedToken, // Compare with hashed value
         emailVerifyExpires: { gt: new Date() },
       },
     });
@@ -462,15 +489,19 @@ export async function requestPasswordReset(
 
     const { token, expires } = generateResetToken();
 
+    // SECURITY: Hash the token before storing in database
+    const hashedResetToken = hashTokenForStorage(token);
+
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        resetToken: token,
+        resetToken: hashedResetToken, // Store hashed token
         resetTokenExpires: expires,
       },
     });
 
-    // Send password reset email (async, don't block response)
+    // Send password reset email with PLAINTEXT token (async, don't block response)
+    // User receives plaintext, we store hash
     sendPasswordResetEmail(user.email, user.fullName, token).catch((err) => {
       console.error("Failed to send password reset email:", err);
     });
@@ -484,6 +515,7 @@ export async function requestPasswordReset(
 
 /**
  * Reset password with token
+ * SECURITY: Token is hashed before comparison
  */
 export async function resetPassword(
   token: string,
@@ -496,9 +528,12 @@ export async function resetPassword(
       return { success: false, error: passwordValidation.message };
     }
 
+    // Hash the incoming token for comparison
+    const hashedToken = hashTokenForStorage(token);
+
     const user = await prisma.user.findFirst({
       where: {
-        resetToken: token,
+        resetToken: hashedToken, // Compare with hashed value
         resetTokenExpires: { gt: new Date() },
       },
     });

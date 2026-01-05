@@ -214,7 +214,7 @@ export async function GET(
             }
 
             const contentDisposition = shouldDownload ? "attachment" : "inline";
-            return new NextResponse(fileContent, {
+            return new NextResponse(fileContent.buffer as ArrayBuffer, {
               headers: {
                 ...corsHeaders,
                 "Content-Type": attachment.fileType || "application/octet-stream",
@@ -304,7 +304,7 @@ export async function GET(
           }
 
           const contentDisposition = shouldDownload ? "attachment" : "inline";
-          return new NextResponse(fileContent, {
+          return new NextResponse(fileContent.buffer as ArrayBuffer, {
             headers: {
               ...corsHeaders,
               "Content-Type": fileInfo.mimeType || "application/octet-stream",
@@ -401,7 +401,7 @@ export async function GET(
           }
         }
 
-        return new NextResponse(fileContent, {
+        return new NextResponse(fileContent.buffer as ArrayBuffer, {
           headers: {
             ...corsHeaders,
             "Content-Type": document.mimeType || "application/octet-stream",

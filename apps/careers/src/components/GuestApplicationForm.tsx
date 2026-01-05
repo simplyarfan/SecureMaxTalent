@@ -47,7 +47,7 @@ const ALLOWED_FILE_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 
-export default function GuestApplicationForm({
+export function GuestApplicationForm({
   jobId,
   jobTitle,
   companyName,

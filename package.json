@@ -4,19 +4,34 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
     "clean": "turbo run clean",
     "dev:web": "turbo run dev --filter=web",
     "dev:api": "turbo run dev --filter=api",
     "dev:careers": "turbo run dev --filter=careers",
     "db:generate": "turbo run db:generate --filter=@apex-talent/database",
     "db:push": "turbo run db:push --filter=@apex-talent/database",
-    "db:studio": "turbo run db:studio --filter=@apex-talent/database"
+    "db:studio": "turbo run db:studio --filter=@apex-talent/database",
+    "prepare": "npm run db:generate",
+    "docker:dev": "docker-compose up -d",
+    "docker:dev:build": "docker-compose up -d --build",
+    "docker:dev:down": "docker-compose down",
+    "docker:prod": "docker-compose -f docker-compose.prod.yml up -d",
+    "docker:prod:build": "docker-compose -f docker-compose.prod.yml up -d --build",
+    "docker:prod:down": "docker-compose -f docker-compose.prod.yml down",
+    "docker:logs": "docker-compose logs -f",
+    "e2e": "npm run test --workspace=e2e",
+    "e2e:ui": "npm run test:ui --workspace=e2e",
+    "e2e:headed": "npm run test:headed --workspace=e2e"
   },
   "devDependencies": {
     "turbo": "^2.3.0",

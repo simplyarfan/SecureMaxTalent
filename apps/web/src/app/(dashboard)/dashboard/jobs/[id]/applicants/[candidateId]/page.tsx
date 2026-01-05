@@ -2510,13 +2510,8 @@ export default function ApplicantDetailPage() {
       if (shouldSendEmail) {
         // Generate email content based on the new status
         // Handle both registered candidates and guest applicants
-        const isGuestApplicant = !application.candidate && !!application.guestApplicant;
-        const candidateName = isGuestApplicant
-          ? application.guestApplicant?.fullName || "Candidate"
-          : application.candidate?.fullName || "Candidate";
-        const candidateEmail = isGuestApplicant
-          ? application.guestApplicant?.email || ""
-          : application.candidate?.email || "";
+        const candidateName = application.candidate?.fullName || "Candidate";
+        const candidateEmail = application.candidate?.email || "";
         const jobTitle = application.job?.title || "Position";
 
         let emailContent: string;
@@ -2536,13 +2531,15 @@ export default function ApplicantDetailPage() {
           templateType = "INITIAL_ACKNOWLEDGEMENT";
         } else {
           // For other stages, use general update email
+          subject = `Application Update - ${jobTitle} Position`;
           emailContent = generateGeneralEmail({
             candidateName,
             candidateEmail,
             jobTitle,
             companyName: "SecureMax",
+            subject,
+            messageBody: `Your application status has been updated.`,
           });
-          subject = `Application Update - ${jobTitle} Position`;
           templateType = "GENERAL";
         }
 

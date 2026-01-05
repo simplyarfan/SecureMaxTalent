@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import prisma from "@/lib/db";
 import {
   uploadCandidateFile,
@@ -122,8 +121,8 @@ export async function POST(request: Request) {
       }
 
       // Check session (for HR users uploading on behalf of candidates)
-      const session = await getServerSession(authOptions);
-      if (!session?.user?.id) {
+      const user = await getCurrentUser();
+      if (!user) {
         return NextResponse.json(
           { success: false, error: "Unauthorized" },
           { status: 401, headers: corsHeaders }

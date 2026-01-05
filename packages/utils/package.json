@@ -1,0 +1,97 @@
+{
+  "name": "@apex-talent/utils",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./errors": {
+      "import": "./dist/errors/index.mjs",
+      "require": "./dist/errors/index.js",
+      "types": "./dist/errors/index.d.ts"
+    },
+    "./logger": {
+      "import": "./dist/logger/index.mjs",
+      "require": "./dist/logger/index.js",
+      "types": "./dist/logger/index.d.ts"
+    },
+    "./security": {
+      "import": "./dist/security/index.mjs",
+      "require": "./dist/security/index.js",
+      "types": "./dist/security/index.d.ts"
+    },
+    "./validation": {
+      "import": "./dist/validation/index.mjs",
+      "require": "./dist/validation/index.js",
+      "types": "./dist/validation/index.d.ts"
+    },
+    "./db": {
+      "import": "./dist/db/index.mjs",
+      "require": "./dist/db/index.js",
+      "types": "./dist/db/index.d.ts"
+    },
+    "./cache": {
+      "import": "./dist/cache/index.mjs",
+      "require": "./dist/cache/index.js",
+      "types": "./dist/cache/index.d.ts"
+    },
+    "./rate-limit": {
+      "import": "./dist/rate-limit/index.mjs",
+      "require": "./dist/rate-limit/index.js",
+      "types": "./dist/rate-limit/index.d.ts"
+    },
+    "./storage": {
+      "import": "./dist/storage/index.mjs",
+      "require": "./dist/storage/index.js",
+      "types": "./dist/storage/index.d.ts"
+    },
+    "./parsers": {
+      "import": "./dist/parsers/index.mjs",
+      "require": "./dist/parsers/index.js",
+      "types": "./dist/parsers/index.d.ts"
+    },
+    "./email": {
+      "import": "./dist/email/index.mjs",
+      "require": "./dist/email/index.js",
+      "types": "./dist/email/index.d.ts"
+    },
+    "./oauth": {
+      "import": "./dist/oauth/index.mjs",
+      "require": "./dist/oauth/index.js",
+      "types": "./dist/oauth/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts src/errors/index.ts src/logger/index.ts src/security/index.ts src/validation/index.ts src/db/index.ts src/cache/index.ts src/rate-limit/index.ts src/storage/index.ts src/parsers/index.ts src/email/index.ts src/oauth/index.ts --format cjs,esm --dts --clean",
+    "dev": "tsup src/index.ts src/errors/index.ts src/logger/index.ts src/security/index.ts src/validation/index.ts src/db/index.ts src/cache/index.ts src/rate-limit/index.ts src/storage/index.ts src/parsers/index.ts src/email/index.ts src/oauth/index.ts --format cjs,esm --dts --watch",
+    "lint": "eslint src/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.13.0",
+    "@microsoft/microsoft-graph-client": "^3.0.7",
+    "@upstash/redis": "^1.36.0",
+    "mammoth": "^1.11.0",
+    "nanoid": "^5.0.9",
+    "nodemailer": "^6.9.16",
+    "pino": "^9.6.0",
+    "pino-pretty": "^13.0.0",
+    "unpdf": "^1.4.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/nodemailer": "^6.4.17",
+    "tsup": "^8.3.5",
+    "typescript": "^5.3.3"
+  },
+  "peerDependencies": {
+    "@prisma/client": "^6.0.0"
+  }
+}

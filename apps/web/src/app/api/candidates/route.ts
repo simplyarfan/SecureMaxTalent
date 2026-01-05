@@ -83,6 +83,11 @@ async function calculateMatchScoreForApplication(applicationId: string) {
 
     const { candidate, job } = application;
 
+    if (!candidate) {
+      console.error("Candidate not found for application:", applicationId);
+      return null;
+    }
+
     // Build parsed CV data from candidate
     const candidateData: ParsedCVData = {
       fullName: candidate.fullName,

@@ -8,10 +8,27 @@ import {
   createSession,
 } from "@/lib/portal-auth";
 import { sendVerificationEmail } from "@/lib/smtp-email";
+import {
+  checkRateLimit,
+  createRateLimitKey,
+  createRateLimitHeaders,
+  RATE_LIMIT_PRESETS,
+} from "@/lib/rate-limit";
 
 // POST /api/portal/auth/register - Register new candidate account
 export async function POST(request: Request) {
   try {
+    // Rate limit registration attempts
+    const rateLimitKey = createRateLimitKey(request, "portal-register");
+    const rateLimitResult = checkRateLimit(rateLimitKey, RATE_LIMIT_PRESETS.auth);
+
+    if (!rateLimitResult.success) {
+      return NextResponse.json(
+        { success: false, error: "Too many registration attempts. Please try again later." },
+        { status: 429, headers: createRateLimitHeaders(rateLimitResult) }
+      );
+    }
+
     const body = await request.json();
     const { email, password, fullName, phone } = body;
 

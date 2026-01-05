@@ -5,6 +5,9 @@ const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@apex-talent/ui", "@apex-talent/database"],
 
+  // Enable standalone output for Docker
+  output: "standalone",
+
   // Fix workspace root detection warning
   outputFileTracingRoot: path.join(__dirname, "../../"),
 

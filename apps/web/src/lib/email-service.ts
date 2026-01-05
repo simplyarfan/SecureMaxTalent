@@ -118,14 +118,13 @@ export type EmailTemplate =
 
 // Map kebab-case template types to Prisma enum values
 function mapTemplateTypeToPrisma(type: EmailTemplate["type"]): EmailTemplateType {
-  const mapping: Record<EmailTemplate["type"], EmailTemplateType> = {
+  const mapping: Partial<Record<EmailTemplate["type"], EmailTemplateType>> = {
     "application-received": "APPLICATION_RECEIVED",
     "interview-scheduled": "INTERVIEW_SCHEDULED",
-    "interview-cancelled": "INTERVIEW_CANCELLED",
     "rejection": "REJECTION",
     "offer-letter": "OFFER",
   };
-  return mapping[type];
+  return mapping[type] || "GENERAL";
 }
 
 // ============================================

@@ -71,6 +71,7 @@ model Company {
   jobs       Job[]
   users      User[]
 
+  @@index([createdAt])
   @@map("companies")
 }
 
@@ -116,6 +117,8 @@ model CandidateAccount {
   attachments       CandidateAccountAttachment[]
 
   @@unique([oauthProvider, oauthProviderId])
+  @@index([isEmailVerified])
+  @@index([createdAt])
   @@map("candidate_accounts")
 }
 
@@ -540,6 +543,8 @@ model Interview {
   interviewer     User            @relation("Interviewer", fields: [interviewerId], references: [id])
 
   @@index([scheduledAt])
+  @@index([applicationId, status])
+  @@index([interviewerId])
   @@map("interviews")
 }
 
@@ -554,6 +559,9 @@ model Note {
   application   Application @relation(fields: [applicationId], references: [id])
   user          User        @relation(fields: [userId], references: [id])
 
+  @@index([applicationId])
+  @@index([userId])
+  @@index([applicationId, userId])
   @@map("notes")
 }
 
@@ -570,6 +578,9 @@ model Activity {
   user          User?        @relation(fields: [userId], references: [id])
 
   @@index([entityType, entityId])
+  @@index([userId])
+  @@index([applicationId])
+  @@index([createdAt])
   @@map("activities")
 }
 
@@ -584,6 +595,8 @@ model Community {
   updatedAt   DateTime          @updatedAt @map("updated_at")
   members     CommunityMember[]
 
+  @@index([companyId])
+  @@index([createdAt])
   @@map("communities")
 }
 
@@ -646,6 +659,8 @@ model Assessment {
   updatedAt            DateTime              @updatedAt @map("updated_at")
   candidateAssessments CandidateAssessment[]
 
+  @@index([companyId])
+  @@index([createdAt])
   @@map("assessments")
 }
 
@@ -860,6 +875,8 @@ model Message {
 
   @@index([candidateId])
   @@index([applicationId])
+  @@index([createdAt])
+  @@index([senderId])
   @@map("messages")
 }
 
@@ -901,6 +918,8 @@ model Offer {
   createdBy          User?       @relation("OfferCreator", fields: [createdById], references: [id])
 
   @@index([status])
+  @@index([createdAt])
+  @@index([createdById])
   @@map("offers")
 }
 
@@ -927,6 +946,7 @@ model EmailLog {
   @@index([applicationId])
   @@index([candidateId])
   @@index([sentAt])
+  @@index([sentById])
   @@map("email_logs")
 }
 

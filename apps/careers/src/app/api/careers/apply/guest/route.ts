@@ -10,6 +10,12 @@ import { DocumentType, ApplicationSource } from "@prisma/client";
 import { parseCV, ParsedCVData } from "@/lib/cv-parser";
 import { extractTextFromPDF } from "@/lib/pdf-parser";
 import { extractTextFromDOCX } from "@/lib/docx-parser";
+import {
+  checkRateLimit,
+  createRateLimitKey,
+  createRateLimitHeaders,
+  RATE_LIMIT_PRESETS,
+} from "@/lib/rate-limit";
 
 // CORS headers for cross-origin requests from careers app
 const corsHeaders = {
@@ -54,6 +60,17 @@ const ALLOWED_CV_TYPES = [
  */
 export async function POST(request: Request) {
   try {
+    // Rate limit guest applications - use "heavy" preset (10 per minute) since it involves file upload
+    const rateLimitKey = createRateLimitKey(request, "guest-apply");
+    const rateLimitResult = checkRateLimit(rateLimitKey, RATE_LIMIT_PRESETS.heavy);
+
+    if (!rateLimitResult.success) {
+      return NextResponse.json(
+        { success: false, error: "Too many application attempts. Please try again later." },
+        { status: 429, headers: { ...corsHeaders, ...createRateLimitHeaders(rateLimitResult) } }
+      );
+    }
+
     // Parse form data
     const formData = await request.formData();
     const jobId = formData.get("jobId") as string | null;

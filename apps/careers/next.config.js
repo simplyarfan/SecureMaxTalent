@@ -4,6 +4,9 @@ const path = require("path");
 const nextConfig = {
   reactStrictMode: true,
 
+  // Enable standalone output for Docker
+  output: "standalone",
+
   // Fix workspace root detection warning
   outputFileTracingRoot: path.join(__dirname, "../../"),
 

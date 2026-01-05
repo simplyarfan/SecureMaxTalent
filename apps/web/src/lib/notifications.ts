@@ -622,6 +622,10 @@ export async function notifyApplicationStatusChange(
   if (!application) return null;
 
   const { candidate, job } = application;
+
+  // Can't send notifications if there's no candidate
+  if (!candidate) return null;
+
   const companyName = job.company?.name || "the company";
   const jobTitle = job.title;
 

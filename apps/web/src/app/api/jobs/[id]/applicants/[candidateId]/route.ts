@@ -181,7 +181,7 @@ export async function GET(
     );
 
     // Get linked applications (other jobs this candidate/guest has applied to)
-    let linkedApplications;
+    let linkedApplications: any[] = [];
     if (application.candidateId) {
       linkedApplications = await prisma.application.findMany({
         where: {

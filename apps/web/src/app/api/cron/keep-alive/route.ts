@@ -15,7 +15,7 @@ const CRON_SECRET = process.env.CRON_SECRET;
  * - External cron service (cron-job.org, easycron.com)
  * - GitHub Actions scheduled workflow
  *
- * Example cron: */4 * * * * (every 4 minutes)
+ * Example cron expression: every 4 minutes
  */
 export async function GET(request: Request) {
   const startTime = Date.now();

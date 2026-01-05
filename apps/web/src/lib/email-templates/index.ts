@@ -8,6 +8,7 @@ export { OfferLetterEmail } from "./offer-letter";
 export type EmailTemplateType =
   | "application-received"
   | "interview-scheduled"
+  | "interview-cancelled"
   | "rejection"
   | "offer-letter";
 

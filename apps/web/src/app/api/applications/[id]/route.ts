@@ -322,7 +322,7 @@ export async function PATCH(
     }
 
     // Build update data - include rejection fields when status is REJECTED
-    const updateData: { status: string; rejectedAt?: Date; rejectedAtStage?: string } = { status };
+    const updateData: any = { status };
     if (status === "REJECTED") {
       updateData.rejectedAt = new Date();
       if (rejectedAtStage) {

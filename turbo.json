@@ -3,7 +3,7 @@
   "globalDependencies": ["**/.env.*local"],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "db:generate"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "dev": {
@@ -11,7 +11,19 @@
       "persistent": true
     },
     "lint": {
-      "dependsOn": ["^lint"]
+      "dependsOn": ["^lint", "db:generate"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck", "db:generate"],
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": ["^test", "db:generate"],
+      "outputs": ["coverage/**"]
+    },
+    "test:coverage": {
+      "dependsOn": ["^test:coverage", "db:generate"],
+      "outputs": ["coverage/**"]
     },
     "clean": {
       "cache": false

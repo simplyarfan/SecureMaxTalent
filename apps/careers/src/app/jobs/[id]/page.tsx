@@ -30,7 +30,7 @@ import {
   Upload,
 } from "lucide-react";
 import { clsx } from "clsx";
-import GuestApplicationForm from "@/components/GuestApplicationForm";
+import { GuestApplicationForm } from "@/components/GuestApplicationForm";
 
 
 interface Job {

@@ -390,8 +390,8 @@ export default function CandidateDetailPage() {
   const allTags = tagsData?.success ? tagsData.data : [];
 
   // Check if all applications are rejected - hide Add Note when all are rejected
-  const allApplicationsRejected = candidate?.applications?.length > 0 &&
-    candidate.applications.every((app: Application) => app.status === "REJECTED");
+  const allApplicationsRejected = (candidate?.applications?.length ?? 0) > 0 &&
+    candidate?.applications?.every((app: Application) => app.status === "REJECTED");
 
   const handleAddToCommunity = async (communityId: string) => {
     setAddingToCommunity(communityId);

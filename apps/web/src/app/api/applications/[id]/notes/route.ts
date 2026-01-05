@@ -122,9 +122,11 @@ export async function POST(
         applicationId: id,
         userId: user.id,
         action: "NOTE_ADDED",
-        description: `Note added by ${user.fullName}`,
         entityType: "APPLICATION",
         entityId: id,
+        metadata: {
+          description: `Note added by ${user.fullName}`,
+        },
       },
     });
 

@@ -1,60 +1,65 @@
-import { SignJWT, jwtVerify } from "jose";
-import bcrypt from "bcryptjs";
+/**
+ * Candidate Portal Authentication (Web App)
+ *
+ * Uses shared auth utilities from @apex-talent/auth.
+ * This file provides the integration with Next.js cookies and Prisma.
+ */
+
 import { cookies } from "next/headers";
 import prisma from "./db";
+import {
+  createJWT,
+  verifyJWT,
+  hashPassword,
+  verifyPassword,
+  validatePassword,
+  validateEmail,
+  generateSecureToken,
+  PORTAL_AUTH_COOKIE,
+  type PortalSessionPayload,
+  validateJWTSecret,
+} from "@apex-talent/auth";
 
-if (!process.env.PORTAL_JWT_SECRET) {
-  throw new Error("PORTAL_JWT_SECRET environment variable is required");
-}
-const JWT_SECRET = new TextEncoder().encode(process.env.PORTAL_JWT_SECRET);
+// ============================================
+// Configuration
+// ============================================
 
-const COOKIE_NAME = "portal_session";
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: 60 * 60 * 24 * 7, // 7 days
-};
+const JWT_SECRET = validateJWTSecret(
+  process.env.PORTAL_JWT_SECRET,
+  "PORTAL_JWT_SECRET"
+);
 
-export interface PortalSession {
-  accountId: string;
-  email: string;
-  fullName: string;
-  [key: string]: unknown; // Required for JWTPayload compatibility
-}
+// ============================================
+// Types
+// ============================================
 
-// Password hashing
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 12);
-}
+export interface PortalSession extends PortalSessionPayload {}
 
-export async function verifyPassword(
-  password: string,
-  hashedPassword: string
-): Promise<boolean> {
-  return bcrypt.compare(password, hashedPassword);
-}
+// ============================================
+// Password Operations (Re-exports)
+// ============================================
 
-// JWT Token generation
+export { hashPassword, verifyPassword, validatePassword, validateEmail };
+
+// ============================================
+// JWT Token Operations
+// ============================================
+
 export async function createToken(payload: PortalSession): Promise<string> {
-  return new SignJWT(payload)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(JWT_SECRET);
+  return createJWT(payload, {
+    secret: JWT_SECRET,
+    expiresIn: "7d",
+  });
 }
 
 export async function verifyToken(token: string): Promise<PortalSession | null> {
-  try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
-    return payload as unknown as PortalSession;
-  } catch {
-    return null;
-  }
+  return verifyJWT<PortalSession>(token, { secret: JWT_SECRET });
 }
 
-// Session management
+// ============================================
+// Session Management
+// ============================================
+
 export async function createSession(account: {
   id: string;
   email: string;
@@ -67,7 +72,7 @@ export async function createSession(account: {
   });
 
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, token, COOKIE_OPTIONS);
+  cookieStore.set(PORTAL_AUTH_COOKIE.name, token, PORTAL_AUTH_COOKIE);
 
   // Update last login
   await prisma.candidateAccount.update({
@@ -80,7 +85,7 @@ export async function createSession(account: {
 
 export async function getSession(): Promise<PortalSession | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const token = cookieStore.get(PORTAL_AUTH_COOKIE.name)?.value;
 
   if (!token) return null;
 
@@ -89,10 +94,13 @@ export async function getSession(): Promise<PortalSession | null> {
 
 export async function destroySession(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete(COOKIE_NAME);
+  cookieStore.delete(PORTAL_AUTH_COOKIE.name);
 }
 
-// Get current candidate account
+// ============================================
+// Account Operations
+// ============================================
+
 export async function getCurrentAccount() {
   const session = await getSession();
   if (!session) return null;
@@ -113,30 +121,10 @@ export async function getCurrentAccount() {
   return account;
 }
 
-// Generate verification/reset tokens
+// ============================================
+// Token Generation
+// ============================================
+
 export function generateToken(): string {
-  return crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
-}
-
-// Validate password strength
-export function validatePassword(password: string): { valid: boolean; error?: string } {
-  if (password.length < 8) {
-    return { valid: false, error: "Password must be at least 8 characters long" };
-  }
-  if (!/[A-Z]/.test(password)) {
-    return { valid: false, error: "Password must contain at least one uppercase letter" };
-  }
-  if (!/[a-z]/.test(password)) {
-    return { valid: false, error: "Password must contain at least one lowercase letter" };
-  }
-  if (!/[0-9]/.test(password)) {
-    return { valid: false, error: "Password must contain at least one number" };
-  }
-  return { valid: true };
-}
-
-// Validate email format
-export function validateEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
+  return generateSecureToken(32);
 }

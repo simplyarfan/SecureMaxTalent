@@ -8,11 +8,13 @@ import { cookies } from "next/headers";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Initialize Supabase client
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
-);
+// Lazy initialize Supabase client
+function getSupabaseClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
+  );
+}
 
 // POST /api/portal/cv/parse - Parse a CV file and return structured data
 export async function POST(request: Request) {
@@ -121,6 +123,7 @@ export async function POST(request: Request) {
       const prefix = userId ? `candidates/${userId}` : "temp";
       storagePath = `${prefix}/${timestamp}-${sanitizedName}`;
 
+      const supabase = getSupabaseClient();
       const { data, error } = await supabase.storage
         .from("resumes")
         .upload(storagePath, file, {

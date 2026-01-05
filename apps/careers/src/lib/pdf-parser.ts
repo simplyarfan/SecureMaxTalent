@@ -1,29 +1,21 @@
-import { extractText } from "unpdf";
-
 /**
- * Extract text from a PDF buffer
- * @param buffer - The PDF file as a Buffer
- * @returns Promise<string> - The extracted text
+ * PDF Parser
+ *
+ * Re-exports from shared @apex-talent/utils/parsers package.
+ * This file is kept for backwards compatibility with existing imports.
+ *
+ * @deprecated Import directly from '@apex-talent/utils/parsers' instead
  */
-export async function extractTextFromPDF(buffer: Buffer): Promise<string> {
-  try {
-    // Convert Buffer to Uint8Array for unpdf
-    const uint8Array = new Uint8Array(buffer);
 
-    // Extract text using unpdf
-    const { text } = await extractText(uint8Array, { mergePages: true });
-
-    if (!text || text.trim().length === 0) {
-      throw new Error("No text content found in PDF");
-    }
-
-    return text.trim();
-  } catch (error) {
-    console.error("PDF extraction error:", error);
-    throw new Error(
-      error instanceof Error
-        ? `Failed to parse PDF: ${error.message}`
-        : "Failed to parse PDF file"
-    );
-  }
-}
+export {
+  extractTextFromPDF,
+  extractTextFromDOCX,
+  parseDocument,
+  validateCVFile,
+  getExtensionFromMimeType,
+  getMimeTypeFromExtension,
+  ALLOWED_CV_MIME_TYPES,
+  MAX_CV_FILE_SIZE,
+  type ParseResult,
+  type ParseOptions,
+} from "@apex-talent/utils/parsers";

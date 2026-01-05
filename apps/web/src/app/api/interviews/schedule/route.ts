@@ -70,6 +70,13 @@ export async function POST(request: NextRequest) {
     const job = application.job;
     const company = job.company;
 
+    if (!candidate) {
+      return NextResponse.json(
+        { success: false, error: "Candidate not found" },
+        { status: 404 }
+      );
+    }
+
     // Parse date and time
     const interviewDateTime = new Date(`${scheduledDate}T${scheduledTime}`);
     const endDateTime = new Date(interviewDateTime.getTime() + duration * 60 * 1000);
