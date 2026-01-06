@@ -42,7 +42,9 @@ describe('AuthService', () => {
 
   const mockJwtService = {
     sign: jest.fn().mockReturnValue('mock_jwt_token'),
+    signAsync: jest.fn().mockResolvedValue('mock_jwt_token'),
     verify: jest.fn(),
+    verifyAsync: jest.fn(),
   };
 
   const mockConfigService = {
@@ -63,6 +65,9 @@ describe('AuthService', () => {
   };
 
   beforeEach(async () => {
+    // Reset bcrypt mocks - clearAllMocks removes implementations set in jest.mock()
+    (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -191,11 +196,11 @@ describe('AuthService', () => {
         companyId: 'company-123',
         role: 'RECRUITER',
       };
-      mockUsersService.findById.mockResolvedValue(mockUser);
+      mockUsersService.findByEmail.mockResolvedValue(mockUser);
 
       const result = await service.validateUser(payload);
 
-      expect(mockUsersService.findById).toHaveBeenCalledWith('user-123');
+      expect(mockUsersService.findByEmail).toHaveBeenCalledWith('test@example.com');
       expect(result.id).toBe(mockUser.id);
       expect(result.email).toBe(mockUser.email);
     });
@@ -207,7 +212,7 @@ describe('AuthService', () => {
         companyId: 'company-123',
         role: 'RECRUITER',
       };
-      mockUsersService.findById.mockResolvedValue(null);
+      mockUsersService.findByEmail.mockResolvedValue(null);
 
       await expect(service.validateUser(payload)).rejects.toThrow(UnauthorizedException);
     });
@@ -220,8 +225,8 @@ describe('AuthService', () => {
 
       await service.login({ email: 'test@example.com', password: 'Password123' });
 
-      // JWT sign should be called with payload containing companyId
-      expect(mockJwtService.sign).toHaveBeenCalledWith(
+      // JWT signAsync should be called with payload containing companyId
+      expect(mockJwtService.signAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           companyId: mockUser.companyId,
         }),

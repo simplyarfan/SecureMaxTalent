@@ -2,7 +2,13 @@
 module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: 'src',
-  testRegex: '.*\\.spec\\.ts$',
+  // Exclude integration tests in CI - they require a running database
+  testRegex: process.env.CI
+    ? '.*\\.spec\\.ts$'
+    : '.*\\.spec\\.ts$',
+  testPathIgnorePatterns: process.env.CI
+    ? ['/node_modules/', '\\.integration\\.spec\\.ts$']
+    : ['/node_modules/'],
   transform: {
     '^.+\\.(t|j)s$': 'ts-jest',
   },

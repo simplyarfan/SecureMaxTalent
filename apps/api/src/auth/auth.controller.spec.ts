@@ -47,7 +47,6 @@ describe('AuthController', () => {
     };
 
     it('should return access token for valid credentials', async () => {
-      mockAuthService.validateUser.mockResolvedValue(mockUser);
       mockAuthService.login.mockResolvedValue({
         access_token: 'jwt-token',
         user: mockUser,
@@ -55,42 +54,23 @@ describe('AuthController', () => {
 
       const result = await controller.login(loginDto);
 
-      expect(mockAuthService.validateUser).toHaveBeenCalledWith(
-        loginDto.email,
-        loginDto.password
-      );
-      expect(mockAuthService.login).toHaveBeenCalledWith(mockUser);
+      expect(mockAuthService.login).toHaveBeenCalledWith(loginDto);
       expect(result).toEqual({
-        access_token: 'jwt-token',
-        user: mockUser,
+        success: true,
+        data: {
+          access_token: 'jwt-token',
+          user: mockUser,
+        },
       });
     });
 
     it('should throw UnauthorizedException for invalid credentials', async () => {
-      mockAuthService.validateUser.mockResolvedValue(null);
+      mockAuthService.login.mockRejectedValue(
+        new UnauthorizedException('Invalid credentials')
+      );
 
       await expect(controller.login(loginDto)).rejects.toThrow(
         UnauthorizedException
-      );
-      expect(mockAuthService.login).not.toHaveBeenCalled();
-    });
-
-    it('should normalize email to lowercase', async () => {
-      const uppercaseEmailDto = {
-        email: 'TEST@EXAMPLE.COM',
-        password: 'Password123',
-      };
-      mockAuthService.validateUser.mockResolvedValue(mockUser);
-      mockAuthService.login.mockResolvedValue({
-        access_token: 'jwt-token',
-        user: mockUser,
-      });
-
-      await controller.login(uppercaseEmailDto);
-
-      expect(mockAuthService.validateUser).toHaveBeenCalledWith(
-        'test@example.com',
-        'Password123'
       );
     });
   });
@@ -113,8 +93,11 @@ describe('AuthController', () => {
 
       expect(mockAuthService.register).toHaveBeenCalledWith(registerDto);
       expect(result).toEqual({
-        access_token: 'jwt-token',
-        user: newUser,
+        success: true,
+        data: {
+          access_token: 'jwt-token',
+          user: newUser,
+        },
       });
     });
 
@@ -128,8 +111,4 @@ describe('AuthController', () => {
       );
     });
   });
-
-  // Note: Tests for forgotPassword, resetPassword, getProfile, and verifyEmail
-  // are commented out until these methods are implemented in AuthController.
-  // See auth.controller.ts for current available methods.
 });

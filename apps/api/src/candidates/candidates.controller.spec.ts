@@ -81,7 +81,11 @@ describe('CandidatesController', () => {
         mockUser.companyId,
         expect.objectContaining({ page: 1, limit: 20 })
       );
-      expect(result).toEqual(paginatedResult);
+      expect(result).toEqual({
+        success: true,
+        data: paginatedResult.data,
+        pagination: paginatedResult.pagination,
+      });
     });
 
     it('should filter by status when provided', async () => {
@@ -111,7 +115,10 @@ describe('CandidatesController', () => {
       const result = await controller.findOne('candidate-123', req);
 
       expect(mockCandidatesService.findById).toHaveBeenCalledWith('candidate-123');
-      expect(result).toEqual(mockCandidate);
+      expect(result).toEqual({
+        success: true,
+        data: mockCandidate,
+      });
     });
 
     it('should throw NotFoundException when candidate not found', async () => {
@@ -162,7 +169,10 @@ describe('CandidatesController', () => {
         companyId: mockUser.companyId,
         addedById: mockUser.id,
       });
-      expect(result).toEqual(createdCandidate);
+      expect(result).toEqual({
+        success: true,
+        data: createdCandidate,
+      });
     });
   });
 
@@ -185,7 +195,10 @@ describe('CandidatesController', () => {
         'candidate-123',
         updateDto
       );
-      expect(result).toEqual(updatedCandidate);
+      expect(result).toEqual({
+        success: true,
+        data: updatedCandidate,
+      });
     });
 
     it('should throw ForbiddenException when updating candidate from different company', async () => {
@@ -205,16 +218,33 @@ describe('CandidatesController', () => {
   });
 
   describe('remove', () => {
-    it('should remove candidate when belongs to company', async () => {
+    const adminUser = {
+      ...mockUser,
+      role: 'ADMIN',
+    };
+
+    it('should remove candidate when user is ADMIN and belongs to company', async () => {
       mockCandidatesService.findById.mockResolvedValue(mockCandidate);
       mockCandidatesService.remove.mockResolvedValue({ success: true });
 
-      const req = { user: mockUser };
+      const req = { user: adminUser };
       const result = await controller.remove('candidate-123', req);
 
       expect(mockCandidatesService.findById).toHaveBeenCalledWith('candidate-123');
       expect(mockCandidatesService.remove).toHaveBeenCalledWith('candidate-123');
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({
+        success: true,
+        message: 'Candidate deleted successfully',
+      });
+    });
+
+    it('should throw ForbiddenException when user is not ADMIN', async () => {
+      const req = { user: mockUser }; // RECRUITER
+
+      await expect(
+        controller.remove('candidate-123', req)
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCandidatesService.findById).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException when removing candidate from different company', async () => {
@@ -224,7 +254,7 @@ describe('CandidatesController', () => {
       };
       mockCandidatesService.findById.mockResolvedValue(otherCompanyCandidate);
 
-      const req = { user: mockUser };
+      const req = { user: adminUser }; // Use ADMIN but different company
 
       await expect(controller.remove('candidate-123', req)).rejects.toThrow(
         ForbiddenException

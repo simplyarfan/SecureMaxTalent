@@ -69,10 +69,13 @@ describe('CandidatesService', () => {
       create: jest.fn(),
       deleteMany: jest.fn(),
     },
-    $transaction: jest.fn((fn: (prisma: MockPrismaService) => unknown) => fn(mockPrismaService)),
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    // Reset $transaction mock to properly pass the mock prisma service to the callback
+    mockPrismaService.$transaction.mockImplementation((fn) => fn(mockPrismaService));
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CandidatesService,

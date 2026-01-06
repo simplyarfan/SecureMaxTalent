@@ -120,15 +120,21 @@ export class CandidatesService {
 
     const skip = (page - 1) * limit;
 
+    // Build experience filter properly combining both min and max
+    const experienceFilter: Record<string, number> = {};
+    if (minExperience !== undefined) {
+      experienceFilter.gte = minExperience;
+    }
+    if (maxExperience !== undefined) {
+      experienceFilter.lte = maxExperience;
+    }
+
     // Build where clause
     const where: Record<string, unknown> = {
       companyId,
       ...(isHired !== undefined && { isHired }),
-      ...(minExperience !== undefined && {
-        experienceYears: { gte: minExperience },
-      }),
-      ...(maxExperience !== undefined && {
-        experienceYears: { lte: maxExperience },
+      ...(Object.keys(experienceFilter).length > 0 && {
+        experienceYears: experienceFilter,
       }),
       ...(skills?.length && {
         skills: { hasSome: skills },
