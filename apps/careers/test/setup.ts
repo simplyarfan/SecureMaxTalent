@@ -44,6 +44,26 @@ vi.mock('next/headers', () => ({
   headers: vi.fn(() => new Headers()),
 }));
 
+// Mock @apex-talent/auth package
+vi.mock('@apex-talent/auth', () => ({
+  createJWT: vi.fn().mockResolvedValue('mock-jwt-token'),
+  verifyJWT: vi.fn(),
+  hashPassword: vi.fn().mockResolvedValue('hashed_password'),
+  verifyPassword: vi.fn().mockResolvedValue(true),
+  validatePassword: vi.fn().mockReturnValue({ valid: true }),
+  validateEmail: vi.fn().mockReturnValue(true),
+  generateSecureToken: vi.fn().mockReturnValue('mock-secure-token'),
+  PORTAL_AUTH_COOKIE: {
+    name: 'portal_session',
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 604800,
+  },
+  validateJWTSecret: vi.fn().mockReturnValue('test-secret-at-least-32-characters'),
+}));
+
 // Mock fetch globally
 global.fetch = vi.fn();
 

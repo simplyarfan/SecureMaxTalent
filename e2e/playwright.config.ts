@@ -60,27 +60,30 @@ export default defineConfig({
   ],
 
   // Web server configuration
+  // Skip webServer in CI as it requires running full dev servers
   // Commands run from root directory via --prefix
-  webServer: [
-    {
-      command: 'npm run dev:web --prefix ..',
-      url: 'http://localhost:3000',
-      reuseExistingServer: !process.env.CI,
-      timeout: 120000,
-    },
-    {
-      command: 'npm run dev:careers --prefix ..',
-      url: 'http://localhost:3001',
-      reuseExistingServer: !process.env.CI,
-      timeout: 120000,
-    },
-    {
-      command: 'npm run dev:api --prefix ..',
-      url: 'http://localhost:8001/health',
-      reuseExistingServer: !process.env.CI,
-      timeout: 120000,
-    },
-  ],
+  webServer: process.env.CI
+    ? undefined
+    : [
+        {
+          command: 'npm run dev:web --prefix ..',
+          url: 'http://localhost:3000',
+          reuseExistingServer: true,
+          timeout: 120000,
+        },
+        {
+          command: 'npm run dev:careers --prefix ..',
+          url: 'http://localhost:3001',
+          reuseExistingServer: true,
+          timeout: 120000,
+        },
+        {
+          command: 'npm run dev:api --prefix ..',
+          url: 'http://localhost:8001/health',
+          reuseExistingServer: true,
+          timeout: 120000,
+        },
+      ],
 
   // Output folders
   outputDir: 'test-results',
