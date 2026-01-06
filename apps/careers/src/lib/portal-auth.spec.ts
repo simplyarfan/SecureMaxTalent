@@ -44,13 +44,13 @@ describe('Session Management', () => {
     it('should return null when no cookie exists', async () => {
       const { cookies } = await import('next/headers');
       const mockCookies = vi.mocked(cookies);
-      mockCookies.mockReturnValue({
+      mockCookies.mockResolvedValue({
         get: vi.fn().mockReturnValue(undefined),
         set: vi.fn(),
         delete: vi.fn(),
         getAll: vi.fn().mockReturnValue([]),
         has: vi.fn().mockReturnValue(false),
-      } as ReturnType<typeof cookies>);
+      } as unknown as Awaited<ReturnType<typeof cookies>>);
 
       const { getSession } = await import('./portal-auth');
       const session = await getSession();
@@ -65,13 +65,13 @@ describe('Session Management', () => {
       const { cookies } = await import('next/headers');
       const mockCookies = vi.mocked(cookies);
 
-      mockCookies.mockReturnValue({
+      mockCookies.mockResolvedValue({
         get: vi.fn(),
         set: vi.fn(),
         delete: deleteFn,
         getAll: vi.fn().mockReturnValue([]),
         has: vi.fn().mockReturnValue(false),
-      } as ReturnType<typeof cookies>);
+      } as unknown as Awaited<ReturnType<typeof cookies>>);
 
       const { destroySession } = await import('./portal-auth');
       await destroySession();
