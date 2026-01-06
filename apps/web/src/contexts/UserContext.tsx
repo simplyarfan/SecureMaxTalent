@@ -45,15 +45,20 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  const fetchCurrentUser = useCallback(async () => {
+  const fetchCurrentUser = useCallback(async (redirectOnUnauthorized = false) => {
     try {
       const response = await fetch("/api/auth/me");
       const data = await response.json();
 
       if (response.status === 401) {
-        // User is not authenticated - clear user and don't redirect here
-        // Let the page components handle redirect if needed
+        // User is not authenticated or was deleted/deactivated
         setUser(null);
+
+        // If forceLogout flag is set or we should redirect, go to login
+        // This happens when user was deleted or deactivated while logged in
+        if (data.forceLogout || redirectOnUnauthorized) {
+          router.push("/login");
+        }
       } else if (data.success && data.data) {
         setUser(data.data);
       } else {
@@ -65,11 +70,35 @@ export function UserProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     fetchCurrentUser();
   }, [fetchCurrentUser]);
+
+  // Periodically check if user session is still valid (every 30 seconds)
+  // This catches cases where user is deleted/deactivated while logged in
+  useEffect(() => {
+    if (!user) return; // Only check if user is logged in
+
+    const interval = setInterval(() => {
+      fetchCurrentUser(true); // redirect on unauthorized
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, [user, fetchCurrentUser]);
+
+  // Also check when window regains focus (more responsive)
+  useEffect(() => {
+    if (!user) return;
+
+    const handleFocus = () => {
+      fetchCurrentUser(true);
+    };
+
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [user, fetchCurrentUser]);
 
   const logout = useCallback(async () => {
     try {

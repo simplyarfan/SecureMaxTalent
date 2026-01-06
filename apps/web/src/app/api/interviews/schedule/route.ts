@@ -180,9 +180,9 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Send email notification if requested
+    // Send email notification if requested - MUST succeed or operation fails
     if (sendEmailNotification) {
-      await sendInterviewScheduledEmail({
+      const emailResult = await sendInterviewScheduledEmail({
         userId: user.id,
         candidateEmail: candidate.email,
         candidateName: candidate.fullName,
@@ -200,6 +200,26 @@ export async function POST(request: NextRequest) {
         applicationId,
         candidateId,
       });
+
+      if (!emailResult.success) {
+        // Rollback: delete the interview if email fails
+        await prisma.interview.delete({ where: { id: interview.id } });
+        // Revert application status
+        await prisma.application.update({
+          where: { id: applicationId },
+          data: { status: "SCREENING" },
+        });
+        // Delete the activity log
+        await prisma.activity.deleteMany({
+          where: { entityId: interview.id, entityType: "interview" },
+        });
+
+        console.error("Failed to send interview email:", emailResult.error);
+        return NextResponse.json(
+          { success: false, error: "Failed to send interview notification email. Please try again." },
+          { status: 500 }
+        );
+      }
     }
 
     // Send candidate notification (portal)

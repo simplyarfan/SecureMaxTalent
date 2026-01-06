@@ -7,6 +7,7 @@ import { UsersModule } from "./users/users.module";
 import { JobsModule } from "./jobs/jobs.module";
 import { CandidatesModule } from "./candidates/candidates.module";
 import { ApplicationsModule } from "./applications/applications.module";
+import { AdminModule } from "./admin/admin.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { LoggerModule } from "./common/logger";
 import { HealthController } from "./health.controller";
@@ -50,6 +51,7 @@ import { CustomThrottlerGuard } from "./common/guards/custom-throttler.guard";
     JobsModule,
     CandidatesModule,
     ApplicationsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [

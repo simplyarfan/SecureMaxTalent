@@ -25,4 +25,9 @@ export {
   CACHE_TTL,
   // Types
   type RedisRateLimitResult,
+  // Presence tracking
+  updatePresence,
+  isUserOnline,
+  getOnlineUsers,
+  removePresence,
 } from "@apex-talent/utils/cache";

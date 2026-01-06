@@ -126,7 +126,7 @@ export const changePasswordSchema = z.object({
 // User Schemas
 // ============================================
 
-export const userRoleSchema = z.enum(['ADMIN', 'RECRUITER', 'HIRING_MANAGER', 'INTERVIEWER']);
+export const userRoleSchema = z.enum(['ADMIN', 'RECRUITER', 'HIRING_MANAGER']);
 
 export const updateUserSchema = z.object({
   fullName: nameSchema.optional(),

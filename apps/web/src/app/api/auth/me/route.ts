@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { getCurrentUser, generateToken, setAuthCookie } from "@/lib/auth";
+import { getCurrentUser, generateToken, setAuthCookie, clearAuthCookie, getAuthToken, verifyToken } from "@/lib/auth";
 
 // GET /api/auth/me - Get current authenticated user
 export async function GET() {
@@ -8,9 +8,17 @@ export async function GET() {
     const authUser = await getCurrentUser();
 
     if (!authUser) {
-      // User is not authenticated - redirect to login
+      // User is not authenticated or was deleted/deactivated
+      // Clear the auth cookie to force logout
+      const token = await getAuthToken();
+      if (token) {
+        // Token exists but user doesn't - user was likely deleted
+        // Clear the invalid cookie
+        await clearAuthCookie();
+      }
+
       return NextResponse.json(
-        { success: false, error: "Not authenticated" },
+        { success: false, error: "Not authenticated", forceLogout: true },
         { status: 401 }
       );
     }

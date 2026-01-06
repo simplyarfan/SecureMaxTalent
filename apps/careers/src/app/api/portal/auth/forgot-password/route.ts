@@ -43,22 +43,17 @@ export async function POST(request: Request) {
       },
     });
 
-    // Send password reset email
-    try {
-      await sendPasswordResetEmail(account.email, account.fullName, resetToken);
-    } catch (emailError) {
-      console.error("Failed to send password reset email:", emailError);
-      // Still return success to prevent email enumeration
-    }
+    // Send password reset email - MUST succeed or operation fails
+    await sendPasswordResetEmail(account.email, account.fullName, resetToken);
 
     return NextResponse.json({
       success: true,
-      message: "If an account exists with this email, a password reset link will be sent.",
+      message: "Password reset link has been sent to your email.",
     });
   } catch (error) {
     console.error("Error requesting password reset:", error);
     return NextResponse.json(
-      { success: false, error: "Failed to process request" },
+      { success: false, error: "Failed to send password reset email. Please try again." },
       { status: 500 }
     );
   }

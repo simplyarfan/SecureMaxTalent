@@ -1,13 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle, UserPlus } from "lucide-react";
 
 export default function RegisterPage() {
-  const router = useRouter();
-
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,6 +12,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [registrationComplete, setRegistrationComplete] = useState(false);
 
   // Password strength validation
   const passwordChecks = {
@@ -56,13 +54,51 @@ export default function RegisterPage() {
         return;
       }
 
-      // Redirect to dashboard on success (user is auto-logged in)
-      router.push("/dashboard");
+      // Show success message on the same page instead of redirecting
+      setRegistrationComplete(true);
+      setLoading(false);
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
       setLoading(false);
     }
   };
+
+  // Show success message after registration
+  if (registrationComplete) {
+    return (
+      <div className="bg-white rounded-xl shadow-lg p-8">
+        <div className="text-center">
+          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
+            <UserPlus className="h-8 w-8 text-green-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900">Account created!</h2>
+          <p className="text-gray-600 mt-4">
+            Your account has been created successfully.
+          </p>
+          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-left">
+            <div className="flex items-start gap-3">
+              <Mail className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-blue-900">Check your email</p>
+                <p className="text-sm text-blue-800 mt-1">
+                  We&apos;ve sent a verification link to <strong>{email}</strong>. Please click the link to verify your account before signing in.
+                </p>
+              </div>
+            </div>
+          </div>
+          <p className="text-gray-500 mt-4 text-sm">
+            Didn&apos;t receive the email? Check your spam folder or contact support.
+          </p>
+        </div>
+        <Link
+          href="/login"
+          className="mt-8 w-full py-3 px-4 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium rounded-lg transition-colors flex items-center justify-center"
+        >
+          Return to login
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-8">

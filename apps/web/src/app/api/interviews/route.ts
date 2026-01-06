@@ -215,7 +215,7 @@ export async function POST(request: Request) {
       });
     }
 
-    // Send email notification to candidate if requested
+    // Send email notification to candidate if requested - MUST succeed or operation fails
     if (body.sendEmailNotification && applicantEmail) {
       const interviewTime = scheduledAt.toLocaleTimeString("en-US", {
         hour: "2-digit",
@@ -224,7 +224,7 @@ export async function POST(request: Request) {
       });
       const interviewDate = scheduledAt.toISOString().split("T")[0];
 
-      await sendInterviewScheduledEmail({
+      const emailResult = await sendInterviewScheduledEmail({
         userId: user.id,
         candidateEmail: applicantEmail,
         candidateName: applicantName,
@@ -241,6 +241,31 @@ export async function POST(request: Request) {
         applicationId: body.applicationId,
         candidateId: application.candidateId || undefined,
       });
+
+      if (!emailResult.success) {
+        // Rollback: delete the interview if email fails
+        await prisma.interview.delete({ where: { id: interview.id } });
+        // Delete the activity log
+        await prisma.activity.deleteMany({
+          where: { entityId: interview.id, entityType: "interview" },
+        });
+        // Delete notification if we created one
+        if (body.interviewerId && body.interviewerId !== user.id) {
+          await prisma.notification.deleteMany({
+            where: {
+              userId: body.interviewerId,
+              type: "INTERVIEW_SCHEDULED",
+              actionUrl: { contains: application.id },
+            },
+          });
+        }
+
+        console.error("Failed to send interview email:", emailResult.error);
+        return NextResponse.json(
+          { success: false, error: "Failed to send interview notification email. Please try again." },
+          { status: 500 }
+        );
+      }
     }
 
     return NextResponse.json({ success: true, data: interview });

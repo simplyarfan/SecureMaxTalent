@@ -248,7 +248,7 @@ export async function DELETE(
       },
     });
 
-    // Send cancellation email if applicant has email and sendEmail is true
+    // Send cancellation email if applicant has email and sendEmail is true - MUST succeed
     if (sendEmail && applicantEmail) {
       // Format date and time
       const scheduledDate = new Date(interview.scheduledAt);
@@ -288,7 +288,21 @@ export async function DELETE(
       });
 
       if (!emailResult.success) {
-        console.warn("Failed to send cancellation email:", emailResult.error);
+        // Rollback: revert interview status back to SCHEDULED
+        await prisma.interview.update({
+          where: { id },
+          data: { status: "SCHEDULED" },
+        });
+        // Delete the activity log we just created
+        await prisma.activity.deleteMany({
+          where: { entityId: id, entityType: "interview", action: "interview_cancelled" },
+        });
+
+        console.error("Failed to send cancellation email:", emailResult.error);
+        return NextResponse.json(
+          { success: false, error: "Failed to send cancellation notification email. Please try again." },
+          { status: 500 }
+        );
       }
     }
 

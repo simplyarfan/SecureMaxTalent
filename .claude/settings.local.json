@@ -8,5 +8,15 @@
     ],
     "deny": [],
     "ask": []
-  }
+  },
+  "enabledMcpjsonServers": [
+    "supabase",
+    "resend",
+    "hostinger-mcp",
+    "cloudflare-docs",
+    "cloudflare-bindings",
+    "cloudflare-radar",
+    "cloudflare-browser"
+  ],
+  "enableAllProjectMcpServers": true
 }

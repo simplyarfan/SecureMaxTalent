@@ -9,21 +9,29 @@ import {
   Users,
   UsersRound,
   Calendar,
-  BarChart3,
   Settings,
   LogOut,
   ChevronLeft,
+  Shield,
 } from "lucide-react";
 import { useState } from "react";
 import { useUser } from "@/contexts/UserContext";
+import type { LucideIcon } from "lucide-react";
 
-const navigation = [
+interface NavItem {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+  adminOnly?: boolean;
+}
+
+const navigation: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Jobs", href: "/dashboard/jobs", icon: Briefcase },
   { name: "Candidates", href: "/dashboard/candidates", icon: Users },
   { name: "Communities", href: "/dashboard/communities", icon: UsersRound },
   { name: "Schedule", href: "/dashboard/schedule", icon: Calendar },
-  { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
+  { name: "Admin", href: "/dashboard/admin", icon: Shield, adminOnly: true },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
@@ -74,26 +82,28 @@ export function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 py-4 px-2 space-y-1">
-        {navigation.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={clsx(
-                "flex items-center gap-3 h-10 px-3 rounded transition-colors",
-                isActive
-                  ? "bg-deep-indigo/10 text-deep-indigo"
-                  : "text-slate-500 hover:bg-slate-50 hover:text-charcoal"
-              )}
-            >
-              <item.icon className="w-5 h-5 flex-shrink-0" />
-              {!collapsed && (
-                <span className="text-small font-semibold">{item.name}</span>
-              )}
-            </Link>
-          );
-        })}
+        {navigation
+          .filter((item) => !item.adminOnly || user?.role === "ADMIN")
+          .map((item) => {
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                className={clsx(
+                  "flex items-center gap-3 h-10 px-3 rounded transition-colors",
+                  isActive
+                    ? "bg-deep-indigo/10 text-deep-indigo"
+                    : "text-slate-500 hover:bg-slate-50 hover:text-charcoal"
+                )}
+              >
+                <item.icon className="w-5 h-5 flex-shrink-0" />
+                {!collapsed && (
+                  <span className="text-small font-semibold">{item.name}</span>
+                )}
+              </Link>
+            );
+          })}
       </nav>
 
       {/* User Section */}

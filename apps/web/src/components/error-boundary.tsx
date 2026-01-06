@@ -131,8 +131,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         return this.props.fallback;
       }
 
+      // Only show technical details in development mode
+      // In production, users should never see stack traces
       const isDev = process.env.NODE_ENV === "development";
-      const showDetails = this.props.showDetails ?? isDev;
+      const showDetails = isDev && (this.props.showDetails ?? true);
 
       return (
         <div className="min-h-[400px] flex items-center justify-center p-6">

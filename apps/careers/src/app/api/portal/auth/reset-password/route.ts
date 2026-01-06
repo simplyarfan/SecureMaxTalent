@@ -56,13 +56,8 @@ export async function POST(request: Request) {
       },
     });
 
-    // Send confirmation email
-    try {
-      await sendPasswordResetConfirmationEmail(account.email, account.fullName);
-    } catch (emailError) {
-      console.error("Failed to send password reset confirmation email:", emailError);
-      // Don't fail the request if email fails - password was still reset
-    }
+    // Send confirmation email - MUST succeed
+    await sendPasswordResetConfirmationEmail(account.email, account.fullName);
 
     return NextResponse.json({
       success: true,
@@ -71,7 +66,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Error resetting password:", error);
     return NextResponse.json(
-      { success: false, error: "Failed to reset password" },
+      { success: false, error: "Failed to reset password. Please try again." },
       { status: 500 }
     );
   }

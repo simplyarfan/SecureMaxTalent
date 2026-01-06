@@ -954,7 +954,6 @@ enum UserRole {
   ADMIN
   RECRUITER
   HIRING_MANAGER
-  INTERVIEWER
 }
 
 enum JobStatus {

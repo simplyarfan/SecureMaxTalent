@@ -199,28 +199,22 @@ export function getEmailWrapper(
  * Send an email via SMTP
  *
  * @param options - Email options
- * @returns True if sent successfully
+ * @throws Error if email fails to send
  */
-export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
-  try {
-    const transport = createEmailTransporter();
-    const config = getEmailConfig();
+export async function sendEmail(options: SendEmailOptions): Promise<void> {
+  const transport = createEmailTransporter();
+  const config = getEmailConfig();
 
-    await transport.sendMail({
-      from: options.from || config.from,
-      to: options.to,
-      subject: options.subject,
-      html: options.html,
-      text: options.text || options.html.replace(/<[^>]*>/g, ""),
-    });
+  await transport.sendMail({
+    from: options.from || config.from,
+    to: options.to,
+    subject: options.subject,
+    html: options.html,
+    text: options.text || options.html.replace(/<[^>]*>/g, ""),
+  });
 
-    if (process.env.NODE_ENV !== "production") {
-      console.log(`[Email] Sent to ${options.to}: ${options.subject}`);
-    }
-    return true;
-  } catch (error) {
-    console.error("[Email] Failed to send:", error);
-    return false;
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`[Email] Sent to ${options.to}: ${options.subject}`);
   }
 }
 

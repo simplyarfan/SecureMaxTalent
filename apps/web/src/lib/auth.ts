@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import prisma from "./db";
 import crypto from "crypto";
-import { sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail } from "./smtp-email";
+import { sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail, sendNewUserRegistrationNotification } from "./smtp-email";
 
 // ============================================
 // Configuration
@@ -321,10 +321,33 @@ export async function registerUser(data: {
       },
     });
 
-    // Send verification email (async, don't block registration)
-    sendVerificationEmail(user.email, user.fullName, emailVerifyToken).catch((err) => {
-      console.error("Failed to send verification email:", err);
-    });
+    // Send verification email - MUST succeed or registration fails
+    try {
+      await sendVerificationEmail(user.email, user.fullName, emailVerifyToken);
+    } catch (emailError) {
+      // Rollback: delete the user if email fails
+      await prisma.user.delete({ where: { id: user.id } });
+      console.error("Failed to send verification email:", emailError);
+      return { success: false, error: "Failed to send verification email. Please try again." };
+    }
+
+    // Notify admins about new user registration (async, non-blocking)
+    try {
+      const admins = await prisma.user.findMany({
+        where: { companyId, role: "ADMIN", isActive: true },
+        select: { email: true },
+      });
+      const adminEmails = admins.map((admin) => admin.email);
+      if (adminEmails.length > 0) {
+        // Don't await - send in background
+        sendNewUserRegistrationNotification(adminEmails, user.fullName, user.email).catch((err) =>
+          console.error("Failed to send admin notification:", err)
+        );
+      }
+    } catch (notifyError) {
+      // Non-critical error - log and continue
+      console.error("Failed to notify admins:", notifyError);
+    }
 
     return {
       success: true,
@@ -389,6 +412,11 @@ export async function loginUser(
     const isValid = await comparePassword(password, user.passwordHash);
     if (!isValid) {
       return { success: false, error: "Invalid email or password" };
+    }
+
+    // Check if email is verified
+    if (!user.emailVerified) {
+      return { success: false, error: "Please verify your email before signing in. Check your inbox for the verification link." };
     }
 
     // Generate JWT token
@@ -459,10 +487,8 @@ export async function verifyEmail(token: string): Promise<{ success: boolean; er
       },
     });
 
-    // Send welcome email (async)
-    sendWelcomeEmail(user.email, user.fullName).catch((err) => {
-      console.error("Failed to send welcome email:", err);
-    });
+    // Send welcome email - MUST succeed or verification fails
+    await sendWelcomeEmail(user.email, user.fullName);
 
     return { success: true };
   } catch (error) {
@@ -473,6 +499,7 @@ export async function verifyEmail(token: string): Promise<{ success: boolean; er
 
 /**
  * Request password reset
+ * IMPORTANT: Email must be sent successfully or operation fails
  */
 export async function requestPasswordReset(
   email: string
@@ -482,7 +509,7 @@ export async function requestPasswordReset(
       where: { email: email.toLowerCase() },
     });
 
-    // Always return success to prevent email enumeration
+    // Always return success to prevent email enumeration (if user doesn't exist)
     if (!user) {
       return { success: true };
     }
@@ -500,16 +527,14 @@ export async function requestPasswordReset(
       },
     });
 
-    // Send password reset email with PLAINTEXT token (async, don't block response)
+    // Send password reset email - MUST succeed or operation fails
     // User receives plaintext, we store hash
-    sendPasswordResetEmail(user.email, user.fullName, token).catch((err) => {
-      console.error("Failed to send password reset email:", err);
-    });
+    await sendPasswordResetEmail(user.email, user.fullName, token);
 
     return { success: true };
   } catch (error) {
     console.error("Password reset request error:", error);
-    return { success: false, error: "Failed to process request. Please try again." };
+    return { success: false, error: "Failed to send password reset email. Please try again." };
   }
 }
 

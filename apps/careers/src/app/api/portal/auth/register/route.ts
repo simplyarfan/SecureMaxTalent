@@ -87,16 +87,24 @@ export async function POST(request: Request) {
       },
     });
 
-    // Create session and set cookie
+    // Send verification email - MUST succeed or registration fails
+    try {
+      await sendVerificationEmail(account.email, account.fullName, verificationToken);
+    } catch (emailError) {
+      // Rollback: delete the account if email fails
+      await prisma.candidateAccount.delete({ where: { id: account.id } });
+      console.error("Failed to send verification email:", emailError);
+      return NextResponse.json(
+        { success: false, error: "Failed to send verification email. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    // Create session and set cookie only after email is sent
     await createSession({
       id: account.id,
       email: account.email,
       fullName: account.fullName,
-    });
-
-    // Send verification email (fire and forget - don't block registration)
-    sendVerificationEmail(account.email, account.fullName, verificationToken).catch((err) => {
-      console.error("Failed to send verification email:", err);
     });
 
     return NextResponse.json({

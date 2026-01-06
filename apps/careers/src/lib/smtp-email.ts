@@ -19,18 +19,19 @@ import {
 export { testEmailConnection } from "@apex-talent/utils/email";
 
 // Re-export sendEmail
-export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
-  return sharedSendEmail(options);
+export async function sendEmail(options: SendEmailOptions): Promise<void> {
+  await sharedSendEmail(options);
 }
 
 /**
  * Send email verification email (Candidate Portal)
+ * @throws Error if email fails to send
  */
 export async function sendVerificationEmail(
   email: string,
   name: string,
   verificationToken: string
-): Promise<boolean> {
+): Promise<void> {
   const appUrl = process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
   const verificationUrl = `${appUrl}/portal/verify-email?token=${verificationToken}`;
 
@@ -101,23 +102,24 @@ export async function sendVerificationEmail(
     ${createSignature()}
   `;
 
-  const html = getEmailWrapper(content, "Verify Your Email - SecureMax", { portalType: "candidate" });
+  const html = getEmailWrapper(content, "Verify Your Email - SecureMax Talent", { portalType: "candidate" });
 
-  return sendEmail({
+  await sendEmail({
     to: email,
-    subject: "Verify your email - SecureMax Careers",
+    subject: "Verify your email - SecureMax Talent Careers",
     html,
   });
 }
 
 /**
  * Send password reset email (Candidate Portal)
+ * @throws Error if email fails to send
  */
 export async function sendPasswordResetEmail(
   email: string,
   name: string,
   resetToken: string
-): Promise<boolean> {
+): Promise<void> {
   const appUrl = process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
   const resetUrl = `${appUrl}/portal/reset-password?token=${resetToken}`;
 
@@ -159,22 +161,23 @@ export async function sendPasswordResetEmail(
     ${createSignature()}
   `;
 
-  const html = getEmailWrapper(content, "Reset Your Password - SecureMax", { portalType: "candidate" });
+  const html = getEmailWrapper(content, "Reset Your Password - SecureMax Talent", { portalType: "candidate" });
 
-  return sendEmail({
+  await sendEmail({
     to: email,
-    subject: "Reset your password - SecureMax Careers",
+    subject: "Reset your password - SecureMax Talent Careers",
     html,
   });
 }
 
 /**
  * Send password reset confirmation email (Candidate Portal)
+ * @throws Error if email fails to send
  */
 export async function sendPasswordResetConfirmationEmail(
   email: string,
   name: string
-): Promise<boolean> {
+): Promise<void> {
   const formattedDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -237,11 +240,11 @@ export async function sendPasswordResetConfirmationEmail(
     ${createSignature()}
   `;
 
-  const html = getEmailWrapper(content, "Password Changed - SecureMax", { portalType: "candidate" });
+  const html = getEmailWrapper(content, "Password Changed - SecureMax Talent", { portalType: "candidate" });
 
-  return sendEmail({
+  await sendEmail({
     to: email,
-    subject: "Your password has been changed - SecureMax Careers",
+    subject: "Your password has been changed - SecureMax Talent Careers",
     html,
   });
 }

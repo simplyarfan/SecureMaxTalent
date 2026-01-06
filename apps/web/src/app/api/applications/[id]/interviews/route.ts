@@ -207,7 +207,7 @@ export async function POST(
       },
     });
 
-    // Send email notification if requested
+    // Send email notification if requested - MUST succeed or operation fails
     if (sendInvite && applicantEmail) {
       // Map type to lowercase for email service
       const emailInterviewType: "video" | "phone" | "in-person" =
@@ -249,7 +249,25 @@ export async function POST(
       });
 
       if (!emailResult.success) {
-        console.warn("Failed to send interview email:", emailResult.error);
+        // Rollback: delete the interview if email fails
+        await prisma.interview.delete({ where: { id: interview.id } });
+        // Revert application status if we changed it
+        if (application.status !== "INTERVIEW") {
+          await prisma.application.update({
+            where: { id: applicationId },
+            data: { status: application.status },
+          });
+        }
+        // Delete the activity log
+        await prisma.activity.deleteMany({
+          where: { entityId: interview.id, entityType: "interview" },
+        });
+
+        console.error("Failed to send interview email:", emailResult.error);
+        return NextResponse.json(
+          { success: false, error: "Failed to send interview notification email. Please try again." },
+          { status: 500 }
+        );
       }
     }
 

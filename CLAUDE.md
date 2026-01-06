@@ -45,7 +45,7 @@ npm run lint             # Lint all apps
 | **Frontend** | Next.js (App Router) | 15.5.9 |
 | **Backend** | NestJS | 10.4.15 |
 | **Language** | TypeScript | 5.3.3 |
-| **Database** | PostgreSQL (Neon) | - |
+| **Database** | PostgreSQL (Neon) | Project ID: `muddy-mouse-08403730` |
 | **ORM** | Prisma | 6.1.0 |
 | **Styling** | Tailwind CSS | 3.4.17 |
 | **State (Web)** | React Query + SWR | 5.62 / 2.3.8 |

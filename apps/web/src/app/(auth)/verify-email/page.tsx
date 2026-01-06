@@ -3,15 +3,16 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Mail, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { Mail, AlertCircle, CheckCircle, Loader2, UserPlus } from "lucide-react";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const errorParam = searchParams.get("error");
+  const justRegistered = searchParams.get("registered") === "true";
 
-  const [status, setStatus] = useState<"loading" | "success" | "error" | "pending">(
-    token ? "loading" : errorParam ? "error" : "pending"
+  const [status, setStatus] = useState<"loading" | "success" | "error" | "pending" | "just_registered">(
+    token ? "loading" : errorParam ? "error" : justRegistered ? "just_registered" : "pending"
   );
   const [message, setMessage] = useState("");
 
@@ -76,7 +77,7 @@ function VerifyEmailContent() {
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="mt-8 w-full py-3 px-4 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg transition-colors flex items-center justify-center"
         >
           Sign in to your account
         </Link>
@@ -111,6 +112,43 @@ function VerifyEmailContent() {
             Create new account
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  // Just registered state - show success message with email verification instructions
+  if (status === "just_registered") {
+    return (
+      <div className="bg-white rounded-xl shadow-lg p-8">
+        <div className="text-center">
+          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
+            <UserPlus className="h-8 w-8 text-green-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900">Account created!</h2>
+          <p className="text-gray-600 mt-4">
+            Your account has been created successfully.
+          </p>
+          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-left">
+            <div className="flex items-start gap-3">
+              <Mail className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-blue-900">Check your email</p>
+                <p className="text-sm text-blue-800 mt-1">
+                  We&apos;ve sent a verification link to your email address. Please click the link to verify your account before signing in.
+                </p>
+              </div>
+            </div>
+          </div>
+          <p className="text-gray-500 mt-4 text-sm">
+            Didn&apos;t receive the email? Check your spam folder or contact support.
+          </p>
+        </div>
+        <Link
+          href="/login"
+          className="mt-8 w-full py-3 px-4 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium rounded-lg transition-colors flex items-center justify-center"
+        >
+          Return to login
+        </Link>
       </div>
     );
   }

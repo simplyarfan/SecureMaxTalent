@@ -57,19 +57,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // Generate JWT and set cookie
-    const token = generateToken({
-      userId: result.user.id,
-      email: result.user.email,
-      role: result.user.role,
-      companyId: result.user.companyId,
-    });
-    await setAuthCookie(token);
+    // DO NOT set auth cookie here - user must verify email first
+    // The user will be redirected to a "check your email" page
 
     logger.authEvent("register", true, { userId: result.user.id, email });
     return NextResponse.json({
       success: true,
-      user: result.user,
       message: "Account created successfully. Please check your email to verify your account.",
     });
   } catch (error) {

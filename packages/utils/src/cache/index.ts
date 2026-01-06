@@ -326,3 +326,118 @@ export async function redisHealthCheck(): Promise<boolean> {
 export function getRedisClient(): Redis | null {
   return getRedis();
 }
+
+// ============================================
+// Presence Tracking
+// ============================================
+
+const PRESENCE_TTL = 35; // 35 seconds TTL - user must heartbeat every 30s
+const PRESENCE_KEY_PREFIX = "presence:";
+const PRESENCE_COMPANY_KEY_PREFIX = "presence:company:";
+
+/**
+ * Update user presence (heartbeat)
+ * @param userId - User ID
+ * @param companyId - Company ID (for querying all online users in company)
+ * @returns true if successful
+ */
+export async function updatePresence(
+  userId: string,
+  companyId: string
+): Promise<boolean> {
+  const client = getRedis();
+  if (!client) return false;
+
+  try {
+    const now = Date.now();
+    const userKey = `${PRESENCE_KEY_PREFIX}${userId}`;
+    const companyKey = `${PRESENCE_COMPANY_KEY_PREFIX}${companyId}`;
+
+    // Set individual user presence with TTL
+    await client.set(userKey, now.toString(), { ex: PRESENCE_TTL });
+
+    // Add user to company's online users set with score as timestamp
+    await client.zadd(companyKey, { score: now, member: userId });
+
+    // Cleanup: remove expired members (older than PRESENCE_TTL seconds)
+    const cutoff = now - PRESENCE_TTL * 1000;
+    await client.zremrangebyscore(companyKey, 0, cutoff);
+
+    return true;
+  } catch (error) {
+    console.error(`[Redis] Error updating presence for ${userId}:`, error);
+    return false;
+  }
+}
+
+/**
+ * Check if a user is online
+ * @param userId - User ID
+ * @returns true if user is online
+ */
+export async function isUserOnline(userId: string): Promise<boolean> {
+  const client = getRedis();
+  if (!client) return false;
+
+  try {
+    const userKey = `${PRESENCE_KEY_PREFIX}${userId}`;
+    const exists = await client.exists(userKey);
+    return exists === 1;
+  } catch (error) {
+    console.error(`[Redis] Error checking presence for ${userId}:`, error);
+    return false;
+  }
+}
+
+/**
+ * Get all online users for a company
+ * @param companyId - Company ID
+ * @returns Array of online user IDs
+ */
+export async function getOnlineUsers(companyId: string): Promise<string[]> {
+  const client = getRedis();
+  if (!client) return [];
+
+  try {
+    const companyKey = `${PRESENCE_COMPANY_KEY_PREFIX}${companyId}`;
+    const now = Date.now();
+    const cutoff = now - PRESENCE_TTL * 1000;
+
+    // Clean up expired members first
+    await client.zremrangebyscore(companyKey, 0, cutoff);
+
+    // Get all active members
+    const members = await client.zrange(companyKey, 0, -1);
+    return members as string[];
+  } catch (error) {
+    console.error(`[Redis] Error getting online users for company ${companyId}:`, error);
+    return [];
+  }
+}
+
+/**
+ * Remove user presence (on logout)
+ * @param userId - User ID
+ * @param companyId - Company ID
+ * @returns true if successful
+ */
+export async function removePresence(
+  userId: string,
+  companyId: string
+): Promise<boolean> {
+  const client = getRedis();
+  if (!client) return false;
+
+  try {
+    const userKey = `${PRESENCE_KEY_PREFIX}${userId}`;
+    const companyKey = `${PRESENCE_COMPANY_KEY_PREFIX}${companyId}`;
+
+    await client.del(userKey);
+    await client.zrem(companyKey, userId);
+
+    return true;
+  } catch (error) {
+    console.error(`[Redis] Error removing presence for ${userId}:`, error);
+    return false;
+  }
+}

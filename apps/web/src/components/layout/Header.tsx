@@ -20,8 +20,8 @@ const mainNavigation = [
   { name: "Jobs", href: "/dashboard/jobs" },
   { name: "Candidates", href: "/dashboard/candidates" },
   { name: "Communities", href: "/dashboard/communities" },
-  { name: "Onboarding", href: "/dashboard/onboarding", hiringManagerOnly: true },
-  { name: "Analytics", href: "/dashboard/analytics", hasDropdown: true, hiringManagerOnly: true },
+  { name: "Admin", href: "/dashboard/admin", adminOnly: true },
+  { name: "Metrics", href: "/dashboard/admin", hiringManagerOnly: true },
 ];
 
 export function Header() {
@@ -29,7 +29,7 @@ export function Header() {
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const userDropdownRef = useRef<HTMLDivElement>(null);
-  const { isHiringManager, user, logout } = useUser();
+  const { isHiringManager, isAdmin, user, logout } = useUser();
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -62,8 +62,13 @@ export function Header() {
 
   // Filter navigation items based on user role
   const filteredNavigation = mainNavigation.filter((item) => {
-    if (item.hiringManagerOnly) {
-      return isHiringManager;
+    // Admin-only items (like Admin page)
+    if ("adminOnly" in item && item.adminOnly) {
+      return isAdmin;
+    }
+    // Hiring Manager only items (Metrics link - shows for hiring managers, not admins who have "Admin")
+    if ("hiringManagerOnly" in item && item.hiringManagerOnly) {
+      return isHiringManager && !isAdmin;
     }
     return true;
   });
@@ -103,7 +108,6 @@ export function Header() {
               )}
             >
               {item.name}
-              {item.hasDropdown && <ChevronDown className="w-4 h-4" />}
               {isActive && (
                 <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
               )}

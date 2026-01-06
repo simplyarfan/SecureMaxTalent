@@ -20,18 +20,19 @@ import {
 export { testEmailConnection } from "@apex-talent/utils/email";
 
 // Re-export sendEmail with HR portal type
-export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
-  return sharedSendEmail(options);
+export async function sendEmail(options: SendEmailOptions): Promise<void> {
+  await sharedSendEmail(options);
 }
 
 /**
  * Send email verification email (HR Portal)
+ * @throws Error if email fails to send
  */
 export async function sendVerificationEmail(
   email: string,
   name: string,
   verificationToken: string
-): Promise<boolean> {
+): Promise<void> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const verificationUrl = `${appUrl}/verify-email?token=${verificationToken}`;
 
@@ -102,23 +103,24 @@ export async function sendVerificationEmail(
     ${createSignature()}
   `;
 
-  const html = getEmailWrapper(content, "Verify Your Email - SecureMax", { portalType: "hr" });
+  const html = getEmailWrapper(content, "Verify Your Email - SecureMax Talent", { portalType: "hr" });
 
-  return sendEmail({
+  await sendEmail({
     to: email,
-    subject: "Verify your email - SecureMax",
+    subject: "Verify your email - SecureMax Talent",
     html,
   });
 }
 
 /**
  * Send password reset email (HR Portal)
+ * @throws Error if email fails to send
  */
 export async function sendPasswordResetEmail(
   email: string,
   name: string,
   resetToken: string
-): Promise<boolean> {
+): Promise<void> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const resetUrl = `${appUrl}/reset-password?token=${resetToken}`;
 
@@ -160,22 +162,23 @@ export async function sendPasswordResetEmail(
     ${createSignature()}
   `;
 
-  const html = getEmailWrapper(content, "Reset Your Password - SecureMax", { portalType: "hr" });
+  const html = getEmailWrapper(content, "Reset Your Password - SecureMax Talent", { portalType: "hr" });
 
-  return sendEmail({
+  await sendEmail({
     to: email,
-    subject: "Reset your password - SecureMax",
+    subject: "Reset your password - SecureMax Talent",
     html,
   });
 }
 
 /**
  * Send welcome email after verification (HR Portal)
+ * @throws Error if email fails to send
  */
 export async function sendWelcomeEmail(
   email: string,
   name: string
-): Promise<boolean> {
+): Promise<void> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const loginUrl = `${appUrl}/login`;
 
@@ -250,20 +253,21 @@ export async function sendWelcomeEmail(
       "info"
     )}
 
-    ${createSignature("The SecureMax Team", "Welcome aboard!")}
+    ${createSignature("The SecureMax Talent Team", "Welcome aboard!")}
   `;
 
-  const html = getEmailWrapper(content, "Welcome to SecureMax!", { portalType: "hr" });
+  const html = getEmailWrapper(content, "Welcome to SecureMax Talent!", { portalType: "hr" });
 
-  return sendEmail({
+  await sendEmail({
     to: email,
-    subject: "Welcome to SecureMax!",
+    subject: "Welcome to SecureMax Talent!",
     html,
   });
 }
 
 /**
  * Send application confirmation email to applicant
+ * @throws Error if email fails to send
  */
 export async function sendApplicationConfirmationEmail(
   email: string,
@@ -272,7 +276,7 @@ export async function sendApplicationConfirmationEmail(
   companyName: string,
   jobLocation?: string,
   portalUrl?: string
-): Promise<boolean> {
+): Promise<void> {
   const appUrl = process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
   const statusUrl = portalUrl || `${appUrl}/portal/applications`;
   const formattedDate = new Date().toLocaleDateString("en-US", {
@@ -388,7 +392,7 @@ export async function sendApplicationConfirmationEmail(
 
   const html = getEmailWrapper(content, `Application Received - ${jobTitle}`, { portalType: "hr" });
 
-  return sendEmail({
+  await sendEmail({
     to: email,
     subject: `Application Received - ${jobTitle} at ${companyName}`,
     html,
@@ -411,6 +415,7 @@ const STATUS_DISPLAY_NAMES: Record<string, string> = {
 
 /**
  * Send application status update email to applicant
+ * @throws Error if email fails to send
  */
 export async function sendApplicationStatusUpdateEmail(
   email: string,
@@ -419,14 +424,14 @@ export async function sendApplicationStatusUpdateEmail(
   companyName: string,
   newStatus: string,
   additionalMessage?: string
-): Promise<boolean> {
+): Promise<void> {
   const statusDisplay = STATUS_DISPLAY_NAMES[newStatus] || newStatus;
   const isPositive = ["SCREENING", "INTERVIEW", "ASSESSMENT", "OFFER", "HIRED"].includes(newStatus);
   const isRejection = newStatus === "REJECTED";
 
-  // Skip email for certain statuses
+  // Skip email for certain statuses (no error, just skip)
   if (newStatus === "NEW" || newStatus === "WITHDRAWN") {
-    return true;
+    return;
   }
 
   let statusMessage = "";
@@ -554,9 +559,99 @@ export async function sendApplicationStatusUpdateEmail(
   const subjectPrefix = isRejection ? "Application Update" : isPositive ? "Good News" : "Application Update";
   const html = getEmailWrapper(content, `${subjectPrefix} - ${jobTitle}`, { portalType: "hr" });
 
-  return sendEmail({
+  await sendEmail({
     to: email,
     subject: `${subjectPrefix}: ${jobTitle} at ${companyName}`,
     html,
   });
+}
+
+/**
+ * Send admin notification when a new user registers (requires role assignment)
+ * This notifies admins so they can assign an appropriate role to the new user
+ * @throws Error if email fails to send
+ */
+export async function sendNewUserRegistrationNotification(
+  adminEmails: string[],
+  newUserName: string,
+  newUserEmail: string,
+  registrationDate: Date = new Date()
+): Promise<void> {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const adminUrl = `${appUrl}/dashboard/admin`;
+  const formattedDate = registrationDate.toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const content = `
+    <h2 style="margin: 0 0 24px 0; color: #111827; font-size: 20px; font-weight: 600;">New User Registration</h2>
+
+    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+      A new user has registered on the SecureMax Talent platform and requires role assignment.
+    </p>
+
+    <!-- User Details -->
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; margin: 24px 0;">
+      <tr>
+        <td style="padding: 24px;">
+          <p style="margin: 0 0 12px 0; color: #92400e; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
+            New User Details
+          </p>
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
+            <tr>
+              <td style="padding: 8px 0; color: #78350f; font-size: 14px; width: 100px;"><strong>Name:</strong></td>
+              <td style="padding: 8px 0; color: #1f2937; font-size: 14px;">${newUserName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #78350f; font-size: 14px;"><strong>Email:</strong></td>
+              <td style="padding: 8px 0; color: #1f2937; font-size: 14px;">${newUserEmail}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #78350f; font-size: 14px;"><strong>Registered:</strong></td>
+              <td style="padding: 8px 0; color: #1f2937; font-size: 14px;">${formattedDate}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #78350f; font-size: 14px;"><strong>Status:</strong></td>
+              <td style="padding: 8px 0;">
+                <span style="display: inline-block; background-color: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid #fcd34d;">
+                  Pending Role Assignment
+                </span>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    ${createActionBox(
+      "Action Required",
+      "Please review this user and assign an appropriate role (Recruiter, Hiring Manager, or Admin) to grant them access to the platform.",
+      "Assign Role",
+      adminUrl,
+      "blue"
+    )}
+
+    ${createNoticeBox(
+      "<strong>Note:</strong> The user is currently on a waiting screen and cannot access the platform until a role is assigned. They will be automatically redirected once you assign their role.",
+      "warning"
+    )}
+
+    ${createSignature()}
+  `;
+
+  const html = getEmailWrapper(content, "New User Registration - Action Required", { portalType: "hr" });
+
+  // Send to all admin emails
+  for (const adminEmail of adminEmails) {
+    await sendEmail({
+      to: adminEmail,
+      subject: `[Action Required] New User Registration: ${newUserName}`,
+      html,
+    });
+  }
 }

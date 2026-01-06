@@ -44,19 +44,12 @@ export async function POST() {
       data: { verificationToken },
     });
 
-    // Send verification email
-    const sent = await sendVerificationEmail(
+    // Send verification email - throws on failure
+    await sendVerificationEmail(
       account.email,
       account.fullName,
       verificationToken
     );
-
-    if (!sent) {
-      return NextResponse.json(
-        { success: false, error: "Failed to send verification email" },
-        { status: 500 }
-      );
-    }
 
     return NextResponse.json({
       success: true,
@@ -65,7 +58,7 @@ export async function POST() {
   } catch (error) {
     console.error("Error resending verification email:", error);
     return NextResponse.json(
-      { success: false, error: "Failed to resend verification email" },
+      { success: false, error: "Failed to send verification email. Please try again." },
       { status: 500 }
     );
   }
