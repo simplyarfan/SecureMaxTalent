@@ -984,6 +984,17 @@ NEXT_PUBLIC_CAREERS_URL=http://localhost:3001
 
 ## Git Workflow
 
+### CRITICAL: Git Identity Rules
+
+**NEVER add any Claude branding to commits. All commits must appear as if made by the repository owner.**
+
+- **Author:** Syed Arfan Hussain <syedarfan101@gmail.com>
+- **NO** "Generated with Claude Code" in commit messages
+- **NO** "Co-Authored-By: Claude" trailers
+- **NO** robot emojis or AI references
+- **NEVER** push to GitHub without explicit user approval
+- **ASK** before committing or pushing - do not auto-push
+
 ### Branch Naming
 - `feature/description` - New features
 - `fix/description` - Bug fixes
@@ -996,6 +1007,23 @@ type(scope): description
 
 Types: feat, fix, refactor, docs, test, chore
 Scope: web, api, careers, database, ui
+```
+
+**Example commit (CORRECT):**
+```
+fix(api): resolve TypeScript errors in test files
+
+- Fix supertest imports in integration tests
+- Add missing mock methods to Prisma service mocks
+```
+
+**Example commit (WRONG - DO NOT USE):**
+```
+fix(api): resolve TypeScript errors
+
+🤖 Generated with Claude Code
+
+Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
 ### Pre-commit Checklist
