@@ -1426,7 +1426,7 @@ function SendEmailModal({
                     onChange={(e) => setKeepInTalentPool(e.target.checked)}
                     className="w-4 h-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
                   />
-                  <span className="text-sm text-gray-700">Include "Your CV is in Our Talent Pool" section</span>
+                  <span className="text-sm text-gray-700">Include &quot;Your CV is in Our Talent Pool&quot; section</span>
                 </label>
               </div>
             )}

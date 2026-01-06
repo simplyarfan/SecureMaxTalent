@@ -60,21 +60,22 @@ export default defineConfig({
   ],
 
   // Web server configuration
+  // Commands run from root directory via --prefix
   webServer: [
     {
-      command: 'npm run dev:web',
+      command: 'npm run dev:web --prefix ..',
       url: 'http://localhost:3000',
       reuseExistingServer: !process.env.CI,
       timeout: 120000,
     },
     {
-      command: 'npm run dev:careers',
+      command: 'npm run dev:careers --prefix ..',
       url: 'http://localhost:3001',
       reuseExistingServer: !process.env.CI,
       timeout: 120000,
     },
     {
-      command: 'npm run dev:api',
+      command: 'npm run dev:api --prefix ..',
       url: 'http://localhost:8001/health',
       reuseExistingServer: !process.env.CI,
       timeout: 120000,

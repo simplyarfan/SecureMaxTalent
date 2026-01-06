@@ -1,7 +1,37 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ApplicationsService } from './applications.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ApplicationStatus, ApplicationSource } from '@prisma/client';
+import { ApplicationStatus } from './dto/update-status.dto';
+import { ApplicationSource } from './dto/create-application.dto';
+
+// Define types for mock Prisma service
+interface MockPrismaService {
+  application: {
+    create: jest.Mock;
+    findUnique: jest.Mock;
+    findMany: jest.Mock;
+    count: jest.Mock;
+    update: jest.Mock;
+    delete: jest.Mock;
+    groupBy: jest.Mock;
+  };
+  candidate: {
+    findUnique: jest.Mock;
+    update: jest.Mock;
+  };
+  job: {
+    findUnique: jest.Mock;
+    findMany: jest.Mock;
+  };
+  note: {
+    create: jest.Mock;
+    delete: jest.Mock;
+  };
+  activity: {
+    create: jest.Mock;
+  };
+  $transaction: jest.Mock;
+}
 
 /**
  * Applications Service Integration Tests
@@ -20,7 +50,7 @@ describe('ApplicationsService', () => {
     jobId: mockJobId,
     candidateId: mockCandidateId,
     status: ApplicationStatus.NEW,
-    source: ApplicationSource.CAREERS_PAGE,
+    source: ApplicationSource.DIRECT,
     coverLetter: 'I am excited to apply...',
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -45,7 +75,7 @@ describe('ApplicationsService', () => {
     status: 'ACTIVE',
   };
 
-  const mockPrismaService = {
+  const mockPrismaService: MockPrismaService = {
     application: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -70,7 +100,7 @@ describe('ApplicationsService', () => {
     activity: {
       create: jest.fn(),
     },
-    $transaction: jest.fn((fn) => fn(mockPrismaService)),
+    $transaction: jest.fn((fn: (prisma: MockPrismaService) => unknown) => fn(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -96,7 +126,7 @@ describe('ApplicationsService', () => {
     const createData = {
       jobId: mockJobId,
       candidateId: mockCandidateId,
-      source: ApplicationSource.CAREERS_PAGE,
+      source: ApplicationSource.DIRECT,
       coverLetter: 'I am excited to apply...',
     };
 
@@ -410,7 +440,7 @@ describe('ApplicationsService', () => {
           { status: ApplicationStatus.HIRED, _count: 10 },
         ])
         .mockResolvedValueOnce([
-          { source: ApplicationSource.CAREERS_PAGE, _count: 50 },
+          { source: ApplicationSource.DIRECT, _count: 50 },
           { source: ApplicationSource.LINKEDIN, _count: 30 },
         ]);
       mockPrismaService.application.findMany.mockResolvedValue([mockApplication]);

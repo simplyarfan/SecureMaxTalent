@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request, { Response } from 'supertest';
 import { JobsModule } from './jobs.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuthModule } from '../auth/auth.module';
@@ -114,7 +114,7 @@ describe('Jobs Integration Tests (E2E)', () => {
           benefits: ['Health insurance', '401k'],
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.id).toBeDefined();
           expect(res.body.data.title).toBe('Senior Software Engineer');
@@ -162,7 +162,7 @@ describe('Jobs Integration Tests (E2E)', () => {
           salaryMax: 100000,
         })
         .expect(400)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('VAL_SALARY_RANGE');
         });
     });
@@ -188,7 +188,7 @@ describe('Jobs Integration Tests (E2E)', () => {
           location: 'Remote',
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           // Job should be assigned to admin's company
           expect(res.body.data.companyId).toBeDefined();
         });
@@ -202,7 +202,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ page: 1, limit: 20 })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data).toBeInstanceOf(Array);
           expect(res.body.pagination).toBeDefined();
@@ -226,7 +226,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ status: 'DRAFT' })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           res.body.data.forEach((job: { status: string }) => {
             expect(job.status).toBe('DRAFT');
           });
@@ -239,7 +239,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ search: 'Engineer' })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           res.body.data.forEach((job: { title: string; description: string }) => {
             const searchText = (job.title + ' ' + job.description).toLowerCase();
             expect(searchText).toContain('engineer');
@@ -274,7 +274,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .get('/jobs')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           const jobIds = res.body.data.map((job: { id: string }) => job.id);
           expect(jobIds).not.toContain(company2JobId);
         });
@@ -287,7 +287,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .get(`/jobs/${testJobId}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.id).toBe(testJobId);
           expect(res.body.data.title).toBe('Senior Software Engineer');
@@ -301,7 +301,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .get('/jobs/00000000-0000-0000-0000-000000000000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(404)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('RES_JOB_NOT_FOUND');
         });
     });
@@ -311,7 +311,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .get(`/jobs/${testJobId}`)
         .set('Authorization', `Bearer ${company2Token}`)
         .expect(403)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_COMPANY_MISMATCH');
         });
     });
@@ -334,7 +334,7 @@ describe('Jobs Integration Tests (E2E)', () => {
           salaryMax: 200000,
         })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.title).toBe('Senior Software Engineer (Updated)');
           expect(res.body.data.salaryMax).toBe(200000);
@@ -359,7 +359,7 @@ describe('Jobs Integration Tests (E2E)', () => {
           title: 'Attempted Hijack',
         })
         .expect(403)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_COMPANY_MISMATCH');
         });
     });
@@ -373,7 +373,7 @@ describe('Jobs Integration Tests (E2E)', () => {
           salaryMax: 150000,
         })
         .expect(400)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('VAL_SALARY_RANGE');
         });
     });
@@ -395,7 +395,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .post(`/jobs/${testJobId}/publish`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.status).toBe('ACTIVE');
           expect(res.body.data.publishedAt).toBeDefined();
@@ -420,7 +420,7 @@ describe('Jobs Integration Tests (E2E)', () => {
           .post(`/jobs/${incompleteJobId}/publish`)
           .set('Authorization', `Bearer ${adminToken}`)
           .expect(400)
-          .expect((res) => {
+          .expect((res: Response) => {
             expect(res.body.code).toBe('BIZ_JOB_INCOMPLETE');
           });
       }
@@ -447,7 +447,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .post(`/jobs/${testJobId}/archive`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.status).toBe('ARCHIVED');
           expect(res.body.data.closedAt).toBeDefined();
@@ -468,7 +468,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .delete(`/jobs/${testJobId}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
         });
     });
@@ -490,7 +490,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .delete(`/jobs/${jobId}`)
         .set('Authorization', `Bearer ${recruiterToken}`)
         .expect(403)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_INSUFFICIENT_ROLE');
         });
     });
@@ -509,7 +509,7 @@ describe('Jobs Integration Tests (E2E)', () => {
         .get('/jobs/stats/overview')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.total).toBeDefined();
           expect(res.body.data.byStatus).toBeDefined();

@@ -2,6 +2,24 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CandidatesService } from './candidates.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+// Define types for mock Prisma service
+interface MockPrismaService {
+  candidate: {
+    create: jest.Mock;
+    findUnique: jest.Mock;
+    findMany: jest.Mock;
+    count: jest.Mock;
+    update: jest.Mock;
+    delete: jest.Mock;
+    groupBy: jest.Mock;
+  };
+  activity: {
+    create: jest.Mock;
+    deleteMany: jest.Mock;
+  };
+  $transaction: jest.Mock;
+}
+
 /**
  * Candidates Service Integration Tests
  *
@@ -37,7 +55,7 @@ describe('CandidatesService', () => {
     updatedAt: new Date(),
   };
 
-  const mockPrismaService = {
+  const mockPrismaService: MockPrismaService = {
     candidate: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -45,12 +63,13 @@ describe('CandidatesService', () => {
       count: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      groupBy: jest.fn(),
     },
     activity: {
       create: jest.fn(),
       deleteMany: jest.fn(),
     },
-    $transaction: jest.fn((fn) => fn(mockPrismaService)),
+    $transaction: jest.fn((fn: (prisma: MockPrismaService) => unknown) => fn(mockPrismaService)),
   };
 
   beforeEach(async () => {

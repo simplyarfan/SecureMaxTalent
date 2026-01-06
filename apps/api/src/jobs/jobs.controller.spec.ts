@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { JobsController } from './jobs.controller';
 import { JobsService } from './jobs.service';
+import { EmploymentType } from './dto/create-job.dto';
+import { JobStatus } from './dto/update-job.dto';
 
 describe('JobsController', () => {
   let controller: JobsController;
@@ -84,7 +86,7 @@ describe('JobsController', () => {
       description: 'Build amazing software',
       location: 'New York, NY',
       department: 'Engineering',
-      employmentType: 'FULL_TIME',
+      employmentType: EmploymentType.FULL_TIME,
       salaryMin: 80000,
       salaryMax: 120000,
     };
@@ -179,13 +181,13 @@ describe('JobsController', () => {
       mockJobsService.findAll.mockResolvedValue(paginatedResult);
 
       const req = { user: mockAdminUser };
-      const query = { page: 1, limit: 20, status: 'ACTIVE' };
+      const query = { page: 1, limit: 20, status: JobStatus.ACTIVE };
 
       await controller.findAll(req, query);
 
       expect(mockJobsService.findAll).toHaveBeenCalledWith(
         mockAdminUser.companyId,
-        expect.objectContaining({ status: 'ACTIVE' })
+        expect.objectContaining({ status: JobStatus.ACTIVE })
       );
     });
   });

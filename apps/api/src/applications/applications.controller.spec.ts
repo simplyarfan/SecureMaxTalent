@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ApplicationsController } from './applications.controller';
 import { ApplicationsService } from './applications.service';
+import { ApplicationStatus, UpdateStatusDto } from './dto/update-status.dto';
 
 describe('ApplicationsController', () => {
   let controller: ApplicationsController;
@@ -243,23 +244,23 @@ describe('ApplicationsController', () => {
     it('should update status when valid transition', async () => {
       const applicationInScreening = {
         ...mockApplication,
-        status: 'SCREENING',
+        status: ApplicationStatus.SCREENING,
       };
       mockApplicationsService.findById.mockResolvedValue(applicationInScreening);
       const updatedApplication = {
         ...applicationInScreening,
-        status: 'INTERVIEW',
+        status: ApplicationStatus.INTERVIEW,
       };
       mockApplicationsService.updateStatus.mockResolvedValue(updatedApplication);
 
       const req = { user: mockAdminUser };
-      const dto = { status: 'INTERVIEW' };
+      const dto: UpdateStatusDto = { status: ApplicationStatus.INTERVIEW };
 
       const result = await controller.updateStatus('application-123', req, dto);
 
       expect(mockApplicationsService.updateStatus).toHaveBeenCalledWith(
         'application-123',
-        'INTERVIEW',
+        ApplicationStatus.INTERVIEW,
         mockAdminUser.id,
         undefined
       );
@@ -269,12 +270,12 @@ describe('ApplicationsController', () => {
     it('should throw BadRequestException for invalid status transition', async () => {
       const applicationHired = {
         ...mockApplication,
-        status: 'HIRED',
+        status: ApplicationStatus.HIRED,
       };
       mockApplicationsService.findById.mockResolvedValue(applicationHired);
 
       const req = { user: mockAdminUser };
-      const dto = { status: 'NEW' }; // Invalid transition from HIRED to NEW
+      const dto: UpdateStatusDto = { status: ApplicationStatus.NEW }; // Invalid transition from HIRED to NEW
 
       await expect(
         controller.updateStatus('application-123', req, dto)
@@ -291,7 +292,7 @@ describe('ApplicationsController', () => {
       );
 
       const req = { user: mockAdminUser };
-      const dto = { status: 'INTERVIEW' };
+      const dto: UpdateStatusDto = { status: ApplicationStatus.INTERVIEW };
 
       await expect(
         controller.updateStatus('application-123', req, dto)
@@ -299,20 +300,20 @@ describe('ApplicationsController', () => {
     });
 
     describe('Valid Status Transitions', () => {
-      const transitionTests = [
-        { from: 'NEW', to: 'SCREENING', valid: true },
-        { from: 'NEW', to: 'REJECTED', valid: true },
-        { from: 'NEW', to: 'WITHDRAWN', valid: true },
-        { from: 'NEW', to: 'INTERVIEW', valid: false },
-        { from: 'NEW', to: 'HIRED', valid: false },
-        { from: 'SCREENING', to: 'INTERVIEW', valid: true },
-        { from: 'SCREENING', to: 'REJECTED', valid: true },
-        { from: 'INTERVIEW', to: 'OFFER', valid: true },
-        { from: 'INTERVIEW', to: 'REJECTED', valid: true },
-        { from: 'OFFER', to: 'HIRED', valid: true },
-        { from: 'OFFER', to: 'REJECTED', valid: true },
-        { from: 'HIRED', to: 'NEW', valid: false },
-        { from: 'REJECTED', to: 'NEW', valid: false },
+      const transitionTests: Array<{ from: ApplicationStatus; to: ApplicationStatus; valid: boolean }> = [
+        { from: ApplicationStatus.NEW, to: ApplicationStatus.SCREENING, valid: true },
+        { from: ApplicationStatus.NEW, to: ApplicationStatus.REJECTED, valid: true },
+        { from: ApplicationStatus.NEW, to: ApplicationStatus.WITHDRAWN, valid: true },
+        { from: ApplicationStatus.NEW, to: ApplicationStatus.INTERVIEW, valid: false },
+        { from: ApplicationStatus.NEW, to: ApplicationStatus.HIRED, valid: false },
+        { from: ApplicationStatus.SCREENING, to: ApplicationStatus.INTERVIEW, valid: true },
+        { from: ApplicationStatus.SCREENING, to: ApplicationStatus.REJECTED, valid: true },
+        { from: ApplicationStatus.INTERVIEW, to: ApplicationStatus.OFFER, valid: true },
+        { from: ApplicationStatus.INTERVIEW, to: ApplicationStatus.REJECTED, valid: true },
+        { from: ApplicationStatus.OFFER, to: ApplicationStatus.HIRED, valid: true },
+        { from: ApplicationStatus.OFFER, to: ApplicationStatus.REJECTED, valid: true },
+        { from: ApplicationStatus.HIRED, to: ApplicationStatus.NEW, valid: false },
+        { from: ApplicationStatus.REJECTED, to: ApplicationStatus.NEW, valid: false },
       ];
 
       transitionTests.forEach(({ from, to, valid }) => {
@@ -325,7 +326,7 @@ describe('ApplicationsController', () => {
           });
 
           const req = { user: mockAdminUser };
-          const dto = { status: to };
+          const dto: UpdateStatusDto = { status: to };
 
           if (valid) {
             await expect(
@@ -608,7 +609,7 @@ describe('ApplicationsController', () => {
       const req = { user: mockAdminUser };
 
       await expect(
-        controller.updateStatus('application-123', req, { status: 'INTERVIEW' })
+        controller.updateStatus('application-123', req, { status: ApplicationStatus.INTERVIEW } as UpdateStatusDto)
       ).rejects.toThrow(ForbiddenException);
     });
 

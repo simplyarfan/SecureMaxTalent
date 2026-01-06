@@ -37,7 +37,7 @@ describe('CandidatesController', () => {
     findById: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
-    delete: jest.fn(),
+    remove: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -155,7 +155,7 @@ describe('CandidatesController', () => {
       mockCandidatesService.create.mockResolvedValue(createdCandidate);
 
       const req = { user: mockUser };
-      const result = await controller.create(createDto, req);
+      const result = await controller.create(req, createDto);
 
       expect(mockCandidatesService.create).toHaveBeenCalledWith({
         ...createDto,
@@ -178,7 +178,7 @@ describe('CandidatesController', () => {
       mockCandidatesService.update.mockResolvedValue(updatedCandidate);
 
       const req = { user: mockUser };
-      const result = await controller.update('candidate-123', updateDto, req);
+      const result = await controller.update('candidate-123', req, updateDto);
 
       expect(mockCandidatesService.findById).toHaveBeenCalledWith('candidate-123');
       expect(mockCandidatesService.update).toHaveBeenCalledWith(
@@ -198,26 +198,26 @@ describe('CandidatesController', () => {
       const req = { user: mockUser };
 
       await expect(
-        controller.update('candidate-123', updateDto, req)
+        controller.update('candidate-123', req, updateDto)
       ).rejects.toThrow(ForbiddenException);
       expect(mockCandidatesService.update).not.toHaveBeenCalled();
     });
   });
 
-  describe('delete', () => {
-    it('should delete candidate when belongs to company', async () => {
+  describe('remove', () => {
+    it('should remove candidate when belongs to company', async () => {
       mockCandidatesService.findById.mockResolvedValue(mockCandidate);
-      mockCandidatesService.delete.mockResolvedValue({ success: true });
+      mockCandidatesService.remove.mockResolvedValue({ success: true });
 
       const req = { user: mockUser };
-      const result = await controller.delete('candidate-123', req);
+      const result = await controller.remove('candidate-123', req);
 
       expect(mockCandidatesService.findById).toHaveBeenCalledWith('candidate-123');
-      expect(mockCandidatesService.delete).toHaveBeenCalledWith('candidate-123');
+      expect(mockCandidatesService.remove).toHaveBeenCalledWith('candidate-123');
       expect(result).toEqual({ success: true });
     });
 
-    it('should throw ForbiddenException when deleting candidate from different company', async () => {
+    it('should throw ForbiddenException when removing candidate from different company', async () => {
       const otherCompanyCandidate = {
         ...mockCandidate,
         companyId: 'other-company-456',
@@ -226,10 +226,10 @@ describe('CandidatesController', () => {
 
       const req = { user: mockUser };
 
-      await expect(controller.delete('candidate-123', req)).rejects.toThrow(
+      await expect(controller.remove('candidate-123', req)).rejects.toThrow(
         ForbiddenException
       );
-      expect(mockCandidatesService.delete).not.toHaveBeenCalled();
+      expect(mockCandidatesService.remove).not.toHaveBeenCalled();
     });
   });
 

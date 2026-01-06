@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request, { Response } from 'supertest';
 import { AuthModule } from './auth.module';
 import { UsersModule } from '../users/users.module';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -72,7 +72,7 @@ describe('Auth Integration Tests (E2E)', () => {
         .post('/auth/register')
         .send(testUser)
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data).toBeDefined();
           expect(res.body.data.user).toBeDefined();
@@ -97,7 +97,7 @@ describe('Auth Integration Tests (E2E)', () => {
         .post('/auth/register')
         .send(testUser)
         .expect(409)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(false);
           expect(res.body.error).toBeDefined();
           expect(res.body.code).toBe('RES_DUPLICATE_EMAIL');
@@ -113,7 +113,7 @@ describe('Auth Integration Tests (E2E)', () => {
           fullName: 'Weak Password User',
         })
         .expect(400)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.message).toEqual(
             expect.arrayContaining([
               expect.stringContaining('Password must be at least 8 characters'),
@@ -131,7 +131,7 @@ describe('Auth Integration Tests (E2E)', () => {
           fullName: 'No Upper User',
         })
         .expect(400)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.message).toEqual(
             expect.arrayContaining([
               expect.stringContaining('uppercase letter'),
@@ -149,7 +149,7 @@ describe('Auth Integration Tests (E2E)', () => {
           fullName: 'No Number User',
         })
         .expect(400)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.message).toEqual(
             expect.arrayContaining([
               expect.stringContaining('number'),
@@ -187,7 +187,7 @@ describe('Auth Integration Tests (E2E)', () => {
           fullName: 'Uppercase Email User',
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.data.user.email).toBe('uppercase.email@example.com');
         });
     });
@@ -202,7 +202,7 @@ describe('Auth Integration Tests (E2E)', () => {
           password: testUser.password,
         })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.user).toBeDefined();
           expect(res.body.data.accessToken).toBeDefined();
@@ -223,7 +223,7 @@ describe('Auth Integration Tests (E2E)', () => {
           password: 'WrongPassword123',
         })
         .expect(401)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(false);
           expect(res.body.error).toBeDefined();
           expect(res.body.code).toBe('AUTH_INVALID_CREDENTIALS');
@@ -238,7 +238,7 @@ describe('Auth Integration Tests (E2E)', () => {
           password: 'SomePassword123',
         })
         .expect(401)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_INVALID_CREDENTIALS');
           // Should not reveal whether email exists (security)
           expect(res.body.error).not.toContain('not found');
@@ -253,7 +253,7 @@ describe('Auth Integration Tests (E2E)', () => {
           password: testUser.password,
         })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.data.user.email).toBe(testUser.email);
         });
     });
@@ -293,7 +293,7 @@ describe('Auth Integration Tests (E2E)', () => {
       //     password: inactiveUser.password,
       //   })
       //   .expect(401)
-      //   .expect((res) => {
+      //   .expect((res: Response) => {
       //     expect(res.body.code).toBe('AUTH_ACCOUNT_DISABLED');
       //   });
     });
@@ -307,7 +307,7 @@ describe('Auth Integration Tests (E2E)', () => {
           refreshToken: refreshToken,
         })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.accessToken).toBeDefined();
           expect(res.body.data.refreshToken).toBeDefined();
@@ -325,7 +325,7 @@ describe('Auth Integration Tests (E2E)', () => {
           refreshToken: 'invalid.token.here',
         })
         .expect(401)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(false);
           expect(res.body.code).toBe('AUTH_REFRESH_TOKEN_INVALID');
         });
@@ -424,7 +424,7 @@ describe('Auth Integration Tests (E2E)', () => {
           fullName: '<script>alert("xss")</script>',
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           // Name should be stored but HTML should be escaped/sanitized on display
           expect(res.body.data.user.fullName).toBeDefined();
         });

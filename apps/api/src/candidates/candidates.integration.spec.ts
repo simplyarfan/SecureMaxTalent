@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request, { Response } from 'supertest';
 import { CandidatesModule } from './candidates.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuthModule } from '../auth/auth.module';
@@ -110,7 +110,7 @@ describe('Candidates Integration Tests (E2E)', () => {
           skills: ['JavaScript', 'TypeScript', 'React', 'Node.js'],
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.id).toBeDefined();
           expect(res.body.data.email).toBe('john.doe@example.com');
@@ -132,7 +132,7 @@ describe('Candidates Integration Tests (E2E)', () => {
           fullName: 'Minimal Candidate',
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.data.email).toBe('minimal@example.com');
           expect(res.body.data.phone).toBeNull();
           expect(res.body.data.location).toBeNull();
@@ -170,7 +170,7 @@ describe('Candidates Integration Tests (E2E)', () => {
           fullName: 'Uppercase Email Test',
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.data.email).toBe('uppercase.email@example.com');
         });
     });
@@ -241,7 +241,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ page: 1, limit: 20 })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data).toBeInstanceOf(Array);
           expect(res.body.pagination).toBeDefined();
@@ -264,7 +264,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ status: 'ACTIVE' })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           res.body.data.forEach((candidate: { status: string }) => {
             expect(candidate.status).toBe('ACTIVE');
           });
@@ -277,7 +277,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ search: 'John' })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           res.body.data.forEach((candidate: { fullName: string; email: string }) => {
             const searchText = (candidate.fullName + ' ' + candidate.email).toLowerCase();
             expect(searchText).toContain('john');
@@ -291,7 +291,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ search: 'john.doe@example.com' })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.data.length).toBeGreaterThan(0);
         });
     });
@@ -321,7 +321,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .get(`/candidates/${testCandidateId}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.id).toBe(testCandidateId);
           expect(res.body.data.email).toBe('john.doe@example.com');
@@ -334,7 +334,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .get('/candidates/00000000-0000-0000-0000-000000000000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(404)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('RES_CANDIDATE_NOT_FOUND');
         });
     });
@@ -344,7 +344,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .get(`/candidates/${testCandidateId}`)
         .set('Authorization', `Bearer ${company2Token}`)
         .expect(403)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_COMPANY_MISMATCH');
         });
     });
@@ -368,7 +368,7 @@ describe('Candidates Integration Tests (E2E)', () => {
           yearsOfExperience: 6,
         })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.fullName).toBe('John Doe (Updated)');
           expect(res.body.data.currentTitle).toBe('Lead Developer');
@@ -394,7 +394,7 @@ describe('Candidates Integration Tests (E2E)', () => {
           fullName: 'Hijack Attempt',
         })
         .expect(403)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_COMPANY_MISMATCH');
         });
     });
@@ -427,7 +427,7 @@ describe('Candidates Integration Tests (E2E)', () => {
           phone: '+1-555-0199',
         })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.data.phone).toBe('+1-555-0199');
           // Other fields should remain unchanged
           expect(res.body.data.email).toBe('john.doe@example.com');
@@ -456,7 +456,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .delete(`/candidates/${candidateToDelete}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
         });
     });
@@ -477,7 +477,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .delete(`/candidates/${candidateId}`)
         .set('Authorization', `Bearer ${recruiterToken}`)
         .expect(403)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_INSUFFICIENT_ROLE');
         });
     });
@@ -518,7 +518,7 @@ describe('Candidates Integration Tests (E2E)', () => {
         .get('/candidates/stats/overview')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.total).toBeDefined();
           expect(res.body.data.byStatus).toBeDefined();

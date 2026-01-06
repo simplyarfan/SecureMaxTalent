@@ -14,11 +14,11 @@
       "dependsOn": ["^lint", "db:generate"]
     },
     "typecheck": {
-      "dependsOn": ["^typecheck", "db:generate"],
+      "dependsOn": ["^build", "^typecheck", "db:generate"],
       "outputs": []
     },
     "test": {
-      "dependsOn": ["^test", "db:generate"],
+      "dependsOn": ["^build", "^test", "db:generate"],
       "outputs": ["coverage/**"]
     },
     "test:coverage": {

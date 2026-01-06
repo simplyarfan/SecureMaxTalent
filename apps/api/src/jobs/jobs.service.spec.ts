@@ -1,7 +1,28 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JobsService } from './jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { JobStatus } from '@prisma/client';
+import { JobStatus } from './dto/update-job.dto';
+
+// Define types for mock Prisma service
+interface MockPrismaService {
+  job: {
+    create: jest.Mock;
+    findUnique: jest.Mock;
+    findMany: jest.Mock;
+    count: jest.Mock;
+    update: jest.Mock;
+    delete: jest.Mock;
+    groupBy: jest.Mock;
+  };
+  activity: {
+    create: jest.Mock;
+    deleteMany: jest.Mock;
+  };
+  application: {
+    groupBy: jest.Mock;
+  };
+  $transaction: jest.Mock;
+}
 
 /**
  * Jobs Service Integration Tests
@@ -38,7 +59,7 @@ describe('JobsService', () => {
     updatedAt: new Date(),
   };
 
-  const mockPrismaService = {
+  const mockPrismaService: MockPrismaService = {
     job: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -55,7 +76,7 @@ describe('JobsService', () => {
     application: {
       groupBy: jest.fn(),
     },
-    $transaction: jest.fn((fn) => fn(mockPrismaService)),
+    $transaction: jest.fn((fn: (prisma: MockPrismaService) => unknown) => fn(mockPrismaService)),
   };
 
   beforeEach(async () => {

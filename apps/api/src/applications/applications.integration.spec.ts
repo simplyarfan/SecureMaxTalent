@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request, { Response } from 'supertest';
 import { ApplicationsModule } from './applications.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuthModule } from '../auth/auth.module';
@@ -159,7 +159,7 @@ describe('Applications Integration Tests (E2E)', () => {
           coverLetter: 'I am very interested in this position...',
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.id).toBeDefined();
           expect(res.body.data.jobId).toBe(testJobId);
@@ -190,7 +190,7 @@ describe('Applications Integration Tests (E2E)', () => {
           candidateId: newCandidate.body.data.id,
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.data.source).toBeNull();
           expect(res.body.data.coverLetter).toBeNull();
         });
@@ -205,7 +205,7 @@ describe('Applications Integration Tests (E2E)', () => {
           candidateId: testCandidateId,
         })
         .expect(404)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('RES_JOB_NOT_FOUND');
         });
     });
@@ -219,7 +219,7 @@ describe('Applications Integration Tests (E2E)', () => {
           candidateId: '00000000-0000-0000-0000-000000000000',
         })
         .expect(404)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('RES_CANDIDATE_NOT_FOUND');
         });
     });
@@ -243,7 +243,7 @@ describe('Applications Integration Tests (E2E)', () => {
           candidateId: testCandidateId,
         })
         .expect(403)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_COMPANY_MISMATCH');
         });
     });
@@ -281,7 +281,7 @@ describe('Applications Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ page: 1, limit: 20 })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data).toBeInstanceOf(Array);
           expect(res.body.pagination).toBeDefined();
@@ -296,7 +296,7 @@ describe('Applications Integration Tests (E2E)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .query({ status: ApplicationStatus.NEW })
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           res.body.data.forEach((app: { status: string }) => {
             expect(app.status).toBe(ApplicationStatus.NEW);
           });
@@ -320,7 +320,7 @@ describe('Applications Integration Tests (E2E)', () => {
         .get(`/applications/${testApplicationId}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.id).toBe(testApplicationId);
           expect(res.body.data.job).toBeDefined();
@@ -341,7 +341,7 @@ describe('Applications Integration Tests (E2E)', () => {
         .get(`/applications/${company2ApplicationId}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(403)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.code).toBe('AUTH_COMPANY_MISMATCH');
         });
     });
@@ -380,7 +380,7 @@ describe('Applications Integration Tests (E2E)', () => {
             status: ApplicationStatus.SCREENING,
           })
           .expect(200)
-          .expect((res) => {
+          .expect((res: Response) => {
             expect(res.body.data.status).toBe(ApplicationStatus.SCREENING);
           });
       });
@@ -394,7 +394,7 @@ describe('Applications Integration Tests (E2E)', () => {
             rejectedAtStage: 'Initial Review',
           })
           .expect(200)
-          .expect((res) => {
+          .expect((res: Response) => {
             expect(res.body.data.status).toBe(ApplicationStatus.REJECTED);
             expect(res.body.data.rejectedAtStage).toBe('Initial Review');
           });
@@ -413,7 +413,7 @@ describe('Applications Integration Tests (E2E)', () => {
           .set('Authorization', `Bearer ${adminToken}`)
           .send({ status: ApplicationStatus.INTERVIEW })
           .expect(200)
-          .expect((res) => {
+          .expect((res: Response) => {
             expect(res.body.data.status).toBe(ApplicationStatus.INTERVIEW);
           });
       });
@@ -435,7 +435,7 @@ describe('Applications Integration Tests (E2E)', () => {
           .set('Authorization', `Bearer ${adminToken}`)
           .send({ status: ApplicationStatus.OFFER })
           .expect(200)
-          .expect((res) => {
+          .expect((res: Response) => {
             expect(res.body.data.status).toBe(ApplicationStatus.OFFER);
           });
       });
@@ -463,7 +463,7 @@ describe('Applications Integration Tests (E2E)', () => {
           .set('Authorization', `Bearer ${adminToken}`)
           .send({ status: ApplicationStatus.HIRED })
           .expect(200)
-          .expect((res) => {
+          .expect((res: Response) => {
             expect(res.body.data.status).toBe(ApplicationStatus.HIRED);
           });
       });
@@ -507,7 +507,7 @@ describe('Applications Integration Tests (E2E)', () => {
           .set('Authorization', `Bearer ${adminToken}`)
           .send({ status: ApplicationStatus.OFFER })
           .expect(400)
-          .expect((res) => {
+          .expect((res: Response) => {
             expect(res.body.code).toBe('BIZ_INVALID_STATUS_TRANSITION');
           });
       });
@@ -605,7 +605,7 @@ describe('Applications Integration Tests (E2E)', () => {
           isPrivate: false,
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.content).toBe('Candidate has strong technical skills');
           expect(res.body.data.isPrivate).toBe(false);
@@ -622,7 +622,7 @@ describe('Applications Integration Tests (E2E)', () => {
           isPrivate: true,
         })
         .expect(201)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.data.isPrivate).toBe(true);
         });
     });
@@ -705,7 +705,7 @@ describe('Applications Integration Tests (E2E)', () => {
         .get(`/applications/by-job/${testJobId}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data).toBeInstanceOf(Array);
           res.body.data.forEach((app: { jobId: string }) => {
@@ -737,7 +737,7 @@ describe('Applications Integration Tests (E2E)', () => {
         .get('/applications/stats')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200)
-        .expect((res) => {
+        .expect((res: Response) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data).toBeDefined();
         });

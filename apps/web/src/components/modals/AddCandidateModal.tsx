@@ -298,7 +298,7 @@ export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }:
                 <div>
                   <p className="text-sm font-medium text-green-800">CV Parsed Successfully</p>
                   <p className="text-sm text-green-600">
-                    Review the extracted information below and click "Add Candidate" to proceed.
+                    Review the extracted information below and click &quot;Add Candidate&quot; to proceed.
                   </p>
                 </div>
               </div>

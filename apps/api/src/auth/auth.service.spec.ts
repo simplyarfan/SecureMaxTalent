@@ -5,6 +5,8 @@ import { UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { UsersService } from '../users/users.service';
+import { LoginDto } from './auth.dto';
 
 // Mock bcrypt
 jest.mock('bcryptjs', () => ({
@@ -14,7 +16,7 @@ jest.mock('bcryptjs', () => ({
 
 describe('AuthService', () => {
   let service: AuthService;
-  let prismaService: PrismaService;
+  let usersService: UsersService;
   let jwtService: JwtService;
 
   const mockUser = {
@@ -26,8 +28,38 @@ describe('AuthService', () => {
     companyId: 'company-123',
     isActive: true,
     emailVerified: true,
+    avatarUrl: null,
     createdAt: new Date(),
     updatedAt: new Date(),
+  };
+
+  const mockUsersService = {
+    findByEmail: jest.fn(),
+    findById: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  };
+
+  const mockJwtService = {
+    sign: jest.fn().mockReturnValue('mock_jwt_token'),
+    verify: jest.fn(),
+  };
+
+  const mockConfigService = {
+    get: jest.fn((key: string) => {
+      switch (key) {
+        case 'JWT_SECRET':
+          return 'test-secret';
+        case 'JWT_REFRESH_SECRET':
+          return 'test-refresh-secret';
+        case 'JWT_EXPIRES_IN':
+          return '15m';
+        case 'JWT_REFRESH_EXPIRES_IN':
+          return '7d';
+        default:
+          return undefined;
+      }
+    }),
   };
 
   beforeEach(async () => {
@@ -46,29 +78,22 @@ describe('AuthService', () => {
           },
         },
         {
+          provide: UsersService,
+          useValue: mockUsersService,
+        },
+        {
           provide: JwtService,
-          useValue: {
-            sign: jest.fn().mockReturnValue('mock_jwt_token'),
-            verify: jest.fn(),
-          },
+          useValue: mockJwtService,
         },
         {
           provide: ConfigService,
-          useValue: {
-            get: jest.fn((key: string) => {
-              const config: Record<string, string> = {
-                JWT_SECRET: 'test-secret-at-least-32-characters-long',
-                JWT_EXPIRES_IN: '7d',
-              };
-              return config[key];
-            }),
-          },
+          useValue: mockConfigService,
         },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
-    prismaService = module.get<PrismaService>(PrismaService);
+    usersService = module.get<UsersService>(UsersService);
     jwtService = module.get<JwtService>(JwtService);
   });
 
@@ -76,77 +101,57 @@ describe('AuthService', () => {
     jest.clearAllMocks();
   });
 
-  describe('validateUser', () => {
-    it('should return user data without password when credentials are valid', async () => {
-      (prismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+  describe('login', () => {
+    const loginDto: LoginDto = {
+      email: 'test@example.com',
+      password: 'Password123',
+    };
+
+    it('should return tokens and user for valid credentials', async () => {
+      mockUsersService.findByEmail.mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-      const result = await service.validateUser('test@example.com', 'password123');
+      const result = await service.login(loginDto);
 
-      expect(prismaService.user.findUnique).toHaveBeenCalledWith({
-        where: { email: 'test@example.com' },
-      });
-      expect(bcrypt.compare).toHaveBeenCalledWith('password123', 'hashed_password');
-      expect(result).toEqual({
-        id: mockUser.id,
-        email: mockUser.email,
-        fullName: mockUser.fullName,
-        role: mockUser.role,
-        companyId: mockUser.companyId,
-      });
+      expect(mockUsersService.findByEmail).toHaveBeenCalledWith('test@example.com');
+      expect(bcrypt.compare).toHaveBeenCalledWith('Password123', 'hashed_password');
+      expect(result).toHaveProperty('accessToken');
+      expect(result).toHaveProperty('refreshToken');
+      expect(result.user.email).toBe(mockUser.email);
     });
 
-    it('should return null when user is not found', async () => {
-      (prismaService.user.findUnique as jest.Mock).mockResolvedValue(null);
+    it('should throw UnauthorizedException when user is not found', async () => {
+      mockUsersService.findByEmail.mockResolvedValue(null);
 
-      const result = await service.validateUser('nonexistent@example.com', 'password');
-
-      expect(result).toBeNull();
+      await expect(service.login(loginDto)).rejects.toThrow(UnauthorizedException);
       expect(bcrypt.compare).not.toHaveBeenCalled();
     });
 
-    it('should return null when password is incorrect', async () => {
-      (prismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+    it('should throw UnauthorizedException when password is incorrect', async () => {
+      mockUsersService.findByEmail.mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
-      const result = await service.validateUser('test@example.com', 'wrongpassword');
-
-      expect(result).toBeNull();
+      await expect(service.login(loginDto)).rejects.toThrow(UnauthorizedException);
     });
 
-    it('should return null when user account is inactive', async () => {
+    it('should throw UnauthorizedException when user account is inactive', async () => {
       const inactiveUser = { ...mockUser, isActive: false };
-      (prismaService.user.findUnique as jest.Mock).mockResolvedValue(inactiveUser);
+      mockUsersService.findByEmail.mockResolvedValue(inactiveUser);
+
+      await expect(service.login(loginDto)).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should normalize email to lowercase', async () => {
+      const upperCaseDto: LoginDto = {
+        email: 'TEST@EXAMPLE.COM',
+        password: 'Password123',
+      };
+      mockUsersService.findByEmail.mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-      const result = await service.validateUser('test@example.com', 'password123');
+      await service.login(upperCaseDto);
 
-      expect(result).toBeNull();
-    });
-  });
-
-  describe('login', () => {
-    const validUser = {
-      id: mockUser.id,
-      email: mockUser.email,
-      fullName: mockUser.fullName,
-      role: mockUser.role,
-      companyId: mockUser.companyId,
-    };
-
-    it('should return access token for valid user', async () => {
-      const result = await service.login(validUser);
-
-      expect(jwtService.sign).toHaveBeenCalledWith({
-        sub: validUser.id,
-        email: validUser.email,
-        role: validUser.role,
-        companyId: validUser.companyId,
-      });
-      expect(result).toEqual({
-        access_token: 'mock_jwt_token',
-        user: validUser,
-      });
+      expect(mockUsersService.findByEmail).toHaveBeenCalledWith('test@example.com');
     });
   });
 
@@ -159,22 +164,68 @@ describe('AuthService', () => {
     });
   });
 
-  describe('company isolation', () => {
-    it('should include companyId in JWT payload', async () => {
-      const user = {
-        id: 'user-123',
+  describe('comparePassword', () => {
+    it('should return true for matching passwords', async () => {
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+
+      const result = await service.comparePassword('password', 'hash');
+
+      expect(bcrypt.compare).toHaveBeenCalledWith('password', 'hash');
+      expect(result).toBe(true);
+    });
+
+    it('should return false for non-matching passwords', async () => {
+      (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+
+      const result = await service.comparePassword('wrong', 'hash');
+
+      expect(result).toBe(false);
+    });
+  });
+
+  describe('validateUser (JWT validation)', () => {
+    it('should return user data for valid JWT payload', async () => {
+      const payload = {
+        sub: 'user-123',
         email: 'test@example.com',
-        fullName: 'Test User',
+        companyId: 'company-123',
         role: 'RECRUITER',
-        companyId: 'company-456',
       };
+      mockUsersService.findById.mockResolvedValue(mockUser);
 
-      await service.login(user);
+      const result = await service.validateUser(payload);
 
-      expect(jwtService.sign).toHaveBeenCalledWith(
+      expect(mockUsersService.findById).toHaveBeenCalledWith('user-123');
+      expect(result.id).toBe(mockUser.id);
+      expect(result.email).toBe(mockUser.email);
+    });
+
+    it('should throw UnauthorizedException when user not found', async () => {
+      const payload = {
+        sub: 'nonexistent',
+        email: 'test@example.com',
+        companyId: 'company-123',
+        role: 'RECRUITER',
+      };
+      mockUsersService.findById.mockResolvedValue(null);
+
+      await expect(service.validateUser(payload)).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
+  describe('company isolation', () => {
+    it('should include companyId in generated tokens', async () => {
+      mockUsersService.findByEmail.mockResolvedValue(mockUser);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+
+      await service.login({ email: 'test@example.com', password: 'Password123' });
+
+      // JWT sign should be called with payload containing companyId
+      expect(mockJwtService.sign).toHaveBeenCalledWith(
         expect.objectContaining({
-          companyId: 'company-456',
-        })
+          companyId: mockUser.companyId,
+        }),
+        expect.any(Object)
       );
     });
   });
