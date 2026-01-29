@@ -1,0 +1,73 @@
+<svg width="1200" height="400" viewBox="0 0 1200 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0a0a0a"/>
+      <stop offset="50%" style="stop-color:#1a0808"/>
+      <stop offset="100%" style="stop-color:#0a0a0a"/>
+    </linearGradient>
+    <linearGradient id="maroon-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#DC2626"/>
+      <stop offset="100%" style="stop-color:#EF4444"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" style="stop-color:#DC2626;stop-opacity:0.25"/>
+      <stop offset="100%" style="stop-color:#DC2626;stop-opacity:0"/>
+    </linearGradient>
+    <filter id="glow-filter" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="400" fill="url(#bg-gradient)"/>
+
+  <!-- Decorative grid pattern -->
+  <g opacity="0.04">
+    <line x1="0" y1="100" x2="1200" y2="100" stroke="white" stroke-width="1"/>
+    <line x1="0" y1="200" x2="1200" y2="200" stroke="white" stroke-width="1"/>
+    <line x1="0" y1="300" x2="1200" y2="300" stroke="white" stroke-width="1"/>
+    <line x1="300" y1="0" x2="300" y2="400" stroke="white" stroke-width="1"/>
+    <line x1="600" y1="0" x2="600" y2="400" stroke="white" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="400" stroke="white" stroke-width="1"/>
+  </g>
+
+  <!-- Glow effect behind logo -->
+  <ellipse cx="600" cy="155" rx="190" ry="95" fill="url(#glow)"/>
+
+  <!-- Shield/Briefcase Icon -->
+  <g transform="translate(555, 65)" filter="url(#glow-filter)">
+    <svg width="90" height="100" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+      <path d="M12 12v4"/>
+      <path d="M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+    </svg>
+  </g>
+
+  <!-- App Name -->
+  <text x="600" y="260" font-family="system-ui, -apple-system, sans-serif" font-size="52" font-weight="700" fill="white" text-anchor="middle">
+    SecureMax<tspan fill="#DC2626">Talent</tspan>
+  </text>
+
+  <!-- Tagline -->
+  <text x="600" y="300" font-family="system-ui, -apple-system, sans-serif" font-size="19" fill="#9ca3af" text-anchor="middle">
+    Enterprise Applicant Tracking System with AI-Powered Intelligence
+  </text>
+
+  <!-- Version badge -->
+  <g transform="translate(540, 330)">
+    <rect x="0" y="0" width="120" height="28" rx="14" fill="#DC2626" opacity="0.15"/>
+    <rect x="0" y="0" width="120" height="28" rx="14" stroke="#DC2626" stroke-width="1" fill="none" opacity="0.5"/>
+    <text x="60" y="19" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#DC2626" text-anchor="middle">v1.0.0</text>
+  </g>
+
+  <!-- Decorative corner elements -->
+  <path d="M0 0 L80 0 L80 4 L4 4 L4 80 L0 80 Z" fill="#DC2626" opacity="0.25"/>
+  <path d="M1200 0 L1120 0 L1120 4 L1196 4 L1196 80 L1200 80 Z" fill="#DC2626" opacity="0.25"/>
+  <path d="M0 400 L80 400 L80 396 L4 396 L4 320 L0 320 Z" fill="#DC2626" opacity="0.25"/>
+  <path d="M1200 400 L1120 400 L1120 396 L1196 396 L1196 320 L1200 320 Z" fill="#DC2626" opacity="0.25"/>
+</svg>
