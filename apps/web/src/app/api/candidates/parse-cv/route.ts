@@ -1,10 +1,61 @@
 import { NextResponse } from "next/server";
-import { parseCV } from "@/lib/groq";
-import { extractTextFromPDF } from "@/lib/pdf-parser";
-import { put } from "@vercel/blob";
+import { parseCVFromBuffer } from "@apex-talent/utils/parsers";
+import type { ParsedCVData } from "@apex-talent/utils/parsers";
+import { uploadFile } from "@/lib/onedrive";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function normalizeParsedData(input: ParsedCVData): ParsedCVData {
+  const skills = Array.from(
+    new Set((input.skills || []).map((skill) => skill.trim()).filter(Boolean).map((skill) => skill.toLowerCase()))
+  ).map((lower) => {
+    const original = (input.skills || []).find((skill) => skill.toLowerCase() === lower);
+    return original || lower;
+  });
+
+  const certifications = Array.from(
+    new Set(
+      (input.certifications || [])
+        .map((cert) => cert.name?.trim())
+        .filter(Boolean)
+        .map((name) => name.toLowerCase())
+    )
+  ).map((lowerName) => {
+    const original = (input.certifications || []).find(
+      (cert) => cert.name?.trim().toLowerCase() === lowerName
+    );
+    return {
+      name: original?.name?.trim() || "",
+      issuer: original?.issuer?.trim() || undefined,
+      issueDate: original?.issueDate?.trim() || undefined,
+      expiryDate: original?.expiryDate?.trim() || undefined,
+      credentialId: original?.credentialId?.trim() || undefined,
+      credentialUrl: original?.credentialUrl?.trim() || undefined,
+    };
+  });
+
+  return {
+    ...input,
+    fullName: input.fullName?.trim() || "Unknown",
+    email: input.email?.trim() || "",
+    phone: input.phone?.trim() || undefined,
+    location: input.location?.trim() || undefined,
+    linkedinUrl: input.linkedinUrl?.trim() || undefined,
+    portfolioUrl: input.portfolioUrl?.trim() || undefined,
+    summary: input.summary?.trim() || undefined,
+    currentTitle: input.currentTitle?.trim() || undefined,
+    currentCompany: input.currentCompany?.trim() || undefined,
+    skills,
+    experience: (input.experience || []).filter((entry) => {
+      return Boolean(entry.title?.trim() || entry.company?.trim() || entry.description?.trim());
+    }),
+    education: (input.education || []).filter((entry) => {
+      return Boolean(entry.institution?.trim() || entry.degree?.trim());
+    }),
+    certifications: certifications.filter((cert) => cert.name.length > 1),
+  };
+}
 
 // POST /api/candidates/parse-cv - Parse a CV file and return structured data
 export async function POST(request: Request) {
@@ -45,67 +96,42 @@ export async function POST(request: Request) {
       );
     }
 
-    // Extract text from file
-    let cvText = "";
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    if (file.type === "application/pdf") {
-      try {
-        cvText = await extractTextFromPDF(buffer);
-      } catch (pdfError) {
-        console.error("PDF parsing error:", pdfError);
-        return NextResponse.json(
-          {
-            success: false,
-            error: pdfError instanceof Error ? pdfError.message : "Failed to parse PDF file",
-          },
-          { status: 400 }
-        );
-      }
-    } else if (file.type === "text/plain") {
-      cvText = buffer.toString("utf-8");
-    } else {
-      // For DOC/DOCX, we'll need to handle differently
-      // For now, return an error for unsupported formats
+    let parsedData: ParsedCVData;
+    try {
+      parsedData = normalizeParsedData(
+        await parseCVFromBuffer(buffer, file.name)
+      );
+    } catch (parseError) {
+      console.error("CV parse error:", parseError);
       return NextResponse.json(
         {
           success: false,
-          error: "DOC/DOCX parsing is not yet supported. Please upload a PDF file.",
+          error: parseError instanceof Error ? parseError.message : "Failed to parse CV file",
         },
         { status: 400 }
       );
     }
 
-    if (!cvText || cvText.trim().length < 50) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Could not extract enough text from the file. Please ensure the file contains readable text.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Parse CV using Groq AI
-    const parsedData = await parseCV(cvText);
-
-    // Upload the file to Vercel Blob for storage
+    // Upload the file to OneDrive for storage
     let resumeUrl = "";
     let storagePath = "";
     try {
-      // Generate a unique path with timestamp to avoid collisions
       const timestamp = Date.now();
       const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-      storagePath = `resumes/${timestamp}-${sanitizedName}`;
+      const fileName = `${timestamp}-${sanitizedName}`;
 
-      const blob = await put(storagePath, file, {
-        access: "public",
-        contentType: file.type,
-      });
-      resumeUrl = blob.url;
-      console.log(`[CV Upload] Uploaded resume to: ${resumeUrl}`);
+      const uploadResult = await uploadFile(
+        buffer,
+        fileName,
+        "/ParsedCVs",
+        file.type
+      );
+      resumeUrl = uploadResult.downloadUrl;
+      storagePath = uploadResult.folderPath;
     } catch (uploadError) {
-      console.error("Error uploading CV to blob storage:", uploadError);
+      console.error("Error uploading CV to OneDrive:", uploadError);
       // Continue without failing - file storage is optional
     }
 

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { cleanupPresence } from "@/hooks/usePresence";
 
 export type UserRole = "RECRUITER" | "HIRING_MANAGER" | "ADMIN";
 
@@ -11,6 +12,7 @@ interface User {
   email: string;
   role: UserRole;
   avatarUrl: string | null;
+  companyId: string;
   emailVerified?: boolean;
   microsoftConnected?: boolean;
   microsoftEmail?: string | null;
@@ -64,8 +66,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
       } else {
         setUser(null);
       }
-    } catch (error) {
-      console.error("Error fetching current user:", error);
+    } catch {
+      // Network errors (server down, offline) are expected — don't log to console
+      // to avoid triggering the Next.js dev error overlay
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -76,34 +79,26 @@ export function UserProvider({ children }: { children: ReactNode }) {
     fetchCurrentUser();
   }, [fetchCurrentUser]);
 
-  // Periodically check if user session is still valid (every 30 seconds)
+  // Periodically check if user session is still valid (every 60 seconds)
   // This catches cases where user is deleted/deactivated while logged in
   useEffect(() => {
     if (!user) return; // Only check if user is logged in
 
     const interval = setInterval(() => {
       fetchCurrentUser(true); // redirect on unauthorized
-    }, 30000); // 30 seconds
+    }, 60000); // 60 seconds (was 30s — JWT already validates auth)
 
     return () => clearInterval(interval);
-  }, [user, fetchCurrentUser]);
-
-  // Also check when window regains focus (more responsive)
-  useEffect(() => {
-    if (!user) return;
-
-    const handleFocus = () => {
-      fetchCurrentUser(true);
-    };
-
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
   }, [user, fetchCurrentUser]);
 
   const logout = useCallback(async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      cleanupPresence(); // Disconnect Pusher immediately
       setUser(null);
+      // Clear preload flag + SWR cache so they run fresh on next login
+      try { sessionStorage.removeItem("smt-preloaded"); } catch {}
+      try { localStorage.removeItem("smt-swr-cache"); } catch {}
       router.push("/login");
     } catch (error) {
       console.error("Error logging out:", error);

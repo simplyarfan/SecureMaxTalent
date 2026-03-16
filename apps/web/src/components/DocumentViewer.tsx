@@ -332,37 +332,14 @@ export function DocumentViewer({ url, fileName, className = "", documentId }: Do
           </div>
         </div>
 
-        {/* PDF Document viewer using native browser support */}
+        {/* PDF Document viewer using iframe (more reliable than object tag) */}
         <div className="relative bg-gray-200 rounded-b-lg overflow-hidden" style={{ minHeight: "600px" }}>
-          <object
-            data={blobUrl}
-            type="application/pdf"
+          <iframe
+            src={blobUrl}
             className="w-full border-0"
             style={{ height: "600px" }}
-          >
-            {/* Fallback for browsers that don't support object tag for PDFs */}
-            <div className="flex flex-col items-center justify-center p-12">
-              <AlertCircle className="h-12 w-12 text-gray-400 mb-4" />
-              <p className="text-gray-600 mb-4">Unable to display PDF in browser</p>
-              <div className="flex gap-3">
-                <button
-                  onClick={openInNewTab}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  Open in New Tab
-                </button>
-                <a
-                  href={downloadUrl}
-                  download={safeFileName}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-                >
-                  <Download className="h-4 w-4" />
-                  Download
-                </a>
-              </div>
-            </div>
-          </object>
+            title={displayName}
+          />
         </div>
       </div>
     );

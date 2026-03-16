@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import prisma from "@/lib/db";
 import { queueAIMatchScore } from "@/lib/background-jobs";
 import {
@@ -8,6 +7,8 @@ import {
   createPaginatedResponse,
 } from "@/lib/pagination";
 import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { getCurrentUser } from "@/lib/auth";
+import type { ApplicationStatus, Prisma } from "@prisma/client";
 
 // GET /api/jobs/[id]/applicants - Get all applicants for a job with pagination
 export async function GET(
@@ -15,8 +16,28 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id: jobId } = await params;
     const { searchParams } = new URL(request.url);
+
+    const job = await prisma.job.findFirst({
+      where: { id: jobId, companyId: user.companyId },
+      select: { id: true },
+    });
+
+    if (!job) {
+      return NextResponse.json(
+        { success: false, error: "Job not found" },
+        { status: 404 }
+      );
+    }
 
     // Parse pagination params
     const paginationParams = parsePaginationParams(searchParams);
@@ -26,9 +47,10 @@ export async function GET(
     // Optional status filter
     const status = searchParams.get("status");
 
-    const whereClause = {
+    const whereClause: Prisma.ApplicationWhereInput = {
       jobId,
-      ...(status && { status: status as any }),
+      job: { companyId: user.companyId },
+      ...(status && { status: status as ApplicationStatus }),
     };
 
     // Build cache key based on filters
@@ -108,61 +130,96 @@ export async function GET(
           }),
         ]);
 
-        // Collect all unique emails to find other applications
-        const emailsToCheck = applications
-          .map((app) => {
-            const isGuest = !app.candidateId && !!app.guestApplicantId;
-            return isGuest ? app.guestApplicant?.email : app.candidate?.email;
-          })
-          .filter((email): email is string => !!email);
-
-        // Get counts of other applications per email (excluding current job)
+        // Get counts of other applications per applicant (excluding current job)
         const otherAppCounts: Record<string, number> = {};
-        if (emailsToCheck.length > 0) {
-          const otherApps = await prisma.application.groupBy({
-            by: ["candidateId", "guestApplicantId"],
-            where: {
-              jobId: { not: jobId },
-              OR: [
-                { candidate: { email: { in: emailsToCheck } } },
-                { guestApplicant: { email: { in: emailsToCheck } } },
-              ],
-            },
-            _count: true,
-          });
+        const candidateIds = Array.from(
+          new Set(
+            applications
+              .map((app) => app.candidateId)
+              .filter((id): id is string => Boolean(id))
+          )
+        );
+        const guestApplicantIds = Array.from(
+          new Set(
+            applications
+              .map((app) => app.guestApplicantId)
+              .filter((id): id is string => Boolean(id))
+          )
+        );
 
-          // Map back to emails by looking up each group
-          for (const group of otherApps) {
-            let email: string | undefined;
-            if (group.candidateId) {
-              const candidate = await prisma.candidate.findUnique({
-                where: { id: group.candidateId },
-                select: { email: true },
-              });
-              email = candidate?.email;
-            } else if (group.guestApplicantId) {
-              const guest = await prisma.guestApplicant.findUnique({
-                where: { id: group.guestApplicantId },
-                select: { email: true },
-              });
-              email = guest?.email;
-            }
-            if (email) {
-              otherAppCounts[email] = (otherAppCounts[email] || 0) + group._count;
-            }
+        if (candidateIds.length > 0 || guestApplicantIds.length > 0) {
+          const [candidateGroups, guestGroups, candidateEmails, guestEmails] = await Promise.all([
+            candidateIds.length > 0
+              ? prisma.application.groupBy({
+                  by: ["candidateId"],
+                  where: {
+                    jobId: { not: jobId },
+                    job: { companyId: user.companyId },
+                    candidateId: { in: candidateIds },
+                  },
+                  _count: true,
+                })
+              : Promise.resolve([]),
+            guestApplicantIds.length > 0
+              ? prisma.application.groupBy({
+                  by: ["guestApplicantId"],
+                  where: {
+                    jobId: { not: jobId },
+                    job: { companyId: user.companyId },
+                    guestApplicantId: { in: guestApplicantIds },
+                  },
+                  _count: true,
+                })
+              : Promise.resolve([]),
+            candidateIds.length > 0
+              ? prisma.candidate.findMany({
+                  where: { id: { in: candidateIds } },
+                  select: { id: true, email: true },
+                })
+              : Promise.resolve([]),
+            guestApplicantIds.length > 0
+              ? prisma.guestApplicant.findMany({
+                  where: { id: { in: guestApplicantIds } },
+                  select: { id: true, email: true },
+                })
+              : Promise.resolve([]),
+          ]);
+
+          const candidateEmailById = new Map(candidateEmails.map((c) => [c.id, c.email]));
+          const guestEmailById = new Map(guestEmails.map((g) => [g.id, g.email]));
+
+          for (const group of candidateGroups) {
+            if (!group.candidateId) continue;
+            const email = candidateEmailById.get(group.candidateId);
+            if (!email) continue;
+            otherAppCounts[email] = (otherAppCounts[email] || 0) + group._count;
+          }
+
+          for (const group of guestGroups) {
+            if (!group.guestApplicantId) continue;
+            const email = guestEmailById.get(group.guestApplicantId);
+            if (!email) continue;
+            otherAppCounts[email] = (otherAppCounts[email] || 0) + group._count;
           }
         }
 
         // Transform applications to normalize candidate/guest data
+        // New guest applications create Candidate records, but old ones may still
+        // have only guestApplicantId. Handle both gracefully.
         const normalizedApplications = applications.map((app) => {
-          const isGuest = !app.candidateId && !!app.guestApplicantId;
-          const applicantData = isGuest ? app.guestApplicant : app.candidate;
+          const isLegacyGuest = !app.candidateId && !!app.guestApplicantId;
+          const applicantData = isLegacyGuest ? app.guestApplicant : app.candidate;
           const email = applicantData?.email || "";
           const otherApplicationsCount = otherAppCounts[email] || 0;
 
+          // For legacy guests, extract fields from parsedData JSON
+          const guestParsedData = isLegacyGuest
+            ? (app.guestApplicant?.parsedData as Record<string, unknown> | null)
+            : null;
+
           return {
             ...app,
-            isGuest,
+            isGuest: isLegacyGuest,
             otherApplicationsCount,
             // Normalize applicant info for consistent frontend access
             applicant: applicantData ? {
@@ -170,17 +227,17 @@ export async function GET(
               fullName: applicantData.fullName,
               email: applicantData.email,
               phone: applicantData.phone || null,
-              location: isGuest
+              location: isLegacyGuest
                 ? (app.guestApplicant?.location || null)
                 : (app.candidate?.location || null),
-              currentTitle: isGuest
-                ? ((app.guestApplicant?.parsedData as Record<string, unknown>)?.currentTitle as string || null)
+              currentTitle: isLegacyGuest
+                ? ((guestParsedData?.currentTitle as string) || null)
                 : (app.candidate?.currentTitle || null),
-              currentCompany: isGuest
-                ? ((app.guestApplicant?.parsedData as Record<string, unknown>)?.currentCompany as string || null)
+              currentCompany: isLegacyGuest
+                ? ((guestParsedData?.currentCompany as string) || null)
                 : (app.candidate?.currentCompany || null),
               linkedinUrl: applicantData.linkedinUrl || null,
-              resumeUrl: isGuest
+              resumeUrl: isLegacyGuest
                 ? (app.documents?.[0]?.downloadUrl || app.documents?.[0]?.webUrl || null)
                 : (app.candidate?.resumeUrl || null),
             } : null,
@@ -189,7 +246,7 @@ export async function GET(
 
         return { applications: normalizedApplications, total };
       },
-      CACHE_TTL.TINY // 30 seconds
+      CACHE_TTL.MEDIUM // 5 minutes
     );
 
     // Return paginated response
@@ -210,6 +267,14 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id: jobId } = await params;
     const body = await request.json();
 
@@ -223,8 +288,8 @@ export async function POST(
     }
 
     // Check if job exists
-    const job = await prisma.job.findUnique({
-      where: { id: jobId },
+    const job = await prisma.job.findFirst({
+      where: { id: jobId, companyId: user.companyId },
     });
 
     if (!job) {
@@ -235,8 +300,8 @@ export async function POST(
     }
 
     // Check if candidate exists
-    const candidate = await prisma.candidate.findUnique({
-      where: { id: candidateId },
+    const candidate = await prisma.candidate.findFirst({
+      where: { id: candidateId, companyId: user.companyId },
     });
 
     if (!candidate) {
@@ -261,21 +326,6 @@ export async function POST(
       );
     }
 
-    // Get current user from cookie (for recruiter-added applications)
-    const cookieStore = await cookies();
-    const demoUserId = cookieStore.get("demo_user_id")?.value;
-
-    let addedById: string | null = null;
-    if (demoUserId) {
-      const currentUser = await prisma.user.findUnique({
-        where: { id: demoUserId },
-        select: { id: true },
-      });
-      if (currentUser) {
-        addedById = currentUser.id;
-      }
-    }
-
     // Create the application
     const application = await prisma.application.create({
       data: {
@@ -283,7 +333,7 @@ export async function POST(
         candidateId,
         status: "NEW",
         source: source || "Direct Add",
-        addedById, // Track who added this application
+        addedById: user.id, // Track who added this application
       },
       include: {
         candidate: true,
@@ -291,22 +341,19 @@ export async function POST(
     });
 
     // Create activity log
-    const user = addedById ? await prisma.user.findUnique({ where: { id: addedById } }) : await prisma.user.findFirst();
-    if (user) {
-      await prisma.activity.create({
-        data: {
-          entityType: "application",
-          entityId: application.id,
-          action: "candidate_added",
-          applicationId: application.id,
-          userId: user.id,
-          metadata: {
-            source: source || "Direct Add",
-            addedBy: user.fullName,
-          },
+    await prisma.activity.create({
+      data: {
+        entityType: "application",
+        entityId: application.id,
+        action: "candidate_added",
+        applicationId: application.id,
+        userId: user.id,
+        metadata: {
+          source: source || "Direct Add",
+          addedBy: user.fullName,
         },
-      });
-    }
+      },
+    });
 
     // Queue AI match score calculation for background processing
     queueAIMatchScore(application.id).catch((err) =>

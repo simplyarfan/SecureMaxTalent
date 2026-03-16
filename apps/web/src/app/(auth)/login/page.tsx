@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock, AlertCircle, CheckCircle } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, AlertCircle, CheckCircle, RefreshCw } from "lucide-react";
 
 function LoginForm() {
   const router = useRouter();
@@ -15,10 +15,20 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
+
+  // Warm up Neon DB connection while user types credentials
+  useEffect(() => {
+    fetch("/api/warmup").catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setNeedsVerification(false);
+    setResendSuccess(false);
     setLoading(true);
 
     try {
@@ -31,7 +41,12 @@ function LoginForm() {
       const data = await response.json();
 
       if (!data.success) {
-        setError(data.error || "Login failed");
+        const errorMessage = data.error || "Login failed";
+        setError(errorMessage);
+        // Check if error is about email verification
+        if (errorMessage.toLowerCase().includes("verify your email")) {
+          setNeedsVerification(true);
+        }
         setLoading(false);
         return;
       }
@@ -41,6 +56,38 @@ function LoginForm() {
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!email) {
+      setError("Please enter your email address first.");
+      return;
+    }
+
+    setResendLoading(true);
+    setResendSuccess(false);
+
+    try {
+      const response = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setResendSuccess(true);
+        setError("");
+        setNeedsVerification(false);
+      } else {
+        setError(data.error || "Failed to resend verification email.");
+      }
+    } catch (err) {
+      setError("Failed to resend verification email. Please try again.");
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -60,10 +107,41 @@ function LoginForm() {
         </div>
       )}
 
+      {resendSuccess && (
+        <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
+          <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+          <p className="text-green-800 text-sm">
+            Verification email sent! Please check your inbox and spam folder.
+          </p>
+        </div>
+      )}
+
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
-          <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
-          <p className="text-red-800 text-sm">{error}</p>
+        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+            <p className="text-red-800 text-sm">{error}</p>
+          </div>
+          {needsVerification && (
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resendLoading}
+              className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary bg-white border border-primary rounded-lg hover:bg-primary/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {resendLoading ? (
+                <>
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                  Sending...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="h-4 w-4" />
+                  Resend Verification Email
+                </>
+              )}
+            </button>
+          )}
         </div>
       )}
 

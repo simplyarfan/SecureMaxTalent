@@ -1,35 +1,40 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 
 // GET /api/communities - List all communities
 export async function GET() {
   try {
-    // Get the first company (for demo purposes)
-    const company = await prisma.company.findFirst();
-    if (!company) {
-      return NextResponse.json({ success: true, data: [] });
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
     }
-    const companyId = company.id;
 
     const communities = await prisma.community.findMany({
-      where: { companyId },
+      where: { companyId: user.companyId },
       include: {
-        members: true,
+        members: {
+          select: { candidateId: true },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    // Get member details and stats for each community
-    const communitiesWithStats = await Promise.all(
-      communities.map(async (community) => {
-        const memberDetails = await prisma.communityMember.findMany({
-          where: { communityId: community.id },
-        });
+    const allCandidateIds = Array.from(
+      new Set(
+        communities.flatMap((community) => community.members.map((member) => member.candidateId))
+      )
+    );
 
-        // Get candidate info for members
-        const candidateIds = memberDetails.map((m) => m.candidateId);
-        const candidates = await prisma.candidate.findMany({
-          where: { id: { in: candidateIds } },
+    const candidates = allCandidateIds.length > 0
+      ? await prisma.candidate.findMany({
+          where: {
+            id: { in: allCandidateIds },
+            companyId: user.companyId,
+          },
           select: {
             id: true,
             fullName: true,
@@ -37,15 +42,25 @@ export async function GET() {
             currentTitle: true,
             location: true,
           },
-        });
+        })
+      : [];
 
-        return {
-          ...community,
-          memberCount: community.members.length,
-          candidates,
-        };
-      })
-    );
+    const candidateMap = new Map(candidates.map((candidate) => [candidate.id, candidate]));
+
+    const communitiesWithStats = communities.map((community) => {
+      const memberCandidates = community.members
+        .map((member) => candidateMap.get(member.candidateId))
+        .filter(
+          (candidate): candidate is (typeof candidates)[number] =>
+            candidate !== undefined
+        );
+
+      return {
+        ...community,
+        memberCount: community.members.length,
+        candidates: memberCandidates,
+      };
+    });
 
     return NextResponse.json({ success: true, data: communitiesWithStats });
   } catch (error) {
@@ -60,33 +75,23 @@ export async function GET() {
 // POST /api/communities - Create a new community
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-
-    // Get the first company and user (for demo purposes)
-    const company = await prisma.company.findFirst();
-    if (!company) {
-      return NextResponse.json(
-        { success: false, error: "No company found" },
-        { status: 400 }
-      );
-    }
-    const user = await prisma.user.findFirst({ where: { companyId: company.id } });
+    const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { success: false, error: "No user found" },
-        { status: 400 }
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
       );
     }
-    const companyId = company.id;
-    const createdById = user.id;
+
+    const body = await request.json();
 
     const community = await prisma.community.create({
       data: {
         name: body.name,
         description: body.description,
         color: body.color || "#3B82F6",
-        companyId,
-        createdById,
+        companyId: user.companyId,
+        createdById: user.id,
       },
     });
 

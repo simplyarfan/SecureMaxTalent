@@ -46,10 +46,12 @@ export interface RejectionTemplateData extends EmailTemplateData {
 }
 
 // SecureMax logo URL - hosted publicly for email compatibility
-const SECUREMAX_LOGO_URL = "https://www.securemaxtech.com/assets/images/logo.png";
+const SECUREMAX_LOGO_URL = "https://securemaxtech.com/wp-content/uploads/2024/04/logo.png";
 
 // Base email wrapper with consistent styling - Clean professional design
-const getEmailWrapper = (content: string, companyName: string = "SecureMax", companyEmail?: string, companyPhone?: string, companyWebsite?: string, logoUrl?: string) => `
+const getEmailWrapper = (content: string, companyName: string = "SecureMax", companyEmail?: string, companyPhone?: string, companyWebsite?: string, logoUrl?: string) => {
+  const effectiveLogoUrl = logoUrl || SECUREMAX_LOGO_URL;
+  return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -68,7 +70,7 @@ const getEmailWrapper = (content: string, companyName: string = "SecureMax", com
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                 <tr>
                   <td style="vertical-align: middle;">
-                    ${logoUrl ? `<img src="${logoUrl}" alt="${companyName}" style="height: 36px; width: auto; display: block;" />` : `<span style="font-size: 20px; font-weight: 600; color: #111827;">${companyName}</span>`}
+                    <img src="${effectiveLogoUrl}" alt="${companyName}" style="height: 36px; width: auto; display: block;" />
                   </td>
                   <td style="text-align: right; color: #6b7280; font-size: 14px; vertical-align: middle;">
                     Talent Acquisition
@@ -111,6 +113,7 @@ const getEmailWrapper = (content: string, companyName: string = "SecureMax", com
 </body>
 </html>
 `;
+}
 
 // Interview Opportunity / Interview Invitation Template
 export function generateInterviewOpportunityEmail(data: InterviewTemplateData): string {

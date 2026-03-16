@@ -14,6 +14,9 @@ import {
   Settings,
   Shield,
   Key,
+  Trash2,
+  X,
+  AlertTriangle,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
@@ -27,18 +30,28 @@ interface UserData {
   isEmailVerified: boolean;
 }
 
-const fetcher = async (url: string) => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Not authenticated");
-  return res.json();
-};
+// Account deletion reasons
+const DELETION_REASONS = [
+  "Found a job through another platform",
+  "No longer looking for work",
+  "Privacy concerns",
+  "Too many emails/notifications",
+  "Not finding relevant job opportunities",
+  "Moving to a different industry",
+  "Taking a career break",
+  "Other",
+];
 
-export default function PortalProfilePage() {
+interface ProfileSettingsClientProps {
+  initialData?: { success: boolean; data: UserData } | null;
+}
+
+export default function ProfileSettingsClient() {
   const router = useRouter();
 
   const { data, isLoading, error, mutate } = useSWR<{ success: boolean; data: UserData }>(
     "/api/portal/auth/me",
-    fetcher
+    { revalidateOnFocus: false, dedupingInterval: 30000 }
   );
 
   const [isSaving, setIsSaving] = useState(false);
@@ -46,6 +59,14 @@ export default function PortalProfilePage() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(false);
   const [emailResendMessage, setEmailResendMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Delete account state
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [withdrawOnDelete, setWithdrawOnDelete] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleteReasonDetail, setDeleteReasonDetail] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -119,13 +140,120 @@ export default function PortalProfilePage() {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    // Only validate reason if withdraw is checked
+    if (withdrawOnDelete) {
+      if (!deleteReason) {
+        setDeleteError("Please select a reason for withdrawing your applications");
+        return;
+      }
+
+      // If "Other" is selected, require detail
+      if (deleteReason === "Other" && !deleteReasonDetail.trim()) {
+        setDeleteError("Please provide details for your reason");
+        return;
+      }
+    }
+
+    setIsDeleting(true);
+    setDeleteError("");
+
+    const finalReason = withdrawOnDelete
+      ? (deleteReason === "Other" ? deleteReasonDetail.trim() : deleteReason)
+      : undefined;
+
+    try {
+      const response = await fetch("/api/portal/auth/delete-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          withdrawApplications: withdrawOnDelete,
+          reason: finalReason,
+          reasonCategory: deleteReason,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to delete account");
+      }
+
+      // Redirect to login page
+      router.push("/portal/login?deleted=true");
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Failed to delete account");
+      setIsDeleting(false);
+    }
+  };
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false);
+    setDeleteError("");
+    setWithdrawOnDelete(false);
+    setDeleteReason("");
+    setDeleteReasonDetail("");
+  };
+
   if (isLoading) {
     return (
       <PortalLayout>
-        <div className="min-h-[60vh] flex items-center justify-center">
-          <div className="text-center">
-            <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto" />
-            <p className="mt-4 text-slate-600">Loading settings...</p>
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Page Header Skeleton */}
+          <div className="mb-8">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-lg bg-slate-200 animate-pulse" />
+              <div>
+                <div className="h-7 w-40 bg-slate-200 rounded animate-pulse" />
+                <div className="h-4 w-56 bg-slate-200 rounded mt-2 animate-pulse" />
+              </div>
+            </div>
+          </div>
+
+          {/* Personal Information Card Skeleton */}
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
+                <div className="h-5 w-40 bg-slate-200 rounded animate-pulse" />
+              </div>
+            </div>
+            <div className="p-6 space-y-5">
+              {[1, 2, 3].map((i) => (
+                <div key={i}>
+                  <div className="h-4 w-24 bg-slate-200 rounded mb-2 animate-pulse" />
+                  <div className="h-12 w-full bg-slate-200 rounded-lg animate-pulse" />
+                </div>
+              ))}
+              <div className="h-10 w-32 bg-slate-200 rounded-lg animate-pulse" />
+            </div>
+          </div>
+
+          {/* Email Verification Card Skeleton */}
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
+                <div className="h-5 w-36 bg-slate-200 rounded animate-pulse" />
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="h-16 w-full bg-slate-200 rounded-lg animate-pulse" />
+            </div>
+          </div>
+
+          {/* Password Card Skeleton */}
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
+                <div className="h-5 w-24 bg-slate-200 rounded animate-pulse" />
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="h-4 w-72 bg-slate-200 rounded mb-4 animate-pulse" />
+              <div className="h-10 w-48 bg-slate-200 rounded-lg animate-pulse" />
+            </div>
           </div>
         </div>
       </PortalLayout>
@@ -337,7 +465,197 @@ export default function PortalProfilePage() {
             </a>
           </div>
         </div>
+
+        {/* Danger Zone - Delete Account */}
+        <div className="bg-white rounded-xl border border-red-200 overflow-hidden mt-6">
+          <div className="px-6 py-4 border-b border-red-100 bg-red-50">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-red-600" />
+              <h2 className="text-lg font-semibold text-red-900">Danger Zone</h2>
+            </div>
+          </div>
+
+          <div className="p-6">
+            <h3 className="font-medium text-slate-900 mb-2">Delete Account</h3>
+            <p className="text-sm text-slate-600 mb-4">
+              Once you delete your account, there is no going back. Your profile information will be removed.
+              You can choose to withdraw all your active applications before deletion.
+            </p>
+            <button
+              onClick={() => setShowDeleteModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete Account
+            </button>
+          </div>
+        </div>
       </div>
+
+      {/* Delete Account Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/50 transition-opacity"
+            onClick={closeDeleteModal}
+          />
+
+          {/* Modal */}
+          <div className="flex min-h-full items-center justify-center p-4">
+            <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl">
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-slate-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5 text-red-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-slate-900">Delete Account</h3>
+                </div>
+                <button
+                  onClick={closeDeleteModal}
+                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Content */}
+              <div className="p-6 max-h-[60vh] overflow-y-auto">
+                <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg mb-4">
+                  <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-red-800">This action cannot be undone</p>
+                    <p className="text-sm text-red-600 mt-0.5">
+                      Your profile information will be permanently deleted.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {/* Withdraw applications option - at the top */}
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={withdrawOnDelete}
+                        onChange={(e) => {
+                          setWithdrawOnDelete(e.target.checked);
+                          // Reset reason when unchecking
+                          if (!e.target.checked) {
+                            setDeleteReason("");
+                            setDeleteReasonDetail("");
+                          }
+                        }}
+                        className="mt-1 w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
+                      />
+                      <div>
+                        <span className="text-sm font-medium text-amber-800">
+                          Withdraw all my active applications
+                        </span>
+                        <p className="text-xs text-amber-600 mt-0.5">
+                          If unchecked, your applications will remain in the system but will no longer be linked to your account.
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+
+                  {/* Reason selection - only show when withdraw is checked */}
+                  {withdrawOnDelete && (
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-3">
+                          Why are you withdrawing your applications? <span className="text-red-500">*</span>
+                        </label>
+                        <div className="space-y-2">
+                          {DELETION_REASONS.map((reason) => (
+                            <label
+                              key={reason}
+                              className={clsx(
+                                "flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors",
+                                deleteReason === reason
+                                  ? "border-primary bg-primary/5"
+                                  : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                              )}
+                            >
+                              <input
+                                type="radio"
+                                name="deleteReason"
+                                value={reason}
+                                checked={deleteReason === reason}
+                                onChange={(e) => {
+                                  setDeleteReason(e.target.value);
+                                  setDeleteError("");
+                                }}
+                                className="w-4 h-4 text-primary focus:ring-primary border-slate-300"
+                              />
+                              <span className="text-sm text-slate-700">{reason}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Text input for "Other" reason */}
+                      {deleteReason === "Other" && (
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-2">
+                            Please provide details <span className="text-red-500">*</span>
+                          </label>
+                          <textarea
+                            value={deleteReasonDetail}
+                            onChange={(e) => {
+                              setDeleteReasonDetail(e.target.value);
+                              setDeleteError("");
+                            }}
+                            placeholder="Please tell us why you're leaving..."
+                            rows={3}
+                            className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {/* Error message */}
+                  {deleteError && (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <p className="text-sm text-red-600">{deleteError}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+                <button
+                  onClick={closeDeleteModal}
+                  disabled={isDeleting}
+                  className="px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleDeleteAccount}
+                  disabled={(withdrawOnDelete && (!deleteReason || (deleteReason === "Other" && !deleteReasonDetail.trim()))) || isDeleting}
+                  className="px-4 py-2.5 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-4 h-4" />
+                      Delete Account
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </PortalLayout>
   );
 }

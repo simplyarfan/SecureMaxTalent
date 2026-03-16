@@ -407,15 +407,6 @@ export async function createTeamsMeeting(
 
     const data = await response.json();
 
-    // Log full response for debugging
-    // /me/onlineMeetings returns: { id, joinUrl, joinWebUrl, subject, startDateTime, endDateTime, ... }
-    console.log("Teams meeting created successfully. Response:", JSON.stringify({
-      id: data.id,
-      joinUrl: data.joinUrl,
-      joinWebUrl: data.joinWebUrl,
-      subject: data.subject,
-    }, null, 2));
-
     // /me/onlineMeetings endpoint returns joinUrl directly (not nested)
     const joinUrl = data.joinUrl || data.joinWebUrl;
 
@@ -472,8 +463,6 @@ export async function updateTeamsMeeting(
   }
 
   try {
-    console.log("Updating Teams meeting:", meetingId, JSON.stringify(updatePayload, null, 2));
-
     const response = await fetch(`${GRAPH_API_URL}/me/onlineMeetings/${meetingId}`, {
       method: "PATCH",
       headers: {
@@ -489,7 +478,6 @@ export async function updateTeamsMeeting(
       return { success: false, error: error.error?.message || "Failed to update meeting" };
     }
 
-    console.log("Teams meeting updated successfully");
     return { success: true };
   } catch (error) {
     console.error("Update meeting error:", error);
@@ -604,13 +592,6 @@ export async function createCalendarEvent(
   }
 
   try {
-    console.log("Creating calendar event:", JSON.stringify({
-      subject: options.subject,
-      start: options.startDateTime,
-      end: options.endDateTime,
-      attendees: options.attendees,
-    }, null, 2));
-
     // Use Prefer header to SUPPRESS Microsoft's automatic invitation emails
     // This way the calendar event syncs to attendees but only OUR custom email is sent
     const response = await fetch(`${GRAPH_API_URL}/me/events`, {
@@ -633,13 +614,6 @@ export async function createCalendarEvent(
     }
 
     const data = await response.json();
-
-    console.log("Calendar event created successfully:", JSON.stringify({
-      id: data.id,
-      subject: data.subject,
-      webLink: data.webLink,
-      onlineMeeting: data.onlineMeeting?.joinUrl,
-    }, null, 2));
 
     return {
       success: true,
@@ -720,8 +694,6 @@ export async function updateCalendarEvent(
   }
 
   try {
-    console.log("Updating calendar event:", eventId, JSON.stringify(updatePayload, null, 2));
-
     // Use Prefer header to SUPPRESS Microsoft's automatic update notification emails
     // This way the calendar event syncs to attendees but only OUR custom reschedule email is sent
     const response = await fetch(`${GRAPH_API_URL}/me/events/${eventId}`, {
@@ -743,7 +715,6 @@ export async function updateCalendarEvent(
       };
     }
 
-    console.log("Calendar event updated successfully - changes will sync to attendees");
     return { success: true };
   } catch (error) {
     console.error("Update calendar event error:", error);
@@ -768,8 +739,6 @@ export async function deleteCalendarEvent(
   }
 
   try {
-    console.log("Deleting calendar event:", eventId, suppressEmail ? "(without notification)" : "(with notification)");
-
     // Build headers - optionally suppress cancellation email notification
     const headers: Record<string, string> = {
       Authorization: `Bearer ${accessToken}`,
@@ -795,7 +764,6 @@ export async function deleteCalendarEvent(
       };
     }
 
-    console.log("Calendar event deleted successfully", suppressEmail ? "- NO notification sent" : "- attendees notified");
     return { success: true };
   } catch (error) {
     console.error("Delete calendar event error:", error);

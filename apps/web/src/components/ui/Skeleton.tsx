@@ -47,6 +47,9 @@ export function CandidateRowSkeleton() {
         </div>
       </td>
       <td className="py-4 pr-4">
+        <Skeleton className="h-4 w-40" />
+      </td>
+      <td className="py-4 pr-4">
         <Skeleton className="h-6 w-20 rounded-full" />
       </td>
       <td className="py-4 pr-4">

@@ -44,6 +44,7 @@ interface Application {
   source?: string;
   matchScore?: number;
   rejectedAtStage?: string;
+  withdrawnAtStage?: string;
   createdAt: string;
   candidate: Candidate;
   aiMatchScore?: AIMatchScore;
@@ -95,23 +96,23 @@ const tabs = [
   { key: "interviews", label: "Interviews" },
 ];
 
-const avatarColors = [
-  "bg-[#6366F1]", // Indigo
-  "bg-[#EC4899]", // Pink
-  "bg-[#F97316]", // Orange
-  "bg-[#8B5CF6]", // Purple
-  "bg-[#3B82F6]", // Blue
-  "bg-[#059669]", // Green
-  "bg-[#DC2626]", // Red
-  "bg-[#0891B2]", // Cyan
-];
+import { getAvatarColor, getInitials } from "@/lib/shared-utils";
 
-// AI Match score pill color (SmartRecruiters uses green for all, darker for higher)
+// AI Match score pill color (0-100 range)
 const getMatchScorePillColor = (score: number) => {
-  if (score >= 4) return "bg-[#059669] text-white"; // Dark green
-  if (score >= 3) return "bg-[#10B981] text-white"; // Green
-  if (score >= 2) return "bg-[#6EE7B7] text-[#065F46]"; // Light green
-  return "bg-[#FEE2E2] text-[#DC2626]"; // Red for low scores
+  // Handle legacy 1-5 scores
+  if (score >= 1 && score <= 5) {
+    if (score >= 4) return "bg-[#059669] text-white";
+    if (score >= 3) return "bg-[#10B981] text-white";
+    if (score >= 2) return "bg-[#F59E0B] text-white";
+    return "bg-[#EF4444] text-white";
+  }
+  // New 0-100 range
+  if (score >= 85) return "bg-[#059669] text-white"; // Excellent
+  if (score >= 70) return "bg-[#10B981] text-white"; // Good
+  if (score >= 50) return "bg-[#F59E0B] text-white"; // Fair
+  if (score >= 30) return "bg-[#F97316] text-white"; // Poor
+  return "bg-[#EF4444] text-white"; // Weak
 };
 
 interface JobResponse {
@@ -152,7 +153,7 @@ interface ApprovalResponse {
   data: ApprovalRequest | null;
 }
 
-export default function JobDetailPage() {
+export default function JobDetailClient() {
   const params = useParams();
   const router = useRouter();
   const jobId = params?.id as string;
@@ -172,19 +173,12 @@ export default function JobDetailPage() {
   // SWR for instant data fetching with caching
   const { data: jobData, mutate } = useSWR<JobResponse>(
     jobId ? `/api/jobs/${jobId}` : null,
-    {
-      revalidateOnFocus: true,
-      dedupingInterval: 2000,
-    }
+    undefined
   );
 
   // Fetch approval status
   const { data: approvalData } = useSWR<ApprovalResponse>(
-    jobId ? `/api/jobs/${jobId}/approval` : null,
-    {
-      revalidateOnFocus: true,
-      dedupingInterval: 2000,
-    }
+    jobId ? `/api/jobs/${jobId}/approval` : null
   );
 
   const job = jobData?.success ? jobData.data : null;
@@ -195,19 +189,6 @@ export default function JobDetailPage() {
   const isAwaitingApproval = approvalRequest?.status === "PENDING" || approvalRequest?.status === "REVISION_SUBMITTED";
 
   // Get avatar initials from full name
-  const getInitials = (fullName: string) => {
-    if (!fullName) return "??";
-    const parts = fullName.trim().split(" ");
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-    return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
-  };
-
-  // Get avatar color based on id
-  const getAvatarColor = (id: string) => {
-    const hash = id.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return avatarColors[hash % avatarColors.length];
-  };
-
   // Filter applications
   const filteredApplications =
     job?.applications.filter((app) => {
@@ -832,17 +813,26 @@ export default function JobDetailPage() {
                                       : 0) // Default to NEW (0) if rejectedAtStage is not set
                                   : -1;
 
+                                // Get the stage at which withdrawal happened (default to NEW if not set)
+                                const withdrawnAtStageIdx = isWithdrawn
+                                  ? (application.withdrawnAtStage
+                                      ? stageOrder[application.withdrawnAtStage as keyof typeof stageOrder] ?? 0
+                                      : 0) // Default to NEW (0) if withdrawnAtStage is not set
+                                  : -1;
+
                                 const currentStageIdx = isRejected
                                   ? rejectedAtStageIdx
                                   : isWithdrawn
-                                    ? 0
+                                    ? withdrawnAtStageIdx
                                     : stageOrder[application.status as keyof typeof stageOrder] ?? 0;
 
                                 // For rejected: green up to rejection stage, red at rejection stage, gray after
-                                // For withdrawn: all gray
+                                // For withdrawn: green up to withdrawal stage, yellow at withdrawal stage, gray after
                                 // For normal: green up to current, gray after
                                 const isBeforeRejection = isRejected && idx < rejectedAtStageIdx;
                                 const isRejectionStage = isRejected && idx === rejectedAtStageIdx;
+                                const isBeforeWithdrawal = isWithdrawn && idx < withdrawnAtStageIdx;
+                                const isWithdrawalStage = isWithdrawn && idx === withdrawnAtStageIdx;
                                 const isActive = !isRejected && !isWithdrawn && idx <= currentStageIdx;
 
                                 return (
@@ -852,7 +842,8 @@ export default function JobDetailPage() {
                                       "h-1.5 flex-1 rounded-full",
                                       isRejectionStage ? "bg-[#EF4444]" :
                                       isBeforeRejection ? "bg-[#10B981]" :
-                                      isWithdrawn ? "bg-[#9CA3AF]" :
+                                      isWithdrawalStage ? "bg-[#F59E0B]" :
+                                      isBeforeWithdrawal ? "bg-[#10B981]" :
                                       isActive ? "bg-[#10B981]" : "bg-[#E5E7EB]"
                                     )}
                                   />
@@ -879,14 +870,22 @@ export default function JobDetailPage() {
                                       : 0) // Default to NEW (0) if rejectedAtStage is not set
                                   : -1;
 
+                                // Get the stage at which withdrawal happened (default to NEW if not set)
+                                const withdrawnAtStageIdx = isWithdrawn
+                                  ? (application.withdrawnAtStage
+                                      ? stageOrder[application.withdrawnAtStage as keyof typeof stageOrder] ?? 0
+                                      : 0) // Default to NEW (0) if withdrawnAtStage is not set
+                                  : -1;
+
                                 const currentStageIdx = isRejected
                                   ? rejectedAtStageIdx
                                   : isWithdrawn
-                                    ? -1
+                                    ? withdrawnAtStageIdx
                                     : stageOrder[application.status as keyof typeof stageOrder] ?? 0;
 
                                 const isCurrentStage = idx === currentStageIdx;
                                 const isRejectionStage = isRejected && idx === rejectedAtStageIdx;
+                                const isWithdrawalStage = isWithdrawn && idx === withdrawnAtStageIdx;
 
                                 return (
                                   <span
@@ -894,20 +893,15 @@ export default function JobDetailPage() {
                                     className={clsx(
                                       "flex-1 text-center text-[9px]",
                                       isRejectionStage ? "font-medium text-[#EF4444]" :
+                                      isWithdrawalStage ? "font-medium text-[#F59E0B]" :
                                       isCurrentStage ? "font-medium text-[#1F2937]" : "text-[#9CA3AF]"
                                     )}
                                   >
-                                    {isRejectionStage ? "Rejected" : stage.label}
+                                    {isRejectionStage ? "Rejected" : isWithdrawalStage ? "Withdrawn" : stage.label}
                                   </span>
                                 );
                               })}
                             </div>
-                            {/* Withdrawn indicator only */}
-                            {application.status === "WITHDRAWN" && (
-                              <div className="text-[9px] font-medium mt-0.5 text-[#6B7280]">
-                                Withdrawn
-                              </div>
-                            )}
                           </div>
                         </td>
                         <td className="px-4 py-4">

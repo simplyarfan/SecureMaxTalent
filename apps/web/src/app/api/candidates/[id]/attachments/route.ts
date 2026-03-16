@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { put } from "@vercel/blob";
+import { uploadCandidateFile } from "@/lib/onedrive";
 import { getCurrentUser } from "@/lib/auth";
 
 const MAX_ATTACHMENTS = 5;
@@ -64,15 +64,15 @@ export async function POST(
       );
     }
 
-    // Upload to Vercel Blob
-    const timestamp = Date.now();
-    const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const storagePath = `attachments/${candidateId}/${timestamp}-${sanitizedName}`;
-
-    const blob = await put(storagePath, file, {
-      access: "public",
-      contentType: file.type,
-    });
+    // Upload to OneDrive
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const uploadResult = await uploadCandidateFile(
+      buffer,
+      file.name,
+      candidateId,
+      "attachment",
+      file.type
+    );
 
     // Create attachment record
     const attachment = await prisma.attachment.create({
@@ -81,8 +81,8 @@ export async function POST(
         fileName: file.name,
         fileType: file.type,
         fileSize: file.size,
-        fileUrl: blob.url,
-        storagePath,
+        fileUrl: uploadResult.downloadUrl,
+        storagePath: uploadResult.folderPath,
       },
     });
 
@@ -140,7 +140,7 @@ export async function DELETE(
       );
     }
 
-    // Delete from database (blob cleanup can be done separately)
+    // Delete from database
     await prisma.attachment.delete({
       where: { id: attachmentId },
     });

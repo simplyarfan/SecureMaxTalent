@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { PORTAL_AUTH_COOKIE } from "@apex-talent/auth/session";
 
 /**
  * Careers Portal Middleware
@@ -30,6 +31,7 @@ const publicRoutes = [
   "/api/portal/forgot-password",
   "/api/portal/reset-password",
   "/api/portal/verify-email",
+  "/api/portal/auth/oauth", // OAuth login flow (Google, Microsoft)
   "/api/apply", // Guest application API
 ];
 
@@ -43,11 +45,9 @@ const alwaysAllowed = [
   "/sitemap.xml",
 ];
 
-// Portal session cookie name (must match portal-auth.ts)
-const PORTAL_SESSION_COOKIE = "portal_session";
-
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const portalToken = request.cookies.get(PORTAL_AUTH_COOKIE.name)?.value;
 
   // Always allow static files and assets
   if (alwaysAllowed.some((route) => pathname.startsWith(route))) {
@@ -62,12 +62,13 @@ export function middleware(request: NextRequest) {
     return pathname === route || pathname.startsWith(route + "/");
   });
 
+  if (portalToken && (pathname === "/portal/login" || pathname === "/portal/register")) {
+    return NextResponse.redirect(new URL("/portal", request.url));
+  }
+
   if (isPublicRoute) {
     return NextResponse.next();
   }
-
-  // Check for portal session token
-  const portalToken = request.cookies.get(PORTAL_SESSION_COOKIE)?.value;
 
   // Protected portal routes require authentication
   if (pathname.startsWith("/portal")) {
@@ -86,16 +87,6 @@ export function middleware(request: NextRequest) {
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
-    }
-  }
-
-  // Redirect authenticated candidates away from auth pages
-  if (portalToken) {
-    if (
-      pathname === "/portal/login" ||
-      pathname === "/portal/register"
-    ) {
-      return NextResponse.redirect(new URL("/portal/dashboard", request.url));
     }
   }
 

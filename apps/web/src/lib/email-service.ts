@@ -36,14 +36,18 @@ export interface SendEmailParams {
   attachments?: EmailAttachment[];
 }
 
+interface EmailTemplateBase {
+  candidateName: string;
+  jobTitle: string;
+  companyName?: string;
+  companyLogo?: string;
+  senderName?: string;
+}
+
 export type EmailTemplate =
   | {
       type: "application-received";
-      data: {
-        candidateName: string;
-        jobTitle: string;
-        companyName?: string;
-        companyLogo?: string;
+      data: EmailTemplateBase & {
         applicationDate?: string;
         jobLocation?: string;
         nextSteps?: string;
@@ -51,11 +55,7 @@ export type EmailTemplate =
     }
   | {
       type: "interview-scheduled";
-      data: {
-        candidateName: string;
-        jobTitle: string;
-        companyName?: string;
-        companyLogo?: string;
+      data: EmailTemplateBase & {
         interviewDate: string;
         interviewTime: string;
         interviewDuration?: string;
@@ -69,11 +69,7 @@ export type EmailTemplate =
     }
   | {
       type: "rejection";
-      data: {
-        candidateName: string;
-        jobTitle: string;
-        companyName?: string;
-        companyLogo?: string;
+      data: EmailTemplateBase & {
         feedbackMessage?: string;
         encourageFutureApplications?: boolean;
         careerPageUrl?: string;
@@ -81,11 +77,7 @@ export type EmailTemplate =
     }
   | {
       type: "offer-letter";
-      data: {
-        candidateName: string;
-        jobTitle: string;
-        companyName?: string;
-        companyLogo?: string;
+      data: EmailTemplateBase & {
         offerDetails: {
           salary?: string;
           startDate?: string;
@@ -104,11 +96,7 @@ export type EmailTemplate =
     }
   | {
       type: "interview-cancelled";
-      data: {
-        candidateName: string;
-        jobTitle: string;
-        companyName?: string;
-        companyLogo?: string;
+      data: EmailTemplateBase & {
         interviewDate: string;
         interviewTime: string;
         interviewType: "video" | "phone" | "in-person";
@@ -149,6 +137,9 @@ function getEmailSubject(template: EmailTemplate): string {
 }
 
 function renderTemplate(template: EmailTemplate): string {
+  const companyLogoUrl = template.data.companyLogo;
+  const senderName = template.data.senderName;
+
   switch (template.type) {
     case "application-received":
       return generateInitialAcknowledgementEmail({
@@ -156,6 +147,8 @@ function renderTemplate(template: EmailTemplate): string {
         candidateEmail: "",
         jobTitle: template.data.jobTitle,
         companyName: template.data.companyName,
+        companyLogoUrl,
+        senderName,
       });
     case "interview-scheduled":
       return generateInterviewConfirmedEmail({
@@ -171,6 +164,8 @@ function renderTemplate(template: EmailTemplate): string {
         meetingUrl: template.data.meetingLink,
         location: template.data.meetingLocation,
         companyName: template.data.companyName,
+        companyLogoUrl,
+        senderName,
       });
     case "rejection":
       return generateApplicationUpdateEmail({
@@ -180,6 +175,8 @@ function renderTemplate(template: EmailTemplate): string {
         rejectionMessage: template.data.feedbackMessage,
         keepInTalentPool: template.data.encourageFutureApplications,
         companyName: template.data.companyName,
+        companyLogoUrl,
+        senderName,
       });
     case "offer-letter":
       return generateGeneralEmail({
@@ -187,6 +184,8 @@ function renderTemplate(template: EmailTemplate): string {
         candidateEmail: "",
         jobTitle: template.data.jobTitle,
         companyName: template.data.companyName,
+        companyLogoUrl,
+        senderName,
         subject: `Job Offer - ${template.data.jobTitle}`,
         messageBody: template.data.customMessage ||
           `We are pleased to offer you the position of ${template.data.jobTitle}. ` +
@@ -205,6 +204,8 @@ function renderTemplate(template: EmailTemplate): string {
                        template.data.interviewType === "phone" ? "Phone Call" : "In-Person",
         reason: template.data.reason,
         companyName: template.data.companyName,
+        companyLogoUrl,
+        senderName,
       });
     default:
       throw new Error("Unknown email template type");
@@ -365,6 +366,7 @@ export async function sendInterviewScheduledEmail(params: {
 
 export async function sendRejectionEmail(params: {
   userId: string;
+  senderName?: string;
   candidateEmail: string;
   candidateName: string;
   jobTitle: string;
@@ -384,6 +386,7 @@ export async function sendRejectionEmail(params: {
       data: {
         candidateName: params.candidateName,
         jobTitle: params.jobTitle,
+        senderName: params.senderName,
         feedbackMessage: params.feedbackMessage,
         encourageFutureApplications: params.encourageFutureApplications ?? true,
         careerPageUrl: params.careerPageUrl,

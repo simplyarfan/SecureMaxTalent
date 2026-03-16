@@ -7,9 +7,13 @@ import {
 import { uploadApplicationFile, generateVisitorId } from "@/lib/onedrive";
 import { queueAIMatchScore } from "@/lib/background-jobs";
 import { DocumentType, ApplicationSource } from "@prisma/client";
-import { parseCV, ParsedCVData } from "@/lib/cv-parser";
-import { extractTextFromPDF } from "@/lib/pdf-parser";
-import { extractTextFromDOCX } from "@/lib/docx-parser";
+import {
+  parseCVFromBuffer,
+  validateCVContent,
+  extractTextFromPDF,
+  extractTextFromDOCX,
+} from "@apex-talent/utils/parsers";
+import type { ParsedCVData } from "@apex-talent/utils/parsers";
 import {
   checkRateLimit,
   createRateLimitKey,
@@ -40,12 +44,54 @@ const ALLOWED_CV_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 
+// Helper function to parse date strings (same as portal apply route)
+function parseDate(dateStr: string | undefined | null): Date | null {
+  if (!dateStr) return null;
+
+  // Try MM/YYYY format
+  const mmYYYY = dateStr.match(/^(\d{1,2})\/(\d{4})$/);
+  if (mmYYYY) {
+    const month = parseInt(mmYYYY[1]) - 1;
+    const year = parseInt(mmYYYY[2]);
+    return new Date(year, month, 1);
+  }
+
+  // Try YYYY-MM format
+  const yyyyMM = dateStr.match(/^(\d{4})-(\d{1,2})$/);
+  if (yyyyMM) {
+    const year = parseInt(yyyyMM[1]);
+    const month = parseInt(yyyyMM[2]) - 1;
+    return new Date(year, month, 1);
+  }
+
+  // Try Month YYYY format
+  const monthYear = dateStr.match(/^([A-Za-z]+)\s+(\d{4})$/);
+  if (monthYear) {
+    const monthNames = ['january', 'february', 'march', 'april', 'may', 'june',
+                        'july', 'august', 'september', 'october', 'november', 'december'];
+    const monthName = monthYear[1].toLowerCase();
+    const monthIndex = monthNames.findIndex(m => m.startsWith(monthName.slice(0, 3)));
+    if (monthIndex !== -1) {
+      return new Date(parseInt(monthYear[2]), monthIndex, 1);
+    }
+  }
+
+  // Try standard Date parsing as fallback
+  const parsed = new Date(dateStr);
+  if (!isNaN(parsed.getTime())) {
+    return parsed;
+  }
+
+  return null;
+}
+
 /**
  * POST /api/careers/apply/guest - Submit anonymous/guest job application
  *
  * This endpoint allows anyone to apply for a job without creating an account.
- * Guest applicant data is stored in GuestApplicant table and visible only in
- * the specific job's pipeline (not in "All Candidates" list).
+ * A Candidate record is created with structured experience, education, and
+ * certification records (same as portal apply route). The candidate has no
+ * accountId since they haven't registered.
  *
  * If the email matches an existing registered candidate for this company,
  * we link the application to that candidate instead.
@@ -99,6 +145,22 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, error: "Valid email address is required" },
         { status: 400, headers: corsHeaders }
+      );
+    }
+
+    // Check if this email has a registered account - if so, they should login instead
+    const existingAccount = await prisma.candidateAccount.findUnique({
+      where: { email: email.toLowerCase() },
+    });
+
+    if (existingAccount) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "An account with this email already exists. Please sign in to apply.",
+          code: "ACCOUNT_EXISTS",
+        },
+        { status: 409, headers: corsHeaders }
       );
     }
 
@@ -156,7 +218,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check if this email has already applied for this job
+    // Check if this email has already applied for this job (check both candidate and legacy guest paths)
     const existingApplication = await prisma.application.findFirst({
       where: {
         jobId,
@@ -187,6 +249,11 @@ export async function POST(request: Request) {
       where: {
         email: email.toLowerCase(),
         companyId: job.companyId,
+      },
+      include: {
+        experience: true,
+        education: true,
+        certifications: true,
       },
     });
 
@@ -230,37 +297,24 @@ export async function POST(request: Request) {
       );
     }
 
-    // Parse CV to extract structured data (location, skills, etc.)
+    // Parse CV using the single shared pipeline: extract text -> validate -> parse.
     let parsedCVData: ParsedCVData | null = null;
     try {
-      let cvText: string | null = null;
-
-      // Extract text based on file type
+      let cvText = "";
       if (cv.type === "application/pdf") {
-        cvText = await extractTextFromPDF(buffer);
+        cvText = await extractTextFromPDF(buffer, { maxLength: 80_000 });
       } else if (
         cv.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
         cv.type === "application/msword"
       ) {
-        // Handle DOCX and DOC files
-        cvText = await extractTextFromDOCX(buffer);
+        cvText = await extractTextFromDOCX(buffer, { maxLength: 80_000 });
       }
 
-      // Parse the extracted text if we have enough content
-      if (cvText && cvText.trim().length >= 50) {
-        parsedCVData = await parseCV(cvText);
-        console.log("[Guest Apply] CV parsed successfully:", {
-          fileType: cv.type,
-          location: parsedCVData.location,
-          skills: parsedCVData.skills?.length || 0,
-          experience: parsedCVData.experience?.length || 0,
-          education: parsedCVData.education?.length || 0,
-        });
-      } else {
-        console.log("[Guest Apply] CV text too short or empty to parse:", {
-          fileType: cv.type,
-          textLength: cvText?.trim().length || 0,
-        });
+      if (cvText.trim().length >= 50) {
+        const validation = validateCVContent(cvText);
+        if (validation.isValid) {
+          parsedCVData = await parseCVFromBuffer(buffer, cv.name);
+        }
       }
     } catch (parseError) {
       // CV parsing failure shouldn't block the application
@@ -278,7 +332,7 @@ export async function POST(request: Request) {
     }
 
     if (existingCandidate) {
-      // Link to existing candidate - they have an account but are applying as guest
+      // Link to existing candidate - they have a profile but are applying as guest
       // This helps maintain data consistency
 
       // Create profile snapshot for existing candidate
@@ -296,6 +350,34 @@ export async function POST(request: Request) {
         summary: existingCandidate.summary,
         resumeUrl: cvDocument.downloadUrl,
         resumeFileName: cv.name,
+        experience: existingCandidate.experience?.map((exp) => ({
+          title: exp.title,
+          company: exp.company,
+          location: exp.location,
+          startDate: exp.startDate?.toISOString(),
+          endDate: exp.endDate?.toISOString(),
+          isCurrent: exp.isCurrent,
+          description: exp.description,
+          achievements: exp.achievements,
+          skills: exp.skills,
+        })) || [],
+        education: existingCandidate.education?.map((edu) => ({
+          institution: edu.institution,
+          degree: edu.degree,
+          field: edu.field,
+          startDate: edu.startDate?.toISOString(),
+          endDate: edu.endDate?.toISOString(),
+          grade: edu.grade,
+          achievements: edu.achievements,
+        })) || [],
+        certifications: existingCandidate.certifications?.map((cert) => ({
+          name: cert.name,
+          issuer: cert.issuer,
+          issueDate: cert.issueDate?.toISOString(),
+          expiryDate: cert.expiryDate?.toISOString(),
+          credentialId: cert.credentialId,
+          credentialUrl: cert.credentialUrl,
+        })) || [],
         snapshotAt: new Date().toISOString(),
       };
 
@@ -306,7 +388,7 @@ export async function POST(request: Request) {
           status: "NEW",
           resumeUrl: cvDocument.downloadUrl,
           resumeFileName: cv.name,
-          profileSnapshot, // Point-in-time snapshot
+          profileSnapshot: JSON.parse(JSON.stringify(profileSnapshot)),
           coverLetter: additionalNote || null,
           source: ApplicationSource.GUEST,
           sourceDetail: source || "Guest Application (Matched to Candidate)",
@@ -317,59 +399,148 @@ export async function POST(request: Request) {
         },
       });
     } else {
-      // Create guest applicant and application with parsed CV data
-      const guestApplicant = await prisma.guestApplicant.create({
+      // Create a new Candidate record with structured data (same pattern as portal apply)
+      // Guest candidates have NO accountId since they haven't registered
+      const candidate = await prisma.candidate.create({
         data: {
           fullName: fullName.trim(),
           email: email.toLowerCase(),
           companyId: job.companyId,
-          additionalNote: additionalNote?.trim() || null,
-          // Store parsed CV data
-          location: parsedCVData?.location || null,
+          source: "Guest",
+          // No accountId for guest applicants
+
+          // Parsed CV data
           phone: parsedCVData?.phone || null,
+          location: parsedCVData?.location || null,
           linkedinUrl: parsedCVData?.linkedinUrl || null,
           portfolioUrl: parsedCVData?.portfolioUrl || null,
-          cvEmail: parsedCVData?.email && parsedCVData.email.toLowerCase() !== email.toLowerCase()
-            ? parsedCVData.email
-            : null,
-          parsedData: parsedCVData ? {
+          skills: parsedCVData?.skills || [],
+          experienceYears: parsedCVData?.experienceYears || null,
+          currentTitle: parsedCVData?.currentTitle || null,
+          currentCompany: parsedCVData?.currentCompany || null,
+          summary: parsedCVData?.summary || null,
+          parsedData: parsedCVData ? JSON.parse(JSON.stringify({
             ...parsedCVData,
             parsedAt: new Date().toISOString(),
-          } : undefined,
-          cvFileId: cvDocument.oneDriveId,
-          cvFileName: cvDocument.fileName,
-          cvFileUrl: cvDocument.downloadUrl,
+          })) : undefined,
+
+          // Resume file info
+          resumeUrl: cvDocument.downloadUrl,
+          resumeFileName: cv.name,
+
+          // Create structured experience records
+          experience: parsedCVData?.experience?.length
+            ? {
+                create: parsedCVData.experience
+                  .filter((exp) => exp.company && exp.title)
+                  .map((exp) => ({
+                    title: exp.title,
+                    company: exp.company,
+                    location: exp.location || null,
+                    startDate: parseDate(exp.startDate),
+                    endDate: parseDate(exp.endDate),
+                    isCurrent: exp.isCurrent || false,
+                    description: exp.description || null,
+                    achievements: Array.isArray(exp.achievements) ? exp.achievements : (exp.achievements ? [String(exp.achievements)] : []),
+                    skills: Array.isArray(exp.skills) ? exp.skills : (exp.skills ? [String(exp.skills)] : []),
+                  })),
+              }
+            : undefined,
+
+          // Create structured education records
+          education: parsedCVData?.education?.length
+            ? {
+                create: parsedCVData.education
+                  .filter((edu) => edu.institution)
+                  .map((edu) => ({
+                    institution: edu.institution,
+                    degree: edu.degree || null,
+                    field: edu.field || null,
+                    startDate: parseDate(edu.startDate),
+                    endDate: parseDate(edu.endDate),
+                    grade: edu.grade || null,
+                    achievements: Array.isArray(edu.achievements) ? edu.achievements : (edu.achievements ? [String(edu.achievements)] : []),
+                  })),
+              }
+            : undefined,
+
+          // Create certification records
+          certifications: parsedCVData?.certifications?.length
+            ? {
+                create: parsedCVData.certifications
+                  .filter((cert) => cert.name)
+                  .map((cert) => ({
+                    name: cert.name,
+                    issuer: cert.issuer || null,
+                    issueDate: parseDate(cert.issueDate),
+                    expiryDate: parseDate(cert.expiryDate),
+                    credentialId: cert.credentialId || null,
+                    credentialUrl: cert.credentialUrl || null,
+                  })),
+              }
+            : undefined,
+        },
+        include: {
+          experience: true,
+          education: true,
+          certifications: true,
         },
       });
 
-      // Create profile snapshot for guest applicant
-      const guestProfileSnapshot = {
-        fullName: guestApplicant.fullName,
-        email: guestApplicant.email,
-        phone: guestApplicant.phone,
-        location: guestApplicant.location,
-        linkedinUrl: guestApplicant.linkedinUrl,
-        portfolioUrl: guestApplicant.portfolioUrl,
-        skills: parsedCVData?.skills || [],
-        experienceYears: parsedCVData?.experienceYears || null,
-        currentTitle: parsedCVData?.currentTitle || null,
-        currentCompany: parsedCVData?.currentCompany || null,
-        summary: parsedCVData?.summary || null,
+      // Create profile snapshot (point-in-time capture, same as portal apply)
+      const profileSnapshot = {
+        fullName: candidate.fullName,
+        email: candidate.email,
+        phone: candidate.phone,
+        location: candidate.location,
+        linkedinUrl: candidate.linkedinUrl,
+        portfolioUrl: candidate.portfolioUrl,
+        skills: candidate.skills,
+        experienceYears: candidate.experienceYears,
+        currentTitle: candidate.currentTitle,
+        currentCompany: candidate.currentCompany,
+        summary: candidate.summary,
         resumeUrl: cvDocument.downloadUrl,
         resumeFileName: cv.name,
-        experience: parsedCVData?.experience || [],
-        education: parsedCVData?.education || [],
+        experience: candidate.experience?.map((exp) => ({
+          title: exp.title,
+          company: exp.company,
+          location: exp.location,
+          startDate: exp.startDate?.toISOString(),
+          endDate: exp.endDate?.toISOString(),
+          isCurrent: exp.isCurrent,
+          description: exp.description,
+          achievements: exp.achievements,
+          skills: exp.skills,
+        })) || [],
+        education: candidate.education?.map((edu) => ({
+          institution: edu.institution,
+          degree: edu.degree,
+          field: edu.field,
+          startDate: edu.startDate?.toISOString(),
+          endDate: edu.endDate?.toISOString(),
+          grade: edu.grade,
+          achievements: edu.achievements,
+        })) || [],
+        certifications: candidate.certifications?.map((cert) => ({
+          name: cert.name,
+          issuer: cert.issuer,
+          issueDate: cert.issueDate?.toISOString(),
+          expiryDate: cert.expiryDate?.toISOString(),
+          credentialId: cert.credentialId,
+          credentialUrl: cert.credentialUrl,
+        })) || [],
         snapshotAt: new Date().toISOString(),
       };
 
       application = await prisma.application.create({
         data: {
-          guestApplicantId: guestApplicant.id,
+          candidateId: candidate.id,
           jobId,
           status: "NEW",
           resumeUrl: cvDocument.downloadUrl,
           resumeFileName: cv.name,
-          profileSnapshot: guestProfileSnapshot, // Point-in-time snapshot
+          profileSnapshot: JSON.parse(JSON.stringify(profileSnapshot)),
           coverLetter: additionalNote || null,
           source: ApplicationSource.GUEST,
           sourceDetail: source || "Guest Application",
@@ -380,14 +551,18 @@ export async function POST(request: Request) {
         },
       });
 
-      // Update document with application reference
+      // Update document with application and candidate reference
       await prisma.document.update({
         where: { id: cvDocument.id },
-        data: { applicationId: application.id },
+        data: {
+          applicationId: application.id,
+          candidateId: candidate.id,
+        },
       });
     }
 
     // Create activity record for application submission
+    const applicantName = existingCandidate?.fullName || fullName;
     await prisma.activity.create({
       data: {
         application: { connect: { id: application.id } },
@@ -396,16 +571,15 @@ export async function POST(request: Request) {
         entityId: application.id,
         metadata: {
           source: ApplicationSource.GUEST,
-          applicantName: existingCandidate?.fullName || fullName,
+          applicantName,
           applicantEmail: email,
           jobTitle: job.title,
-          isGuestApplicant: !existingCandidate,
+          isGuestApplicant: false,
         },
       },
     });
 
     // Send notifications to dashboard users (recruiters, hiring managers)
-    const applicantName = existingCandidate?.fullName || fullName;
     getUsersToNotifyForJob(jobId)
       .then((userIds) => {
         notifyNewApplication({

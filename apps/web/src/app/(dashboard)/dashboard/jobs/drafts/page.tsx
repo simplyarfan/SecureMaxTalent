@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import useSWR, { mutate } from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import {
   ArrowLeft,
   FileText,
@@ -28,6 +28,7 @@ interface Job {
   department: string | null;
   requirements: string[];
   benefits: string[];
+  status: string;
   createdAt: string;
   createdBy: {
     id: string;
@@ -55,7 +56,12 @@ interface ApprovalsResponse {
   data: ApprovalData[];
 }
 
-export default function JobDraftsPage() {
+interface DraftsClientProps {
+  initialData?: JobsResponse | null;
+}
+
+export default function DraftsClient() {
+  const { mutate } = useSWRConfig();
   const { user, isHiringManager } = useUser();
   const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
   const [submittingJobId, setSubmittingJobId] = useState<string | null>(null);
@@ -110,7 +116,7 @@ export default function JobDraftsPage() {
   const draftJobs = useMemo(() => {
     return jobs.filter((job) => {
       // Must be a DRAFT
-      if ((job as any).status !== "DRAFT") return false;
+      if (job.status !== "DRAFT") return false;
       // Must belong to current user
       if (job.createdBy?.id !== user?.id) return false;
       // Exclude jobs that are awaiting approval - they appear in the main list

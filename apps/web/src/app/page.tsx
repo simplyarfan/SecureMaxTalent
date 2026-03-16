@@ -13,7 +13,7 @@ const features = [
     icon: Brain,
     title: "Intelligent Candidate Matching",
     description:
-      "AI-powered resume parsing extracts skills, experience, and qualifications automatically",
+      "Smart resume parsing extracts skills, experience, and qualifications automatically",
   },
   {
     icon: Calendar,

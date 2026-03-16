@@ -19,11 +19,13 @@ export async function POST(
 
     const { id: applicationId } = await params;
 
-    // Parse optional body for rejected stage tracking
+    // Parse optional body for rejected stage tracking and reason
     let rejectedAtStage: string | undefined;
+    let rejectedReason: string | undefined;
     try {
       const body = await request.json();
       rejectedAtStage = body.rejectedAtStage;
+      rejectedReason = body.rejectedReason;
     } catch {
       // No body or invalid JSON - continue without
     }
@@ -71,6 +73,7 @@ export async function POST(
         status: "REJECTED",
         rejectedAt: now,
         rejectedAtStage: rejectedAtStage || application.status,
+        rejectedReason: rejectedReason, // Reason for rejection
         // Note: rejectionEmailSentAt is NOT set here - email is a separate action
       },
     });
@@ -113,9 +116,6 @@ export async function POST(
         })),
       });
 
-      console.log(
-        `[Reject Application] Auto-cancelled ${scheduledInterviews.length} scheduled interview(s) for ${applicantName}`
-      );
     }
 
     // STEP 3: Create activity record for rejection
@@ -131,12 +131,11 @@ export async function POST(
           isGuestApplicant,
           jobTitle: application.job.title,
           previousStatus: application.status,
+          rejectedReason: rejectedReason || null,
           emailSent: false, // Email is NOT sent automatically
         },
       },
     });
-
-    console.log(`[Reject Application] Rejected ${applicantName} for ${application.job.title} (no email sent)`);
 
     return NextResponse.json({
       success: true,

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { parseJobDescriptionFromFile } from "@/lib/groq";
+import { parseJobDescriptionFromFile } from "@/lib/ai-service";
 import { extractTextFromPDF } from "@/lib/pdf-parser";
 
 export const runtime = "nodejs";

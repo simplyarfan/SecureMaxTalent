@@ -54,8 +54,6 @@ interface UserData {
   fullName: string;
 }
 
-const fetcher = (url: string) => fetch(url, { credentials: "include" }).then((res) => res.json());
-
 const formatEmploymentType = (type: string) => {
   const types: Record<string, string> = {
     FULL_TIME: "Full-time",
@@ -95,7 +93,7 @@ const getRelativeTime = (date: string) => {
   return `${Math.floor(diffDays / 30)}mo ago`;
 };
 
-export default function PortalJobsPage() {
+export default function PortalJobsClient() {
   const router = useRouter();
   const [department, setDepartment] = useState("");
   const [location, setLocation] = useState("");
@@ -105,7 +103,7 @@ export default function PortalJobsPage() {
   // Check if user is logged in
   const { error: userError } = useSWR<{ success: boolean; data: UserData }>(
     "/api/portal/auth/me",
-    fetcher
+    { revalidateOnFocus: false, dedupingInterval: 30000 }
   );
 
   // Redirect if not authenticated
@@ -117,6 +115,7 @@ export default function PortalJobsPage() {
 
   // Build query params
   const queryParams = new URLSearchParams();
+  queryParams.set("excludeApplied", "true"); // Only show jobs the user hasn't applied to
   if (department) queryParams.set("department", department);
   if (location) queryParams.set("location", location);
   if (employmentType) queryParams.set("employmentType", employmentType);
@@ -125,7 +124,10 @@ export default function PortalJobsPage() {
     success: boolean;
     data: Job[];
     filters: FiltersData;
-  }>(`/api/careers/jobs?${queryParams.toString()}`, fetcher);
+  }>(`/api/careers/jobs?${queryParams.toString()}`, {
+    revalidateOnFocus: false,
+    keepPreviousData: true,
+  });
 
   const jobs = data?.data || [];
   const filters = data?.filters || { departments: [], locations: [], employmentTypes: [] };
@@ -259,11 +261,8 @@ export default function PortalJobsPage() {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <p className="text-sm text-slate-500">
-                  {isLoading ? (
-                    <span className="flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Loading positions...
-                    </span>
+                  {isLoading && !data ? (
+                    <span className="h-4 w-32 bg-slate-200 rounded animate-pulse inline-block" />
                   ) : (
                     <>Showing <span className="font-medium text-slate-900">{jobs.length}</span> {jobs.length === 1 ? "position" : "positions"}</>
                   )}
@@ -271,11 +270,26 @@ export default function PortalJobsPage() {
               </div>
             </div>
 
-            {/* Loading State */}
-            {isLoading && (
-              <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200">
-                <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
-                <p className="text-slate-500">Finding opportunities...</p>
+            {/* Loading State - Skeleton (only show when no cached data) */}
+            {isLoading && !data && (
+              <div className="space-y-4">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="bg-white rounded-xl border border-slate-200 p-6">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-lg bg-slate-200 animate-pulse flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="h-5 w-48 bg-slate-200 rounded animate-pulse" />
+                        <div className="h-4 w-32 bg-slate-200 rounded mt-2 animate-pulse" />
+                        <div className="flex flex-wrap gap-2 mt-4">
+                          <div className="h-8 w-28 bg-slate-200 rounded-md animate-pulse" />
+                          <div className="h-8 w-24 bg-slate-200 rounded-md animate-pulse" />
+                          <div className="h-8 w-20 bg-slate-200 rounded-md animate-pulse" />
+                        </div>
+                      </div>
+                      <div className="hidden sm:block w-10 h-10 rounded-lg bg-slate-200 animate-pulse flex-shrink-0" />
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 

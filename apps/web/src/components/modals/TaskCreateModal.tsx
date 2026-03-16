@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { X, Calendar, Flag, User } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { X, Calendar, Flag, UserPlus, ChevronDown, Check } from "lucide-react";
 import { clsx } from "clsx";
+import { useUser } from "@/contexts/UserContext";
+
+interface TeamMember {
+  id: string;
+  fullName: string;
+  role: string;
+  avatarUrl: string | null;
+}
 
 interface TaskCreateModalProps {
   isOpen: boolean;
@@ -11,16 +19,54 @@ interface TaskCreateModalProps {
 }
 
 export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalProps) {
+  const { user, isAdmin, isHiringManager } = useUser();
+  const canAssignTasks = isAdmin || isHiringManager;
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    priority: "MEDIUM" as "LOW" | "MEDIUM" | "HIGH" | "URGENT",
+    flagged: false,
     dueDate: "",
+    assigneeId: "",
   });
   const [error, setError] = useState<string | null>(null);
 
+  // Fetch team members when modal opens (for admins and hiring managers)
+  useEffect(() => {
+    if (isOpen && canAssignTasks) {
+      fetch("/api/team-members")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success) {
+            // Filter out current user from the list
+            const filteredMembers = data.data.filter(
+              (member: TeamMember) => member.id !== user?.id
+            );
+            setTeamMembers(filteredMembers);
+          }
+        })
+        .catch(console.error);
+    }
+  }, [isOpen, canAssignTasks, user?.id]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   if (!isOpen) return null;
+
+  const selectedAssignee = teamMembers.find((m) => m.id === formData.assigneeId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,8 +86,9 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
         body: JSON.stringify({
           title: formData.title.trim(),
           description: formData.description.trim() || null,
-          priority: formData.priority,
+          flagged: formData.flagged,
           dueDate: formData.dueDate || null,
+          assigneeId: formData.assigneeId || null,
         }),
       });
 
@@ -55,8 +102,9 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
       setFormData({
         title: "",
         description: "",
-        priority: "MEDIUM",
+        flagged: false,
         dueDate: "",
+        assigneeId: "",
       });
       onSuccess?.();
       onClose();
@@ -67,12 +115,18 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
     }
   };
 
-  const priorityOptions = [
-    { value: "LOW", label: "Low", color: "bg-[#E5E7EB] text-[#6B7280]" },
-    { value: "MEDIUM", label: "Medium", color: "bg-[#DBEAFE] text-[#2563EB]" },
-    { value: "HIGH", label: "High", color: "bg-[#FEF3C7] text-[#D97706]" },
-    { value: "URGENT", label: "Urgent", color: "bg-[#FEE2E2] text-[#DC2626]" },
-  ];
+  const formatRole = (role: string) => {
+    switch (role) {
+      case "ADMIN":
+        return "Admin";
+      case "RECRUITER":
+        return "Recruiter";
+      case "HIRING_MANAGER":
+        return "Hiring Manager";
+      default:
+        return role;
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -132,27 +186,78 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
             />
           </div>
 
-          {/* Priority & Due Date Row */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Priority */}
+          {/* Assign To - Visible to Admins and Hiring Managers */}
+          {canAssignTasks && (
             <div>
               <label className="block text-sm font-medium text-[#374151] mb-1">
-                <Flag className="w-4 h-4 inline mr-1" />
-                Priority
+                <UserPlus className="w-4 h-4 inline mr-1" />
+                Assign To
               </label>
-              <select
-                value={formData.priority}
-                onChange={(e) => setFormData({ ...formData, priority: e.target.value as typeof formData.priority })}
-                className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-white"
-              >
-                {priorityOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm bg-white text-left flex items-center justify-between hover:border-[#D1D5DB] transition-colors"
+                >
+                  <span className={selectedAssignee ? "text-[#1F2937]" : "text-[#6B7280]"}>
+                    {selectedAssignee ? selectedAssignee.fullName : "Myself (no assignment)"}
+                  </span>
+                  <ChevronDown className={clsx(
+                    "w-4 h-4 text-[#6B7280] transition-transform",
+                    isDropdownOpen && "rotate-180"
+                  )} />
+                </button>
 
+                {isDropdownOpen && (
+                  <div className="absolute z-10 mt-1 w-full bg-white border border-[#E5E7EB] rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                    {/* Myself option */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData({ ...formData, assigneeId: "" });
+                        setIsDropdownOpen(false);
+                      }}
+                      className="w-full px-3 py-2 text-left text-sm hover:bg-[#F9FAFB] flex items-center justify-between"
+                    >
+                      <span className="text-[#1F2937]">Myself (no assignment)</span>
+                      {!formData.assigneeId && (
+                        <Check className="w-4 h-4 text-primary" />
+                      )}
+                    </button>
+
+                    {teamMembers.length > 0 && (
+                      <div className="border-t border-[#E5E7EB]">
+                        {teamMembers.map((member) => (
+                          <button
+                            key={member.id}
+                            type="button"
+                            onClick={() => {
+                              setFormData({ ...formData, assigneeId: member.id });
+                              setIsDropdownOpen(false);
+                            }}
+                            className="w-full px-3 py-2 text-left text-sm hover:bg-[#F9FAFB] flex items-center justify-between"
+                          >
+                            <div>
+                              <span className="text-[#1F2937]">{member.fullName}</span>
+                              <span className="text-[#9CA3AF] ml-2 text-xs">
+                                {formatRole(member.role)}
+                              </span>
+                            </div>
+                            {formData.assigneeId === member.id && (
+                              <Check className="w-4 h-4 text-primary" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Due Date & Flag Row */}
+          <div className="grid grid-cols-2 gap-4">
             {/* Due Date */}
             <div>
               <label className="block text-sm font-medium text-[#374151] mb-1">
@@ -166,19 +271,27 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
                 className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none"
               />
             </div>
-          </div>
 
-          {/* Priority Preview */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-[#6B7280]">Priority:</span>
-            <span
-              className={clsx(
-                "px-2 py-0.5 rounded text-xs font-medium",
-                priorityOptions.find((p) => p.value === formData.priority)?.color
-              )}
-            >
-              {priorityOptions.find((p) => p.value === formData.priority)?.label}
-            </span>
+            {/* Flag Toggle */}
+            <div>
+              <label className="block text-sm font-medium text-[#374151] mb-1">
+                <Flag className="w-4 h-4 inline mr-1" />
+                Priority Flag
+              </label>
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, flagged: !formData.flagged })}
+                className={clsx(
+                  "w-full px-3 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2",
+                  formData.flagged
+                    ? "border-red-300 bg-red-50 text-red-600"
+                    : "border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50"
+                )}
+              >
+                <Flag className={clsx("w-4 h-4", formData.flagged && "fill-current")} />
+                {formData.flagged ? "Flagged" : "Not Flagged"}
+              </button>
+            </div>
           </div>
 
           {/* Actions */}

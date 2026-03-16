@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { clsx } from "clsx";
-import useSWR, { mutate } from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import {
   Search,
   ChevronDown,
@@ -89,9 +89,19 @@ interface Job {
 
 type FilterKey = "status" | "department" | "location" | "jobStatus";
 
+interface PaginationInfo {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
 interface JobsResponse {
   success: boolean;
   data: Job[];
+  pagination?: PaginationInfo;
 }
 
 interface ApprovalData {
@@ -108,8 +118,9 @@ interface ApprovalsResponse {
   data: ApprovalData[];
 }
 
-export default function JobsPage() {
+export default function JobsClient() {
   const router = useRouter();
+  const { mutate } = useSWRConfig();
   const { user, isHiringManager } = useUser();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilters, setActiveFilters] = useState<Record<FilterKey, string[]>>({
@@ -120,6 +131,8 @@ export default function JobsPage() {
   });
   const [copiedJobId, setCopiedJobId] = useState<string | null>(null);
   const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_LIMIT = 20;
 
   // Delete confirmation modal state
   const [deleteModalState, setDeleteModalState] = useState<{
@@ -140,20 +153,20 @@ export default function JobsPage() {
   // Build URL with query params
   const buildJobsUrl = () => {
     const params = new URLSearchParams();
+    params.set("page", String(currentPage));
+    params.set("limit", String(PAGE_LIMIT));
     if (searchQuery) params.append("search", searchQuery);
     if (activeFilters.status.length === 1) {
       const apiValue = statusDisplayToValue[activeFilters.status[0]] || activeFilters.status[0];
       params.append("status", apiValue);
     }
     if (activeFilters.department.length === 1) params.append("department", activeFilters.department[0]);
-    const queryString = params.toString();
-    return `/api/jobs${queryString ? `?${queryString}` : ""}`;
+    return `/api/jobs?${params.toString()}`;
   };
 
   // SWR for instant data fetching with caching
   const { data: jobsData } = useSWR<JobsResponse>(buildJobsUrl(), {
     refreshInterval: 30000, // Refresh every 30 seconds
-    revalidateOnFocus: true,
     dedupingInterval: 2000,
   });
 
@@ -163,6 +176,7 @@ export default function JobsPage() {
   });
 
   const jobs = jobsData?.success ? jobsData.data : [];
+  const jobsPagination = jobsData?.pagination;
   const pendingApprovalsCount = approvalsData?.success ? approvalsData.data.length : 0;
 
   // Get job IDs that have changes requested (MORE_INFO_REQUESTED status)
@@ -216,14 +230,18 @@ export default function JobsPage() {
     };
   }, [jobs]);
 
-  const toggleFilter = (key: FilterKey, value: string) => {
+  // Single-select filter - selecting a value replaces previous selection
+  const selectFilter = (key: FilterKey, value: string) => {
     setActiveFilters((prev) => {
-      const current = prev[key];
-      if (current.includes(value)) {
-        return { ...prev, [key]: current.filter((v) => v !== value) };
+      // If already selected, deselect it
+      if (prev[key].includes(value)) {
+        return { ...prev, [key]: [] };
       }
-      return { ...prev, [key]: [...current, value] };
+      // Otherwise, select this value (replacing any previous)
+      return { ...prev, [key]: [value] };
     });
+    // Auto-close dropdown after selection
+    setOpenFilter(null);
   };
 
   const clearFilter = (key: FilterKey, value: string) => {
@@ -485,9 +503,7 @@ export default function JobsPage() {
 
       {/* Filter Chips */}
       <div className="flex items-center gap-2 mb-6 flex-wrap">
-        {(Object.keys(filterOptions) as FilterKey[])
-          .filter((key) => filterOptions[key].length > 0)
-          .map((key) => (
+        {(Object.keys(filterOptions) as FilterKey[]).map((key) => (
           <div key={key} className="relative">
             <button
               onClick={() => setOpenFilter(openFilter === key ? null : key)}
@@ -517,42 +533,27 @@ export default function JobsPage() {
               )}
             </button>
 
-            {/* Dropdown */}
+            {/* Dropdown - Single select */}
             {openFilter === key && (
               <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-10">
-                <div className="p-2">
-                  {filterOptions[key].map((option) => (
-                    <button
-                      key={option}
-                      onClick={() => toggleFilter(key, option)}
-                      className={clsx(
-                        "w-full flex items-center gap-2 px-3 py-2 text-sm rounded-md transition-colors",
-                        activeFilters[key].includes(option)
-                          ? "bg-[#DBEAFE] text-[#1E40AF]"
-                          : "text-[#1F2937] hover:bg-[#F3F4F6]"
-                      )}
-                    >
-                      <div
+                <div className="py-1">
+                  {filterOptions[key].map((option) => {
+                    const isSelected = activeFilters[key].includes(option);
+                    return (
+                      <button
+                        key={option}
+                        onClick={() => selectFilter(key, option)}
                         className={clsx(
-                          "w-4 h-4 border rounded flex items-center justify-center",
-                          activeFilters[key].includes(option)
-                            ? "bg-[#3B82F6] border-[#3B82F6]"
-                            : "border-[#D1D5DB]"
+                          "w-full text-left px-3 py-2 text-sm transition-colors",
+                          isSelected
+                            ? "bg-[#DBEAFE] text-[#1E40AF] font-medium"
+                            : "text-[#1F2937] hover:bg-[#F3F4F6]"
                         )}
                       >
-                        {activeFilters[key].includes(option) && (
-                          <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                              fillRule="evenodd"
-                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        )}
-                      </div>
-                      {option}
-                    </button>
-                  ))}
+                        {option}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -784,6 +785,36 @@ export default function JobsPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Controls */}
+      {jobsPagination && jobsPagination.totalPages > 1 && (
+        <div className="flex items-center justify-between px-4 py-3 border-t border-[#E5E7EB]">
+          <div className="text-sm text-[#6B7280]">
+            Showing {((jobsPagination.page - 1) * jobsPagination.limit) + 1} to{" "}
+            {Math.min(jobsPagination.page * jobsPagination.limit, jobsPagination.total)} of{" "}
+            {jobsPagination.total} jobs
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={!jobsPagination.hasPrev}
+              className="px-3 py-1.5 text-sm font-medium rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            <span className="text-sm text-[#6B7280]">
+              Page {jobsPagination.page} of {jobsPagination.totalPages}
+            </span>
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(jobsPagination.totalPages, p + 1))}
+              disabled={!jobsPagination.hasNext}
+              className="px-3 py-1.5 text-sm font-medium rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Click outside to close filter dropdown */}
       {openFilter && (

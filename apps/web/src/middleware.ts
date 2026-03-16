@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { jwtVerify } from "jose";
 
 // Routes that don't require authentication
 const publicRoutes = [
@@ -15,10 +16,14 @@ const publicRoutes = [
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/auth/verify-email",
+  "/api/auth/resend-verification",
   "/api/auth/microsoft",
   "/api/auth/microsoft/callback",
   "/api/auth/me", // Allow checking auth status without being authenticated
   "/api/files", // Files API handles its own auth (supports both auth token and candidate sessions)
+  "/api/error-report", // Error reporting from frontend (no auth needed)
+  "/api/warmup", // DB connection warmup (no auth needed)
+  "/api/seed", // Seed endpoint (has its own env guards)
 ];
 
 // Routes that should always be accessible (static files, etc.)
@@ -29,7 +34,20 @@ const alwaysAllowed = [
   "/fonts",
 ];
 
-export function middleware(request: NextRequest) {
+// Validate JWT token (Edge-compatible using jose)
+async function validateToken(token: string): Promise<boolean> {
+  try {
+    const secret = process.env.JWT_SECRET;
+    if (!secret) return false;
+    const secretKey = new TextEncoder().encode(secret);
+    await jwtVerify(token, secretKey);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Always allow static files and assets
@@ -61,11 +79,32 @@ export function middleware(request: NextRequest) {
       loginUrl.searchParams.set("redirect", pathname);
       return NextResponse.redirect(loginUrl);
     }
+
+    // Validate JWT - not just cookie presence
+    const isValid = await validateToken(authToken);
+    if (!isValid) {
+      // Clear the invalid cookie
+      const response = pathname.startsWith("/api")
+        ? NextResponse.json(
+            { success: false, error: "Invalid or expired token" },
+            { status: 401 }
+          )
+        : NextResponse.redirect(new URL("/login", request.url));
+      response.cookies.delete("auth_token");
+      return response;
+    }
   }
 
   // Redirect authenticated users away from auth pages
   if (authToken && (pathname === "/login" || pathname === "/register")) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    const isValid = await validateToken(authToken);
+    if (isValid) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+    // If token is invalid, clear it and let them stay on auth page
+    const response = NextResponse.next();
+    response.cookies.delete("auth_token");
+    return response;
   }
 
   // Redirect root to dashboard

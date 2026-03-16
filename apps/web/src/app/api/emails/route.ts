@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
         ]);
         return { emails, total };
       },
-      CACHE_TTL.TINY // 30 seconds
+      CACHE_TTL.MEDIUM // 5 minutes
     );
 
     return NextResponse.json({

@@ -13,54 +13,6 @@
 version: '3.8'
 
 services:
-  # NestJS API
-  api:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-      args:
-        - NODE_ENV=production
-    container_name: securemaxtalent-api-prod
-    restart: always
-    environment:
-      NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL}
-      REDIS_URL: ${REDIS_URL}
-      JWT_SECRET: ${JWT_SECRET}
-      PORT: 8001
-      # Email
-      RESEND_API_KEY: ${RESEND_API_KEY}
-      EMAIL_FROM: ${EMAIL_FROM}
-      # Microsoft/OneDrive
-      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
-      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET}
-      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID}
-      ONEDRIVE_USER_ID: ${ONEDRIVE_USER_ID}
-      # AI Services
-      GROQ_API_KEY: ${GROQ_API_KEY}
-      HF_API_TOKEN: ${HF_API_TOKEN}
-    ports:
-      - "8001:8001"
-    deploy:
-      resources:
-        limits:
-          cpus: '1.0'
-          memory: 1G
-        reservations:
-          cpus: '0.25'
-          memory: 256M
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8001/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-
   # Next.js HR Dashboard
   web:
     build:
@@ -74,7 +26,6 @@ services:
       NODE_ENV: production
       DATABASE_URL: ${DATABASE_URL}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
       NEXT_PUBLIC_CAREERS_URL: ${NEXT_PUBLIC_CAREERS_URL}
       JWT_SECRET: ${JWT_SECRET}
       PORTAL_JWT_SECRET: ${PORTAL_JWT_SECRET}

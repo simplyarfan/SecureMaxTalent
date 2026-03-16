@@ -68,26 +68,32 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts src/errors/index.ts src/logger/index.ts src/security/index.ts src/validation/index.ts src/db/index.ts src/cache/index.ts src/rate-limit/index.ts src/storage/index.ts src/parsers/index.ts src/email/index.ts src/oauth/index.ts --format cjs,esm --dts --clean",
-    "dev": "tsup src/index.ts src/errors/index.ts src/logger/index.ts src/security/index.ts src/validation/index.ts src/db/index.ts src/cache/index.ts src/rate-limit/index.ts src/storage/index.ts src/parsers/index.ts src/email/index.ts src/oauth/index.ts --format cjs,esm --dts --watch",
+    "build": "tsup",
+    "dev": "tsup --watch",
     "lint": "echo 'Lint skipped - no eslint config'",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@azure/identity": "^4.13.0",
     "@microsoft/microsoft-graph-client": "^3.0.7",
-    "@upstash/redis": "^1.36.0",
+    "@neondatabase/serverless": "^1.0.2",
+    "@prisma/adapter-neon": "^7.4.0",
+    "bufferutil": "^4.1.0",
     "mammoth": "^1.11.0",
     "nanoid": "^5.0.9",
     "nodemailer": "^6.9.16",
+    "pdfjs-dist": "^5.4.624",
     "pino": "^9.6.0",
     "pino-pretty": "^13.0.0",
     "unpdf": "^1.4.0",
+    "utf-8-validate": "^6.0.6",
+    "ws": "^8.19.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.5",
     "@types/nodemailer": "^6.4.17",
+    "@types/ws": "^8.18.1",
     "tsup": "^8.3.5",
     "typescript": "^5.3.3"
   },

@@ -83,6 +83,8 @@ export async function GET(
       },
     });
 
+    let isNewAccount = false;
+
     if (account) {
       // Update OAuth info if not already set (linking existing account)
       if (!account.oauthProvider) {
@@ -101,6 +103,7 @@ export async function GET(
       }
     } else {
       // Create new account
+      isNewAccount = true;
       account = await prisma.candidateAccount.create({
         data: {
           email: userInfo.email,
@@ -114,6 +117,108 @@ export async function GET(
           passwordHash: null,
         },
       });
+    }
+
+    // Link any existing guest applications to this account
+    // This connects anonymous applications made with the same email
+    if (isNewAccount) {
+      try {
+        // Find all guest applicants with this email
+        const guestApplicants = await prisma.guestApplicant.findMany({
+          where: { email: account.email.toLowerCase() },
+          include: {
+            application: {
+              select: { id: true, jobId: true },
+            },
+          },
+        });
+
+        if (guestApplicants.length > 0) {
+          // Get unique company IDs from guest applications
+          const companyIds = [...new Set(guestApplicants.map((g) => g.companyId))];
+
+          for (const companyId of companyIds) {
+            // Find or create a Candidate profile for this company
+            let candidate = await prisma.candidate.findFirst({
+              where: {
+                email: account.email.toLowerCase(),
+                companyId,
+              },
+            });
+
+            if (!candidate) {
+              // Get the first guest applicant for this company to use their data
+              const guestForCompany = guestApplicants.find((g) => g.companyId === companyId);
+
+              candidate = await prisma.candidate.create({
+                data: {
+                  email: account.email.toLowerCase(),
+                  fullName: account.fullName,
+                  phone: guestForCompany?.phone || null,
+                  location: guestForCompany?.location || null,
+                  linkedinUrl: guestForCompany?.linkedinUrl || null,
+                  portfolioUrl: guestForCompany?.portfolioUrl || null,
+                  skills: (guestForCompany?.parsedData as { skills?: string[] } | null)?.skills || [],
+                  companyId,
+                  accountId: account.id,
+                  source: "Direct",
+                },
+              });
+            } else {
+              // Link existing candidate to this account and update name to registration name
+              await prisma.candidate.update({
+                where: { id: candidate.id },
+                data: {
+                  accountId: account.id,
+                  fullName: account.fullName, // Trust user's self-provided name
+                },
+              });
+            }
+
+            // Link all applications from guest applicants to this candidate
+            const guestIdsForCompany = guestApplicants
+              .filter((g) => g.companyId === companyId)
+              .map((g) => g.id);
+
+            await prisma.application.updateMany({
+              where: {
+                guestApplicantId: { in: guestIdsForCompany },
+              },
+              data: {
+                candidateId: candidate.id,
+                guestApplicantId: null,
+              },
+            });
+
+            // Update profileSnapshot.fullName for ALL applications of this candidate
+            // This is the ONLY field that can ever be changed in snapshots
+            const allApplications = await prisma.application.findMany({
+              where: { candidateId: candidate.id },
+              select: { id: true, profileSnapshot: true },
+            });
+
+            for (const app of allApplications) {
+              if (app.profileSnapshot && typeof app.profileSnapshot === "object") {
+                const snapshot = app.profileSnapshot as Record<string, unknown>;
+                await prisma.application.update({
+                  where: { id: app.id },
+                  data: {
+                    profileSnapshot: {
+                      ...snapshot,
+                      fullName: account.fullName, // Update to registration name
+                    },
+                  },
+                });
+              }
+            }
+          }
+
+          console.log(`[OAuth] Linked ${guestApplicants.length} guest application(s) to new account: ${account.email}`);
+        }
+      } catch (linkError) {
+        // Don't fail registration if linking fails - just log it
+        console.error("[OAuth] Failed to link guest applications:", linkError);
+      }
     }
 
     // Check if this is a new OAuth user (no password set)

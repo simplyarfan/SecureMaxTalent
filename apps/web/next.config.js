@@ -1,22 +1,16 @@
 const path = require("path");
+const isProduction = process.env.NODE_ENV === "production";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@apex-talent/ui", "@apex-talent/database"],
+  transpilePackages: ["@apex-talent/database"],
 
   // Enable standalone output for Docker
   output: "standalone",
 
   // Fix workspace root detection warning
   outputFileTracingRoot: path.join(__dirname, "../../"),
-
-  // Configure webpack for react-pdf
-  webpack: (config) => {
-    // Handle canvas dependency for react-pdf
-    config.resolve.alias.canvas = false;
-    return config;
-  },
 
   // Enable response compression
   compress: true,
@@ -61,31 +55,24 @@ const nextConfig = {
     minimumCacheTTL: 60 * 60 * 24, // 24 hours
   },
 
+  // Prevent webpack from bundling native Node.js modules (Neon WebSocket adapter)
+  serverExternalPackages: ["ws", "bufferutil", "utf-8-validate", "@neondatabase/serverless", "pdfjs-dist"],
+
   // Enable experimental features for performance
   experimental: {
     // Optimize package imports
     optimizePackageImports: [
       "lucide-react",
       "date-fns",
-      "recharts",
-      "@tanstack/react-query",
     ],
-  },
-
-  async rewrites() {
-    return {
-      // fallback rewrites - only if no Next.js API route matches
-      fallback: [
-        {
-          source: "/api/v1/:path*",
-          destination: "http://localhost:8001/api/v1/:path*",
-        },
-      ],
-    };
   },
 
   // Add security and caching headers
   async headers() {
+    const contentSecurityPolicy = isProduction
+      ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:; frame-src 'self' blob:; frame-ancestors 'none';"
+      : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: ws: wss:; frame-src 'self' blob:; frame-ancestors 'none';";
+
     return [
       {
         // Private API routes - no caching
@@ -134,18 +121,38 @@ const nextConfig = {
             key: "X-XSS-Protection",
             value: "1; mode=block",
           },
-        ],
-      },
-      {
-        // Cache static assets
-        source: "/_next/static/:path*",
-        headers: [
           {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: contentSecurityPolicy,
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
           },
         ],
       },
+      ...(isProduction
+        ? [
+            {
+              // Cache static assets
+              source: "/_next/static/:path*",
+              headers: [
+                {
+                  key: "Cache-Control",
+                  value: "public, max-age=31536000, immutable",
+                },
+              ],
+            },
+          ]
+        : []),
     ];
   },
 };

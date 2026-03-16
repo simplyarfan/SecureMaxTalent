@@ -3,10 +3,30 @@
  *
  * Utilities for extracting text from various document formats.
  * Currently supports PDF and DOCX files.
+ * Also includes a structured CV parser for extracting candidate data.
  *
  * @module @apex-talent/utils/parsers
  */
 
+// CV Parser - Structured data extraction from CV text
+export {
+  parseCV,
+  parseCVAsync,
+  validateCVContent,
+  type ParsedCVData,
+  type ExperienceEntry,
+  type EducationEntry,
+  type CertificationEntry,
+  type ProjectEntry,
+  type CVValidationResult,
+} from "./cv-parser";
+
+// OpenResume Parser - Layout-aware PDF parsing (coordinate-based)
+export { parseCVFromPDF } from "./open-resume-parser";
+
+import { parseCV } from "./cv-parser";
+import type { ParsedCVData } from "./cv-parser";
+import { parseCVFromPDF } from "./open-resume-parser";
 import { extractText } from "unpdf";
 import mammoth from "mammoth";
 
@@ -263,4 +283,65 @@ export function getMimeTypeFromExtension(extension: string): string {
   };
 
   return extMap[extension.toLowerCase()] || "application/octet-stream";
+}
+
+// ============================================
+// Unified CV Parser (buffer → ParsedCVData)
+// ============================================
+
+/**
+ * Parse a CV file buffer into structured data, auto-detecting the format.
+ *
+ * For **PDFs**, uses the OpenResume layout-aware parser (pdfjs-dist with coordinates)
+ * which accurately preserves document structure, bold text, and spatial relationships.
+ *
+ * For **DOCX/DOC**, extracts text via mammoth then uses the regex-based parser.
+ *
+ * For **plain text**, uses the regex-based parser directly.
+ *
+ * @param buffer - File buffer
+ * @param fileName - Optional filename for format detection fallback
+ * @returns Parsed CV data
+ *
+ * @example
+ * const buffer = Buffer.from(await file.arrayBuffer());
+ * const parsed = await parseCVFromBuffer(buffer, file.name);
+ * console.log(parsed.fullName, parsed.email, parsed.experience);
+ */
+export async function parseCVFromBuffer(
+  buffer: Buffer,
+  fileName?: string
+): Promise<ParsedCVData> {
+  // Detect format from magic bytes
+  let format = detectFileType(buffer);
+
+  // Fallback to filename extension
+  if (format === "unknown" && fileName) {
+    const ext = fileName.toLowerCase().split(".").pop();
+    if (ext === "pdf") format = "pdf";
+    else if (ext === "docx" || ext === "doc") format = "docx";
+  }
+
+  if (format === "pdf") {
+    // Use the layout-aware OpenResume parser for PDFs
+    return parseCVFromPDF(buffer);
+  }
+
+  // For DOCX/DOC and text, extract text then use the regex parser
+  let text: string;
+
+  if (format === "docx") {
+    text = await extractTextFromDOCX(buffer, { maxLength: 80_000 });
+  } else {
+    // Plain text fallback
+    text = buffer.toString("utf-8");
+  }
+
+  if (text.trim().length < 40) {
+    throw new Error(
+      "Could not extract enough text from this CV. Please upload a clearer document."
+    );
+  }
+
+  return parseCV(text);
 }

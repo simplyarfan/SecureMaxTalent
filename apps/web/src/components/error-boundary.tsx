@@ -159,8 +159,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             {/* Body */}
             <div className="px-6 py-5 space-y-4">
               <p className="text-gray-600">
-                We apologize for the inconvenience. Our team has been notified
-                and is working to fix this issue.
+                We apologize for the inconvenience. This error has been logged
+                and our team will investigate.
               </p>
 
               {/* Error ID for support */}

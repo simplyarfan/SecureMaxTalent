@@ -14,6 +14,7 @@ import {
   Upload,
   Loader2,
   CheckCircle,
+  CheckCircle2,
   ArrowRight,
   ArrowLeft,
   X,
@@ -22,14 +23,10 @@ import {
   Plus,
   Calendar,
   Trash2,
+  AlertTriangle,
+  FileSearch,
 } from "lucide-react";
 import { clsx } from "clsx";
-
-const fetcher = async (url: string) => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Failed to fetch");
-  return res.json();
-};
 
 const steps = [
   { id: 1, name: "Upload CV", icon: FileText },
@@ -65,8 +62,7 @@ export default function OnboardingPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: userData, isLoading: isLoadingUser, error, mutate } = useSWR(
-    "/api/portal/auth/me",
-    fetcher
+    "/api/portal/auth/me"
   );
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -88,6 +84,12 @@ export default function OnboardingPage() {
   const [educations, setEducations] = useState<Education[]>([]);
 
   const [cvUploaded, setCvUploaded] = useState(false);
+  const [cvFileName, setCvFileName] = useState<string | null>(null);
+
+  // CV Validation states
+  type CVValidationStatus = 'idle' | 'validating' | 'valid' | 'invalid';
+  const [cvValidationStatus, setCvValidationStatus] = useState<CVValidationStatus>('idle');
+  const [cvValidationError, setCvValidationError] = useState<string | null>(null);
 
   // Redirect if not logged in
   useEffect(() => {
@@ -259,10 +261,52 @@ export default function OnboardingPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setIsUploadingCV(true);
+    // Validate file type and size
+    const allowedTypes = [
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadMessage({ type: "error", text: "Please upload a PDF, DOC, or DOCX file." });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadMessage({ type: "error", text: "File size must be less than 10MB." });
+      return;
+    }
+
+    // Set file name and start validation
+    setCvFileName(file.name);
+    setCvValidationStatus('validating');
+    setCvValidationError(null);
     setUploadMessage(null);
 
     try {
+      // Step 1: Fast CV validation
+      const validationFormData = new FormData();
+      validationFormData.append("cv", file);
+
+      const validationResponse = await fetch("/api/careers/cv/validate", {
+        method: "POST",
+        body: validationFormData,
+      });
+
+      const validationResult = await validationResponse.json();
+
+      if (!validationResponse.ok || !validationResult.success) {
+        setCvValidationStatus('invalid');
+        setCvValidationError(validationResult.error || "This doesn't appear to be a valid CV/resume.");
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+        return;
+      }
+
+      // Validation passed, now upload and parse
+      setCvValidationStatus('valid');
+      setIsUploadingCV(true);
+
       const formDataUpload = new FormData();
       formDataUpload.append("file", file);
 
@@ -342,6 +386,8 @@ export default function OnboardingPage() {
         setCurrentStep(2);
       }, 1500);
     } catch (err) {
+      setCvValidationStatus('idle');
+      setCvFileName(null);
       setUploadMessage({
         type: "error",
         text: err instanceof Error ? err.message : "Failed to upload CV",
@@ -351,6 +397,16 @@ export default function OnboardingPage() {
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
+    }
+  };
+
+  // Helper to reset CV selection
+  const handleRemoveCV = () => {
+    setCvFileName(null);
+    setCvValidationStatus('idle');
+    setCvValidationError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
     }
   };
 
@@ -601,6 +657,84 @@ export default function OnboardingPage() {
                     />
                   </label>
                 </div>
+              ) : cvFileName && (cvValidationStatus === 'validating' || cvValidationStatus === 'valid' || cvValidationStatus === 'invalid') ? (
+                /* Show validation/upload progress */
+                <div className={clsx(
+                  "rounded-xl border overflow-hidden mb-6",
+                  cvValidationStatus === 'invalid' ? "border-red-300 bg-red-50" :
+                  cvValidationStatus === 'valid' && isUploadingCV ? "border-blue-300 bg-blue-50" :
+                  cvValidationStatus === 'valid' ? "border-green-300 bg-green-50" :
+                  "border-slate-200 bg-white"
+                )}>
+                  {/* File info row */}
+                  <div className="flex items-center gap-3 p-4">
+                    {cvValidationStatus === 'validating' ? (
+                      <FileSearch className="w-6 h-6 text-primary flex-shrink-0 animate-pulse" />
+                    ) : cvValidationStatus === 'valid' && isUploadingCV ? (
+                      <Loader2 className="w-6 h-6 text-blue-600 flex-shrink-0 animate-spin" />
+                    ) : cvValidationStatus === 'valid' ? (
+                      <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-6 h-6 text-red-500 flex-shrink-0" />
+                    )}
+                    <div className="flex-1 min-w-0 overflow-hidden">
+                      <p className="text-sm font-medium text-slate-900 truncate max-w-[280px]" title={cvFileName}>
+                        {cvFileName}
+                      </p>
+                      <p className={clsx(
+                        "text-xs",
+                        cvValidationStatus === 'validating' ? "text-primary" :
+                        cvValidationStatus === 'valid' && isUploadingCV ? "text-blue-600" :
+                        cvValidationStatus === 'valid' ? "text-green-600" :
+                        "text-red-600"
+                      )}>
+                        {cvValidationStatus === 'validating' && "Checking document..."}
+                        {cvValidationStatus === 'valid' && isUploadingCV && "Parsing CV and extracting data..."}
+                        {cvValidationStatus === 'valid' && !isUploadingCV && "Valid CV detected"}
+                        {cvValidationStatus === 'invalid' && "Invalid document"}
+                      </p>
+                    </div>
+                    {cvValidationStatus !== 'validating' && !isUploadingCV && (
+                      <button
+                        onClick={handleRemoveCV}
+                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Progress bar */}
+                  {(cvValidationStatus === 'validating' || isUploadingCV) && (
+                    <div className="h-1 bg-slate-200">
+                      <div
+                        className={clsx(
+                          "h-full transition-all duration-500",
+                          cvValidationStatus === 'validating' ? "bg-primary animate-pulse" : "bg-blue-500"
+                        )}
+                        style={{ width: cvValidationStatus === 'validating' ? '40%' : '70%' }}
+                      />
+                    </div>
+                  )}
+
+                  {/* Invalid CV error section */}
+                  {cvValidationStatus === 'invalid' && cvValidationError && (
+                    <div className="p-4 border-t border-red-200 bg-red-50">
+                      <p className="text-sm text-red-700 mb-3">{cvValidationError}</p>
+                      <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-white border border-red-300 text-red-700 text-sm font-medium rounded-lg hover:bg-red-50 transition-colors">
+                        <Upload className="w-4 h-4" />
+                        Choose Different File
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".pdf,.doc,.docx"
+                          onChange={handleCVUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <div className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center hover:border-primary/50 transition-colors">
                   <Upload className="w-12 h-12 text-slate-300 mx-auto mb-4" />
@@ -608,24 +742,14 @@ export default function OnboardingPage() {
                     Drag and drop your CV here, or click to browse
                   </p>
                   <label className="cursor-pointer inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-primary-hover transition-colors">
-                    {isUploadingCV ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Uploading & Parsing...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="w-4 h-4" />
-                        Choose File
-                      </>
-                    )}
+                    <Upload className="w-4 h-4" />
+                    Choose File
                     <input
                       ref={fileInputRef}
                       type="file"
                       accept=".pdf,.doc,.docx"
                       onChange={handleCVUpload}
                       className="hidden"
-                      disabled={isUploadingCV}
                     />
                   </label>
                   <p className="text-xs text-slate-400 mt-3">PDF, DOC, or DOCX (max 10MB)</p>

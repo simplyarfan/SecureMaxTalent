@@ -15,7 +15,6 @@ services:
     container_name: securemaxtalent-nginx
     restart: always
     depends_on:
-      - api
       - web
       - careers
     ports:

@@ -7,6 +7,7 @@ import {
   createPaginatedResponse,
 } from "@/lib/pagination";
 import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import type { JobStatus } from "@prisma/client";
 
 // GET /api/jobs - List all jobs with filters and pagination
 export async function GET(request: Request) {
@@ -40,17 +41,17 @@ export async function GET(request: Request) {
           { description: { contains: search, mode: "insensitive" as const } },
         ],
       }),
-      ...(status && { status: status as any }),
+      ...(status && { status: status as JobStatus }),
       ...(department && { department }),
     };
 
     // Build cache key based on filters
     const cacheKey = `${CACHE_KEYS.jobs(companyId)}:${search || "all"}:${status || "all"}:${department || "all"}:${page}:${limit}:${sortOrder}`;
 
-    const { total, jobs } = await cacheAside(
+    const jobsWithPipeline = await cacheAside(
       cacheKey,
       async () => {
-        // Get total count and jobs in parallel
+        // Get total count and jobs in parallel (without loading all application rows)
         const [totalCount, jobsList] = await Promise.all([
           prisma.job.count({ where: whereClause }),
           prisma.job.findMany({
@@ -75,9 +76,6 @@ export async function GET(request: Request) {
               createdBy: {
                 select: { id: true, fullName: true, avatarUrl: true },
               },
-              applications: {
-                select: { id: true, status: true },
-              },
               publishRequests: {
                 where: {
                   status: { in: ["APPROVED", "PUBLISHED"] },
@@ -101,41 +99,62 @@ export async function GET(request: Request) {
             take: limit,
           }),
         ]);
-        return { total: totalCount, jobs: jobsList };
+
+        // Get pipeline counts with a single groupBy query instead of fetching all application rows
+        const jobIds = jobsList.map((j) => j.id);
+        const pipelineCounts = jobIds.length > 0
+          ? await prisma.application.groupBy({
+              by: ["jobId", "status"],
+              where: { jobId: { in: jobIds } },
+              _count: true,
+            })
+          : [];
+
+        // Build a lookup map: jobId -> { status: count }
+        const pipelineMap = new Map<string, Record<string, number>>();
+        for (const row of pipelineCounts) {
+          if (!pipelineMap.has(row.jobId)) {
+            pipelineMap.set(row.jobId, {});
+          }
+          pipelineMap.get(row.jobId)![row.status] = row._count;
+        }
+
+        // Merge pipeline stats into jobs
+        const result = jobsList.map((job) => {
+          const counts = pipelineMap.get(job.id) || {};
+          const pipeline = {
+            new: counts["NEW"] || 0,
+            screening: counts["SCREENING"] || 0,
+            interview: counts["INTERVIEW"] || 0,
+            offer: counts["OFFER"] || 0,
+            hired: counts["HIRED"] || 0,
+            rejected: counts["REJECTED"] || 0,
+            withdrawn: counts["WITHDRAWN"] || 0,
+          };
+
+          const approvedRequest = job.publishRequests[0];
+          const approvedBy = approvedRequest?.approvedBy || null;
+          const approvedByInfo = approvedBy && approvedBy.id !== job.createdById
+            ? { id: approvedBy.id, fullName: approvedBy.fullName }
+            : null;
+
+          return {
+            ...job,
+            pipeline,
+            totalApplications: job._count.applications,
+            approvedBy: approvedByInfo,
+          };
+        });
+
+        return { total: totalCount, data: result };
       },
-      CACHE_TTL.TINY // 30 seconds
+      CACHE_TTL.MEDIUM // 5 minutes
     );
 
-    // Calculate pipeline stats for each job
-    const jobsWithPipeline = jobs.map((job) => {
-      const pipeline = {
-        new: job.applications.filter((a) => a.status === "NEW").length,
-        screening: job.applications.filter((a) => a.status === "SCREENING").length,
-        interview: job.applications.filter((a) => a.status === "INTERVIEW").length,
-        offer: job.applications.filter((a) => a.status === "OFFER").length,
-        hired: job.applications.filter((a) => a.status === "HIRED").length,
-        rejected: job.applications.filter((a) => a.status === "REJECTED").length,
-        withdrawn: job.applications.filter((a) => a.status === "WITHDRAWN").length,
-      };
-
-      // Get the approver info from the most recent approved publish request
-      const approvedRequest = job.publishRequests[0];
-      const approvedBy = approvedRequest?.approvedBy || null;
-      // If the approver is the same as the creator, return null (will show as '-')
-      const approvedByInfo = approvedBy && approvedBy.id !== job.createdById
-        ? { id: approvedBy.id, fullName: approvedBy.fullName }
-        : null;
-
-      return {
-        ...job,
-        pipeline,
-        totalApplications: job.applications.length,
-        approvedBy: approvedByInfo,
-      };
-    });
+    const { total, data: jobs } = jobsWithPipeline as { total: number; data: any[] };
 
     // Return paginated response
-    const response = createPaginatedResponse(jobsWithPipeline, total, paginationParams);
+    const response = createPaginatedResponse(jobs, total, paginationParams);
     return NextResponse.json({ success: true, ...response });
   } catch (error) {
     console.error("Error fetching jobs:", error);

@@ -16,6 +16,7 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const unreadOnly = searchParams.get("unread") === "true";
+    const readOnly = searchParams.get("read") === "true";
     const limit = parseInt(searchParams.get("limit") || "20");
 
     const where: Record<string, unknown> = {
@@ -24,10 +25,13 @@ export async function GET(request: Request) {
 
     if (unreadOnly) {
       where.read = false;
+    } else if (readOnly) {
+      where.read = true;
     }
 
     // Build cache key based on user and filters
-    const cacheKey = `notifications:${user.id}:${unreadOnly ? "unread" : "all"}:${limit}`;
+    const filterKey = unreadOnly ? "unread" : readOnly ? "read" : "all";
+    const cacheKey = `notifications:${user.id}:${filterKey}:${limit}`;
 
     const result = await cacheAside(
       cacheKey,
@@ -44,7 +48,7 @@ export async function GET(request: Request) {
         ]);
         return { notifications, unreadCount };
       },
-      CACHE_TTL.MICRO // 10 seconds - notifications need to be fresh
+      CACHE_TTL.SHORT // 60 seconds
     );
 
     return NextResponse.json({

@@ -47,7 +47,11 @@ interface CandidatesResponse {
   data: Candidate[];
 }
 
-export default function CommunitiesPage() {
+interface CommunitiesClientProps {
+  initialData?: CommunitiesResponse | null;
+}
+
+export default function CommunitiesClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedCommunity, setSelectedCommunity] = useState<Community | null>(null);
@@ -69,17 +73,10 @@ export default function CommunitiesPage() {
 
   // SWR for instant data fetching with caching
   const { data: communitiesData, mutate: mutateCommunities } = useSWR<CommunitiesResponse>(
-    "/api/communities",
-    {
-      revalidateOnFocus: true,
-      dedupingInterval: 2000,
-    }
+    "/api/communities"
   );
 
-  const { data: candidatesData } = useSWR<CandidatesResponse>("/api/candidates", {
-    revalidateOnFocus: false,
-    dedupingInterval: 30000,
-  });
+  const { data: candidatesData } = useSWR<CandidatesResponse>("/api/candidates");
 
   const communities = communitiesData?.success ? communitiesData.data : [];
   const allCandidates = candidatesData?.success ? candidatesData.data : [];

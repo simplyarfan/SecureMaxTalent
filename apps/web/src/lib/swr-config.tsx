@@ -1,7 +1,8 @@
 "use client";
 
 import { SWRConfig } from "swr";
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect, useRef, useCallback } from "react";
+import { persistentCacheProvider } from "./swr-cache-provider";
 
 // Global fetcher for SWR
 const fetcher = async (url: string) => {
@@ -30,14 +31,32 @@ interface SWRProviderProps {
 }
 
 export function SWRProvider({ children }: SWRProviderProps) {
+  // Delay persistent cache until after hydration to avoid mismatches.
+  // Server renders with empty cache → client first render must match.
+  // After mount, we switch to the persistent provider so cached data loads.
+  const [hasMounted, setHasMounted] = useState(false);
+  const cacheRef = useRef<ReturnType<typeof persistentCacheProvider> | null>(null);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  const stableProvider = useCallback(() => {
+    if (!cacheRef.current) {
+      cacheRef.current = persistentCacheProvider();
+    }
+    return cacheRef.current;
+  }, []);
+
   return (
     <SWRConfig
       value={{
         fetcher,
-        revalidateOnFocus: true,
+        ...(hasMounted ? { provider: stableProvider } : {}),
+        revalidateOnFocus: false,
         revalidateOnReconnect: true,
         refreshInterval: 0, // Set per-hook as needed
-        dedupingInterval: 2000,
+        dedupingInterval: 10000, // 10s — prevents duplicate fetches during rapid navigation
         errorRetryCount: 3,
         errorRetryInterval: 5000,
         keepPreviousData: true, // Keep showing old data while fetching new

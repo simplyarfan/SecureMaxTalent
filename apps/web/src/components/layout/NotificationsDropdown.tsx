@@ -1,7 +1,26 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Bell, Check, CheckCheck, Trash2, ExternalLink } from "lucide-react";
+import {
+  Bell,
+  Check,
+  CheckCheck,
+  Calendar,
+  FileText,
+  RefreshCw,
+  CheckSquare,
+  AtSign,
+  UserX,
+  UserCheck,
+  Video,
+  XCircle,
+  Clock,
+  Mail,
+  Briefcase,
+  AlertCircle,
+  MessageSquare,
+  Send,
+} from "lucide-react";
 import { clsx } from "clsx";
 import Link from "next/link";
 import useSWR from "swr";
@@ -31,9 +50,11 @@ export function NotificationsDropdown() {
   const { data, mutate } = useSWR<NotificationsResponse>(
     "/api/notifications?limit=10",
     {
-      refreshInterval: 15000, // Refresh every 15 seconds
+      refreshInterval: isOpen ? 15000 : 0,
+      dedupingInterval: 5000,
+      refreshWhenHidden: false,
+      refreshWhenOffline: false,
       revalidateOnFocus: true,
-      dedupingInterval: 2000,
     }
   );
 
@@ -51,6 +72,12 @@ export function NotificationsDropdown() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      mutate().catch(() => {});
+    }
+  }, [isOpen, mutate]);
 
   const markAsRead = async (id: string) => {
     // Optimistic update
@@ -102,45 +129,52 @@ export function NotificationsDropdown() {
     }
   };
 
-  const deleteNotification = async (id: string) => {
-    const wasUnread = notifications.find((n) => n.id === id)?.read === false;
-
-    // Optimistic update
-    mutate(
-      (prev) =>
-        prev
-          ? {
-              ...prev,
-              data: prev.data.filter((n) => n.id !== id),
-              unreadCount: wasUnread ? Math.max(0, prev.unreadCount - 1) : prev.unreadCount,
-            }
-          : prev,
-      false
-    );
-
-    try {
-      await fetch(`/api/notifications/${id}`, { method: "DELETE" });
-      mutate();
-    } catch (error) {
-      console.error("Error deleting notification:", error);
-      mutate();
-    }
-  };
-
   const getNotificationIcon = (type: string) => {
+    const iconClass = "w-4 h-4";
     switch (type) {
       case "INTERVIEW_SCHEDULED":
-        return "\u{1F4C5}";
+      case "INTERVIEW_RESCHEDULED":
+        return <Calendar className={`${iconClass} text-purple-500`} />;
+      case "INTERVIEW_REMINDER":
+        return <Clock className={`${iconClass} text-amber-500`} />;
+      case "INTERVIEW_CANCELLED":
+        return <XCircle className={`${iconClass} text-red-500`} />;
       case "APPLICATION_RECEIVED":
-        return "\u{1F4CB}";
+        return <FileText className={`${iconClass} text-blue-500`} />;
       case "CANDIDATE_STATUS_CHANGED":
-        return "\u{1F504}";
+        return <RefreshCw className={`${iconClass} text-cyan-500`} />;
+      case "CANDIDATE_REJECTED":
+        return <UserX className={`${iconClass} text-red-500`} />;
+      case "CANDIDATE_HIRED":
+        return <UserCheck className={`${iconClass} text-emerald-500`} />;
       case "TASK_ASSIGNED":
-        return "\u{2705}";
+      case "TASK_COMPLETED":
+        return <CheckSquare className={`${iconClass} text-green-500`} />;
       case "MENTION":
-        return "@";
+        return <AtSign className={`${iconClass} text-indigo-500`} />;
+      case "OFFER_EXTENDED":
+        return <Mail className={`${iconClass} text-amber-500`} />;
+      case "OFFER_ACCEPTED":
+        return <CheckSquare className={`${iconClass} text-emerald-500`} />;
+      case "OFFER_DECLINED":
+        return <XCircle className={`${iconClass} text-red-500`} />;
+      case "NEW_MESSAGE":
+        return <MessageSquare className={`${iconClass} text-blue-500`} />;
+      case "EMAIL_SENT":
+        return <Send className={`${iconClass} text-sky-500`} />;
+      case "JOB_PUBLISHED":
+      case "JOB_CLOSED":
+        return <Briefcase className={`${iconClass} text-slate-500`} />;
+      case "APPROVAL_REQUIRED":
+        return <AlertCircle className={`${iconClass} text-amber-500`} />;
+      case "APPROVAL_GRANTED":
+        return <Check className={`${iconClass} text-emerald-500`} />;
+      case "APPROVAL_REJECTED":
+        return <XCircle className={`${iconClass} text-red-500`} />;
+      case "VIDEO_INTERVIEW":
+        return <Video className={`${iconClass} text-purple-500`} />;
       default:
-        return "\u{1F514}";
+        return <Bell className={`${iconClass} text-gray-500`} />;
     }
   };
 
@@ -215,9 +249,9 @@ export function NotificationsDropdown() {
                   )}
                 >
                   {/* Icon */}
-                  <span className="text-lg">
+                  <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0">
                     {getNotificationIcon(notification.type)}
-                  </span>
+                  </div>
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
@@ -232,37 +266,16 @@ export function NotificationsDropdown() {
                     </p>
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex items-center gap-1">
-                    {notification.actionUrl && (
-                      <Link
-                        href={notification.actionUrl}
-                        onClick={() => {
-                          if (!notification.read) markAsRead(notification.id);
-                          setIsOpen(false);
-                        }}
-                        className="p-1 hover:bg-[#E5E7EB] rounded transition-colors"
-                      >
-                        <ExternalLink className="w-4 h-4 text-[#6B7280]" />
-                      </Link>
-                    )}
-                    {!notification.read && (
-                      <button
-                        onClick={() => markAsRead(notification.id)}
-                        className="p-1 hover:bg-[#E5E7EB] rounded transition-colors"
-                        title="Mark as read"
-                      >
-                        <Check className="w-4 h-4 text-[#6B7280]" />
-                      </button>
-                    )}
+                  {/* Actions - only mark as read */}
+                  {!notification.read && (
                     <button
-                      onClick={() => deleteNotification(notification.id)}
-                      className="p-1 hover:bg-[#FEE2E2] rounded transition-colors"
-                      title="Delete"
+                      onClick={() => markAsRead(notification.id)}
+                      className="p-1.5 hover:bg-[#E5E7EB] rounded transition-colors flex-shrink-0"
+                      title="Mark as read"
                     >
-                      <Trash2 className="w-4 h-4 text-[#6B7280] hover:text-[#DC2626]" />
+                      <Check className="w-4 h-4 text-[#6B7280]" />
                     </button>
-                  </div>
+                  )}
                 </div>
               ))
             )}

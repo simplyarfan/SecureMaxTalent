@@ -9,7 +9,7 @@
  * - security: Token hashing, password validation, security constants
  * - validation: Zod schemas and validation helpers
  * - db: Shared Prisma database client
- * - cache: Redis caching with Upstash
+ * - cache: PostgreSQL-backed distributed caching with in-memory L1
  * - rate-limit: In-memory rate limiting
  * - storage: OneDrive file storage
  * - parsers: Document parsing (PDF, DOCX)

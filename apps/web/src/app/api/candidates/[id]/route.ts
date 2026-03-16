@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { getCurrentUser } from "@/lib/auth";
 
 interface TimelineEvent {
   id: string;
@@ -20,12 +21,12 @@ interface TimelineEvent {
 }
 
 // Helper function to generate timeline events
-async function generateTimeline(candidateId: string): Promise<TimelineEvent[]> {
+async function generateTimeline(candidateId: string, companyId: string): Promise<TimelineEvent[]> {
   const timelineEvents: TimelineEvent[] = [];
 
   // Get candidate with creation date and addedBy
-  const candidate = await prisma.candidate.findUnique({
-    where: { id: candidateId },
+  const candidate = await prisma.candidate.findFirst({
+    where: { id: candidateId, companyId },
     select: {
       id: true,
       fullName: true,
@@ -56,7 +57,10 @@ async function generateTimeline(candidateId: string): Promise<TimelineEvent[]> {
 
   // 2. Get all applications for this candidate
   const applications = await prisma.application.findMany({
-    where: { candidateId },
+    where: {
+      candidateId,
+      candidate: { companyId },
+    },
     include: {
       job: {
         select: { id: true, title: true, department: true },
@@ -82,7 +86,10 @@ async function generateTimeline(candidateId: string): Promise<TimelineEvent[]> {
   // 3. Get all interviews for this candidate's applications
   const interviews = await prisma.interview.findMany({
     where: {
-      application: { candidateId },
+      application: {
+        candidateId,
+        candidate: { companyId },
+      },
     },
     include: {
       application: {
@@ -138,7 +145,10 @@ async function generateTimeline(candidateId: string): Promise<TimelineEvent[]> {
   // 4. Get all notes for this candidate's applications
   const notes = await prisma.note.findMany({
     where: {
-      application: { candidateId },
+      application: {
+        candidateId,
+        candidate: { companyId },
+      },
     },
     include: {
       application: {
@@ -175,11 +185,21 @@ async function generateTimeline(candidateId: string): Promise<TimelineEvent[]> {
   // 5. Get activities from the Activity table for this candidate
   const activities = await prisma.activity.findMany({
     where: {
-      OR: [
-        { entityType: "CANDIDATE", entityId: candidateId },
+      AND: [
         {
-          entityType: "APPLICATION",
-          application: { candidateId },
+          OR: [
+            { entityType: "CANDIDATE", entityId: candidateId },
+            {
+              entityType: "APPLICATION",
+              application: { candidateId },
+            },
+          ],
+        },
+        {
+          OR: [
+            { application: { job: { companyId } } },
+            { user: { companyId } },
+          ],
         },
       ],
     },
@@ -295,14 +315,22 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
 
     // Use short-term cache for candidate details (30 seconds)
     const candidateData = await cacheAside(
-      CACHE_KEYS.candidate(id),
+      `${CACHE_KEYS.candidate(id)}:${user.companyId}`,
       async () => {
-        const candidate = await prisma.candidate.findUnique({
-          where: { id },
+        const candidate = await prisma.candidate.findFirst({
+          where: { id, companyId: user.companyId },
           include: {
             applications: {
               include: {
@@ -326,6 +354,9 @@ export async function GET(
             education: {
               orderBy: { startDate: "desc" },
             },
+            certifications: {
+              orderBy: { issueDate: "desc" },
+            },
             addedBy: {
               select: { id: true, fullName: true, role: true },
             },
@@ -337,24 +368,26 @@ export async function GET(
         }
 
         // Get all related data in parallel
-        const [tags, communities, attachments, assessments, timeline] = await Promise.all([
+        const [tags, communities, attachments, timeline] = await Promise.all([
           prisma.candidateTag.findMany({
             where: { candidateId: id },
             include: { tag: true },
           }),
           prisma.communityMember.findMany({
-            where: { candidateId: id },
+            where: {
+              candidateId: id,
+              community: { companyId: user.companyId },
+            },
             include: { community: true },
           }),
           prisma.attachment.findMany({
-            where: { candidateId: id },
+            where: {
+              candidateId: id,
+              candidate: { companyId: user.companyId },
+            },
             orderBy: { createdAt: "desc" },
           }),
-          prisma.candidateAssessment.findMany({
-            where: { candidateId: id },
-            include: { assessment: true },
-          }),
-          generateTimeline(id),
+          generateTimeline(id, user.companyId),
         ]);
 
         return {
@@ -362,11 +395,10 @@ export async function GET(
           tags: tags.map((t) => t.tag),
           communities: communities.map((c) => c.community),
           attachments,
-          assessments,
           timeline,
         };
       },
-      CACHE_TTL.TINY // 30 seconds
+      CACHE_TTL.MEDIUM // 5 minutes
     );
 
     if (!candidateData) {
@@ -395,30 +427,128 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
     const body = await request.json();
 
-    const candidate = await prisma.candidate.update({
-      where: { id },
-      data: {
-        ...(body.email && { email: body.email }),
-        ...(body.fullName && { fullName: body.fullName }),
-        ...(body.phone !== undefined && { phone: body.phone }),
-        ...(body.location !== undefined && { location: body.location }),
-        ...(body.resumeUrl !== undefined && { resumeUrl: body.resumeUrl }),
-        ...(body.linkedinUrl !== undefined && { linkedinUrl: body.linkedinUrl }),
-        ...(body.portfolioUrl !== undefined && { portfolioUrl: body.portfolioUrl }),
-        ...(body.skills && { skills: body.skills }),
-        ...(body.experienceYears !== undefined && { experienceYears: body.experienceYears }),
-        ...(body.currentTitle !== undefined && { currentTitle: body.currentTitle }),
-        ...(body.currentCompany !== undefined && { currentCompany: body.currentCompany }),
-      },
+    const candidateToUpdate = await prisma.candidate.findFirst({
+      where: { id, companyId: user.companyId },
+      select: { id: true, companyId: true },
+    });
+
+    if (!candidateToUpdate) {
+      return NextResponse.json(
+        { success: false, error: "Candidate not found" },
+        { status: 404 }
+      );
+    }
+
+    // Use transaction for atomic updates including experience and education
+    const result = await prisma.$transaction(async (tx) => {
+      // Update basic candidate info
+      const candidate = await tx.candidate.update({
+        where: { id },
+        data: {
+          ...(body.email && { email: body.email }),
+          ...(body.fullName && { fullName: body.fullName }),
+          ...(body.phone !== undefined && { phone: body.phone }),
+          ...(body.location !== undefined && { location: body.location }),
+          ...(body.resumeUrl !== undefined && { resumeUrl: body.resumeUrl }),
+          ...(body.linkedinUrl !== undefined && { linkedinUrl: body.linkedinUrl }),
+          ...(body.portfolioUrl !== undefined && { portfolioUrl: body.portfolioUrl }),
+          ...(body.skills && { skills: body.skills }),
+          ...(body.experienceYears !== undefined && { experienceYears: body.experienceYears }),
+          ...(body.currentTitle !== undefined && { currentTitle: body.currentTitle }),
+          ...(body.currentCompany !== undefined && { currentCompany: body.currentCompany }),
+        },
+      });
+
+      // Update experience if provided
+      if (body.experience !== undefined) {
+        // Delete existing experiences
+        await tx.candidateExperience.deleteMany({
+          where: { candidateId: id },
+        });
+
+        // Create new experiences
+        if (body.experience.length > 0) {
+          await tx.candidateExperience.createMany({
+            data: body.experience.map((exp: {
+              title: string;
+              company: string;
+              location?: string;
+              startDate?: string;
+              endDate?: string;
+              isCurrent?: boolean;
+              description?: string;
+              achievements?: string[];
+              skills?: string[];
+            }) => ({
+              candidateId: id,
+              title: exp.title,
+              company: exp.company,
+              location: exp.location || null,
+              startDate: exp.startDate ? new Date(exp.startDate) : null,
+              endDate: exp.endDate ? new Date(exp.endDate) : null,
+              isCurrent: exp.isCurrent || false,
+              description: exp.description || null,
+              achievements: exp.achievements || [],
+              skills: exp.skills || [],
+            })),
+          });
+        }
+      }
+
+      // Update education if provided
+      if (body.education !== undefined) {
+        // Delete existing education
+        await tx.candidateEducation.deleteMany({
+          where: { candidateId: id },
+        });
+
+        // Create new education entries
+        if (body.education.length > 0) {
+          await tx.candidateEducation.createMany({
+            data: body.education.map((edu: {
+              institution: string;
+              degree?: string;
+              field?: string;
+              startDate?: string;
+              endDate?: string;
+              grade?: string;
+              achievements?: string[];
+            }) => ({
+              candidateId: id,
+              institution: edu.institution,
+              degree: edu.degree || null,
+              field: edu.field || null,
+              startDate: edu.startDate ? new Date(edu.startDate) : null,
+              endDate: edu.endDate ? new Date(edu.endDate) : null,
+              grade: edu.grade || null,
+              achievements: edu.achievements || [],
+            })),
+          });
+        }
+      }
+
+      return candidate;
     });
 
     // Invalidate candidate cache
-    cacheDelete(CACHE_KEYS.candidate(id)).catch(() => {});
+    cacheDelete(
+      CACHE_KEYS.candidate(id),
+      `${CACHE_KEYS.candidate(id)}:${user.companyId}`,
+      CACHE_KEYS.candidates(user.companyId)
+    ).catch(() => {});
 
-    return NextResponse.json({ success: true, data: candidate });
+    return NextResponse.json({ success: true, data: result });
   } catch (error) {
     console.error("Error updating candidate:", error);
     return NextResponse.json(
@@ -434,11 +564,31 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
+
+    const candidateToDelete = await prisma.candidate.findFirst({
+      where: { id, companyId: user.companyId },
+      select: { companyId: true },
+    });
+
+    if (!candidateToDelete) {
+      return NextResponse.json(
+        { success: false, error: "Candidate not found" },
+        { status: 404 }
+      );
+    }
 
     // Check if candidate is linked to an employee
     const employee = await prisma.employee.findFirst({
-      where: { candidateId: id },
+      where: { candidateId: id, companyId: user.companyId },
     });
 
     if (employee) {
@@ -450,12 +600,6 @@ export async function DELETE(
         { status: 400 }
       );
     }
-
-    // Get companyId before deleting
-    const candidateToDelete = await prisma.candidate.findUnique({
-      where: { id },
-      select: { companyId: true },
-    });
 
     await prisma.candidate.delete({
       where: { id },

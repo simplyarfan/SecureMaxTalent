@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { calculatePercentile } from "@/lib/ai-match-scorer";
+import type { ApplicationStatus } from "@prisma/client";
 
 // GET /api/applications/[id] - Get application by ID (supports both guest and registered candidates)
 export async function GET(
@@ -7,6 +10,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
 
     // Find the application by ID with all related data
@@ -25,6 +36,7 @@ export async function GET(
             salaryMax: true,
             requirements: true,
             status: true,
+            companyId: true,
           },
         },
         candidate: {
@@ -127,6 +139,14 @@ export async function GET(
       );
     }
 
+    // Verify company isolation - user can only access applications for their company's jobs
+    if (application.job.companyId !== user.companyId) {
+      return NextResponse.json(
+        { success: false, error: "Application not found" },
+        { status: 404 }
+      );
+    }
+
     // Get activities for this application
     const rawActivities = await prisma.activity.findMany({
       where: { applicationId: application.id },
@@ -187,13 +207,15 @@ export async function GET(
         })
       : [];
 
-    // Determine if this is a guest application
-    const isGuest = !!application.guestApplicantId;
+    // Determine if this is a legacy guest application (old records without candidateId)
+    const isLegacyGuest = !application.candidateId && !!application.guestApplicantId;
 
-    // Build candidate data from either candidate or guestApplicant
-    // For guests, also extract data from parsedData JSON if available
-    const guestParsedData = application.guestApplicant?.parsedData as Record<string, unknown> | null;
-    const candidateData = isGuest
+    // Build candidate data - new guest apps have Candidate records, legacy ones use guestApplicant
+    const guestParsedData = isLegacyGuest
+      ? (application.guestApplicant?.parsedData as Record<string, unknown> | null)
+      : null;
+
+    const candidateData = isLegacyGuest
       ? {
           id: application.guestApplicant?.id || "",
           fullName: application.guestApplicant?.fullName || "",
@@ -202,7 +224,6 @@ export async function GET(
           location: application.guestApplicant?.location || null,
           linkedinUrl: application.guestApplicant?.linkedinUrl || null,
           portfolioUrl: application.guestApplicant?.portfolioUrl || null,
-          // Additional data from CV parsing
           currentTitle: (guestParsedData?.currentTitle as string) || null,
           currentCompany: (guestParsedData?.currentCompany as string) || null,
           experienceYears: (guestParsedData?.experienceYears as number) || null,
@@ -224,13 +245,23 @@ export async function GET(
           resumeUrl: application.candidate?.resumeUrl || null,
         };
 
-    // Get resume URL from documents if not on candidate (for guest applicants)
+    // Get resume URL - for legacy guests, fall back to documents/guestApplicant fields
     const cvDocument = application.documents?.find(
       (doc) => doc.documentType === "CV"
     );
-    const resumeUrl = isGuest
+    const resumeUrl = isLegacyGuest
       ? cvDocument?.downloadUrl || cvDocument?.webUrl || application.guestApplicant?.cvFileUrl || null
       : application.candidate?.resumeUrl || null;
+
+    // Calculate percentile ranking if we have a score
+    let percentile: number | null = null;
+    if (application.aiMatchScore?.overallScore) {
+      percentile = await calculatePercentile(
+        prisma,
+        application.job.id,
+        application.aiMatchScore.overallScore
+      );
+    }
 
     return NextResponse.json({
       success: true,
@@ -245,15 +276,15 @@ export async function GET(
         rejectedAt: application.rejectedAt,
         rejectedAtStage: application.rejectedAtStage,
         rejectionEmailSentAt: application.rejectionEmailSentAt,
-        isGuest,
+        isGuest: isLegacyGuest,
         job: application.job,
         candidate: {
           ...candidateData,
           resumeUrl,
-          experience: isGuest
+          experience: isLegacyGuest
             ? (guestParsedData?.experience as unknown[]) || []
             : application.candidate?.experience || [],
-          education: isGuest
+          education: isLegacyGuest
             ? (guestParsedData?.education as unknown[]) || []
             : application.candidate?.education || [],
           addedBy: application.candidate?.addedBy || null,
@@ -261,7 +292,9 @@ export async function GET(
         guestApplicant: application.guestApplicant,
         attachments: application.attachments,
         documents: application.documents,
-        aiMatchScore: application.aiMatchScore,
+        aiMatchScore: application.aiMatchScore
+          ? { ...application.aiMatchScore, percentile }
+          : null,
         interviews: application.interviews,
         notes: application.notes,
         emailLogs: application.emailLogs,
@@ -293,6 +326,14 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
     const body = await request.json();
     const { status, rejectedAtStage } = body;
@@ -305,7 +346,7 @@ export async function PATCH(
     }
 
     // Validate status
-    const validStatuses = [
+    const validStatuses: ApplicationStatus[] = [
       "NEW",
       "SCREENING",
       "INTERVIEW",
@@ -314,16 +355,42 @@ export async function PATCH(
       "REJECTED",
       "WITHDRAWN",
     ];
-    if (!validStatuses.includes(status)) {
+    if (!validStatuses.includes(status as ApplicationStatus)) {
       return NextResponse.json(
         { success: false, error: "Invalid status" },
         { status: 400 }
       );
     }
+    const nextStatus = status as ApplicationStatus;
+
+    // Verify company isolation - user can only update applications for their company's jobs
+    const application = await prisma.application.findUnique({
+      where: { id },
+      select: { job: { select: { companyId: true } } },
+    });
+
+    if (!application) {
+      return NextResponse.json(
+        { success: false, error: "Application not found" },
+        { status: 404 }
+      );
+    }
+
+    if (application.job.companyId !== user.companyId) {
+      return NextResponse.json(
+        { success: false, error: "Application not found" },
+        { status: 404 }
+      );
+    }
 
     // Build update data - include rejection fields when status is REJECTED
-    const updateData: any = { status };
-    if (status === "REJECTED") {
+    interface ApplicationUpdateData {
+      status: ApplicationStatus;
+      rejectedAt?: Date;
+      rejectedAtStage?: string;
+    }
+    const updateData: ApplicationUpdateData = { status: nextStatus };
+    if (nextStatus === "REJECTED") {
       updateData.rejectedAt = new Date();
       if (rejectedAtStage) {
         updateData.rejectedAtStage = rejectedAtStage;
@@ -344,7 +411,7 @@ export async function PATCH(
         entityType: "APPLICATION",
         entityId: id,
         metadata: {
-          newStatus: status,
+          newStatus: nextStatus,
         },
       },
     });

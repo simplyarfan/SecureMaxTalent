@@ -23,7 +23,7 @@ export async function GET() {
       );
     }
 
-    // Get candidate profiles associated with this account
+    // Get candidate profiles with applications in a single query
     const candidates = await prisma.candidate.findMany({
       where: { accountId: account.id },
       select: {
@@ -36,63 +36,65 @@ export async function GET() {
             logoUrl: true,
           },
         },
-      },
-    });
-
-    // Get applications for all linked candidates
-    const applications = await prisma.application.findMany({
-      where: {
-        candidateId: { in: candidates.map((c) => c.id) },
-      },
-      select: {
-        id: true,
-        status: true,
-        createdAt: true,
-        job: {
+        applications: {
           select: {
             id: true,
-            title: true,
-            location: true,
-            employmentType: true,
-            company: {
+            status: true,
+            withdrawnAtStage: true,
+            createdAt: true,
+            job: {
               select: {
                 id: true,
-                name: true,
-                logoUrl: true,
+                title: true,
+                location: true,
+                employmentType: true,
+                company: {
+                  select: {
+                    id: true,
+                    name: true,
+                    logoUrl: true,
+                  },
+                },
               },
             },
+            interviews: {
+              where: {
+                status: "SCHEDULED",
+              },
+              select: {
+                id: true,
+                scheduledAt: true,
+                durationMinutes: true,
+                type: true,
+                status: true,
+                meetingUrl: true,
+                location: true,
+              },
+              orderBy: { scheduledAt: "asc" },
+            },
           },
-        },
-        interviews: {
-          where: {
-            status: "SCHEDULED",
-          },
-          select: {
-            id: true,
-            scheduledAt: true,
-            durationMinutes: true,
-            type: true,
-            status: true,
-            meetingUrl: true,
-            location: true,
-          },
-          orderBy: { scheduledAt: "asc" },
+          orderBy: { createdAt: "desc" },
         },
       },
-      orderBy: { createdAt: "desc" },
     });
 
-    // Map createdAt to appliedAt for frontend consistency
-    const applicationsWithAppliedAt = applications.map((app) => ({
-      ...app,
-      appliedAt: app.createdAt,
-    }));
+    // Flatten applications from all candidates and map createdAt to appliedAt
+    const applicationsWithAppliedAt = candidates
+      .flatMap((c) => c.applications)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .map((app) => ({
+        ...app,
+        appliedAt: app.createdAt,
+      }));
+
+    // Strip applications from candidates for the response (they're returned separately)
+    const candidatesWithoutApps = candidates.map(({ applications: _apps, ...rest }) => rest);
 
     return NextResponse.json({
       success: true,
       data: {
         ...account,
-        candidates,
+        candidates: candidatesWithoutApps,
         applications: applicationsWithAppliedAt,
       },
     });

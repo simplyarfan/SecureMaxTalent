@@ -8,6 +8,7 @@ import {
 
 // Secret key for cron authentication
 const CRON_SECRET = process.env.CRON_SECRET;
+const IS_LOCAL_ENV = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
 
 /**
  * POST /api/cron/process-jobs
@@ -20,7 +21,13 @@ const CRON_SECRET = process.env.CRON_SECRET;
  */
 export async function POST(request: Request) {
   try {
-    // Validate cron secret if configured
+    if (!CRON_SECRET && !IS_LOCAL_ENV) {
+      return NextResponse.json(
+        { success: false, error: "CRON_SECRET is required in this environment" },
+        { status: 503 }
+      );
+    }
+
     if (CRON_SECRET) {
       const authHeader = request.headers.get("authorization");
       if (authHeader !== `Bearer ${CRON_SECRET}`) {
@@ -83,7 +90,13 @@ export async function POST(request: Request) {
  */
 export async function GET(request: Request) {
   try {
-    // Validate cron secret if configured
+    if (!CRON_SECRET && !IS_LOCAL_ENV) {
+      return NextResponse.json(
+        { success: false, error: "CRON_SECRET is required in this environment" },
+        { status: 503 }
+      );
+    }
+
     if (CRON_SECRET) {
       const authHeader = request.headers.get("authorization");
       if (authHeader !== `Bearer ${CRON_SECRET}`) {

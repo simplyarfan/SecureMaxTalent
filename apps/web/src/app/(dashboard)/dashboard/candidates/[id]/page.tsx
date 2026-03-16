@@ -13,9 +13,7 @@ import {
   FileText,
   Calendar,
   Clock,
-  ChevronRight,
   ChevronDown,
-  Check,
   X,
   Paperclip,
   Send,
@@ -32,302 +30,31 @@ import {
   Github,
   Upload,
   Trash2,
-  UserPlus,
-  ArrowRight,
-  XCircle,
-  CheckCircle,
-  MessageSquare,
-  Activity,
+  Pencil,
 } from "lucide-react";
-
-// Helper to ensure URLs have proper protocol for external links
-const ensureAbsoluteUrl = (url: string | null): string => {
-  if (!url) return "";
-  const trimmed = url.trim();
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return trimmed;
-  }
-  return `https://${trimmed}`;
-};
-
-// Helper to detect if a URL is a GitHub link
-const isGitHubUrl = (url: string | null): boolean => {
-  if (!url) return false;
-  return url.toLowerCase().includes("github.com");
-};
+import { DynamicEditCandidateModal } from "@/components/modals";
 import { CandidateDetailSkeleton } from "@/components/ui/Skeleton";
+import { getAvatarColor, getInitials } from "@/lib/shared-utils";
+import TimelineTab from "./TimelineTab";
+import type {
+  Application,
+  CandidateResponse,
+  CommunitiesResponse,
+  TagsResponse,
+} from "./types";
+import {
+  stages,
+  candidateTabs,
+  ensureAbsoluteUrl,
+  isGitHubUrl,
+  getFileDownloadUrl,
+} from "./types";
 
-interface Community {
-  id: string;
-  name: string;
-  color: string;
+interface CandidateDetailClientProps {
+  initialData?: CandidateResponse | null;
 }
 
-interface Application {
-  id: string;
-  jobId: string;
-  status: string;
-  matchScore: number | null;
-  source: string | null;
-  createdAt: string;
-  job: {
-    id: string;
-    title: string;
-    department: string | null;
-    location: string;
-  };
-  interviews: {
-    id: string;
-    type: string;
-    scheduledAt: string;
-    status: string;
-    interviewer?: { fullName: string };
-  }[];
-  notes: {
-    id: string;
-    content: string;
-    createdAt: string;
-    user: { id: string; fullName: string; avatarUrl: string | null };
-  }[];
-  addedBy?: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  } | null;
-}
-
-interface Experience {
-  id: string;
-  title: string;
-  company: string;
-  location: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  isCurrent: boolean;
-  description: string | null;
-  achievements: string[];
-  skills: string[];
-}
-
-interface Education {
-  id: string;
-  institution: string;
-  degree: string | null;
-  field: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  grade: string | null;
-  achievements: string[];
-}
-
-interface CandidateData {
-  id: string;
-  email: string;
-  phone: string | null;
-  fullName: string;
-  location: string | null;
-  resumeUrl: string | null;
-  resumeFileName: string | null;
-  linkedinUrl: string | null;
-  portfolioUrl: string | null;
-  skills: string[];
-  experienceYears: number | null;
-  currentTitle: string | null;
-  currentCompany: string | null;
-  source: string | null;
-  createdAt: string;
-  addedBy: { id: string; fullName: string; role: string } | null;
-  applications: Application[];
-  experience: Experience[];
-  education: Education[];
-  tags: { id: string; name: string; color: string }[];
-  communities: { id: string; name: string; color: string }[];
-  attachments: {
-    id: string;
-    fileName: string;
-    fileType: string | null;
-    fileSize: number | null;
-    fileUrl: string;
-  }[];
-  assessments: {
-    id: string;
-    overallScore: number | null;
-    completedAt: string;
-    assessment: { name: string };
-  }[];
-  timeline?: TimelineEvent[];
-}
-
-// Pipeline stages
-const stages = [
-  { key: "NEW", label: "NEW", step: 1 },
-  { key: "SCREENING", label: "SCREENING", step: 2 },
-  { key: "INTERVIEW", label: "INTERVIEW", step: 3 },
-  { key: "OFFER", label: "OFFER", step: 4 },
-  { key: "HIRED", label: "HIRED", step: 5 },
-];
-
-// Tabs configuration
-const candidateTabs = [
-  { key: "overview", label: "Overview" },
-  { key: "timeline", label: "Timeline" },
-  { key: "applications", label: "Applications" },
-  { key: "interviews", label: "Interviews" },
-  { key: "notes", label: "Notes" },
-];
-
-const avatarColors = [
-  "bg-[#DC2626]",
-  "bg-[#6366F1]",
-  "bg-[#F59E0B]",
-  "bg-[#EF4444]",
-  "bg-[#8B5CF6]",
-  "bg-[#EC4899]",
-  "bg-[#10B981]",
-  "bg-[#3B82F6]",
-];
-
-interface CandidateResponse {
-  success: boolean;
-  data: CandidateData;
-  error?: string;
-}
-
-interface CommunitiesResponse {
-  success: boolean;
-  data: Community[];
-}
-
-// Timeline types
-interface TimelineEvent {
-  id: string;
-  type: string;
-  title: string;
-  description: string;
-  timestamp: string;
-  icon: string;
-  iconBg: string;
-  iconColor: string;
-  user?: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  };
-  metadata?: Record<string, unknown>;
-}
-
-interface TimelineResponse {
-  success: boolean;
-  data: TimelineEvent[];
-  error?: string;
-}
-
-// Icon component mapper for timeline
-const TimelineIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  UserPlus,
-  Briefcase,
-  Calendar,
-  ArrowRight,
-  XCircle,
-  CheckCircle,
-  MessageSquare,
-  Activity,
-  Send,
-};
-
-// Timeline Tab Component
-function TimelineTab({ events }: { events: TimelineEvent[] }) {
-
-  const formatTimelineDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 0) {
-      return `Today at ${date.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-      })}`;
-    } else if (diffDays === 1) {
-      return `Yesterday at ${date.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-      })}`;
-    } else if (diffDays < 7) {
-      return `${diffDays} days ago`;
-    } else {
-      return date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    }
-  };
-
-  if (events.length === 0) {
-    return (
-      <div className="bg-white border border-[#E5E7EB] rounded-lg p-8 text-center">
-        <Activity className="w-8 h-8 text-[#9CA3AF] mx-auto mb-2" />
-        <p className="text-[#6B7280]">No timeline events yet</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="bg-white border border-[#E5E7EB] rounded-lg p-6">
-      <h3 className="text-sm font-medium text-[#1F2937] mb-4 flex items-center gap-2">
-        <Activity className="w-4 h-4 text-[#6B7280]" />
-        Activity Timeline
-      </h3>
-      <div className="relative">
-        {/* Timeline line */}
-        <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-[#E5E7EB]" />
-
-        <div className="space-y-4">
-          {events.map((event, index) => {
-            const IconComponent = TimelineIconMap[event.icon] || Activity;
-            return (
-              <div key={event.id} className="relative flex items-start gap-4 pl-0">
-                {/* Icon circle */}
-                <div
-                  className={clsx(
-                    "relative z-10 w-8 h-8 rounded-full flex items-center justify-center shrink-0",
-                    event.iconBg
-                  )}
-                >
-                  <IconComponent className={clsx("w-4 h-4", event.iconColor)} />
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 min-w-0 pt-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-medium text-[#1F2937]">
-                      {event.title}
-                    </p>
-                    <span className="text-xs text-[#9CA3AF]">
-                      {formatTimelineDate(event.timestamp)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-[#6B7280] mt-0.5">
-                    {event.description}
-                  </p>
-                  {event.user && (
-                    <p className="text-xs text-[#9CA3AF] mt-1">
-                      by {event.user.fullName}
-                    </p>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function CandidateDetailPage() {
+export default function CandidateDetailClient() {
   const params = useParams();
   const candidateId = params.id as string;
 
@@ -357,11 +84,13 @@ export default function CandidateDetailPage() {
   const [addingTag, setAddingTag] = useState<string | null>(null);
   const [removingTag, setRemovingTag] = useState<string | null>(null);
 
+  // Edit modal state
+  const [showEditModal, setShowEditModal] = useState(false);
+
   // SWR for instant data fetching with caching
   const { data: candidateData, mutate } = useSWR<CandidateResponse>(
     candidateId ? `/api/candidates/${candidateId}` : null,
     {
-      revalidateOnFocus: true,
       dedupingInterval: 2000,
     }
   );
@@ -372,10 +101,6 @@ export default function CandidateDetailPage() {
   });
 
   // Fetch available tags
-  interface TagsResponse {
-    success: boolean;
-    data: { id: string; name: string; color: string }[];
-  }
   const { data: tagsData } = useSWR<TagsResponse>(
     candidateId ? `/api/candidates/${candidateId}/tags` : null,
     {
@@ -532,19 +257,6 @@ export default function CandidateDetailPage() {
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  const getAvatarColor = (id: string) => {
-    const index = id.charCodeAt(id.length - 1) % avatarColors.length;
-    return avatarColors[index];
-  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
@@ -657,6 +369,13 @@ export default function CandidateDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowEditModal(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-[#E5E7EB] text-[#6B7280] text-sm font-medium rounded-lg hover:bg-[#F3F4F6] transition-colors"
+            >
+              <Pencil className="w-4 h-4" />
+              Edit
+            </button>
             <a
               href={`mailto:${candidate.email}`}
               className="flex items-center gap-2 px-4 py-2 border border-[#E5E7EB] text-[#6B7280] text-sm font-medium rounded-lg hover:bg-[#F3F4F6] transition-colors"
@@ -1206,7 +925,7 @@ export default function CandidateDetailPage() {
                 {/* Show resume from resumeUrl if exists */}
                 {candidate.resumeUrl && (
                   <a
-                    href={candidate.resumeUrl}
+                    href={getFileDownloadUrl(candidate.resumeUrl, candidate.resumeStoragePath)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 p-3 border border-[#E5E7EB] rounded-lg hover:bg-[#F9FAFB]"
@@ -1229,7 +948,7 @@ export default function CandidateDetailPage() {
                   >
                     <FileText className="w-5 h-5 text-[#EF4444]" />
                     <a
-                      href={attachment.fileUrl}
+                      href={getFileDownloadUrl(attachment.fileUrl, attachment.storagePath)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex-1 min-w-0"
@@ -1238,7 +957,7 @@ export default function CandidateDetailPage() {
                       <p className="text-xs text-[#6B7280]">{formatFileSize(attachment.fileSize)}</p>
                     </a>
                     <a
-                      href={attachment.fileUrl}
+                      href={getFileDownloadUrl(attachment.fileUrl, attachment.storagePath)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-1 hover:bg-[#F3F4F6] rounded"
@@ -1494,6 +1213,61 @@ export default function CandidateDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Edit Candidate Modal */}
+      {candidate && (
+        <DynamicEditCandidateModal
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          candidate={{
+            id: candidate.id,
+            fullName: candidate.fullName,
+            email: candidate.email,
+            phone: candidate.phone,
+            location: candidate.location,
+            linkedinUrl: candidate.linkedinUrl,
+            portfolioUrl: candidate.portfolioUrl,
+            skills: candidate.skills,
+            experience: candidate.experience?.map((exp: {
+              id: string;
+              title: string;
+              company: string;
+              location: string | null;
+              startDate: string | null;
+              endDate: string | null;
+              isCurrent: boolean;
+              description: string | null;
+            }) => ({
+              id: exp.id,
+              title: exp.title,
+              company: exp.company,
+              location: exp.location,
+              startDate: exp.startDate,
+              endDate: exp.endDate,
+              isCurrent: exp.isCurrent,
+              description: exp.description,
+            })) || [],
+            education: candidate.education?.map((edu: {
+              id: string;
+              institution: string;
+              degree: string | null;
+              field: string | null;
+              startDate: string | null;
+              endDate: string | null;
+              grade: string | null;
+            }) => ({
+              id: edu.id,
+              institution: edu.institution,
+              degree: edu.degree,
+              field: edu.field,
+              startDate: edu.startDate,
+              endDate: edu.endDate,
+              grade: edu.grade,
+            })) || [],
+          }}
+          onSuccess={() => mutate()}
+        />
+      )}
     </div>
   );
 }

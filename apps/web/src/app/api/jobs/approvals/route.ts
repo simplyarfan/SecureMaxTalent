@@ -1,12 +1,29 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 
 // GET /api/jobs/approvals - Get all pending job approvals
 export async function GET() {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "ADMIN" && user.role !== "HIRING_MANAGER") {
+      return NextResponse.json(
+        { success: false, error: "Forbidden" },
+        { status: 403 }
+      );
+    }
+
     // Get all pending publish requests with job and user details
     const pendingApprovals = await prisma.jobPublishRequest.findMany({
       where: {
+        job: { companyId: user.companyId },
         status: {
           in: ["PENDING", "MORE_INFO_REQUESTED", "REVISION_SUBMITTED"],
         },

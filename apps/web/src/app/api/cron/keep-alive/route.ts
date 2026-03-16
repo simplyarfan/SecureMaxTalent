@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 
 // Secret key for cron authentication
 const CRON_SECRET = process.env.CRON_SECRET;
+const IS_LOCAL_ENV = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
 
 /**
  * GET /api/cron/keep-alive
@@ -21,7 +22,13 @@ export async function GET(request: Request) {
   const startTime = Date.now();
 
   try {
-    // Validate cron secret if configured
+    if (!CRON_SECRET && !IS_LOCAL_ENV) {
+      return NextResponse.json(
+        { success: false, error: "CRON_SECRET is required in this environment" },
+        { status: 503 }
+      );
+    }
+
     if (CRON_SECRET) {
       const authHeader = request.headers.get("authorization");
       const url = new URL(request.url);

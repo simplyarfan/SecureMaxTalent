@@ -1,34 +1,15 @@
 /**
- * Shared Redis Cache Layer
+ * Shared Persistent Cache Layer
  *
- * Provides serverless-friendly caching using Upstash Redis.
- * Includes cache-aside pattern, rate limiting helpers, and organized cache keys.
+ * Uses PostgreSQL (via Prisma) as the distributed L2 cache and in-process
+ * memory as L1. This avoids Redis/Upstash dependencies while keeping cache
+ * semantics consistent across web and careers apps.
  *
  * @module @apex-talent/utils/cache
  */
 
-import { Redis } from "@upstash/redis";
-
-// ============================================
-// Client Initialization
-// ============================================
-
-let redis: Redis | null = null;
-
-function getRedis(): Redis | null {
-  if (redis) return redis;
-
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  if (!url || !token) {
-    console.warn("[Redis] Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN - caching disabled");
-    return null;
-  }
-
-  redis = new Redis({ url, token });
-  return redis;
-}
+import { Prisma } from "@prisma/client";
+import prisma from "../db";
 
 // ============================================
 // Cache Key Prefixes
@@ -91,6 +72,177 @@ export const CACHE_TTL = {
 } as const;
 
 // ============================================
+// Internal L1 Memory Cache
+// ============================================
+
+interface L1CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const l1Store = new Map<string, L1CacheEntry<unknown>>();
+const L1_MAX_ENTRIES = 1000;
+
+function l1Get<T>(key: string): T | null {
+  const entry = l1Store.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    l1Store.delete(key);
+    return null;
+  }
+  return entry.value as T;
+}
+
+function l1Set<T>(key: string, value: T, ttlSeconds: number): void {
+  if (ttlSeconds <= 0) return;
+
+  if (l1Store.size >= L1_MAX_ENTRIES) {
+    const firstKey = l1Store.keys().next().value;
+    if (firstKey) l1Store.delete(firstKey);
+  }
+
+  l1Store.set(key, {
+    value,
+    expiresAt: Date.now() + ttlSeconds * 1000,
+  });
+}
+
+function wildcardToRegex(pattern: string): RegExp {
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  return new RegExp(`^${escaped}$`);
+}
+
+function l1DeleteByPatterns(...patterns: string[]): void {
+  for (const pattern of patterns) {
+    if (pattern.includes("*")) {
+      const regex = wildcardToRegex(pattern);
+      for (const key of l1Store.keys()) {
+        if (regex.test(key)) l1Store.delete(key);
+      }
+    } else {
+      l1Store.delete(pattern);
+    }
+  }
+}
+
+function l1DeleteExpired(): void {
+  const now = Date.now();
+  for (const [key, entry] of l1Store.entries()) {
+    if (entry.expiresAt <= now) {
+      l1Store.delete(key);
+    }
+  }
+}
+
+if (typeof setInterval !== "undefined") {
+  const timer = setInterval(() => l1DeleteExpired(), 60_000);
+  if (typeof timer === "object" && "unref" in timer) {
+    timer.unref();
+  }
+}
+
+// ============================================
+// Persistent Storage Initialization
+// ============================================
+
+let schemaInitPromise: Promise<void> | null = null;
+let lastCleanupAt = 0;
+
+async function ensureSchema(): Promise<void> {
+  if (schemaInitPromise) return schemaInitPromise;
+
+  schemaInitPromise = (async () => {
+    // Shared cache entries
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS app_cache_entries (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE INDEX IF NOT EXISTS idx_app_cache_entries_expires_at
+      ON app_cache_entries (expires_at)
+    `);
+
+    // Generic counters (for cacheIncrement)
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS app_cache_counters (
+        key TEXT PRIMARY KEY,
+        value BIGINT NOT NULL,
+        expires_at TIMESTAMPTZ,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE INDEX IF NOT EXISTS idx_app_cache_counters_expires_at
+      ON app_cache_counters (expires_at)
+    `);
+
+    // Distributed rate limits
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS app_rate_limits (
+        identifier TEXT PRIMARY KEY,
+        count INT NOT NULL,
+        reset_at TIMESTAMPTZ NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE INDEX IF NOT EXISTS idx_app_rate_limits_reset_at
+      ON app_rate_limits (reset_at)
+    `);
+
+    // Presence tracking
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS app_presence (
+        user_id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      CREATE INDEX IF NOT EXISTS idx_app_presence_company_expires
+      ON app_presence (company_id, expires_at)
+    `);
+  })().catch((error) => {
+    schemaInitPromise = null;
+    throw error;
+  });
+
+  return schemaInitPromise;
+}
+
+function patternToSqlLike(pattern: string): string {
+  return pattern.replace(/\*/g, "%");
+}
+
+async function cleanupExpiredRowsIfNeeded(): Promise<void> {
+  const now = Date.now();
+  if (now - lastCleanupAt < 60_000) return;
+  lastCleanupAt = now;
+
+  try {
+    await ensureSchema();
+    await Promise.all([
+      prisma.$executeRaw`DELETE FROM app_cache_entries WHERE expires_at <= NOW()`,
+      prisma.$executeRaw`DELETE FROM app_cache_counters WHERE expires_at IS NOT NULL AND expires_at <= NOW()`,
+      prisma.$executeRaw`DELETE FROM app_rate_limits WHERE reset_at <= NOW()`,
+      prisma.$executeRaw`DELETE FROM app_presence WHERE expires_at <= NOW()`,
+    ]);
+  } catch {
+    // Cleanup is best effort only.
+  }
+}
+
+// ============================================
 // Core Cache Operations
 // ============================================
 
@@ -99,13 +251,31 @@ export const CACHE_TTL = {
  * @returns The cached value or null if not found/error
  */
 export async function cacheGet<T>(key: string): Promise<T | null> {
-  const client = getRedis();
-  if (!client) return null;
+  const l1 = l1Get<T>(key);
+  if (l1 !== null) return l1;
 
   try {
-    return await client.get<T>(key);
+    await ensureSchema();
+    void cleanupExpiredRowsIfNeeded();
+
+    const rows = await prisma.$queryRaw<Array<{ value: T; ttl: number | string }>>`
+      SELECT
+        value,
+        GREATEST(1, CEIL(EXTRACT(EPOCH FROM (expires_at - NOW()))))::INT AS ttl
+      FROM app_cache_entries
+      WHERE key = ${key}
+        AND expires_at > NOW()
+      LIMIT 1
+    `;
+
+    const row = rows[0];
+    if (!row) return null;
+
+    const ttl = Math.max(1, Number(row.ttl) || 1);
+    l1Set(key, row.value, ttl);
+    return row.value;
   } catch (error) {
-    console.error(`[Redis] Error getting key ${key}:`, error);
+    console.error(`[Cache] Error getting key ${key}:`, error);
     return null;
   }
 }
@@ -122,64 +292,94 @@ export async function cacheSet<T>(
   value: T,
   ttlSeconds: number = CACHE_TTL.MEDIUM
 ): Promise<boolean> {
-  const client = getRedis();
-  if (!client) return false;
-
   try {
-    await client.set(key, value, { ex: ttlSeconds });
+    await ensureSchema();
+
+    const serialized = JSON.stringify(value);
+    const expiresAt = new Date(Date.now() + Math.max(1, ttlSeconds) * 1000);
+
+    await prisma.$executeRaw`
+      INSERT INTO app_cache_entries (key, value, expires_at, created_at, updated_at)
+      VALUES (${key}, ${serialized}::jsonb, ${expiresAt}, NOW(), NOW())
+      ON CONFLICT (key)
+      DO UPDATE SET
+        value = EXCLUDED.value,
+        expires_at = EXCLUDED.expires_at,
+        updated_at = NOW()
+    `;
+
+    l1Set(key, value, ttlSeconds);
     return true;
   } catch (error) {
-    console.error(`[Redis] Error setting key ${key}:`, error);
+    console.error(`[Cache] Error setting key ${key}:`, error);
     return false;
   }
 }
 
 /**
- * Delete one or more cached values
- * @param keys - Keys to delete
+ * Delete one or more cached values.
+ * Supports wildcard patterns (e.g. `tasks:company:*`).
+ *
+ * @param keys - Keys or wildcard patterns
  * @returns true if successful, false otherwise
  */
 export async function cacheDelete(...keys: string[]): Promise<boolean> {
-  const client = getRedis();
-  if (!client) return false;
+  if (keys.length === 0) return true;
+
+  l1DeleteByPatterns(...keys);
 
   try {
-    await client.del(...keys);
+    await ensureSchema();
+
+    const exactKeys = keys.filter((k) => !k.includes("*"));
+    const wildcardKeys = keys.filter((k) => k.includes("*"));
+
+    if (exactKeys.length > 0) {
+      await prisma.$executeRaw`
+        DELETE FROM app_cache_entries
+        WHERE key IN (${Prisma.join(exactKeys)})
+      `;
+    }
+
+    for (const pattern of wildcardKeys) {
+      const likePattern = patternToSqlLike(pattern);
+      await prisma.$executeRaw`
+        DELETE FROM app_cache_entries
+        WHERE key LIKE ${likePattern}
+      `;
+    }
+
     return true;
   } catch (error) {
-    console.error(`[Redis] Error deleting keys:`, error);
+    console.error("[Cache] Error deleting keys:", error);
     return false;
   }
 }
 
 /**
  * Invalidate all cache keys matching a pattern
- * Use sparingly - SCAN is expensive
  * @param pattern - Glob pattern to match (e.g., "jobs:*")
  * @returns Number of keys deleted
  */
 export async function cacheInvalidatePattern(pattern: string): Promise<number> {
-  const client = getRedis();
-  if (!client) return 0;
+  l1DeleteByPatterns(pattern);
 
   try {
-    let cursor: number = 0;
-    let deletedCount = 0;
+    await ensureSchema();
 
-    do {
-      const result = await client.scan(cursor, { match: pattern, count: 100 });
-      cursor = Number(result[0]);
-      const keys = result[1] as string[];
+    const likePattern = patternToSqlLike(pattern);
+    const rows = await prisma.$queryRaw<Array<{ count: number | string }>>`
+      WITH deleted AS (
+        DELETE FROM app_cache_entries
+        WHERE key LIKE ${likePattern}
+        RETURNING 1
+      )
+      SELECT COUNT(*)::INT AS count FROM deleted
+    `;
 
-      if (keys.length > 0) {
-        await client.del(...keys);
-        deletedCount += keys.length;
-      }
-    } while (cursor !== 0);
-
-    return deletedCount;
+    return Number(rows[0]?.count || 0);
   } catch (error) {
-    console.error(`[Redis] Error invalidating pattern ${pattern}:`, error);
+    console.error(`[Cache] Error invalidating pattern ${pattern}:`, error);
     return 0;
   }
 }
@@ -191,36 +391,19 @@ export async function cacheInvalidatePattern(pattern: string): Promise<number> {
 /**
  * Cache-aside pattern helper
  * Tries to get from cache, if miss, calls fetcher and caches result
- *
- * @param key - Cache key
- * @param fetcher - Function to fetch fresh data on cache miss
- * @param ttlSeconds - Time to live for cached data
- * @returns The cached or freshly fetched data
- *
- * @example
- * const jobs = await cacheAside(
- *   CACHE_KEYS.jobs(companyId),
- *   () => prisma.job.findMany({ where: { companyId } }),
- *   CACHE_TTL.MEDIUM
- * );
  */
 export async function cacheAside<T>(
   key: string,
   fetcher: () => Promise<T>,
   ttlSeconds: number = CACHE_TTL.MEDIUM
 ): Promise<T> {
-  // Try cache first
   const cached = await cacheGet<T>(key);
   if (cached !== null) {
     return cached;
   }
 
-  // Cache miss - fetch fresh data
   const data = await fetcher();
-
-  // Cache the result (fire and forget)
-  cacheSet(key, data, ttlSeconds).catch(() => {});
-
+  void cacheSet(key, data, ttlSeconds);
   return data;
 }
 
@@ -234,23 +417,50 @@ export async function cacheIncrement(
   key: string,
   ttlSeconds?: number
 ): Promise<number> {
-  const client = getRedis();
-  if (!client) return 0;
-
   try {
-    const value = await client.incr(key);
-    if (ttlSeconds && value === 1) {
-      await client.expire(key, ttlSeconds);
+    await ensureSchema();
+
+    if (ttlSeconds && ttlSeconds > 0) {
+      const rows = await prisma.$queryRaw<Array<{ value: bigint | number | string }>>`
+        INSERT INTO app_cache_counters (key, value, expires_at, updated_at)
+        VALUES (${key}, 1, NOW() + make_interval(secs => ${ttlSeconds}), NOW())
+        ON CONFLICT (key)
+        DO UPDATE SET
+          value = CASE
+            WHEN app_cache_counters.expires_at IS NOT NULL AND app_cache_counters.expires_at <= NOW() THEN 1
+            ELSE app_cache_counters.value + 1
+          END,
+          expires_at = CASE
+            WHEN app_cache_counters.expires_at IS NULL OR app_cache_counters.expires_at <= NOW()
+              THEN NOW() + make_interval(secs => ${ttlSeconds})
+            ELSE app_cache_counters.expires_at
+          END,
+          updated_at = NOW()
+        RETURNING value
+      `;
+
+      return Number(rows[0]?.value || 0);
     }
-    return value;
+
+    const rows = await prisma.$queryRaw<Array<{ value: bigint | number | string }>>`
+      INSERT INTO app_cache_counters (key, value, expires_at, updated_at)
+      VALUES (${key}, 1, NULL, NOW())
+      ON CONFLICT (key)
+      DO UPDATE SET
+        value = app_cache_counters.value + 1,
+        updated_at = NOW()
+      RETURNING value
+    `;
+
+    return Number(rows[0]?.value || 0);
   } catch (error) {
-    console.error(`[Redis] Error incrementing key ${key}:`, error);
+    console.error(`[Cache] Error incrementing key ${key}:`, error);
     return 0;
   }
 }
 
 // ============================================
-// Rate Limiting (Redis-based)
+// Distributed Rate Limiting
 // ============================================
 
 export interface RedisRateLimitResult {
@@ -260,8 +470,7 @@ export interface RedisRateLimitResult {
 }
 
 /**
- * Check rate limit using Redis (distributed)
- * Falls back to allowing all requests if Redis is unavailable
+ * Check rate limit using PostgreSQL (distributed)
  *
  * @param identifier - Unique identifier (e.g., IP address, user ID)
  * @param maxRequests - Maximum requests allowed in window
@@ -272,28 +481,38 @@ export async function checkRedisRateLimit(
   maxRequests: number,
   windowSeconds: number
 ): Promise<RedisRateLimitResult> {
-  const client = getRedis();
-  if (!client) {
-    // If Redis is not available, allow all requests
-    return { allowed: true, remaining: maxRequests, resetIn: 0 };
-  }
-
-  const key = CACHE_KEYS.rateLimit(identifier);
-
   try {
-    const current = await client.incr(key);
+    await ensureSchema();
 
-    if (current === 1) {
-      await client.expire(key, windowSeconds);
-    }
+    const rows = await prisma.$queryRaw<Array<{ count: number | string; resetin: number | string }>>`
+      INSERT INTO app_rate_limits (identifier, count, reset_at, updated_at)
+      VALUES (${identifier}, 1, NOW() + make_interval(secs => ${windowSeconds}), NOW())
+      ON CONFLICT (identifier)
+      DO UPDATE SET
+        count = CASE
+          WHEN app_rate_limits.reset_at <= NOW() THEN 1
+          ELSE app_rate_limits.count + 1
+        END,
+        reset_at = CASE
+          WHEN app_rate_limits.reset_at <= NOW()
+            THEN NOW() + make_interval(secs => ${windowSeconds})
+          ELSE app_rate_limits.reset_at
+        END,
+        updated_at = NOW()
+      RETURNING
+        count,
+        GREATEST(0, CEIL(EXTRACT(EPOCH FROM (reset_at - NOW()))))::INT AS resetIn
+    `;
 
-    const ttl = await client.ttl(key);
+    const current = Number(rows[0]?.count || 0);
+    const resetIn = Math.max(0, Number(rows[0]?.resetin || 0));
     const remaining = Math.max(0, maxRequests - current);
     const allowed = current <= maxRequests;
 
-    return { allowed, remaining, resetIn: ttl };
+    return { allowed, remaining, resetIn };
   } catch (error) {
-    console.error(`[Redis] Rate limit error for ${identifier}:`, error);
+    console.error(`[Cache] Rate limit error for ${identifier}:`, error);
+    // Fail-open for availability if database operation fails unexpectedly.
     return { allowed: true, remaining: maxRequests, resetIn: 0 };
   }
 }
@@ -303,28 +522,24 @@ export async function checkRedisRateLimit(
 // ============================================
 
 /**
- * Check if Redis connection is healthy
- * @returns true if Redis is accessible, false otherwise
+ * Check if persistent cache store is healthy
  */
 export async function redisHealthCheck(): Promise<boolean> {
-  const client = getRedis();
-  if (!client) return false;
-
   try {
-    await client.ping();
+    await ensureSchema();
+    await prisma.$queryRaw`SELECT 1`;
     return true;
   } catch (error) {
-    console.error("[Redis] Health check failed:", error);
+    console.error("[Cache] Health check failed:", error);
     return false;
   }
 }
 
 /**
- * Get the raw Redis client (for advanced operations)
- * @returns Redis client or null if not configured
+ * Backward-compatible helper; Redis client no longer exists.
  */
-export function getRedisClient(): Redis | null {
-  return getRedis();
+export function getRedisClient(): null {
+  return null;
 }
 
 // ============================================
@@ -332,8 +547,6 @@ export function getRedisClient(): Redis | null {
 // ============================================
 
 const PRESENCE_TTL = 35; // 35 seconds TTL - user must heartbeat every 30s
-const PRESENCE_KEY_PREFIX = "presence:";
-const PRESENCE_COMPANY_KEY_PREFIX = "presence:company:";
 
 /**
  * Update user presence (heartbeat)
@@ -345,27 +558,22 @@ export async function updatePresence(
   userId: string,
   companyId: string
 ): Promise<boolean> {
-  const client = getRedis();
-  if (!client) return false;
-
   try {
-    const now = Date.now();
-    const userKey = `${PRESENCE_KEY_PREFIX}${userId}`;
-    const companyKey = `${PRESENCE_COMPANY_KEY_PREFIX}${companyId}`;
+    await ensureSchema();
 
-    // Set individual user presence with TTL
-    await client.set(userKey, now.toString(), { ex: PRESENCE_TTL });
-
-    // Add user to company's online users set with score as timestamp
-    await client.zadd(companyKey, { score: now, member: userId });
-
-    // Cleanup: remove expired members (older than PRESENCE_TTL seconds)
-    const cutoff = now - PRESENCE_TTL * 1000;
-    await client.zremrangebyscore(companyKey, 0, cutoff);
+    await prisma.$executeRaw`
+      INSERT INTO app_presence (user_id, company_id, expires_at, updated_at)
+      VALUES (${userId}, ${companyId}, NOW() + make_interval(secs => ${PRESENCE_TTL}), NOW())
+      ON CONFLICT (user_id)
+      DO UPDATE SET
+        company_id = EXCLUDED.company_id,
+        expires_at = EXCLUDED.expires_at,
+        updated_at = NOW()
+    `;
 
     return true;
   } catch (error) {
-    console.error(`[Redis] Error updating presence for ${userId}:`, error);
+    console.error(`[Cache] Error updating presence for ${userId}:`, error);
     return false;
   }
 }
@@ -376,15 +584,21 @@ export async function updatePresence(
  * @returns true if user is online
  */
 export async function isUserOnline(userId: string): Promise<boolean> {
-  const client = getRedis();
-  if (!client) return false;
-
   try {
-    const userKey = `${PRESENCE_KEY_PREFIX}${userId}`;
-    const exists = await client.exists(userKey);
-    return exists === 1;
+    await ensureSchema();
+
+    const rows = await prisma.$queryRaw<Array<{ online: boolean }>>`
+      SELECT EXISTS (
+        SELECT 1
+        FROM app_presence
+        WHERE user_id = ${userId}
+          AND expires_at > NOW()
+      ) AS online
+    `;
+
+    return Boolean(rows[0]?.online);
   } catch (error) {
-    console.error(`[Redis] Error checking presence for ${userId}:`, error);
+    console.error(`[Cache] Error checking presence for ${userId}:`, error);
     return false;
   }
 }
@@ -395,22 +609,20 @@ export async function isUserOnline(userId: string): Promise<boolean> {
  * @returns Array of online user IDs
  */
 export async function getOnlineUsers(companyId: string): Promise<string[]> {
-  const client = getRedis();
-  if (!client) return [];
-
   try {
-    const companyKey = `${PRESENCE_COMPANY_KEY_PREFIX}${companyId}`;
-    const now = Date.now();
-    const cutoff = now - PRESENCE_TTL * 1000;
+    await ensureSchema();
 
-    // Clean up expired members first
-    await client.zremrangebyscore(companyKey, 0, cutoff);
+    const rows = await prisma.$queryRaw<Array<{ user_id: string }>>`
+      SELECT user_id
+      FROM app_presence
+      WHERE company_id = ${companyId}
+        AND expires_at > NOW()
+      ORDER BY updated_at DESC
+    `;
 
-    // Get all active members
-    const members = await client.zrange(companyKey, 0, -1);
-    return members as string[];
+    return rows.map((row) => row.user_id);
   } catch (error) {
-    console.error(`[Redis] Error getting online users for company ${companyId}:`, error);
+    console.error(`[Cache] Error getting online users for company ${companyId}:`, error);
     return [];
   }
 }
@@ -425,19 +637,18 @@ export async function removePresence(
   userId: string,
   companyId: string
 ): Promise<boolean> {
-  const client = getRedis();
-  if (!client) return false;
-
   try {
-    const userKey = `${PRESENCE_KEY_PREFIX}${userId}`;
-    const companyKey = `${PRESENCE_COMPANY_KEY_PREFIX}${companyId}`;
+    await ensureSchema();
 
-    await client.del(userKey);
-    await client.zrem(companyKey, userId);
+    await prisma.$executeRaw`
+      DELETE FROM app_presence
+      WHERE user_id = ${userId}
+        AND company_id = ${companyId}
+    `;
 
     return true;
   } catch (error) {
-    console.error(`[Redis] Error removing presence for ${userId}:`, error);
+    console.error(`[Cache] Error removing presence for ${userId}:`, error);
     return false;
   }
 }

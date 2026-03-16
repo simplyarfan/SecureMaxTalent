@@ -2,8 +2,13 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/portal-auth";
 import prisma from "@/lib/db";
-import { parseCV } from "@/lib/cv-parser";
-import { extractTextFromPDF } from "@/lib/pdf-parser";
+import {
+  parseCVFromBuffer,
+  validateCVContent,
+  extractTextFromPDF,
+  extractTextFromDOCX,
+} from "@apex-talent/utils/parsers";
+import type { ParsedCVData, CVValidationResult } from "@apex-talent/utils/parsers";
 import { uploadCandidateFile, deleteFile } from "@/lib/onedrive";
 
 export const runtime = "nodejs";
@@ -103,13 +108,33 @@ export async function POST(request: Request) {
       );
     }
 
-    // Extract text from file
-    let cvText = "";
+    // Get file buffer
     const buffer = Buffer.from(await file.arrayBuffer());
+
+    // Single parsing pipeline for all supported document types:
+    // extract text -> validate -> parse with regex parser.
+    let parsedData: ParsedCVData;
+    let cvText = "";
+    let validation: CVValidationResult = {
+      isValid: true,
+      confidence: "high",
+      detectedType: "cv",
+      details: {
+        hasEmail: true,
+        hasPhone: false,
+        hasWorkExperience: true,
+        hasEducation: true,
+        hasSkills: true,
+        hasCVSectionHeaders: true,
+        hasNegativeIndicators: false,
+        textLength: 0,
+        cvScore: 100,
+      },
+    };
 
     if (file.type === "application/pdf") {
       try {
-        cvText = await extractTextFromPDF(buffer);
+        cvText = await extractTextFromPDF(buffer, { maxLength: 80_000 });
       } catch (pdfError) {
         console.error("PDF parsing error:", pdfError);
         return NextResponse.json(
@@ -120,13 +145,29 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
+    } else if (
+      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      file.type === "application/msword"
+    ) {
+      try {
+        cvText = await extractTextFromDOCX(buffer, { maxLength: 80_000 });
+      } catch (docxError) {
+        console.error("DOCX parsing error:", docxError);
+        return NextResponse.json(
+          {
+            success: false,
+            error: docxError instanceof Error ? docxError.message : "Failed to parse DOCX file",
+          },
+          { status: 400 }
+        );
+      }
     } else if (file.type === "text/plain") {
       cvText = buffer.toString("utf-8");
     } else {
       return NextResponse.json(
         {
           success: false,
-          error: "DOC/DOCX parsing is not yet supported. Please upload a PDF file.",
+          error: "Unsupported file type. Please upload a PDF, DOC, DOCX, or TXT file.",
         },
         { status: 400 }
       );
@@ -142,32 +183,78 @@ export async function POST(request: Request) {
       );
     }
 
-    // Parse CV using AI
-    let parsedData;
+    // Validate the document is actually a CV before proceeding.
+    validation = validateCVContent(cvText);
+    if (!validation.isValid) {
+      const typeLabels: Record<string, string> = {
+        invoice: "an invoice or billing document",
+        cover_letter: "a cover letter",
+        letter: "a letter of recommendation",
+        appreciation: "an appreciation letter or certificate",
+        recommendation: "a recommendation letter",
+        proposal: "a proposal document",
+        contract: "a contract or agreement",
+        report: "a report",
+        other: "not a CV/resume",
+      };
+      const detectedLabel = typeLabels[validation.detectedType] || "not a CV/resume";
+
+      return NextResponse.json(
+        {
+          success: false,
+          error: validation.message || `This document appears to be ${detectedLabel}. Please upload your CV/resume containing your work experience, education, and contact information.`,
+          code: "INVALID_CV",
+          detectedType: validation.detectedType,
+          confidence: validation.confidence,
+          details: validation.details,
+        },
+        { status: 400 }
+      );
+    }
+
     try {
-      parsedData = await parseCV(cvText);
+      parsedData = await parseCVFromBuffer(buffer, file.name);
     } catch (parseError) {
       console.error("CV parsing error:", parseError);
       return NextResponse.json(
         {
           success: false,
-          error: parseError instanceof Error ? parseError.message : "Failed to parse CV with AI",
+          error: parseError instanceof Error ? parseError.message : "Failed to parse CV",
         },
         { status: 500 }
       );
     }
 
-    // If parseOnly is true, just return the parsed data without saving
+    // If parseOnly is true, just return the parsed data for user review (NO SAVING)
     if (parseOnly) {
       return NextResponse.json({
         success: true,
         data: {
           parsed: parsedData,
+          validation: {
+            isValid: validation.isValid,
+            confidence: validation.confidence,
+            detectedType: validation.detectedType,
+          },
           fileName: file.name,
           fileSize: file.size,
           fileType: file.type,
         },
       });
+    }
+
+    // Check if user provided edited data to save (from review step)
+    const providedParsedData = formData.get("parsedData") as string | null;
+    if (providedParsedData) {
+      try {
+        const editedData = JSON.parse(providedParsedData) as ParsedCVData;
+        // Use user-edited data instead of auto-parsed data
+        parsedData = editedData;
+        console.log("[CV Upload] Using user-reviewed parsed data");
+      } catch (jsonError) {
+        console.error("[CV Upload] Failed to parse provided data:", jsonError);
+        // Fall back to auto-parsed data
+      }
     }
 
     // Upload the file to OneDrive Storage
@@ -323,12 +410,44 @@ export async function POST(request: Request) {
       }
     }
 
+    // Save certifications from parsed CV
+    if (parsedData.certifications && parsedData.certifications.length > 0) {
+      try {
+        await prisma.candidateAccountCertification.deleteMany({
+          where: { accountId: session.accountId },
+        });
+
+        await prisma.candidateAccountCertification.createMany({
+          data: parsedData.certifications.map((cert: {
+            name: string;
+            issuer?: string;
+            date?: string;
+            expiryDate?: string;
+            credentialId?: string;
+            credentialUrl?: string;
+          }) => ({
+            accountId: session.accountId,
+            name: cert.name || "Unknown",
+            issuer: cert.issuer || null,
+            issueDate: parseDate(cert.date),
+            expiryDate: parseDate(cert.expiryDate),
+            credentialId: cert.credentialId || null,
+            credentialUrl: cert.credentialUrl || null,
+          })),
+        });
+      } catch (certError) {
+        console.error("Error saving certifications from CV:", certError);
+        warnings.push("Could not save certifications. You can add them manually in your profile.");
+      }
+    }
+
     // Fetch the complete updated profile
     const profile = await prisma.candidateAccount.findUnique({
       where: { id: session.accountId },
       include: {
         education: { orderBy: { endDate: "desc" } },
         experience: { orderBy: { endDate: "desc" } },
+        certifications: { orderBy: { issueDate: "desc" } },
       },
     });
 
@@ -412,6 +531,7 @@ export async function POST(request: Request) {
           resumeFileName: profile?.resumeFileName,
           education: profile?.education,
           experience: profile?.experience,
+          certifications: profile?.certifications,
         },
         parsed: parsedData,
       },

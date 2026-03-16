@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import useSWR from "swr";
 import { useUser } from "@/contexts/UserContext";
-import { useOnlineUsers } from "@/hooks/usePresence";
+import { usePresence } from "@/components/PresenceProvider";
 import { clsx } from "clsx";
 import {
   Users,
@@ -91,21 +92,27 @@ interface HiringFunnel {
   total: number;
 }
 
-export default function AdminPage() {
+interface TeamResponse { success: boolean; data: TeamMember[] }
+interface OverviewResponse { success: boolean; data: OverviewMetrics }
+interface RecruitersResponse { success: boolean; data: { recruiters: RecruiterMetric[] } }
+interface FunnelResponse { success: boolean; data: HiringFunnel }
+
+interface AdminClientProps {
+  initialData?: TeamResponse | null;
+}
+
+export default function AdminClient() {
   const router = useRouter();
   const { user, isLoading: userLoading } = useUser();
 
-  // Real-time online presence tracking
+  // Real-time online presence tracking (via Pusher, provided by PresenceProvider)
   const isAdmin = user?.role === "ADMIN";
-  const { onlineUserIds } = useOnlineUsers(isAdmin);
+  const { onlineUserIds } = usePresence();
 
   const [activeTab, setActiveTab] = useState<TabType>("team");
-  const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  // Team state
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
-  const [teamLoading, setTeamLoading] = useState(true);
+  // Team UI state
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<UserRole | "ALL">("ALL");
 
@@ -124,15 +131,32 @@ export default function AdminPage() {
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const [deleting, setDeleting] = useState(false);
 
-  // Metrics state
-  const [overviewMetrics, setOverviewMetrics] = useState<OverviewMetrics | null>(null);
-  const [recruiterMetrics, setRecruiterMetrics] = useState<RecruiterMetric[]>([]);
-  const [hiringFunnel, setHiringFunnel] = useState<HiringFunnel | null>(null);
-  const [metricsLoading, setMetricsLoading] = useState(true);
-
   // Check if user has access (admin or hiring manager)
   const isHiringManager = user?.role === "HIRING_MANAGER";
   const hasAccess = isAdmin || isHiringManager;
+
+  // --- SWR data fetching (unified with global fetcher) ---
+  const { data: teamData, mutate: mutateTeam } = useSWR<TeamResponse>(
+    hasAccess && isAdmin ? "/api/admin/team" : null,
+    { refreshInterval: 30000 }
+  );
+  const { data: overviewData } = useSWR<OverviewResponse>(
+    hasAccess ? "/api/admin/metrics/overview" : null
+  );
+  const { data: recruitersData } = useSWR<RecruitersResponse>(
+    hasAccess ? "/api/admin/metrics/recruiters" : null
+  );
+  const { data: funnelData } = useSWR<FunnelResponse>(
+    hasAccess ? "/api/admin/metrics/funnel" : null
+  );
+
+  // Derive state from SWR responses (same pattern as every other page)
+  const teamMembers = teamData?.success ? teamData.data : [];
+  const teamLoading = isAdmin && !teamData;
+  const overviewMetrics = overviewData?.success ? overviewData.data : null;
+  const recruiterMetrics = recruitersData?.success ? recruitersData.data.recruiters : [];
+  const hiringFunnel = funnelData?.success ? funnelData.data : null;
+  const metricsLoading = !overviewData;
 
   // Tabs - hiring managers only see metrics
   const tabs = isAdmin
@@ -156,58 +180,6 @@ export default function AdminPage() {
     }
   }, [user, userLoading, router, hasAccess]);
 
-  // Fetch all data immediately on mount (not waiting for tab selection)
-  useEffect(() => {
-    if (!userLoading && hasAccess) {
-      // Fetch metrics for all users with access
-      fetchMetrics();
-      // Only fetch team data for admins
-      if (isAdmin) {
-        fetchTeamMembers();
-      }
-    }
-  }, [userLoading, hasAccess, isAdmin]);
-
-  const fetchTeamMembers = async () => {
-    setTeamLoading(true);
-    try {
-      const response = await fetch("/api/admin/team");
-      const data = await response.json();
-      if (data.success) {
-        setTeamMembers(data.data);
-      }
-    } catch {
-      setMessage({ type: "error", text: "Failed to load team members" });
-    } finally {
-      setTeamLoading(false);
-    }
-  };
-
-  const fetchMetrics = async () => {
-    setMetricsLoading(true);
-    try {
-      const [overviewRes, recruitersRes, funnelRes] = await Promise.all([
-        fetch("/api/admin/metrics/overview"),
-        fetch("/api/admin/metrics/recruiters"),
-        fetch("/api/admin/metrics/funnel"),
-      ]);
-
-      const [overviewData, recruitersData, funnelData] = await Promise.all([
-        overviewRes.json(),
-        recruitersRes.json(),
-        funnelRes.json(),
-      ]);
-
-      if (overviewData.success) setOverviewMetrics(overviewData.data);
-      if (recruitersData.success) setRecruiterMetrics(recruitersData.data.recruiters);
-      if (funnelData.success) setHiringFunnel(funnelData.data);
-    } catch {
-      setMessage({ type: "error", text: "Failed to load metrics" });
-    } finally {
-      setMetricsLoading(false);
-    }
-  };
-
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     setInviting(true);
@@ -226,7 +198,7 @@ export default function AdminPage() {
         setMessage({ type: "success", text: `Invitation sent to ${inviteForm.email}` });
         setShowInviteModal(false);
         setInviteForm({ email: "", fullName: "", role: "RECRUITER" });
-        fetchTeamMembers();
+        mutateTeam();
       } else {
         setMessage({ type: "error", text: data.error || "Failed to send invitation" });
       }
@@ -243,7 +215,6 @@ export default function AdminPage() {
     setMessage(null);
 
     try {
-      // Update role if changed
       if (editForm.role !== editingMember.role) {
         const roleRes = await fetch(`/api/admin/team/${editingMember.id}/role`, {
           method: "PATCH",
@@ -260,7 +231,7 @@ export default function AdminPage() {
 
       setMessage({ type: "success", text: "Team member updated successfully" });
       setEditingMember(null);
-      fetchTeamMembers();
+      mutateTeam();
     } catch {
       setMessage({ type: "error", text: "An error occurred" });
     } finally {
@@ -286,7 +257,7 @@ export default function AdminPage() {
         setMessage({ type: "success", text: "Team member removed successfully" });
         setDeletingMember(null);
         setDeleteConfirmName("");
-        fetchTeamMembers();
+        mutateTeam();
       } else {
         setMessage({ type: "error", text: data.error || "Failed to remove team member" });
       }
@@ -762,13 +733,13 @@ export default function AdminPage() {
                                 <Cell
                                   key={`cell-${index}`}
                                   fill={[
-                                    "#3B82F6", // blue
-                                    "#8B5CF6", // purple
-                                    "#EC4899", // pink
-                                    "#F59E0B", // amber
-                                    "#10B981", // green
-                                    "#EF4444", // red
-                                    "#6366F1", // indigo
+                                    "#3B82F6",
+                                    "#8B5CF6",
+                                    "#EC4899",
+                                    "#F59E0B",
+                                    "#10B981",
+                                    "#EF4444",
+                                    "#6366F1",
                                   ][index % 7]}
                                 />
                               ))}

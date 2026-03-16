@@ -1,19 +1,25 @@
 /**
- * Redis Caching Layer
+ * Redis Caching Layer with In-Memory L1 Cache
  *
- * Re-exports from shared @apex-talent/utils/cache package.
- * This file is kept for backwards compatibility with existing imports.
- *
- * @deprecated Import directly from '@apex-talent/utils/cache' instead
+ * Provides a two-tier cache: memory (L1) → Redis (L2) → database.
+ * Memory cache gives ~0ms reads. Redis provides shared cache across instances.
+ * If Redis is unavailable (e.g. DNS failure), memory cache ensures fast responses.
  */
 
+import {
+  cacheGet as redisCacheGet,
+  cacheSet as redisCacheSet,
+  cacheDelete as redisCacheDelete,
+  CACHE_TTL,
+} from "@apex-talent/utils/cache";
+
+import { memGet, memSet, memDelete } from "./memory-cache";
+
+// Re-export everything unchanged from shared package
 export {
-  // Cache operations
   cacheGet,
   cacheSet,
-  cacheDelete,
   cacheInvalidatePattern,
-  cacheAside,
   cacheIncrement,
   // Redis rate limiting
   checkRedisRateLimit as checkRateLimit,
@@ -31,3 +37,53 @@ export {
   getOnlineUsers,
   removePresence,
 } from "@apex-talent/utils/cache";
+
+/**
+ * Two-tier cache-aside: Memory (L1) → Redis (L2) → Fetcher
+ *
+ * 1. Check memory cache (~0ms)
+ * 2. Check Redis (~50-200ms, may fail)
+ * 3. Call fetcher (database query)
+ * 4. Store in both memory and Redis
+ */
+export async function cacheAside<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  ttlSeconds: number = CACHE_TTL.MEDIUM
+): Promise<T> {
+  // L1: Memory cache (instant)
+  const memCached = memGet<T>(key);
+  if (memCached !== null) return memCached;
+
+  // L2: Redis cache (may fail if Upstash DNS is down)
+  try {
+    const redisCached = await redisCacheGet<T>(key);
+    if (redisCached !== null) {
+      memSet(key, redisCached, ttlSeconds);
+      return redisCached;
+    }
+  } catch {
+    // Redis unavailable, continue to fetcher
+  }
+
+  // L3: Fetch from database
+  const data = await fetcher();
+
+  // Store in memory cache (always works)
+  memSet(key, data, ttlSeconds);
+
+  // Store in Redis (fire and forget, may fail)
+  redisCacheSet(key, data, ttlSeconds).catch(() => {});
+
+  return data;
+}
+
+/**
+ * Delete from both memory and Redis caches
+ */
+export async function cacheDelete(...keys: string[]): Promise<void> {
+  // Clear memory cache immediately
+  memDelete(...keys);
+  // Clear Redis (fire and forget)
+  redisCacheDelete(...keys).catch(() => {});
+}

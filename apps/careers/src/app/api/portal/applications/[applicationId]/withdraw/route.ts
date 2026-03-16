@@ -1,6 +1,29 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/portal-auth";
 import prisma from "@/lib/db";
+import { notifyApplicationWithdrawn } from "@/lib/notifications";
+
+// Predefined withdrawal reasons
+const WITHDRAWAL_REASONS = [
+  "Accepted another offer",
+  "Salary/compensation not meeting expectations",
+  "Role not a good fit for my career goals",
+  "Personal/family circumstances",
+  "Relocation issues",
+  "Timeline doesn't work for me",
+  "Found a better opportunity",
+  "Other",
+];
+
+// GET - Get available withdrawal reasons
+export async function GET() {
+  return NextResponse.json({
+    success: true,
+    data: {
+      reasons: WITHDRAWAL_REASONS,
+    },
+  });
+}
 
 // POST /api/portal/applications/[applicationId]/withdraw - Withdraw an application
 export async function POST(
@@ -18,6 +41,33 @@ export async function POST(
 
     const { applicationId } = await params;
 
+    // Parse body for reason
+    let reason: string | undefined;
+    let reasonDetail: string | undefined;
+    try {
+      const body = await request.json();
+      reason = body.reason;
+      reasonDetail = body.reasonDetail; // For "Other" option
+    } catch {
+      // No body or invalid JSON
+    }
+
+    // Require a reason
+    if (!reason) {
+      return NextResponse.json(
+        { success: false, error: "A reason for withdrawal is required" },
+        { status: 400 }
+      );
+    }
+
+    // If "Other" is selected, require detail
+    if (reason === "Other" && !reasonDetail) {
+      return NextResponse.json(
+        { success: false, error: "Please provide details for your withdrawal reason" },
+        { status: 400 }
+      );
+    }
+
     // Find application and verify ownership through candidate->account relationship
     const application = await prisma.application.findUnique({
       where: { id: applicationId },
@@ -27,12 +77,14 @@ export async function POST(
             id: true,
             accountId: true,
             fullName: true,
+            email: true,
           },
         },
         job: {
           select: {
             id: true,
             title: true,
+            companyId: true,
             company: {
               select: {
                 id: true,
@@ -71,20 +123,16 @@ export async function POST(
       );
     }
 
-    // Parse optional reason from body
-    let reason: string | undefined;
-    try {
-      const body = await request.json();
-      reason = body.reason;
-    } catch {
-      // No body or invalid JSON, that's fine
-    }
+    const finalReason = reason === "Other" ? reasonDetail : reason;
 
-    // Update application status to WITHDRAWN
+    // Update application status to WITHDRAWN, storing what stage they withdrew from
     const updatedApplication = await prisma.application.update({
       where: { id: applicationId },
       data: {
         status: "WITHDRAWN",
+        withdrawnAtStage: application.status,
+        withdrawnAt: new Date(),
+        withdrawnReason: finalReason,
       },
       select: {
         id: true,
@@ -103,32 +151,80 @@ export async function POST(
       },
     });
 
-    // Log the withdrawal in activity if reason was provided
-    if (reason) {
-      await prisma.activity.create({
-        data: {
-          entityType: "application",
-          entityId: applicationId,
-          action: "application_withdrawn",
+    // Auto-cancel all scheduled interviews for this application (NO email sent)
+    const scheduledInterviews = await prisma.interview.findMany({
+      where: {
+        applicationId,
+        status: "SCHEDULED",
+      },
+      select: { id: true },
+    });
+
+    if (scheduledInterviews.length > 0) {
+      // Cancel all scheduled interviews
+      await prisma.interview.updateMany({
+        where: {
           applicationId,
-          metadata: {
-            reason,
-            withdrawnAt: new Date().toISOString(),
-          },
+          status: "SCHEDULED",
+        },
+        data: {
+          status: "CANCELLED",
         },
       });
+
+      // Create activity records for each cancelled interview
+      await prisma.activity.createMany({
+        data: scheduledInterviews.map((interview) => ({
+          entityType: "interview",
+          entityId: interview.id,
+          action: "interview_cancelled",
+          applicationId,
+          metadata: {
+            candidateName: application.candidate?.fullName ?? "Unknown",
+            jobTitle: application.job.title,
+            reason: "Application withdrawn - interview auto-cancelled",
+            autoCancelled: true,
+          },
+        })),
+      });
+
+      console.log(
+        `[Withdraw Application] Auto-cancelled ${scheduledInterviews.length} scheduled interview(s) for ${application.candidate?.fullName ?? "Unknown"}`
+      );
     }
 
-    // Create activity record (optional - if you have an activity model)
-    // await prisma.activity.create({
-    //   data: {
-    //     type: "APPLICATION_WITHDRAWN",
-    //     description: `${application.candidate.fullName} withdrew application for ${application.job.title}`,
-    //     applicationId,
-    //     candidateId: application.candidateId,
-    //     companyId: application.job.company.id,
-    //   },
-    // });
+    // Create activity record
+    await prisma.activity.create({
+      data: {
+        entityType: "application",
+        entityId: applicationId,
+        action: "application_withdrawn",
+        applicationId,
+        metadata: {
+          reason: finalReason,
+          reasonCategory: reason,
+          withdrawnAt: new Date().toISOString(),
+          withdrawnBy: "candidate",
+        },
+      },
+    });
+
+    // Create notification for webapp users - this MUST succeed
+    try {
+      await notifyApplicationWithdrawn({
+        applicationId,
+        candidateName: application.candidate.fullName,
+        candidateEmail: application.candidate.email || undefined,
+        jobId: application.job.id,
+        jobTitle: application.job.title,
+        reason: finalReason || reason,
+        reasonCategory: reason,
+      });
+      console.log(`[Withdraw Application] Notification sent for ${application.candidate.fullName} withdrawing from ${application.job.title}`);
+    } catch (notifError) {
+      // Log but don't fail the request - withdrawal already happened
+      console.error("[Withdraw Application] Failed to send notification:", notifError);
+    }
 
     return NextResponse.json({
       success: true,

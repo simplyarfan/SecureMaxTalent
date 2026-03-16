@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { calculateAIMatchScore, ParsedCVData } from "@/lib/groq";
+import { calculateAndSaveAIMatchScore } from "@/lib/ai-match";
 import { getCurrentUser } from "@/lib/auth";
 import {
   parsePaginationParams,
@@ -8,6 +8,7 @@ import {
   createPaginatedResponse,
 } from "@/lib/pagination";
 import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import type { ApplicationStatus } from "@prisma/client";
 
 // Helper function to parse date strings in various formats (MM/YYYY, YYYY-MM, Month YYYY, etc.)
 function parseDate(dateStr: string | undefined | null): Date | null {
@@ -61,131 +62,14 @@ function parseDate(dateStr: string | undefined | null): Date | null {
 }
 
 // Helper function to calculate AI match score for an application
+// Delegates to the centralized hybrid scoring pipeline
 async function calculateMatchScoreForApplication(applicationId: string) {
-  try {
-    const application = await prisma.application.findUnique({
-      where: { id: applicationId },
-      include: {
-        candidate: {
-          include: {
-            experience: true,
-            education: true,
-          },
-        },
-        job: true,
-      },
-    });
-
-    if (!application) {
-      console.error("Application not found for AI match:", applicationId);
-      return null;
-    }
-
-    const { candidate, job } = application;
-
-    if (!candidate) {
-      console.error("Candidate not found for application:", applicationId);
-      return null;
-    }
-
-    // Build parsed CV data from candidate
-    const candidateData: ParsedCVData = {
-      fullName: candidate.fullName,
-      email: candidate.email,
-      phone: candidate.phone || undefined,
-      location: candidate.location || undefined,
-      linkedinUrl: candidate.linkedinUrl || undefined,
-      portfolioUrl: candidate.portfolioUrl || undefined,
-      summary: candidate.summary || undefined,
-      currentTitle: candidate.currentTitle || undefined,
-      currentCompany: candidate.currentCompany || undefined,
-      experienceYears: candidate.experienceYears || undefined,
-      skills: candidate.skills || [],
-      experience: candidate.experience.map((exp) => ({
-        title: exp.title,
-        company: exp.company,
-        location: exp.location || undefined,
-        startDate: exp.startDate?.toISOString().slice(0, 7),
-        endDate: exp.endDate?.toISOString().slice(0, 7),
-        isCurrent: exp.isCurrent,
-        description: exp.description || undefined,
-        achievements: exp.achievements || [],
-        skills: exp.skills || [],
-      })),
-      education: candidate.education.map((edu) => ({
-        institution: edu.institution,
-        degree: edu.degree || undefined,
-        field: edu.field || undefined,
-        startDate: edu.startDate?.toISOString().slice(0, 7),
-        endDate: edu.endDate?.toISOString().slice(0, 7),
-        grade: edu.grade || undefined,
-        achievements: edu.achievements || [],
-      })),
-    };
-
-    // Calculate AI match score using Groq
-    const matchScoreData = await calculateAIMatchScore(candidateData, {
-      title: job.title,
-      description: job.description,
-      requirements: job.requirements || [],
-      department: job.department || undefined,
-    });
-
-    // Upsert the match score
-    const matchScore = await prisma.aIMatchScore.upsert({
-      where: { applicationId },
-      update: {
-        overallScore: matchScoreData.overallScore,
-        overallLabel: matchScoreData.overallLabel,
-        skillsScore: matchScoreData.skillsScore,
-        skillsLabel: matchScoreData.skillsLabel,
-        experienceScore: matchScoreData.experienceScore,
-        experienceLabel: matchScoreData.experienceLabel,
-        educationScore: matchScoreData.educationScore,
-        educationLabel: matchScoreData.educationLabel,
-        narrative: matchScoreData.narrative,
-        technicalSkills: matchScoreData.technicalSkills,
-        technicalSkillsCount: matchScoreData.technicalSkillsCount,
-        technicalSkillsTotal: matchScoreData.technicalSkillsTotal,
-        transferableSkills: matchScoreData.transferableSkills,
-        transferableCount: matchScoreData.transferableCount,
-        transferableTotal: matchScoreData.transferableTotal,
-        educationDetails: matchScoreData.educationDetails,
-        updatedAt: new Date(),
-      },
-      create: {
-        applicationId,
-        overallScore: matchScoreData.overallScore,
-        overallLabel: matchScoreData.overallLabel,
-        skillsScore: matchScoreData.skillsScore,
-        skillsLabel: matchScoreData.skillsLabel,
-        experienceScore: matchScoreData.experienceScore,
-        experienceLabel: matchScoreData.experienceLabel,
-        educationScore: matchScoreData.educationScore,
-        educationLabel: matchScoreData.educationLabel,
-        narrative: matchScoreData.narrative,
-        technicalSkills: matchScoreData.technicalSkills,
-        technicalSkillsCount: matchScoreData.technicalSkillsCount,
-        technicalSkillsTotal: matchScoreData.technicalSkillsTotal,
-        transferableSkills: matchScoreData.transferableSkills,
-        transferableCount: matchScoreData.transferableCount,
-        transferableTotal: matchScoreData.transferableTotal,
-        educationDetails: matchScoreData.educationDetails,
-      },
-    });
-
-    // Update the application's matchScore field
-    await prisma.application.update({
-      where: { id: applicationId },
-      data: { matchScore: matchScoreData.overallScore },
-    });
-
-    console.log(`AI match score calculated for application ${applicationId}: ${matchScoreData.overallScore}`);
-    return matchScore;
-  } catch (error) {
-    console.error("Error calculating AI match score:", error);
+  const result = await calculateAndSaveAIMatchScore(applicationId);
+  if (!result.success) {
+    console.error("Error calculating AI match score:", result.error);
     return null;
   }
+  return prisma.aIMatchScore.findUnique({ where: { applicationId } });
 }
 
 // GET /api/candidates - List all candidates with filters and pagination
@@ -207,119 +91,235 @@ export async function GET(request: Request) {
     const location = searchParams.get("location");
     const source = searchParams.get("source");
     const jobId = searchParams.get("jobId");
+    const includeAnonymous = searchParams.get("includeAnonymous") !== "false"; // Include by default
 
     // Parse pagination params
     const paginationParams = parsePaginationParams(searchParams);
     const { page, limit, sortOrder } = paginationParams;
     const skip = calculateSkip(page!, limit!);
 
-    // Build where clause once
-    const whereClause = {
-      companyId,
-      ...(search && {
-        OR: [
-          { fullName: { contains: search, mode: "insensitive" as const } },
-          { email: { contains: search, mode: "insensitive" as const } },
-          { currentTitle: { contains: search, mode: "insensitive" as const } },
-        ],
-      }),
-      ...(location && { location: { contains: location, mode: "insensitive" as const } }),
-      ...(source && { source }),
-    };
+    // Build cache key from all filter params
+    const cacheKey = `candidates:${companyId}:${page}:${limit}:${sortOrder}:${search || ""}:${status || ""}:${location || ""}:${source || ""}:${jobId || ""}:${includeAnonymous}`;
 
-    // Get total count and candidates in parallel
-    const [total, candidates] = await Promise.all([
-      prisma.candidate.count({ where: whereClause }),
-      prisma.candidate.findMany({
-        where: whereClause,
-        select: {
-          id: true,
-          email: true,
-          fullName: true,
-          phone: true,
-          location: true,
-          resumeUrl: true,
-          linkedinUrl: true,
-          portfolioUrl: true,
-          skills: true,
-          experienceYears: true,
-          currentTitle: true,
-          currentCompany: true,
-          source: true,
-          createdAt: true,
-          updatedAt: true,
-          accountId: true, // For registration status indicator
-          applications: {
+    const result = await cacheAside(
+      cacheKey,
+      async () => {
+        // Build where clause for registered candidates
+        const whereClause = {
+          companyId,
+          ...(search && {
+            OR: [
+              { fullName: { contains: search, mode: "insensitive" as const } },
+              { email: { contains: search, mode: "insensitive" as const } },
+              { currentTitle: { contains: search, mode: "insensitive" as const } },
+            ],
+          }),
+          ...(location && { location: { contains: location, mode: "insensitive" as const } }),
+          ...(source && { source }),
+        };
+
+        // Build where clause for guest applicants (anonymous candidates)
+        const guestWhereClause = {
+          companyId,
+          ...(search && {
+            OR: [
+              { fullName: { contains: search, mode: "insensitive" as const } },
+              { email: { contains: search, mode: "insensitive" as const } },
+            ],
+          }),
+          ...(location && { location: { contains: location, mode: "insensitive" as const } }),
+        };
+
+        // Get candidates and guest applicants in parallel
+        const [candidateCount, candidates, guestApplicants] = await Promise.all([
+          prisma.candidate.count({ where: whereClause }),
+          prisma.candidate.findMany({
+            where: whereClause,
             select: {
               id: true,
-              status: true,
-              matchScore: true,
+              email: true,
+              fullName: true,
+              phone: true,
+              location: true,
+              resumeUrl: true,
+              linkedinUrl: true,
+              portfolioUrl: true,
+              skills: true,
+              experienceYears: true,
+              currentTitle: true,
+              currentCompany: true,
+              source: true,
               createdAt: true,
-              job: {
-                select: { id: true, title: true, department: true },
+              updatedAt: true,
+              accountId: true, // For registration status indicator
+              applications: {
+                select: {
+                  id: true,
+                  status: true,
+                  matchScore: true,
+                  createdAt: true,
+                  job: {
+                    select: { id: true, title: true, department: true },
+                  },
+                },
+                ...(jobId && { where: { jobId } }),
+                ...(status && { where: { status: status as ApplicationStatus } }),
+              },
+              addedBy: {
+                select: { id: true, fullName: true, role: true },
+              },
+              _count: {
+                select: {
+                  applications: true,
+                  attachments: true,
+                },
               },
             },
-            ...(jobId && { where: { jobId } }),
-            ...(status && { where: { status: status as any } }),
-          },
-          addedBy: {
-            select: { id: true, fullName: true, role: true },
-          },
-          // Include tags and communities directly to avoid N+1 queries
-          _count: {
+            orderBy: { createdAt: sortOrder },
+            skip,
+            take: limit,
+          }),
+          // Only fetch guest applicants if we're including anonymous
+          includeAnonymous ? prisma.guestApplicant.findMany({
+            where: guestWhereClause,
             select: {
-              applications: true,
-              attachments: true,
+              id: true,
+              email: true,
+              fullName: true,
+              phone: true,
+              location: true,
+              linkedinUrl: true,
+              portfolioUrl: true,
+              cvFileUrl: true,
+              cvFileName: true,
+              parsedData: true,
+              createdAt: true,
+              updatedAt: true,
+              application: {
+                select: {
+                  id: true,
+                  status: true,
+                  matchScore: true,
+                  createdAt: true,
+                  job: {
+                    select: { id: true, title: true, department: true },
+                  },
+                },
+              },
             },
-          },
-        },
-        orderBy: { createdAt: sortOrder },
-        skip,
-        take: limit,
-      }),
-    ]);
+            orderBy: { createdAt: sortOrder },
+          }) : Promise.resolve([]),
+        ]);
 
-    // Get tags and communities in batch for all candidates
-    const candidateIds = candidates.map((c) => c.id);
+        // Get tags and communities in batch for fetched candidates only
+        const candidateIds = candidates.map((c) => c.id);
 
-    const [allTags, allCommunities] = await Promise.all([
-      prisma.candidateTag.findMany({
-        where: { candidateId: { in: candidateIds } },
-        include: { tag: true },
-      }),
-      prisma.communityMember.findMany({
-        where: { candidateId: { in: candidateIds } },
-        include: { community: true },
-      }),
-    ]);
+        const [allTags, allCommunities] = candidateIds.length > 0
+          ? await Promise.all([
+              prisma.candidateTag.findMany({
+                where: { candidateId: { in: candidateIds } },
+                include: { tag: true },
+              }),
+              prisma.communityMember.findMany({
+                where: { candidateId: { in: candidateIds } },
+                include: { community: true },
+              }),
+            ])
+          : [[], []];
 
-    // Group tags and communities by candidateId
-    const tagsByCandidate = new Map<string, typeof allTags>();
-    allTags.forEach((t) => {
-      if (!tagsByCandidate.has(t.candidateId)) {
-        tagsByCandidate.set(t.candidateId, []);
-      }
-      tagsByCandidate.get(t.candidateId)!.push(t);
-    });
+        // Group tags and communities by candidateId
+        const tagsByCandidate = new Map<string, typeof allTags>();
+        allTags.forEach((t) => {
+          if (!tagsByCandidate.has(t.candidateId)) {
+            tagsByCandidate.set(t.candidateId, []);
+          }
+          tagsByCandidate.get(t.candidateId)!.push(t);
+        });
 
-    const communitiesByCandidate = new Map<string, typeof allCommunities>();
-    allCommunities.forEach((c) => {
-      if (!communitiesByCandidate.has(c.candidateId)) {
-        communitiesByCandidate.set(c.candidateId, []);
-      }
-      communitiesByCandidate.get(c.candidateId)!.push(c);
-    });
+        const communitiesByCandidate = new Map<string, typeof allCommunities>();
+        allCommunities.forEach((c) => {
+          if (!communitiesByCandidate.has(c.candidateId)) {
+            communitiesByCandidate.set(c.candidateId, []);
+          }
+          communitiesByCandidate.get(c.candidateId)!.push(c);
+        });
 
-    // Merge tags and communities with candidates
-    const candidatesWithExtras = candidates.map((candidate) => ({
-      ...candidate,
-      tags: (tagsByCandidate.get(candidate.id) || []).map((t) => t.tag),
-      communities: (communitiesByCandidate.get(candidate.id) || []).map((c) => c.community),
-    }));
+        // Merge tags and communities with candidates
+        const candidatesWithExtras = candidates.map((candidate) => ({
+          ...candidate,
+          isAnonymous: false,
+          tags: (tagsByCandidate.get(candidate.id) || []).map((t) => t.tag),
+          communities: (communitiesByCandidate.get(candidate.id) || []).map((c) => c.community),
+        }));
 
-    // Return paginated response
-    const response = createPaginatedResponse(candidatesWithExtras, total, paginationParams);
-    return NextResponse.json({ success: true, ...response });
+        // Transform guest applicants to match candidate shape
+        const guestApplicantsAsCandidates = guestApplicants.map((guest) => {
+          const parsedData = guest.parsedData as { skills?: string[]; currentTitle?: string; currentCompany?: string; experienceYears?: number } | null;
+
+          return {
+            id: `guest_${guest.id}`,
+            guestApplicantId: guest.id,
+            email: guest.email,
+            fullName: guest.fullName,
+            phone: guest.phone,
+            location: guest.location,
+            resumeUrl: guest.cvFileUrl,
+            linkedinUrl: guest.linkedinUrl,
+            portfolioUrl: guest.portfolioUrl,
+            skills: parsedData?.skills || [],
+            experienceYears: parsedData?.experienceYears || null,
+            currentTitle: parsedData?.currentTitle || null,
+            currentCompany: parsedData?.currentCompany || null,
+            source: "Anonymous Application",
+            createdAt: guest.createdAt,
+            updatedAt: guest.updatedAt,
+            accountId: null,
+            isAnonymous: true,
+            applications: guest.application ? [{
+              id: guest.application.id,
+              status: guest.application.status,
+              matchScore: guest.application.matchScore,
+              createdAt: guest.application.createdAt,
+              job: guest.application.job,
+            }] : [],
+            addedBy: null,
+            tags: [],
+            communities: [],
+            _count: {
+              applications: guest.application ? 1 : 0,
+              attachments: 0,
+            },
+          };
+        });
+
+        // Deduplicate: exclude guests whose email already has a Candidate record
+        const candidateEmails = new Set(candidates.map((c) => c.email.toLowerCase()));
+        let filteredGuestApplicants = guestApplicantsAsCandidates.filter(
+          (g) => !candidateEmails.has(g.email.toLowerCase())
+        );
+
+        if (status) {
+          filteredGuestApplicants = filteredGuestApplicants.filter(
+            (g) => g.applications.some((app) => app.status === status)
+          );
+        }
+        if (jobId) {
+          filteredGuestApplicants = filteredGuestApplicants.filter(
+            (g) => g.applications.some((app) => app.job.id === jobId)
+          );
+        }
+
+        // Combine: DB-paginated candidates first, then matching guests
+        const allCandidates = [...candidatesWithExtras, ...filteredGuestApplicants];
+
+        const total = candidateCount + (includeAnonymous ? filteredGuestApplicants.length : 0);
+
+        return createPaginatedResponse(allCandidates, total, paginationParams);
+      },
+      CACHE_TTL.MEDIUM // 5 minutes
+    );
+
+    return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error("Error fetching candidates:", error);
     return NextResponse.json(
@@ -439,10 +439,35 @@ export async function POST(request: Request) {
               ),
             }
           : undefined,
+        // Create certification entries if provided
+        certifications: body.certifications?.length
+          ? {
+              create: body.certifications
+                .filter((cert: { name?: string | null }) => cert.name?.trim())
+                .map(
+                  (cert: {
+                    name: string;
+                    issuer?: string;
+                    issueDate?: string;
+                    expiryDate?: string;
+                    credentialId?: string;
+                    credentialUrl?: string;
+                  }) => ({
+                    name: cert.name.trim(),
+                    issuer: cert.issuer?.trim(),
+                    issueDate: parseDate(cert.issueDate),
+                    expiryDate: parseDate(cert.expiryDate),
+                    credentialId: cert.credentialId?.trim(),
+                    credentialUrl: cert.credentialUrl?.trim(),
+                  })
+                ),
+            }
+          : undefined,
       },
       include: {
         experience: true,
         education: true,
+        certifications: true,
         addedBy: {
           select: { id: true, fullName: true, role: true },
         },

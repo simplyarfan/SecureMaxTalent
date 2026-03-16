@@ -86,6 +86,17 @@ export const DynamicTaskCreateModal = dynamic(
   }
 );
 
+/**
+ * Dynamic import for EditCandidateModal
+ */
+export const DynamicEditCandidateModal = dynamic(
+  () => import("./EditCandidateModal"),
+  {
+    loading: ModalLoadingFallback,
+    ssr: false,
+  }
+);
+
 // ============================================
 // Lazy Load Wrapper
 // ============================================
@@ -126,3 +137,4 @@ export { default as AddCandidateModal } from "./AddCandidateModal";
 export { default as AddExistingCandidateModal } from "./AddExistingCandidateModal";
 export { default as SuccessModal } from "./SuccessModal";
 export { TaskCreateModal } from "./TaskCreateModal";
+export { default as EditCandidateModal } from "./EditCandidateModal";

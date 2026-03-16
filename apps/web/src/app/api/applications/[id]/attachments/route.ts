@@ -59,10 +59,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    console.log("[Attachments POST] Starting upload...");
-
     const user = await getCurrentUser();
-    console.log("[Attachments POST] User:", user ? user.id : "null");
 
     if (!user) {
       return NextResponse.json(
@@ -72,7 +69,6 @@ export async function POST(
     }
 
     const { id: applicationId } = await params;
-    console.log("[Attachments POST] Application ID:", applicationId);
 
     // Verify application exists
     const application = await prisma.application.findUnique({
@@ -81,7 +77,6 @@ export async function POST(
     });
 
     if (!application) {
-      console.log("[Attachments POST] Application not found");
       return NextResponse.json(
         { success: false, error: "Application not found" },
         { status: 404 }
@@ -96,11 +91,9 @@ export async function POST(
       );
     }
 
-    console.log("[Attachments POST] Parsing formData...");
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const displayName = formData.get("displayName") as string | null;
-    console.log("[Attachments POST] File:", file?.name, "Size:", file?.size, "Type:", file?.type);
 
     if (!file) {
       return NextResponse.json(
@@ -123,19 +116,14 @@ export async function POST(
     const storagePath = `/Attachments/${applicationId}`;
     const fileName = `${timestamp}-${sanitizedName}`;
 
-    console.log("[Attachments POST] Converting file to buffer...");
     // Convert file to Buffer
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    console.log("[Attachments POST] Buffer size:", buffer.length);
 
-    console.log("[Attachments POST] Uploading to OneDrive...");
     const uploadResult = await uploadFile(buffer, fileName, storagePath, file.type);
-    console.log("[Attachments POST] Upload result:", uploadResult.fileId);
 
     // Create attachment record
     // Store the OneDrive file ID in storagePath for later deletion
-    console.log("[Attachments POST] Creating attachment record...");
     const attachment = await prisma.applicationAttachment.create({
       data: {
         applicationId,
@@ -161,7 +149,6 @@ export async function POST(
       },
     });
 
-    console.log("[Attachments POST] Success!");
     return NextResponse.json({
       success: true,
       data: attachment,

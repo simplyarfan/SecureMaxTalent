@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { cacheDelete } from "@/lib/redis";
 
 // GET /api/tasks/[id] - Get a single task
 export async function GET(
@@ -44,10 +46,23 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
     const body = await request.json();
 
-    const existingTask = await prisma.task.findUnique({ where: { id } });
+    const existingTask = await prisma.task.findUnique({
+      where: { id },
+      include: {
+        createdBy: { select: { id: true, fullName: true } },
+      },
+    });
     if (!existingTask) {
       return NextResponse.json(
         { success: false, error: "Task not found" },
@@ -66,24 +81,54 @@ export async function PATCH(
     if (body.dueDate !== undefined) {
       updateData.dueDate = body.dueDate ? new Date(body.dueDate) : null;
     }
-    if (body.priority !== undefined) {
-      updateData.priority = body.priority;
+    if (body.flagged !== undefined) {
+      updateData.flagged = body.flagged;
     }
     if (body.status !== undefined) {
       updateData.status = body.status;
+
+      // Track completion time
+      if (body.status === "COMPLETED" && existingTask.status !== "COMPLETED") {
+        updateData.completedAt = new Date();
+
+        // Notify the task creator if completed by assignee (different person)
+        if (existingTask.createdById !== user.id && existingTask.assigneeId === user.id) {
+          await prisma.notification.create({
+            data: {
+              userId: existingTask.createdById,
+              type: "TASK_COMPLETED",
+              title: "Task Completed",
+              message: `${user.fullName} completed the task: "${existingTask.title}"`,
+              actionUrl: "/dashboard/tasks",
+              metadata: {
+                taskId: id,
+                completedByName: user.fullName,
+                completedById: user.id,
+              },
+            },
+          });
+        }
+      } else if (body.status !== "COMPLETED") {
+        updateData.completedAt = null;
+      }
     }
     if (body.assigneeId !== undefined) {
       updateData.assigneeId = body.assigneeId || null;
 
       // Notify new assignee if different from existing
-      if (body.assigneeId && body.assigneeId !== existingTask.assigneeId) {
+      if (body.assigneeId && body.assigneeId !== existingTask.assigneeId && body.assigneeId !== user.id) {
         await prisma.notification.create({
           data: {
             userId: body.assigneeId,
             type: "TASK_ASSIGNED",
             title: "Task Assigned to You",
-            message: `You have been assigned the task: ${existingTask.title}`,
-            actionUrl: `/dashboard?task=${id}`,
+            message: `${user.fullName} assigned you a task: "${existingTask.title}"`,
+            actionUrl: "/dashboard/tasks",
+            metadata: {
+              taskId: id,
+              assignedByName: user.fullName,
+              assignedById: user.id,
+            },
           },
         });
       }
@@ -101,6 +146,9 @@ export async function PATCH(
         },
       },
     });
+
+    // Invalidate task caches (fire and forget)
+    cacheDelete(`tasks:${user.companyId}:*`).catch(() => {});
 
     return NextResponse.json({ success: true, data: task });
   } catch (error) {
@@ -129,6 +177,9 @@ export async function DELETE(
     }
 
     await prisma.task.delete({ where: { id } });
+
+    // Invalidate task caches (fire and forget)
+    cacheDelete(`tasks:${task.companyId}:*`).catch(() => {});
 
     return NextResponse.json({ success: true, message: "Task deleted" });
   } catch (error) {

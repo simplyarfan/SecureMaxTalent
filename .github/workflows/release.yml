@@ -54,7 +54,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        app: [api, web, careers]
+        app: [web, careers]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

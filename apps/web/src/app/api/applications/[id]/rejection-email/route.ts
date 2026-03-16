@@ -75,6 +75,7 @@ export async function POST(
     // Send rejection email
     const result = await sendRejectionEmail({
       userId: user.id,
+      senderName: user.fullName,
       candidateEmail: applicantEmail,
       candidateName: applicantName,
       jobTitle: application.job.title,
@@ -117,8 +118,6 @@ export async function POST(
         },
       },
     });
-
-    console.log(`[Rejection Email] Successfully sent to ${applicantEmail}`);
 
     return NextResponse.json({
       success: true,

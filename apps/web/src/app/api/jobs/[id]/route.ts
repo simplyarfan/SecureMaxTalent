@@ -14,6 +14,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authUser = await getCurrentUser();
+    if (!authUser) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
 
     const jobData = await cacheAside(
@@ -26,10 +34,47 @@ export async function GET(
               select: { id: true, fullName: true, avatarUrl: true },
             },
             applications: {
-              include: {
-                candidate: true,
-                guestApplicant: true,
-                interviews: true,
+              select: {
+                id: true,
+                jobId: true,
+                candidateId: true,
+                guestApplicantId: true,
+                status: true,
+                matchScore: true,
+                source: true,
+                createdAt: true,
+                updatedAt: true,
+                candidate: {
+                  select: {
+                    id: true,
+                    fullName: true,
+                    email: true,
+                    phone: true,
+                    location: true,
+                    currentTitle: true,
+                    currentCompany: true,
+                    linkedinUrl: true,
+                    resumeUrl: true,
+                  },
+                },
+                guestApplicant: {
+                  select: {
+                    id: true,
+                    fullName: true,
+                    email: true,
+                    phone: true,
+                    linkedinUrl: true,
+                    cvFileName: true,
+                  },
+                },
+                interviews: {
+                  select: {
+                    id: true,
+                    scheduledAt: true,
+                    status: true,
+                    type: true,
+                  },
+                },
               },
               orderBy: { createdAt: "desc" },
             },
@@ -82,10 +127,18 @@ export async function GET(
           totalApplications: job.applications.length,
         };
       },
-      CACHE_TTL.TINY // 30 seconds
+      CACHE_TTL.MEDIUM // 5 minutes
     );
 
     if (!jobData) {
+      return NextResponse.json(
+        { success: false, error: "Job not found" },
+        { status: 404 }
+      );
+    }
+
+    // Verify company isolation
+    if (jobData.companyId !== authUser.companyId) {
       return NextResponse.json(
         { success: false, error: "Job not found" },
         { status: 404 }
@@ -129,6 +182,14 @@ export async function PATCH(
     });
 
     if (!existingJob) {
+      return NextResponse.json(
+        { success: false, error: "Job not found" },
+        { status: 404 }
+      );
+    }
+
+    // Verify company isolation
+    if (existingJob.companyId !== authUser.companyId) {
       return NextResponse.json(
         { success: false, error: "Job not found" },
         { status: 404 }
@@ -208,6 +269,14 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authUser = await getCurrentUser();
+    if (!authUser) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
 
     // First check if the job exists
@@ -217,6 +286,14 @@ export async function DELETE(
     });
 
     if (!job) {
+      return NextResponse.json(
+        { success: false, error: "Job not found" },
+        { status: 404 }
+      );
+    }
+
+    // Verify company isolation
+    if (job.companyId !== authUser.companyId) {
       return NextResponse.json(
         { success: false, error: "Job not found" },
         { status: 404 }

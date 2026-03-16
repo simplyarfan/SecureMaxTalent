@@ -23,6 +23,9 @@ export async function GET() {
         experience: {
           orderBy: { endDate: "desc" },
         },
+        certifications: {
+          orderBy: { issueDate: "desc" },
+        },
         attachments: {
           orderBy: { createdAt: "desc" },
         },
@@ -60,6 +63,7 @@ export async function GET() {
         // Related data
         education: account.education,
         experience: account.experience,
+        certifications: account.certifications,
         attachments: account.attachments,
       },
     });
@@ -129,6 +133,9 @@ export async function PATCH(request: Request) {
         },
         experience: {
           orderBy: { endDate: "desc" },
+        },
+        certifications: {
+          orderBy: { issueDate: "desc" },
         },
         attachments: {
           orderBy: { createdAt: "desc" },
@@ -219,6 +226,7 @@ export async function PATCH(request: Request) {
         resumeFileName: account.resumeFileName,
         education: account.education,
         experience: account.experience,
+        certifications: account.certifications,
         attachments: account.attachments,
       },
     });

@@ -1,4 +1,5 @@
 const path = require("path");
+const isProduction = process.env.NODE_ENV === "production";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -37,11 +38,18 @@ const nextConfig = {
     minimumCacheTTL: 60 * 60 * 24,
   },
 
+  // Prevent webpack from bundling pdfjs-dist (use Node.js require instead)
+  serverExternalPackages: ["pdfjs-dist", "ws", "bufferutil", "utf-8-validate", "@neondatabase/serverless"],
+
   experimental: {
     optimizePackageImports: ["lucide-react", "date-fns"],
   },
 
   async headers() {
+    const contentSecurityPolicy = isProduction
+      ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:; frame-src 'self' blob:; frame-ancestors 'none';"
+      : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: ws: wss:; frame-src 'self' blob:; frame-ancestors 'none';";
+
     return [
       {
         source: "/:path*",
@@ -58,17 +66,37 @@ const nextConfig = {
             key: "X-XSS-Protection",
             value: "1; mode=block",
           },
-        ],
-      },
-      {
-        source: "/_next/static/:path*",
-        headers: [
           {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: contentSecurityPolicy,
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
           },
         ],
       },
+      ...(isProduction
+        ? [
+            {
+              source: "/_next/static/:path*",
+              headers: [
+                {
+                  key: "Cache-Control",
+                  value: "public, max-age=31536000, immutable",
+                },
+              ],
+            },
+          ]
+        : []),
     ];
   },
 };

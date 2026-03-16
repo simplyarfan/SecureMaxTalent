@@ -1,9 +1,31 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
+import { SWRProvider } from "@/lib/swr-config";
+import { NavigationProgress } from "@/components/NavigationProgress";
 
 export const metadata: Metadata = {
-  title: "Careers | SecureMax",
-  description: "Find your next opportunity at SecureMax",
+  title: {
+    default: "Careers | SecureMax",
+    template: "%s | SecureMax Careers",
+  },
+  description:
+    "Explore career opportunities at SecureMax. Browse open positions, apply online, and take the next step in your professional journey.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001"),
+  openGraph: {
+    title: "Careers | SecureMax",
+    description:
+      "Explore career opportunities at SecureMax. Browse open positions, apply online, and take the next step in your professional journey.",
+    siteName: "SecureMax Careers",
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Careers | SecureMax",
+    description:
+      "Explore career opportunities at SecureMax. Browse open positions and apply today.",
+  },
 };
 
 export default function RootLayout({
@@ -14,7 +36,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="bg-[#F9FAFB] min-h-screen" suppressHydrationWarning>
-        {children}
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
+        <SWRProvider>{children}</SWRProvider>
       </body>
     </html>
   );

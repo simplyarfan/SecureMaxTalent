@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import prisma from "./db";
 import crypto from "crypto";
 import { sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail, sendNewUserRegistrationNotification } from "./smtp-email";
+import { memGet, memSet } from "./memory-cache";
 
 // ============================================
 // Configuration
@@ -55,6 +56,7 @@ export interface JWTPayload {
   email: string;
   role: string;
   companyId: string;
+  fullName: string;
   iat?: number;
   exp?: number;
 }
@@ -173,39 +175,46 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const payload = verifyToken(token);
   if (!payload) return null;
 
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        role: true,
-        companyId: true,
-        avatarUrl: true,
-        emailVerified: true,
-        microsoftConnected: true,
-        microsoftEmail: true,
-        isActive: true,
-      },
-    });
+  const cacheKey = `auth_user:${payload.userId}`;
+  const cached = memGet<AuthUser>(cacheKey);
+  if (cached) return cached;
 
-    if (!user || !user.isActive) return null;
+  // Security-critical: always verify the live DB user is active and still matches
+  // token company/role context before treating the request as authenticated.
+  const dbUser = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+      role: true,
+      companyId: true,
+      avatarUrl: true,
+      emailVerified: true,
+      microsoftConnected: true,
+      microsoftEmail: true,
+      isActive: true,
+    },
+  });
 
-    return {
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      companyId: user.companyId,
-      avatarUrl: user.avatarUrl,
-      emailVerified: user.emailVerified,
-      microsoftConnected: user.microsoftConnected,
-      microsoftEmail: user.microsoftEmail,
-    };
-  } catch {
-    return null;
-  }
+  if (!dbUser || !dbUser.isActive) return null;
+  if (dbUser.companyId !== payload.companyId) return null;
+  if (dbUser.role !== payload.role) return null;
+
+  const authUser: AuthUser = {
+    id: dbUser.id,
+    email: dbUser.email,
+    fullName: dbUser.fullName,
+    role: dbUser.role,
+    companyId: dbUser.companyId,
+    avatarUrl: dbUser.avatarUrl,
+    emailVerified: dbUser.emailVerified,
+    microsoftConnected: dbUser.microsoftConnected,
+    microsoftEmail: dbUser.microsoftEmail,
+  };
+
+  memSet(cacheKey, authUser, 60);
+  return authUser;
 }
 
 /**
@@ -419,12 +428,13 @@ export async function loginUser(
       return { success: false, error: "Please verify your email before signing in. Check your inbox for the verification link." };
     }
 
-    // Generate JWT token
+    // Generate JWT token (includes fullName for zero-DB auth checks)
     const token = generateToken({
       userId: user.id,
       email: user.email,
       role: user.role,
       companyId: user.companyId,
+      fullName: user.fullName,
     });
 
     // Set auth cookie

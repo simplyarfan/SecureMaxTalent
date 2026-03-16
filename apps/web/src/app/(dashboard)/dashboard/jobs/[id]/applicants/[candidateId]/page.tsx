@@ -7,8 +7,6 @@ import useSWR from "swr";
 import { useUser } from "@/contexts/UserContext";
 import {
   generateInitialAcknowledgementEmail,
-  generateInterviewOpportunityEmail,
-  generateApplicationUpdateEmail,
   generateGeneralEmail,
 } from "@/lib/email-templates";
 import {
@@ -16,9 +14,7 @@ import {
   Mail,
   Phone,
   MapPin,
-  Briefcase,
   Calendar,
-  Star,
   FileText,
   MessageSquare,
   Video,
@@ -29,19 +25,13 @@ import {
   XCircle,
   AlertCircle,
   User,
-  GraduationCap,
-  Building2,
-  Linkedin,
-  Globe,
   ChevronRight,
   ChevronDown,
   Send,
-  MoreHorizontal,
   Pencil,
   Paperclip,
   Plus,
   Link2,
-  Tag,
   X,
   Upload,
   Trash2,
@@ -52,362 +42,38 @@ import {
   CheckCircle,
   UserPlus,
 } from "lucide-react";
+import { clsx } from "clsx";
 import { DocumentViewer } from "@/components/DocumentViewer";
 import { CachedAttachmentViewer } from "@/components/CachedAttachmentViewer";
 
-// Types
-interface Experience {
-  id: string;
-  title: string;
-  company: string;
-  location: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  isCurrent: boolean;
-  description: string | null;
-  achievements: string[];
-  skills: string[];
-}
+// Extracted modal components
+import AIMatchReportModal from "./AIMatchReportModal";
+import EditCandidateModal from "./EditCandidateModal";
+import RejectConfirmationModal from "./RejectConfirmationModal";
+import SendEmailModal from "./SendEmailModal";
+import ScheduleInterviewModal from "./ScheduleInterviewModal";
+import RescheduleInterviewModal from "./RescheduleInterviewModal";
+import AttachmentUploadModal from "./AttachmentUploadModal";
 
-interface Education {
-  id: string;
-  institution: string;
-  degree: string | null;
-  field: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  grade: string | null;
-  achievements: string[];
-}
-
-interface AddedByUser {
-  id: string;
-  fullName: string;
-  role: string;
-}
-
-interface Candidate {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string | null;
-  location: string | null;
-  avatarUrl: string | null;
-  resumeUrl: string | null;
-  resumeFileName: string | null;
-  resumeDocumentId: string | null;
-  linkedinUrl: string | null;
-  portfolioUrl: string | null;
-  currentTitle: string | null;
-  currentCompany: string | null;
-  experienceYears: number | null;
-  skills: string[];
-  summary: string | null;
-  experience: Experience[];
-  education: Education[];
-  addedBy: AddedByUser | null;
-}
-
-interface Job {
-  id: string;
-  title: string;
-  description: string;
-  department: string | null;
-  location: string | null;
-  employmentType: string;
-  salaryMin: number | null;
-  salaryMax: number | null;
-  requirements: string[];
-  status: string;
-}
-
-interface AIMatchScore {
-  id: string;
-  overallScore: number;
-  overallLabel: string;
-  skillsScore: number;
-  skillsLabel: string;
-  experienceScore: number;
-  experienceLabel: string;
-  educationScore: number;
-  educationLabel: string;
-  narrative: string;
-  technicalSkills: Array<{
-    skill: string;
-    candidateHas: boolean;
-    verifiedBy: string;
-    matchConfidence: string;
-  }>;
-  technicalSkillsCount: number;
-  technicalSkillsTotal: number;
-  transferableSkills: Array<{
-    skill: string;
-    candidateHas: boolean;
-    verifiedBy: string;
-    matchConfidence: string;
-  }>;
-  transferableCount: number;
-  transferableTotal: number;
-  educationDetails: {
-    candidateHighest: string;
-    jobRequirement: string;
-    meetsRequirement: boolean;
-  };
-  updatedAt?: string;
-  createdAt?: string;
-}
-
-interface Interview {
-  id: string;
-  type: string;
-  status: string;
-  scheduledAt: string;
-  durationMinutes: number;
-  meetingUrl: string | null;
-  location: string | null;
-  notes: string | null;
-  feedback: string | null;
-  rating: number | null;
-  interviewer: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  } | null;
-}
-
-interface Note {
-  id: string;
-  content: string;
-  type: string;
-  createdAt: string;
-  user: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  };
-}
-
-interface Activity {
-  id: string;
-  type: string;
-  description: string;
-  timestamp: string;
-  user?: string;
-}
-
-interface LinkedApplication {
-  id: string;
-  jobId: string;
-  jobTitle: string;
-  department: string | null;
-  location: string | null;
-  jobStatus: string;
-  applicationStatus: string;
-  appliedAt: string;
-}
-
-interface ApplicationAttachment {
-  id: string;
-  displayName: string;
-  fileName: string;
-  fileType: string | null;
-  fileSize: number | null;
-  fileUrl: string;
-  storagePath: string | null; // OneDrive file ID for proxy access
-  createdAt: string;
-}
-
-// Helper function to get the proxy URL for an attachment
-// mode: 'view' for iframe viewing, 'download' for downloading
-function getAttachmentUrl(attachment: ApplicationAttachment, mode: 'view' | 'download' = 'view'): string {
-  // If storagePath contains OneDrive file ID, use proxy
-  if (attachment.storagePath) {
-    const baseUrl = `/api/files/${encodeURIComponent(attachment.storagePath)}`;
-    return mode === 'download' ? `${baseUrl}?download=true` : `${baseUrl}?view=true`;
-  }
-  // Fallback to direct URL (for legacy attachments)
-  return attachment.fileUrl;
-}
-
-interface EmailLog {
-  id: string;
-  subject: string;
-  recipientEmail: string;
-  senderEmail: string;
-  templateType: string;
-  hasAttachment: boolean;
-  attachmentName: string | null;
-  sentAt: string;
-  sentBy: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  };
-}
-
-// Communication item - can be sent email or received email from candidate
-interface CommunicationItem {
-  id: string;
-  type: "sent" | "received";
-  subject: string;
-  bodyPreview?: string;
-  body?: string;
-  recipientEmail?: string;
-  senderEmail?: string;
-  from?: string;
-  fromName?: string;
-  to?: string;
-  templateType?: string;
-  hasAttachment?: boolean;
-  attachmentName?: string | null;
-  hasAttachments?: boolean;
-  sentAt: string;
-  isFromCandidate: boolean;
-  isRead?: boolean;
-  hasReply?: boolean; // For received emails from candidate - whether we replied
-  sentFromApp?: boolean; // For sent emails - whether it was sent from SecureMax app
-  conversationId?: string;
-  sentBy?: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  };
-}
-
-interface Message {
-  id: string;
-  subject: string | null;
-  content: string;
-  channel: string;
-  direction: string;
-  status: string;
-  createdAt: string;
-  sender: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  };
-}
-
-interface ApplicationData {
-  id: string;
-  status: string;
-  matchScore: number | null;
-  source: string | null;
-  appliedAt: string;
-  createdAt: string;
-  updatedAt: string;
-  rejectedAt: string | null;
-  rejectedAtStage: string | null;
-  rejectionEmailSentAt: string | null;
-  isGuest: boolean;
-  job: Job;
-  candidate: Candidate;
-  aiMatchScore: AIMatchScore | null;
-  interviews: Interview[];
-  notes: Note[];
-  activities: Activity[];
-  linkedApplications: LinkedApplication[];
-  attachments: ApplicationAttachment[];
-  emailLogs: EmailLog[];
-  messages: Message[];
-}
-
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
-
-const PIPELINE_STAGES = [
-  { key: "NEW", label: "NEW" },
-  { key: "SCREENING", label: "IN REVIEW" },
-  { key: "INTERVIEW", label: "INTERVIEW" },
-  { key: "OFFER", label: "OFFERED" },
-  { key: "HIRED", label: "HIRED" },
-];
-
-function getStageIndex(status: string) {
-  const idx = PIPELINE_STAGES.findIndex((s) => s.key === status);
-  return idx >= 0 ? idx : 0;
-}
-
-function formatDate(dateString: string | null) {
-  if (!dateString) return "Present";
-  const date = new Date(dateString);
-  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-}
-
-function formatFullDate(dateString: string) {
-  return new Date(dateString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatFullDateTime(dateString: string) {
-  const date = new Date(dateString);
-  const datePart = date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-  const timePart = date.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-  return `${datePart} at ${timePart}`;
-}
-
-function calculateDuration(startDate: string | null, endDate: string | null, isCurrent: boolean) {
-  if (!startDate) return "";
-  const start = new Date(startDate);
-  const end = isCurrent || !endDate ? new Date() : new Date(endDate);
-  const months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
-  const years = Math.floor(months / 12);
-  const remainingMonths = months % 12;
-
-  if (years > 0 && remainingMonths > 0) {
-    return `${years} year${years > 1 ? "s" : ""}, ${remainingMonths} month${remainingMonths > 1 ? "s" : ""}`;
-  } else if (years > 0) {
-    return `${years} year${years > 1 ? "s" : ""}`;
-  } else {
-    return `${remainingMonths} month${remainingMonths > 1 ? "s" : ""}`;
-  }
-}
-
-function getMatchColor(label: string) {
-  const lowerLabel = label.toLowerCase();
-  // Check for high/excellent/very high matches (green)
-  if (lowerLabel.includes("excellent") || lowerLabel.includes("very high") || lowerLabel.includes("high")) {
-    return "bg-green-600";
-  }
-  // Check for good/medium matches (yellow)
-  if (lowerLabel.includes("good") || lowerLabel.includes("medium")) {
-    return "bg-yellow-500";
-  }
-  // Check for low/poor matches (red/orange)
-  if (lowerLabel.includes("low") || lowerLabel.includes("poor")) {
-    return "bg-red-500";
-  }
-  // Check for not required (gray)
-  if (lowerLabel.includes("not required")) {
-    return "bg-gray-400";
-  }
-  return "bg-gray-400";
-}
-
-function ConfidenceBar({ level }: { level: string }) {
-  const bars = level === "High" ? 5 : level === "Medium" ? 3 : 2;
-  return (
-    <div className="flex gap-0.5">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <div
-          key={i}
-          className={`w-3 h-2 rounded-sm ${i <= bars ? "bg-green-500" : "bg-gray-200"}`}
-        />
-      ))}
-    </div>
-  );
-}
+// Shared types and helpers
+import type {
+  ApplicationData,
+  ApplicationAttachment,
+  Candidate,
+  CommunicationItem,
+  Interview,
+} from "./types";
+import {
+  PIPELINE_STAGES,
+  getStageIndex,
+  formatDate,
+  formatFullDate,
+  formatFullDateTime,
+  calculateDuration,
+  getMatchColor,
+  getAttachmentUrl,
+  getResumeDownloadUrl,
+} from "./types";
 
 // Skeleton Components
 function SkeletonHeader() {
@@ -490,1965 +156,20 @@ function SkeletonContent() {
   );
 }
 
-// AI Match Report Modal
-// Helper function to get indicator dot color based on label
-function getLabelDotColor(label: string): string {
-  const lowerLabel = label.toLowerCase();
-  if (lowerLabel.includes("excellent") || lowerLabel.includes("very high") || lowerLabel.includes("high")) {
-    return "bg-green-500";
-  } else if (lowerLabel.includes("medium") || lowerLabel.includes("good")) {
-    return "bg-yellow-500";
-  } else if (lowerLabel.includes("low") || lowerLabel.includes("poor")) {
-    return "bg-red-500";
-  } else if (lowerLabel.includes("not required")) {
-    return "bg-gray-400";
-  }
-  return "bg-gray-400";
-}
-
-// Helper function to get text color for section headers based on label
-function getLabelTextColor(label: string): string {
-  const lowerLabel = label.toLowerCase();
-  if (lowerLabel.includes("excellent") || lowerLabel.includes("very high") || lowerLabel.includes("high")) {
-    return "text-green-600";
-  } else if (lowerLabel.includes("medium") || lowerLabel.includes("good")) {
-    return "text-yellow-600";
-  } else if (lowerLabel.includes("low") || lowerLabel.includes("poor")) {
-    return "text-red-600";
-  } else if (lowerLabel.includes("not required")) {
-    return "text-gray-400";
-  }
-  return "text-gray-400";
-}
-
-function AIMatchReportModal({
-  aiMatchScore,
-  candidate,
-  onClose,
-  onRerun,
-  isRerunning,
-}: {
-  aiMatchScore: AIMatchScore;
-  candidate: Candidate;
-  onClose: () => void;
-  onRerun?: () => void;
-  isRerunning?: boolean;
-}) {
-  const [isTechnicalExpanded, setIsTechnicalExpanded] = useState(false);
-  const [isTransferableExpanded, setIsTransferableExpanded] = useState(false);
-
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-[680px] bg-white h-full overflow-y-auto shadow-xl">
-        <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
-          <div className="flex items-center gap-2">
-            <span className="text-green-600">+</span>
-            <h2 className="font-semibold text-gray-900">Applicant Match report (AI)</h2>
-          </div>
-          <div className="flex items-center gap-3">
-            {onRerun && (
-              <button
-                onClick={onRerun}
-                disabled={isRerunning}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isRerunning ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Analyzing...
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="h-4 w-4" />
-                    Rerun Analysis
-                  </>
-                )}
-              </button>
-            )}
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="p-6 space-y-6">
-          {/* Summary Section */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-medium text-gray-900">Summary</h3>
-              <span className="text-sm text-gray-500">
-                Updated at: {aiMatchScore.updatedAt ? formatFullDate(aiMatchScore.updatedAt) : "Recently"}
-              </span>
-            </div>
-
-            {/* Summary Score Row - Improved Layout */}
-            <div className="flex items-center gap-4 mb-4 flex-wrap">
-              <div className="flex items-center gap-2">
-                <span className={`px-2.5 py-1.5 rounded text-white text-sm font-bold ${getMatchColor(aiMatchScore.overallLabel)}`}>
-                  {aiMatchScore.overallScore}
-                </span>
-                <span className="font-semibold text-gray-900">{aiMatchScore.overallLabel}</span>
-              </div>
-              <div className="flex items-center gap-4 text-sm">
-                <span className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${getLabelDotColor(aiMatchScore.skillsLabel)}`}></span>
-                  <span className="text-gray-600">Skills: <span className="font-medium text-gray-900">{aiMatchScore.skillsLabel}</span></span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${getLabelDotColor(aiMatchScore.experienceLabel)}`}></span>
-                  <span className="text-gray-600">Work Experience: <span className="font-medium text-gray-900">{aiMatchScore.experienceLabel}</span></span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${getLabelDotColor(aiMatchScore.educationLabel)}`}></span>
-                  <span className="text-gray-600">Education: <span className="font-medium text-gray-900">{aiMatchScore.educationLabel}</span></span>
-                </span>
-              </div>
-            </div>
-
-            <p className="text-gray-600 text-sm leading-relaxed">{aiMatchScore.narrative}</p>
-          </div>
-
-          {/* Skills Breakdown */}
-          <div className="border rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-2">
-              <span className={`text-lg ${getLabelTextColor(aiMatchScore.skillsLabel)}`}>•</span>
-              <span className="font-semibold text-gray-900">Skills: {aiMatchScore.skillsLabel}</span>
-            </div>
-            <p className="text-sm text-gray-500 mb-5">
-              Evaluation of skills prioritised by the Job Description
-            </p>
-
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="bg-green-50 border border-green-100 rounded-lg p-4">
-                <div className="text-2xl font-bold text-gray-900">
-                  {aiMatchScore.technicalSkillsCount} of {aiMatchScore.technicalSkillsTotal}
-                </div>
-                <div className="text-sm font-medium text-gray-700 mt-1">Technical Skills</div>
-                <div className="text-xs text-gray-500 mt-1">
-                  {aiMatchScore.skillsLabel} matches in top {aiMatchScore.technicalSkillsTotal} ranked technical skills
-                </div>
-              </div>
-              <div className="bg-gray-50 border border-gray-100 rounded-lg p-4">
-                <div className="text-2xl font-bold text-gray-900">
-                  {aiMatchScore.transferableCount} of {aiMatchScore.transferableTotal}
-                </div>
-                <div className="text-sm font-medium text-gray-700 mt-1">Transferable Skills</div>
-                <div className="text-xs text-gray-500 mt-1">
-                  High or better matches for {aiMatchScore.transferableTotal} top ranked personal characteristics
-                </div>
-              </div>
-            </div>
-
-            {/* Technical Skills Table - Collapsible */}
-            <div className="mb-6 border-t pt-4">
-              <button
-                onClick={() => setIsTechnicalExpanded(!isTechnicalExpanded)}
-                className="flex items-center gap-2 mb-3 w-full text-left hover:bg-gray-50 -mx-2 px-2 py-1 rounded transition-colors"
-              >
-                <ChevronDown className={`h-4 w-4 text-gray-500 transition-transform ${isTechnicalExpanded ? "" : "-rotate-90"}`} />
-                <span className="font-medium text-gray-900">Technical Skills</span>
-              </button>
-              {isTechnicalExpanded && (
-                <>
-                  <p className="text-xs text-gray-500 mb-3 ml-6">
-                    AI evaluation of skills prioritised by the Job Description
-                  </p>
-                  <table className="w-full">
-                    <thead>
-                      <tr className="text-left text-xs text-gray-500 border-b">
-                        <th className="pb-2 font-medium w-16">Rank</th>
-                        <th className="pb-2 font-medium">Skill</th>
-                        <th className="pb-2 font-medium w-28">Verified by</th>
-                        <th className="pb-2 font-medium w-32">Match confidence</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {aiMatchScore.technicalSkills && aiMatchScore.technicalSkills.length > 0 ? (
-                        aiMatchScore.technicalSkills.map((skill, idx) => (
-                          <tr key={idx} className="border-b last:border-0">
-                            <td className="py-3 text-sm text-gray-500">#{idx + 1}</td>
-                            <td className="py-3 text-sm text-gray-900">{skill.skill}</td>
-                            <td className="py-3">
-                              {skill.candidateHas ? (
-                                <span className="text-green-600 text-xs font-medium">+ Inferred</span>
-                              ) : (
-                                <span className="text-gray-400 text-xs">—</span>
-                              )}
-                            </td>
-                            <td className="py-3">
-                              <ConfidenceBar level={skill.matchConfidence} />
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan={4} className="py-4 text-center text-sm text-gray-500">
-                            No technical skills analyzed
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </>
-              )}
-            </div>
-
-            {/* Transferable Skills Table - Collapsible */}
-            <div className="border-t pt-4">
-              <button
-                onClick={() => setIsTransferableExpanded(!isTransferableExpanded)}
-                className="flex items-center gap-2 mb-3 w-full text-left hover:bg-gray-50 -mx-2 px-2 py-1 rounded transition-colors"
-              >
-                <ChevronDown className={`h-4 w-4 text-gray-500 transition-transform ${isTransferableExpanded ? "" : "-rotate-90"}`} />
-                <span className="font-medium text-gray-900">Transferable Skills</span>
-              </button>
-              {isTransferableExpanded && (
-                <>
-                  <p className="text-xs text-gray-500 mb-3 ml-6">
-                    Soft skills inferred from candidate&apos;s experience
-                  </p>
-                  <table className="w-full">
-                    <thead>
-                      <tr className="text-left text-xs text-gray-500 border-b">
-                        <th className="pb-2 font-medium w-16">Rank</th>
-                        <th className="pb-2 font-medium">Skill</th>
-                        <th className="pb-2 font-medium w-28">Verified by</th>
-                        <th className="pb-2 font-medium w-32">Match confidence</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {aiMatchScore.transferableSkills && aiMatchScore.transferableSkills.length > 0 ? (
-                        aiMatchScore.transferableSkills.map((skill, idx) => (
-                          <tr key={idx} className="border-b last:border-0">
-                            <td className="py-3 text-sm text-gray-500">#{idx + 1}</td>
-                            <td className="py-3 text-sm text-gray-900">{skill.skill}</td>
-                            <td className="py-3">
-                              {skill.candidateHas ? (
-                                <span className="text-green-600 text-xs font-medium">+ Inferred</span>
-                              ) : (
-                                <span className="text-gray-400 text-xs">—</span>
-                              )}
-                            </td>
-                            <td className="py-3">
-                              <ConfidenceBar level={skill.matchConfidence} />
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan={4} className="py-4 text-center text-sm text-gray-500">
-                            No transferable skills analyzed
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Work Experience */}
-          <div className="flex items-center gap-2 py-2">
-            <span className={`text-lg ${getLabelTextColor(aiMatchScore.experienceLabel)}`}>•</span>
-            <span className="font-semibold text-gray-900">Work Experience: {aiMatchScore.experienceLabel}</span>
-          </div>
-
-          {/* Education */}
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <span className={`text-lg ${getLabelTextColor(aiMatchScore.educationLabel)}`}>•</span>
-              <span className="font-semibold text-gray-900">Education: {aiMatchScore.educationLabel}</span>
-            </div>
-            <div className="flex items-center justify-between bg-gray-50 rounded-lg p-4 gap-4">
-              <div className="flex items-center gap-3 flex-1">
-                <GraduationCap className="h-8 w-8 text-gray-400 flex-shrink-0" />
-                <div>
-                  <div className="text-xs text-gray-500">Highest level of education</div>
-                  <div className="font-medium text-gray-900">{aiMatchScore.educationDetails.candidateHighest || "Not specified"}</div>
-                </div>
-              </div>
-              {aiMatchScore.educationLabel === "Not Required" ? (
-                <div className="flex items-center gap-2 flex-shrink-0 bg-gray-100 px-3 py-1.5 rounded-full">
-                  <CheckCircle2 className="h-4 w-4 text-gray-400" />
-                  <span className="text-sm text-gray-500">No education requirement</span>
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    {aiMatchScore.educationDetails.meetsRequirement ? (
-                      <>
-                        <CheckCircle2 className="h-5 w-5 text-green-600" />
-                        <span className="text-sm text-gray-600">Meets requirement</span>
-                      </>
-                    ) : (
-                      <>
-                        <AlertCircle className="h-5 w-5 text-amber-500" />
-                        <span className="text-sm text-gray-600">Below requirement</span>
-                      </>
-                    )}
-                  </div>
-                  <div className="text-right flex-shrink-0">
-                    <div className="text-xs text-gray-500">Job requirement</div>
-                    <div className="font-medium text-gray-900">
-                      {aiMatchScore.educationDetails.jobRequirement || "Not specified"}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Edit Candidate Modal
-function EditCandidateModal({
-  candidate,
-  candidateId,
-  onClose,
-  onSave,
-}: {
-  candidate: Candidate;
-  candidateId: string;
-  onClose: () => void;
-  onSave: () => void;
-}) {
-  const [formData, setFormData] = useState({
-    fullName: candidate.fullName || "",
-    email: candidate.email || "",
-    phone: candidate.phone || "",
-    location: candidate.location || "",
-    linkedinUrl: candidate.linkedinUrl || "",
-  });
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isSaving) return;
-
-    // Validate required fields
-    if (!formData.fullName.trim()) {
-      setError("Name is required");
-      return;
-    }
-    if (!formData.email.trim()) {
-      setError("Email is required");
-      return;
-    }
-
-    setIsSaving(true);
-    setError(null);
-
-    try {
-      const res = await fetch(`/api/candidates/${candidateId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: formData.fullName.trim(),
-          email: formData.email.trim(),
-          phone: formData.phone.trim() || null,
-          location: formData.location.trim() || null,
-          linkedinUrl: formData.linkedinUrl.trim() || null,
-        }),
-      });
-
-      if (res.ok) {
-        onSave();
-        onClose();
-      } else {
-        const data = await res.json();
-        setError(data.error || "Failed to update candidate");
-      }
-    } catch (err) {
-      console.error("Failed to update candidate:", err);
-      setError("An error occurred. Please try again.");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-white rounded-lg shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h2 className="text-lg font-semibold text-gray-900">Edit Candidate</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Full Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={formData.fullName}
-              onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              placeholder="Enter full name"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Email <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                placeholder="email@example.com"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Phone Number
-            </label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="tel"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                placeholder="+1 (555) 000-0000"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Location
-            </label>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                placeholder="City, Country"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              LinkedIn URL
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 bg-[#0A66C2] rounded flex items-center justify-center">
-                <span className="text-white text-[10px] font-bold">in</span>
-              </span>
-              <input
-                type="url"
-                value={formData.linkedinUrl}
-                onChange={(e) => setFormData({ ...formData, linkedinUrl: e.target.value })}
-                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                placeholder="https://linkedin.com/in/username"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-            >
-              {isSaving ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Save Changes"
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-// Rejection Confirmation Modal
-function RejectConfirmationModal({
-  candidateName,
-  onConfirm,
-  onClose,
-  isLoading,
-}: {
-  candidateName: string;
-  onConfirm: () => void;
-  onClose: () => void;
-  isLoading: boolean;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100 transition-colors z-10"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
-        {/* Content */}
-        <div className="pt-8 pb-6 px-6 text-center">
-          {/* Icon */}
-          <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-5">
-            <XCircle className="w-8 h-8 text-red-500" />
-          </div>
-
-          {/* Title */}
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">
-            Reject Candidate?
-          </h2>
-
-          {/* Description */}
-          <p className="text-gray-500 text-sm mb-5">
-            You&apos;re about to reject <span className="font-medium text-gray-700">{candidateName}</span> from this position.
-          </p>
-
-          {/* Warning */}
-          <div className="bg-gray-50 rounded-xl p-4 text-left mb-6">
-            <p className="text-xs text-gray-500 leading-relaxed">
-              This will permanently mark the candidate as rejected. You won&apos;t be able to schedule interviews, upload attachments, or change their status afterward.
-            </p>
-          </div>
-
-          {/* Buttons */}
-          <div className="flex gap-3">
-            <button
-              onClick={onClose}
-              disabled={isLoading}
-              className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onConfirm}
-              disabled={isLoading}
-              className="flex-1 px-4 py-2.5 text-sm font-medium bg-red-500 text-white rounded-xl hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Rejecting...
-                </>
-              ) : (
-                "Reject"
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Send Email Modal
-function SendEmailModal({
-  applicationId,
-  candidateName,
-  candidateEmail,
-  jobTitle,
-  onClose,
-  onSuccess,
-  isSending,
-  setIsSending,
-  application,
-  currentUser,
-  stageChangeContext,
-}: {
-  applicationId: string;
-  candidateName: string;
-  candidateEmail: string;
-  jobTitle: string;
-  onClose: () => void;
-  onSuccess: () => void;
-  isSending: boolean;
-  setIsSending: (value: boolean) => void;
-  application?: ApplicationData | null;
-  currentUser?: { fullName?: string; email?: string } | null;
-  stageChangeContext?: string | null;
-}) {
-  const [subject, setSubject] = useState(`Regarding your application for ${jobTitle}`);
-  const [content, setContent] = useState("");
-  const [templateType, setTemplateType] = useState("GENERAL");
-  const [ccEmails, setCcEmails] = useState("");
-  const [bccEmails, setBccEmails] = useState("");
-  const [showCcBcc, setShowCcBcc] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [rejectionMessage, setRejectionMessage] = useState("");
-  const [keepInTalentPool, setKeepInTalentPool] = useState(true);
-
-  // Check if rejection email was already sent
-  const rejectionAlreadySent = application?.rejectionEmailSentAt != null;
-
-  // Set appropriate template and subject based on stage change context
-  useEffect(() => {
-    if (stageChangeContext) {
-      const stageLabels: Record<string, string> = {
-        NEW: "New Application",
-        SCREENING: "Application Review",
-        INTERVIEW: "Interview",
-        OFFERED: "Job Offer",
-        HIRED: "Welcome Aboard",
-        REJECTED: "Application Update",
-      };
-      const stageLabel = stageLabels[stageChangeContext] || stageChangeContext;
-      setSubject(`${stageLabel} - ${jobTitle}`);
-
-      // Set appropriate template based on stage
-      if (stageChangeContext === "SCREENING") {
-        setTemplateType("GENERAL");
-        setContent(`Dear ${candidateName},\n\nThank you for your application for the ${jobTitle} position. We are pleased to inform you that your application has been moved forward to our screening stage.\n\nOur team will review your qualifications and experience, and we will be in touch soon with next steps.\n\nBest regards`);
-      } else if (stageChangeContext === "INTERVIEW") {
-        setTemplateType("INTERVIEW_OPPORTUNITY");
-      } else if (stageChangeContext === "OFFERED") {
-        setTemplateType("GENERAL");
-        setContent(`Dear ${candidateName},\n\nCongratulations! We are excited to inform you that you have been selected for the ${jobTitle} position.\n\nPlease find the offer details below, and let us know if you have any questions.\n\nBest regards`);
-      } else if (stageChangeContext === "HIRED") {
-        setTemplateType("GENERAL");
-        setContent(`Dear ${candidateName},\n\nWelcome to the team! We are thrilled to have you join us as ${jobTitle}.\n\nWe will be in touch shortly with onboarding information and next steps.\n\nBest regards`);
-      } else if (stageChangeContext === "REJECTED") {
-        setTemplateType("APPLICATION_UPDATE");
-      }
-    }
-  }, [stageChangeContext, jobTitle, candidateName]);
-
-  const emailTemplates = [
-    { value: "GENERAL", label: "Default Template", disabled: false },
-    { value: "INITIAL_ACKNOWLEDGEMENT", label: "Application Received", disabled: false },
-  ];
-
-  // Generate live HTML preview based on template type and form data
-  // Uses the actual email templates from email-templates.ts for consistency
-  const generatePreviewHTML = (): string => {
-    const senderName = currentUser?.fullName || "The Hiring Team";
-    const companyName = "SecureMax"; // TODO: Get from company context when available
-    // Use absolute URL for logo since preview renders in an iframe with srcdoc
-    const companyLogoUrl = typeof window !== 'undefined'
-      ? `${window.location.origin}/SM_Logo.png`
-      : "/SM_Logo.png";
-
-    const baseData = {
-      candidateName,
-      candidateEmail: candidateEmail || "",
-      jobTitle,
-      companyName,
-      companyLogoUrl,
-      senderName,
-      senderTitle: "Talent Acquisition",
-    };
-
-    switch (templateType) {
-      case "INITIAL_ACKNOWLEDGEMENT":
-        return generateInitialAcknowledgementEmail(baseData);
-
-      case "INTERVIEW_OPPORTUNITY":
-        return generateInterviewOpportunityEmail({
-          ...baseData,
-          interviewDate: "[To be scheduled]",
-          interviewTime: "[To be scheduled]",
-          interviewDuration: "60 minutes",
-          interviewType: "Video Call (Teams)",
-          interviewerName: senderName,
-          meetingUrl: "#",
-          preInterviewFormUrl: "#",
-        });
-
-      case "APPLICATION_UPDATE":
-        return generateApplicationUpdateEmail({
-          ...baseData,
-          rejectionMessage: rejectionMessage || undefined,
-          keepInTalentPool,
-        });
-
-      default:
-        // GENERAL - use the general email template
-        return generateGeneralEmail({
-          ...baseData,
-          subject: subject || "Message",
-          messageBody: content || "Your message content will appear here...",
-        });
-    }
-  };
-
-  // Handle template change
-  const handleTemplateChange = (newTemplate: string) => {
-    setTemplateType(newTemplate);
-    // Set default subject based on template
-    switch (newTemplate) {
-      case "INITIAL_ACKNOWLEDGEMENT":
-        setSubject(`Thank You for Your Application - ${jobTitle}`);
-        break;
-      case "INTERVIEW_OPPORTUNITY":
-        setSubject(`Interview Invitation - ${jobTitle}`);
-        break;
-      case "APPLICATION_UPDATE":
-        setSubject(`Application Update - ${jobTitle}`);
-        break;
-      default:
-        setSubject(`Regarding your application for ${jobTitle}`);
-    }
-  };
-
-  // Parse and validate email addresses
-  const parseEmails = (emailString: string): string[] => {
-    return emailString
-      .split(/[,;]/)
-      .map((e) => e.trim())
-      .filter((e) => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
-  };
-
-  const handleSend = async () => {
-    // For template-based emails, only subject is required
-    if (templateType === "GENERAL" && (!subject.trim() || !content.trim())) {
-      setError("Subject and content are required");
-      return;
-    }
-    if (templateType !== "GENERAL" && !subject.trim()) {
-      setError("Subject is required");
-      return;
-    }
-
-    setIsSending(true);
-    setError(null);
-
-    try {
-      // Send the HTML template directly
-      const htmlContent = generatePreviewHTML();
-
-      const res = await fetch(`/api/applications/${applicationId}/communication`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subject: subject.trim(),
-          content: htmlContent,
-          templateType,
-          ccEmails: parseEmails(ccEmails),
-          bccEmails: parseEmails(bccEmails),
-          isRejection: templateType === "APPLICATION_UPDATE",
-          rejectionMessage: templateType === "APPLICATION_UPDATE" ? rejectionMessage : undefined,
-          keepInTalentPool: templateType === "APPLICATION_UPDATE" ? keepInTalentPool : undefined,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        onSuccess();
-      } else {
-        setError(data.error || "Failed to send email");
-      }
-    } catch (err) {
-      console.error("Send email failed:", err);
-      setError("An error occurred. Please try again.");
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-7xl bg-white rounded-lg shadow-xl max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              {stageChangeContext ? `Notify Candidate - Stage Change` : `Send Email`}
-            </h2>
-            <p className="text-sm text-gray-500">
-              To: {candidateName} ({candidateEmail})
-              {stageChangeContext && (
-                <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
-                  Moved to {stageChangeContext}
-                </span>
-              )}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* Main content - side by side */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Left side - Form */}
-          <div className="w-1/2 p-6 space-y-4 overflow-y-auto border-r">
-            {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
-                {error}
-              </div>
-            )}
-
-            {rejectionAlreadySent && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>Rejection email was already sent for this application.</span>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email Template
-              </label>
-              <select
-                value={templateType}
-                onChange={(e) => handleTemplateChange(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              >
-                {emailTemplates.map((template) => (
-                  <option
-                    key={template.value}
-                    value={template.value}
-                    disabled={template.disabled}
-                  >
-                    {template.label} {template.disabled ? "(Already Sent)" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Subject <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder="Email subject"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              />
-            </div>
-
-            {/* CC/BCC Toggle and Fields */}
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowCcBcc(!showCcBcc)}
-                className="text-sm text-green-600 hover:text-green-700 font-medium flex items-center gap-1"
-              >
-                {showCcBcc ? "− Hide CC/BCC" : "+ Add CC/BCC"}
-              </button>
-
-              {showCcBcc && (
-                <div className="mt-3 space-y-3">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      CC (separate multiple with commas)
-                    </label>
-                    <input
-                      type="text"
-                      value={ccEmails}
-                      onChange={(e) => setCcEmails(e.target.value)}
-                      placeholder="cc@example.com, another@example.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      BCC (separate multiple with commas)
-                    </label>
-                    <input
-                      type="text"
-                      value={bccEmails}
-                      onChange={(e) => setBccEmails(e.target.value)}
-                      placeholder="bcc@example.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Template-specific fields */}
-            {templateType === "APPLICATION_UPDATE" && (
-              <div className="space-y-4 p-4 bg-gray-50 rounded-lg border">
-                <h4 className="font-medium text-gray-900">Rejection Email Options</h4>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Custom Rejection Message (optional)
-                  </label>
-                  <textarea
-                    value={rejectionMessage}
-                    onChange={(e) => setRejectionMessage(e.target.value)}
-                    placeholder="After careful consideration, we have decided to move forward with other candidates..."
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 resize-none text-sm"
-                  />
-                </div>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={keepInTalentPool}
-                    onChange={(e) => setKeepInTalentPool(e.target.checked)}
-                    className="w-4 h-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
-                  />
-                  <span className="text-sm text-gray-700">Include &quot;Your CV is in Our Talent Pool&quot; section</span>
-                </label>
-              </div>
-            )}
-
-            {/* Content field - only for GENERAL template */}
-            {templateType === "GENERAL" && (
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Content <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Write your email content here..."
-                  rows={10}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 resize-none"
-                />
-              </div>
-            )}
-
-            {templateType !== "GENERAL" && (
-              <p className="text-sm text-gray-500 italic">
-                ✨ Using professional HTML template. Preview shown on the right.
-              </p>
-            )}
-          </div>
-
-          {/* Right side - Preview */}
-          <div className="w-1/2 bg-gray-100 overflow-hidden flex flex-col">
-            <div className="px-4 py-3 bg-gray-200 border-b flex items-center justify-between flex-shrink-0">
-              <span className="text-sm font-medium text-gray-700">Email Preview</span>
-              <span className="text-xs text-gray-500">Live preview of how the email will appear</span>
-            </div>
-            <div className="flex-1 overflow-auto p-4">
-              <iframe
-                srcDoc={generatePreviewHTML()}
-                className="w-full h-full min-h-[500px] bg-white rounded-lg shadow-sm border"
-                title="Email Preview"
-                sandbox="allow-same-origin"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg flex-shrink-0">
-          <button
-            onClick={onClose}
-            disabled={isSending}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSend}
-            disabled={
-              !subject.trim() ||
-              (templateType === "GENERAL" && !content.trim()) ||
-              isSending
-            }
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {isSending ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Sending...
-              </>
-            ) : (
-              <>
-                <Send className="w-4 h-4" />
-                Send Email
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Schedule Interview Modal
-function ScheduleInterviewModal({
-  applicationId,
-  candidateName,
-  jobTitle,
-  onClose,
-  onSuccess,
-  isScheduling,
-  setIsScheduling,
-}: {
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  onClose: () => void;
-  onSuccess: () => void;
-  isScheduling: boolean;
-  setIsScheduling: (value: boolean) => void;
-}) {
-  const [interviewType, setInterviewType] = useState("VIDEO");
-  const [scheduledDate, setScheduledDate] = useState("");
-  const [scheduledTime, setScheduledTime] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState(60);
-  const [notes, setNotes] = useState("");
-  // Email is always sent - no longer optional
-  const sendInvite = true;
-  const [ccEmails, setCcEmails] = useState("");
-  const [bccEmails, setBccEmails] = useState("");
-  const [showCcBcc, setShowCcBcc] = useState(false);
-  const [location, setLocation] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  // Attachments
-  const [attachments, setAttachments] = useState<{ name: string; base64: string; contentType: string }[]>([]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-
-    for (const file of Array.from(files)) {
-      // Validate file size (max 10MB)
-      if (file.size > 10 * 1024 * 1024) {
-        setError(`File "${file.name}" exceeds 10MB limit`);
-        continue;
-      }
-
-      // Read file as base64
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = (reader.result as string).split(",")[1];
-        setAttachments((prev) => [
-          ...prev,
-          { name: file.name, base64, contentType: file.type || "application/octet-stream" },
-        ]);
-      };
-      reader.readAsDataURL(file);
-    }
-    // Reset input
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const removeAttachment = (index: number) => {
-    setAttachments((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  // Parse and validate email addresses
-  const parseEmails = (emailString: string): string[] => {
-    return emailString
-      .split(/[,;]/)
-      .map((e) => e.trim())
-      .filter((e) => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
-  };
-
-  const interviewTypes = [
-    { value: "VIDEO", label: "Video Call (Teams)", icon: Video },
-    { value: "PHONE", label: "Phone Interview", icon: Phone },
-    { value: "IN_PERSON", label: "In Person", icon: User },
-  ];
-
-  const durationOptions = [
-    { value: 30, label: "30 minutes" },
-    { value: 45, label: "45 minutes" },
-    { value: 60, label: "1 hour" },
-    { value: 90, label: "1.5 hours" },
-    { value: 120, label: "2 hours" },
-  ];
-
-  const handleSchedule = async () => {
-    if (!scheduledDate || !scheduledTime) {
-      setError("Please select date and time");
-      return;
-    }
-
-    const scheduledAt = new Date(`${scheduledDate}T${scheduledTime}`);
-    if (scheduledAt <= new Date()) {
-      setError("Interview time must be in the future");
-      return;
-    }
-
-    setIsScheduling(true);
-    setError(null);
-
-    try {
-      const res = await fetch(`/api/applications/${applicationId}/interviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: interviewType,
-          scheduledAt: scheduledAt.toISOString(),
-          durationMinutes,
-          notes: notes.trim() || undefined,
-          sendInvite,
-          location: location.trim() || undefined,
-          ccEmails: parseEmails(ccEmails),
-          bccEmails: parseEmails(bccEmails),
-          extraAttachments: attachments.map((a) => ({
-            name: a.name,
-            contentType: a.contentType,
-            contentBytes: a.base64,
-          })),
-        }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        onSuccess();
-      } else {
-        setError(data.error || "Failed to schedule interview");
-      }
-    } catch (err) {
-      console.error("Schedule interview failed:", err);
-      setError("An error occurred. Please try again.");
-    } finally {
-      setIsScheduling(false);
-    }
-  };
-
-  // Set minimum date to today
-  const today = new Date().toISOString().split("T")[0];
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white rounded-lg shadow-xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">Schedule Interview</h2>
-            <p className="text-sm text-gray-500">
-              {candidateName} - {jobTitle}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-4 overflow-y-auto flex-1">
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Interview Type
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {interviewTypes.map((type) => {
-                const Icon = type.icon;
-                return (
-                  <button
-                    key={type.value}
-                    type="button"
-                    onClick={() => setInterviewType(type.value)}
-                    className={`flex flex-col items-center gap-1 p-3 border rounded-lg transition-colors ${
-                      interviewType === type.value
-                        ? "border-green-500 bg-green-50 text-green-700"
-                        : "border-gray-200 hover:border-gray-300"
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span className="text-xs font-medium">{type.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Date <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="date"
-              value={scheduledDate}
-              onChange={(e) => setScheduledDate(e.target.value)}
-              min={today}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Time <span className="text-red-500">*</span>
-            </label>
-            <div className="flex items-center gap-2">
-              <select
-                value={scheduledTime.split(":")[0]}
-                onChange={(e) => {
-                  const hour = e.target.value;
-                  const minute = scheduledTime.split(":")[1] || "00";
-                  setScheduledTime(`${hour}:${minute}`);
-                }}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              >
-                {Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => (
-                  <option key={hour} value={hour.toString().padStart(2, "0")}>
-                    {new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", {
-                      hour: "numeric",
-                      hour12: true,
-                    })}
-                  </option>
-                ))}
-              </select>
-              <span className="text-gray-500 font-medium">:</span>
-              <select
-                value={scheduledTime.split(":")[1] || "00"}
-                onChange={(e) => {
-                  const hour = scheduledTime.split(":")[0] || "09";
-                  setScheduledTime(`${hour}:${e.target.value}`);
-                }}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              >
-                {["00", "15", "30", "45"].map((minute) => (
-                  <option key={minute} value={minute}>
-                    {minute}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <p className="text-xs text-gray-500 mt-2">
-              Selected: {new Date(`2000-01-01T${scheduledTime}`).toLocaleTimeString("en-US", {
-                hour: "numeric",
-                minute: "2-digit",
-                hour12: true,
-              })}
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Duration
-            </label>
-            <select
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-            >
-              {durationOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Location field for in-person interviews */}
-          {interviewType === "IN_PERSON" && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Location
-              </label>
-              <input
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Office address or meeting room..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Notes (optional)
-            </label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Any notes or instructions for the interview..."
-              rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 resize-none"
-            />
-          </div>
-
-          {/* CC/BCC Fields - Email is always sent */}
-          <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => setShowCcBcc(!showCcBcc)}
-                className="text-sm text-green-600 hover:text-green-700 flex items-center gap-1"
-              >
-                {showCcBcc ? "Hide" : "Add"} CC/BCC
-              </button>
-
-              {showCcBcc && (
-                <div className="space-y-3 p-3 bg-gray-50 rounded-lg">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      CC (separate multiple emails with commas)
-                    </label>
-                    <input
-                      type="text"
-                      value={ccEmails}
-                      onChange={(e) => setCcEmails(e.target.value)}
-                      placeholder="manager@company.com, hr@company.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      BCC (separate multiple emails with commas)
-                    </label>
-                    <input
-                      type="text"
-                      value={bccEmails}
-                      onChange={(e) => setBccEmails(e.target.value)}
-                      placeholder="records@company.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-          {/* Attachments Section */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="block text-sm font-medium text-gray-700">
-                Attachments (optional)
-              </label>
-              <span className="text-xs text-gray-500">Max 10MB per file</span>
-            </div>
-
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-green-400 transition-colors">
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                onChange={handleFileSelect}
-                className="hidden"
-                accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex flex-col items-center gap-2 w-full text-gray-500 hover:text-green-600"
-              >
-                <Upload className="w-6 h-6" />
-                <span className="text-sm">Click to upload files</span>
-                <span className="text-xs text-gray-400">PDF, DOC, DOCX, TXT, PNG, JPG</span>
-              </button>
-            </div>
-
-            {attachments.length > 0 && (
-              <div className="space-y-2">
-                {attachments.map((file, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-2 bg-gray-50 rounded-lg"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Paperclip className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <span className="text-sm text-gray-700 truncate">{file.name}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeAttachment(index)}
-                      className="p-1 text-gray-400 hover:text-red-500 flex-shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {interviewType === "VIDEO" && (
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
-              A Microsoft Teams meeting link will be created automatically if your Microsoft account is connected.
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg flex-shrink-0">
-          <button
-            onClick={onClose}
-            disabled={isScheduling}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSchedule}
-            disabled={!scheduledDate || !scheduledTime || isScheduling}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {isScheduling ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Scheduling...
-              </>
-            ) : (
-              <>
-                <Calendar className="w-4 h-4" />
-                Schedule Interview
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Reschedule Interview Modal
-function RescheduleInterviewModal({
-  applicationId,
-  interview,
-  candidateName,
-  jobTitle,
-  onClose,
-  onSuccess,
-  isRescheduling,
-  setIsRescheduling,
-}: {
-  applicationId: string;
-  interview: Interview;
-  candidateName: string;
-  jobTitle: string;
-  onClose: () => void;
-  onSuccess: () => void;
-  isRescheduling: boolean;
-  setIsRescheduling: (value: boolean) => void;
-}) {
-  // Pre-populate with current interview data
-  const currentDate = new Date(interview.scheduledAt);
-  const [scheduledDate, setScheduledDate] = useState(
-    currentDate.toISOString().split("T")[0]
-  );
-  const [scheduledTime, setScheduledTime] = useState(
-    currentDate.toTimeString().slice(0, 5)
-  );
-  const [durationMinutes, setDurationMinutes] = useState(interview.durationMinutes);
-  const [location, setLocation] = useState(interview.location || "");
-  const [reason, setReason] = useState("");
-  const [ccEmails, setCcEmails] = useState("");
-  const [bccEmails, setBccEmails] = useState("");
-  const [showCcBcc, setShowCcBcc] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const parseEmails = (emailString: string): string[] => {
-    return emailString
-      .split(/[,;]/)
-      .map((e) => e.trim())
-      .filter((e) => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
-  };
-
-  const durationOptions = [
-    { value: 30, label: "30 minutes" },
-    { value: 45, label: "45 minutes" },
-    { value: 60, label: "1 hour" },
-    { value: 90, label: "1.5 hours" },
-    { value: 120, label: "2 hours" },
-  ];
-
-  const handleReschedule = async () => {
-    if (!scheduledDate || !scheduledTime) {
-      setError("Please select date and time");
-      return;
-    }
-
-    const scheduledAt = new Date(`${scheduledDate}T${scheduledTime}`);
-    if (scheduledAt <= new Date()) {
-      setError("Interview time must be in the future");
-      return;
-    }
-
-    setIsRescheduling(true);
-    setError(null);
-
-    try {
-      const res = await fetch(
-        `/api/applications/${applicationId}/interviews/${interview.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            scheduledAt: scheduledAt.toISOString(),
-            durationMinutes,
-            location: location.trim() || undefined,
-            reason: reason.trim() || undefined,
-            sendNotification: true, // Always send notification on reschedule
-            ccEmails: parseEmails(ccEmails),
-            bccEmails: parseEmails(bccEmails),
-          }),
-        }
-      );
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        onSuccess();
-      } else {
-        setError(data.error || "Failed to reschedule interview");
-      }
-    } catch (err) {
-      console.error("Reschedule interview failed:", err);
-      setError("An error occurred. Please try again.");
-    } finally {
-      setIsRescheduling(false);
-    }
-  };
-
-  const today = new Date().toISOString().split("T")[0];
-
-  const interviewTypeLabels: Record<string, string> = {
-    VIDEO: "Video Call",
-    IN_PERSON: "In-Person",
-    PHONE: "Phone Call",
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white rounded-lg shadow-xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              Reschedule Interview
-            </h2>
-            <p className="text-sm text-gray-500">
-              {candidateName} - {jobTitle}
-            </p>
-            <p className="text-xs text-gray-400 mt-1">
-              {interviewTypeLabels[interview.type] || interview.type} •{" "}
-              Currently: {currentDate.toLocaleDateString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-              })} at {currentDate.toLocaleTimeString("en-US", {
-                hour: "numeric",
-                minute: "2-digit",
-              })}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-4 overflow-y-auto flex-1">
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              New Date <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="date"
-              value={scheduledDate}
-              onChange={(e) => setScheduledDate(e.target.value)}
-              min={today}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              New Time <span className="text-red-500">*</span>
-            </label>
-            <div className="grid grid-cols-4 gap-2">
-              {[
-                "09:00", "09:30", "10:00", "10:30",
-                "11:00", "11:30", "12:00", "12:30",
-                "13:00", "13:30", "14:00", "14:30",
-                "15:00", "15:30", "16:00", "16:30",
-                "17:00", "17:30", "18:00", "18:30",
-              ].map((time) => (
-                <button
-                  key={time}
-                  type="button"
-                  onClick={() => setScheduledTime(time)}
-                  className={`py-2 px-2 text-sm rounded-lg border transition-colors ${
-                    scheduledTime === time
-                      ? "border-blue-500 bg-blue-50 text-blue-700 font-medium"
-                      : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
-                  }`}
-                >
-                  {new Date(`2000-01-01T${time}`).toLocaleTimeString("en-US", {
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hour12: true,
-                  })}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-gray-500 mt-2">
-              Need a different time?{" "}
-              <input
-                type="time"
-                value={scheduledTime}
-                onChange={(e) => setScheduledTime(e.target.value)}
-                className="inline-block w-24 px-2 py-1 ml-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Duration
-            </label>
-            <select
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              {durationOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {interview.type === "IN_PERSON" && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Location
-              </label>
-              <input
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Office address or meeting room..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Reason for Rescheduling
-            </label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Optional: Let the candidate know why you're rescheduling..."
-              rows={2}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
-            />
-          </div>
-
-          {/* Email notification info - always sends on reschedule */}
-          <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700 flex items-center gap-2">
-            <Mail className="h-4 w-4 flex-shrink-0" />
-            <span>A notification email will be sent to the candidate with the updated schedule.</span>
-          </div>
-
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={() => setShowCcBcc(!showCcBcc)}
-              className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
-            >
-              {showCcBcc ? "Hide" : "Add"} CC/BCC
-            </button>
-
-            {showCcBcc && (
-              <div className="space-y-3 p-3 bg-gray-50 rounded-lg">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    CC (separate multiple emails with commas)
-                  </label>
-                  <input
-                    type="text"
-                    value={ccEmails}
-                    onChange={(e) => setCcEmails(e.target.value)}
-                    placeholder="manager@company.com, hr@company.com"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    BCC (separate multiple emails with commas)
-                  </label>
-                  <input
-                    type="text"
-                    value={bccEmails}
-                    onChange={(e) => setBccEmails(e.target.value)}
-                    placeholder="records@company.com"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {interview.type === "VIDEO" && (
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
-              The existing Microsoft Teams meeting will be updated with the new time.
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg flex-shrink-0">
-          <button
-            onClick={onClose}
-            disabled={isRescheduling}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleReschedule}
-            disabled={!scheduledDate || !scheduledTime || isRescheduling}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {isRescheduling ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Rescheduling...
-              </>
-            ) : (
-              <>
-                <RotateCcw className="w-4 h-4" />
-                Reschedule Interview
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Attachment Upload Modal
-function AttachmentUploadModal({
-  applicationId,
-  onClose,
-  onSuccess,
-}: {
-  applicationId: string;
-  onClose: () => void;
-  onSuccess: () => void | Promise<void>;
-}) {
-  const [displayName, setDisplayName] = useState("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Check file type (PDF only)
-      if (file.type !== "application/pdf") {
-        setError("Only PDF files are allowed");
-        return;
-      }
-      // Check file size (max 10MB)
-      if (file.size > 10 * 1024 * 1024) {
-        setError("File size must be less than 10MB");
-        return;
-      }
-      setSelectedFile(file);
-      // Pre-fill display name with file name (without extension)
-      if (!displayName) {
-        setDisplayName(file.name.replace(/\.pdf$/i, ""));
-      }
-      setError(null);
-    }
-  };
-
-  const handleUpload = async () => {
-    if (!selectedFile || !displayName.trim()) return;
-
-    setIsUploading(true);
-    setError(null);
-
-    try {
-      const formData = new FormData();
-      formData.append("file", selectedFile);
-      formData.append("displayName", displayName.trim());
-
-      const res = await fetch(`/api/applications/${applicationId}/attachments`, {
-        method: "POST",
-        body: formData,
-      });
-
-      if (res.ok) {
-        await onSuccess();
-        onClose();
-      } else {
-        const data = await res.json();
-        setError(data.error || "Failed to upload file");
-      }
-    } catch (err) {
-      console.error("Upload failed:", err);
-      setError("An error occurred. Please try again.");
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-white rounded-lg shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h2 className="text-lg font-semibold text-gray-900">Upload Attachment</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-4">
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
-              {error}
-            </div>
-          )}
-
-          {/* File Selection */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Select PDF File <span className="text-red-500">*</span>
-            </label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,application/pdf"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full px-4 py-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400 transition-colors flex flex-col items-center gap-2"
-            >
-              {selectedFile ? (
-                <>
-                  <FileText className="w-8 h-8 text-green-600" />
-                  <span className="text-sm font-medium text-gray-900">{selectedFile.name}</span>
-                  <span className="text-xs text-gray-500">
-                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Upload className="w-8 h-8 text-gray-400" />
-                  <span className="text-sm text-gray-600">Click to select a PDF file</span>
-                  <span className="text-xs text-gray-400">Max file size: 10MB</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Display Name */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Display Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="e.g., Resume, Recommendation Letter, Portfolio"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              This name will be shown in the attachments list
-            </p>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg">
-          <button
-            onClick={onClose}
-            disabled={isUploading}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleUpload}
-            disabled={!selectedFile || !displayName.trim() || isUploading}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {isUploading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Uploading...
-              </>
-            ) : (
-              <>
-                <Upload className="w-4 h-4" />
-                Upload
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function ApplicantDetailPage() {
+export default function ApplicantDetailClient() {
   const params = useParams();
   const router = useRouter();
   const { user } = useUser();
   const jobId = params.id as string;
   const candidateId = params.candidateId as string;
 
+  // Prevent hydration mismatch: SWR persistent cache has data on client but not server
+  const [hasMounted, setHasMounted] = useState(false);
+  useEffect(() => { setHasMounted(true); }, []);
+
   const [activeTab, setActiveTab] = useState<"overview" | "communication" | "interviews" | "activity" | "notes">("overview");
   const [showMicrosoftWarning, setShowMicrosoftWarning] = useState(false);
-  const [activeProfileTab, setActiveProfileTab] = useState<"profile" | "attachments">("profile");
+  const [activeProfileTab, setActiveProfileTab] = useState<"profile" | "attachments" | "coverLetter">("profile");
   const [showAIMatchReport, setShowAIMatchReport] = useState(false);
   const [isMatchExpanded, setIsMatchExpanded] = useState(true);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
@@ -2490,7 +211,7 @@ export default function ApplicantDetailPage() {
   const { data, error, isLoading, mutate } = useSWR<{
     success: boolean;
     data: ApplicationData;
-  }>(`/api/jobs/${jobId}/applicants/${candidateId}`, fetcher, {
+  }>(`/api/jobs/${jobId}/applicants/${candidateId}`, {
     revalidateOnFocus: false,
     refreshInterval: 30000, // Refresh every 30 seconds
   });
@@ -2526,6 +247,7 @@ export default function ApplicantDetailPage() {
             candidateEmail,
             jobTitle,
             companyName: "SecureMax",
+            senderName: user?.fullName,
           });
           subject = `Application Received - ${jobTitle} Position`;
           templateType = "INITIAL_ACKNOWLEDGEMENT";
@@ -2537,6 +259,7 @@ export default function ApplicantDetailPage() {
             candidateEmail,
             jobTitle,
             companyName: "SecureMax",
+            senderName: user?.fullName,
             subject,
             messageBody: `Your application status has been updated.`,
           });
@@ -2563,7 +286,6 @@ export default function ApplicantDetailPage() {
           return; // Don't update status if email failed
         }
 
-        console.log(`[Stage Change] Email sent successfully for ${newStatus} stage`);
       }
 
       // Email sent successfully (or not required), now update the status
@@ -2613,7 +335,7 @@ export default function ApplicantDetailPage() {
     }
   };
 
-  const handleConfirmReject = async () => {
+  const handleConfirmReject = async (reason: string) => {
     if (!application || isUpdatingStatus) return;
     setIsUpdatingStatus(true);
 
@@ -2624,6 +346,7 @@ export default function ApplicantDetailPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           rejectedAtStage: application.status, // Track where in the pipeline rejection occurred
+          rejectedReason: reason, // Reason for rejection
         }),
       });
 
@@ -2657,13 +380,18 @@ export default function ApplicantDetailPage() {
       });
 
       if (res.ok) {
-        mutate();
-        fetchCommunications(); // Refresh communication tab data
-        setShowRejectionEmailConfirm(false); // Hide confirmation dialog on success
+        await mutate(); // Wait for revalidation before re-enabling
+        fetchCommunications();
+        setShowRejectionEmailConfirm(false);
+        // Don't reset isSendingRejectionEmail — mutate() sets rejectionEmailSentAt
+        // which hides the button entirely, so no need to re-enable it
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "Failed to send rejection email");
+        setIsSendingRejectionEmail(false);
       }
     } catch (err) {
       console.error("Failed to send rejection email:", err);
-    } finally {
       setIsSendingRejectionEmail(false);
     }
   };
@@ -2750,7 +478,6 @@ export default function ApplicantDetailPage() {
       !hasAutoTriggeredAIMatch.current
     ) {
       hasAutoTriggeredAIMatch.current = true;
-      console.log("[AI Match] Auto-triggering AI match analysis for application:", application.id);
       handleRunAIMatch();
     }
   }, [application?.id, application?.aiMatchScore, isRunningAIMatch]);
@@ -2816,6 +543,8 @@ export default function ApplicantDetailPage() {
 
   // Derived state for UI logic
   const isRejected = application?.status === "REJECTED";
+  const isWithdrawn = application?.status === "WITHDRAWN";
+  const isClosedStatus = isRejected || isWithdrawn; // Can't add notes, attachments, or schedule interviews
   const isHired = application?.status === "HIRED";
   const isInScreeningStage = application?.status === "SCREENING";
   const isInInterviewStage = application?.status === "INTERVIEW";
@@ -2824,8 +553,8 @@ export default function ApplicantDetailPage() {
     ? getStageIndex(application.status) >= getStageIndex("INTERVIEW") || isRejected
     : false;
 
-  // Loading state with skeletons
-  if (isLoading) {
+  // Loading state with skeletons (also show on SSR to avoid hydration mismatch with SWR cache)
+  if (!hasMounted || isLoading) {
     return (
       <div className="min-h-screen bg-[#F8F9FA]">
         <SkeletonHeader />
@@ -3259,7 +988,7 @@ export default function ApplicantDetailPage() {
               <div className="bg-white rounded-lg border p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="font-medium text-gray-900">Scheduled Interviews</h3>
-                  {!isRejected && (
+                  {!isClosedStatus && (
                     <button
                       onClick={() => {
                         if (!user?.microsoftConnected) {
@@ -3296,22 +1025,46 @@ export default function ApplicantDetailPage() {
                               {interview.status}
                             </span>
                           </div>
-                          {!isRejected && (
+                          {!isClosedStatus && (
                             <div className="flex items-center gap-2 flex-wrap">
                               {interview.status === "SCHEDULED" && (
                                 <>
                                   <button
                                     onClick={async () => {
-                                      if (!confirm("Mark this interview as complete?")) return;
+                                      // Optimistic update - instantly update UI
+                                      mutate(
+                                        (current) => {
+                                          if (!current?.data) return current;
+                                          return {
+                                            ...current,
+                                            data: {
+                                              ...current.data,
+                                              interviews: current.data.interviews.map((i: Interview) =>
+                                                i.id === interview.id ? { ...i, status: "COMPLETED" } : i
+                                              ),
+                                            },
+                                          };
+                                        },
+                                        false // Don't revalidate yet
+                                      );
                                       try {
                                         const res = await fetch(
-                                          `/api/applications/${application?.id}/interviews/${interview.id}/complete`,
-                                          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) }
+                                          `/api/interviews/${interview.id}`,
+                                          {
+                                            method: "PATCH",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ status: "COMPLETED" })
+                                          }
                                         );
-                                        if (res.ok) {
+                                        if (!res.ok) {
+                                          // Revert on error
                                           mutate();
+                                          const errData = await res.json();
+                                          console.error("Failed to complete interview:", errData.error);
                                         }
                                       } catch (error) {
+                                        // Revert on error
+                                        mutate();
                                         console.error("Error completing interview:", error);
                                       }
                                     }}
@@ -3343,7 +1096,7 @@ export default function ApplicantDetailPage() {
                                   </button>
                                 </>
                               )}
-                              {interview.meetingUrl && interview.status !== "CANCELLED" && (
+                              {interview.meetingUrl && interview.status === "SCHEDULED" && (
                                 <a
                                   href={interview.meetingUrl}
                                   target="_blank"
@@ -3386,7 +1139,7 @@ export default function ApplicantDetailPage() {
                 <h3 className="font-medium text-gray-900 mb-4">Notes</h3>
 
                 {/* Add Note Form - Hidden for rejected applicants */}
-                {!isRejected && (
+                {!isClosedStatus && (
                   <div className="mb-6">
                     <textarea
                       value={newNoteContent}
@@ -3586,6 +1339,19 @@ export default function ApplicantDetailPage() {
                       {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5
                     </span>
                   </button>
+                  {application.coverLetter && (
+                    <button
+                      onClick={() => setActiveProfileTab("coverLetter")}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
+                        activeProfileTab === "coverLetter"
+                          ? "bg-green-600 text-white"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      }`}
+                    >
+                      <FileText className="h-4 w-4" />
+                      Cover Letter
+                    </button>
+                  )}
                 </div>
                 {candidate.linkedinUrl && (
                   <a
@@ -3676,6 +1442,50 @@ export default function ApplicantDetailPage() {
                         )}
                       </div>
                     </div>
+
+                    {/* Certifications */}
+                    {candidate.certifications && candidate.certifications.length > 0 && (
+                      <div>
+                        <h3 className="font-medium text-gray-900 mb-4">Certifications</h3>
+                        <div className="space-y-4">
+                          {candidate.certifications.map((cert, index) => (
+                            <div key={cert.id || `cert-${index}`} className="flex gap-6">
+                              <div className="w-40 flex-shrink-0">
+                                {cert.issueDate && (
+                                  <div className="text-sm font-medium text-gray-900">
+                                    {formatDate(cert.issueDate)}
+                                    {cert.expiryDate && ` - ${formatDate(cert.expiryDate)}`}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex-1">
+                                <div>
+                                  <h4 className="font-medium text-gray-900">{cert.name}</h4>
+                                  {cert.issuer && (
+                                    <p className="text-gray-600">{cert.issuer}</p>
+                                  )}
+                                  {cert.credentialId && (
+                                    <p className="text-xs text-gray-500 mt-1">
+                                      Credential ID: {cert.credentialId}
+                                    </p>
+                                  )}
+                                  {cert.credentialUrl && (
+                                    <a
+                                      href={cert.credentialUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-xs text-blue-600 hover:underline flex items-center gap-1 mt-1"
+                                    >
+                                      Verify Credential <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -3683,9 +1493,9 @@ export default function ApplicantDetailPage() {
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <p className="text-sm text-gray-500">
-                        {(application.attachments?.length || 0)}/5 attachments used
+                        {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5 attachments used
                       </p>
-                      {!isRejected && (application.attachments?.length || 0) < 5 && (
+                      {!isClosedStatus && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
                         <button
                           onClick={() => setShowAttachmentUploadModal(true)}
                           className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
@@ -3770,7 +1580,7 @@ export default function ApplicantDetailPage() {
                         <p className="text-sm text-gray-400 mb-4">
                           Add supporting documents like offer letters, assessments, or reference checks
                         </p>
-                        {!isRejected && (
+                        {!isClosedStatus && (
                           <button
                             onClick={() => setShowAttachmentUploadModal(true)}
                             className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700"
@@ -3781,6 +1591,19 @@ export default function ApplicantDetailPage() {
                         )}
                       </div>
                     )}
+                  </div>
+                )}
+
+                {activeProfileTab === "coverLetter" && application.coverLetter && (
+                  <div>
+                    <div className="prose prose-sm max-w-none">
+                      <h3 className="font-medium text-gray-900 mb-4">Cover Letter</h3>
+                      <div className="bg-gray-50 rounded-lg p-4 border">
+                        <p className="whitespace-pre-wrap text-gray-700 leading-relaxed">
+                          {application.coverLetter}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -3826,16 +1649,23 @@ export default function ApplicantDetailPage() {
               <div className="mt-4">
                 <div className="flex gap-0.5 mb-1">
                   {PIPELINE_STAGES.map((stage, idx) => {
-                    // Get the stage at which rejection happened (default to NEW if not set)
+                    // Get the stage at which rejection/withdrawal happened (default to NEW if not set)
                     const rejectedAtStageIdx = isRejected
                       ? (application.rejectedAtStage
                           ? getStageIndex(application.rejectedAtStage)
                           : 0) // Default to NEW (0) if rejectedAtStage is not set
                       : -1;
+                    const withdrawnAtStageIdx = isWithdrawn
+                      ? (application.withdrawnAtStage
+                          ? getStageIndex(application.withdrawnAtStage)
+                          : 0) // Default to NEW (0) if withdrawnAtStage is not set
+                      : -1;
 
                     const isBeforeRejection = isRejected && idx < rejectedAtStageIdx;
                     const isRejectionStage = isRejected && idx === rejectedAtStageIdx;
-                    const isActive = !isRejected && idx <= currentStageIndex;
+                    const isBeforeWithdrawal = isWithdrawn && idx < withdrawnAtStageIdx;
+                    const isWithdrawalStage = isWithdrawn && idx === withdrawnAtStageIdx;
+                    const isActive = !isClosedStatus && idx <= currentStageIndex;
 
                     return (
                       <div
@@ -3843,6 +1673,8 @@ export default function ApplicantDetailPage() {
                         className={`h-1.5 flex-1 rounded-full ${
                           isRejectionStage ? "bg-red-500" :
                           isBeforeRejection ? "bg-green-500" :
+                          isWithdrawalStage ? "bg-amber-500" :
+                          isBeforeWithdrawal ? "bg-green-500" :
                           isActive ? "bg-green-500" : "bg-gray-200"
                         }`}
                       />
@@ -3859,12 +1691,24 @@ export default function ApplicantDetailPage() {
                       : -1;
                     const isRejectionStage = isRejected && idx === rejectedAtStageIdx;
 
+                    // Get the stage at which withdrawal happened
+                    const withdrawnAtStageIdx = isWithdrawn
+                      ? (application.withdrawnAtStage
+                          ? getStageIndex(application.withdrawnAtStage)
+                          : 0)
+                      : -1;
+                    const isWithdrawalStage = isWithdrawn && idx === withdrawnAtStageIdx;
+
                     return (
                       <span
                         key={stage.key}
-                        className={isRejectionStage ? "text-red-500 font-medium" : "text-gray-400"}
+                        className={
+                          isRejectionStage ? "text-red-500 font-medium" :
+                          isWithdrawalStage ? "text-amber-600 font-medium" :
+                          "text-gray-400"
+                        }
                       >
-                        {isRejectionStage ? "Rejected" : stage.label}
+                        {isRejectionStage ? "Rejected" : isWithdrawalStage ? "Withdrawn" : stage.label}
                       </span>
                     );
                   })}
@@ -3879,8 +1723,13 @@ export default function ApplicantDetailPage() {
                       <XCircle className="w-4 h-4" />
                       <span className="font-medium text-sm">Candidate Rejected</span>
                     </div>
+                    {application.rejectedReason && (
+                      <p className="text-sm text-red-700 mb-1">
+                        <span className="font-medium">Reason:</span> {application.rejectedReason}
+                      </p>
+                    )}
                     <p className="text-xs text-red-600">
-                      This candidate has been rejected. No further actions can be taken.
+                      No further actions can be taken.
                     </p>
                   </div>
                   {/* Send Rejection Email Button - only if not already sent */}
@@ -3935,6 +1784,25 @@ export default function ApplicantDetailPage() {
                       <span>Rejection email sent {formatFullDateTime(application.rejectionEmailSentAt)}</span>
                     </div>
                   )}
+                </div>
+              ) : isWithdrawn ? (
+                <div className="mt-4">
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <div className="flex items-center gap-2 text-amber-700 mb-1">
+                      <AlertCircle className="w-4 h-4" />
+                      <span className="font-medium text-sm">Candidate Withdrawn</span>
+                    </div>
+                    <p className="text-xs text-amber-600">
+                      This candidate withdrew their application{application.withdrawnAt ? ` on ${formatFullDateTime(application.withdrawnAt)}` : ""}.
+                    </p>
+                    {application.withdrawnReason && (
+                      <div className="mt-2 pt-2 border-t border-amber-200">
+                        <p className="text-xs text-amber-700">
+                          <span className="font-medium">Reason:</span> {application.withdrawnReason}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : isHired ? (
                 // Show success message for HIRED candidates - no action buttons needed
@@ -4074,6 +1942,8 @@ export default function ApplicantDetailPage() {
                                   ? "bg-green-100 text-green-700"
                                   : linkedApp.applicationStatus === "REJECTED"
                                   ? "bg-red-100 text-red-700"
+                                  : linkedApp.applicationStatus === "WITHDRAWN"
+                                  ? "bg-yellow-100 text-yellow-700"
                                   : linkedApp.applicationStatus === "INTERVIEW"
                                   ? "bg-blue-100 text-blue-700"
                                   : linkedApp.applicationStatus === "OFFER"
@@ -4108,7 +1978,7 @@ export default function ApplicantDetailPage() {
                     {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5
                   </span>
                 </div>
-                {!isRejected && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
+                {!isClosedStatus && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
                   <button
                     onClick={() => setShowAttachmentUploadModal(true)}
                     className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
@@ -4131,7 +2001,7 @@ export default function ApplicantDetailPage() {
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <a
-                          href={candidate.resumeUrl}
+                          href={getResumeDownloadUrl(candidate)}
                           download={candidate.resumeFileName || "resume"}
                           className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
                           title="Download"
@@ -4182,7 +2052,7 @@ export default function ApplicantDetailPage() {
                           >
                             <Download className="h-4 w-4" />
                           </a>
-                          {!isRejected && (
+                          {!isClosedStatus && (
                             <div className="relative">
                               <button
                                 onClick={() => setConfirmDeleteId(confirmDeleteId === attachment.id ? null : attachment.id)}

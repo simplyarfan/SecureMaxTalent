@@ -7,8 +7,6 @@ import { Loader2, AlertCircle, Lock, CheckCircle, Eye, EyeOff, Shield } from "lu
 import { clsx } from "clsx";
 import useSWR from "swr";
 
-const fetcher = (url: string) => fetch(url, { credentials: "include" }).then((res) => res.json());
-
 export default function SetPasswordPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -23,7 +21,7 @@ export default function SetPasswordPage() {
   });
 
   // Check if user is logged in and needs to set password
-  const { data: userData, isLoading: isLoadingUser } = useSWR("/api/portal/auth/me", fetcher);
+  const { data: userData, isLoading: isLoadingUser } = useSWR("/api/portal/auth/me");
 
   useEffect(() => {
     if (!isLoadingUser && !userData?.success) {

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import useSWR, { mutate } from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import {
   ArrowLeft,
   Clock,
@@ -77,7 +77,8 @@ interface ApprovalsResponse {
   data: ApprovalRequest[];
 }
 
-export default function ApprovalsPage() {
+export default function ApprovalsClient() {
+  const { mutate } = useSWRConfig();
   const { isHiringManager } = useUser();
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);

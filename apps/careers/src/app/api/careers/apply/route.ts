@@ -9,9 +9,13 @@ import {
 import { uploadApplicationFile, generateVisitorId } from "@/lib/onedrive";
 import { queueAIMatchScore } from "@/lib/background-jobs";
 import { NotificationType, ApplicationSource, DocumentType } from "@prisma/client";
-import { parseCV, ParsedCVData } from "@/lib/cv-parser";
-import { extractTextFromPDF } from "@/lib/pdf-parser";
-import { extractTextFromDOCX } from "@/lib/docx-parser";
+import {
+  parseCVFromBuffer,
+  validateCVContent,
+  extractTextFromPDF,
+  extractTextFromDOCX,
+} from "@apex-talent/utils/parsers";
+import type { ParsedCVData } from "@apex-talent/utils/parsers";
 
 // Max file size: 10MB
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -22,6 +26,20 @@ const ALLOWED_CV_TYPES = [
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
+
+// Allowed file types for attachments (more permissive)
+const ALLOWED_ATTACHMENT_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+];
+
+const MAX_ATTACHMENTS = 4;
 
 // Helper function to parse date strings (same as Recruiter Add flow)
 function parseDate(dateStr: string | undefined | null): Date | null {
@@ -105,11 +123,22 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const jobId = formData.get("jobId") as string | null;
     const cv = formData.get("cv") as File | null;
+    const cvSource = formData.get("cvSource") as "profile" | "custom" | null;
     const coverLetter = formData.get("coverLetter") as string | null;
     const expectedSalary = formData.get("expectedSalary") as string | null;
     const noticePeriod = formData.get("noticePeriod") as string | null;
     const source = formData.get("source") as string | null;
     const sourceDetail = formData.get("sourceDetail") as string | null;
+    const providedParsedData = formData.get("parsedData") as string | null;
+
+    // Get all attachments (multiple files with same key)
+    const attachmentFiles: File[] = [];
+    const attachmentEntries = formData.getAll("attachments");
+    for (const entry of attachmentEntries) {
+      if (entry instanceof File && entry.size > 0) {
+        attachmentFiles.push(entry);
+      }
+    }
 
     // Validate required fields
     if (!jobId) {
@@ -131,6 +160,29 @@ export async function POST(request: Request) {
       if (!ALLOWED_CV_TYPES.includes(cv.type)) {
         return NextResponse.json(
           { success: false, error: "CV must be a PDF, DOC, or DOCX file" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Validate attachments
+    if (attachmentFiles.length > MAX_ATTACHMENTS) {
+      return NextResponse.json(
+        { success: false, error: `Maximum ${MAX_ATTACHMENTS} attachments allowed` },
+        { status: 400 }
+      );
+    }
+
+    for (const file of attachmentFiles) {
+      if (file.size > MAX_FILE_SIZE) {
+        return NextResponse.json(
+          { success: false, error: `Attachment "${file.name}" exceeds 10MB limit` },
+          { status: 400 }
+        );
+      }
+      if (!ALLOWED_ATTACHMENT_TYPES.includes(file.type)) {
+        return NextResponse.json(
+          { success: false, error: `Attachment "${file.name}" is not a supported file type` },
           { status: 400 }
         );
       }
@@ -185,6 +237,7 @@ export async function POST(request: Request) {
         },
         experience: true,
         education: true,
+        certifications: true,
       },
     });
 
@@ -200,9 +253,27 @@ export async function POST(request: Request) {
     let cvDocument = null;
     let parsedCVData: ParsedCVData | null = null;
     let finalResumeUrl: string | null = null;
+    let finalResumeFileName: string | null = null;
 
-    // Process CV if provided
-    if (cv) {
+    // Determine CV source
+    const useProfileCV = cvSource === 'profile' || (!cv && cvSource !== 'custom');
+
+    // If using profile CV, get it from existing candidate or account profile
+    if (useProfileCV) {
+      // Use existing profile resume if available
+      if (candidate?.resumeUrl) {
+        finalResumeUrl = candidate.resumeUrl;
+        finalResumeFileName = candidate.resumeFileName || null;
+        console.log("[Portal Apply] Using existing profile CV:", finalResumeFileName);
+      } else if (candidate?.attachments?.[0]?.fileUrl) {
+        finalResumeUrl = candidate.attachments[0].fileUrl;
+        finalResumeFileName = candidate.attachments[0].fileName;
+        console.log("[Portal Apply] Using profile attachment as CV:", finalResumeFileName);
+      }
+    }
+
+    // Process custom CV if provided
+    if (cv && cvSource === 'custom') {
       // Generate visitor ID for file storage
       const visitorId = generateVisitorId();
 
@@ -210,7 +281,64 @@ export async function POST(request: Request) {
       const arrayBuffer = await cv.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
-      // Upload CV to OneDrive
+      // STEP 1: Extract CV text using the shared parser pipeline.
+      let cvText: string | null = null;
+
+      if (cv.type === "application/pdf") {
+        try {
+          cvText = await extractTextFromPDF(buffer, { maxLength: 80_000 });
+        } catch (extractError) {
+          console.error("[Portal Apply] Failed to extract text from PDF:", extractError);
+          return NextResponse.json(
+            { success: false, error: "Could not read the PDF. Please try a different file." },
+            { status: 400 }
+          );
+        }
+      } else if (
+        cv.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        cv.type === "application/msword"
+      ) {
+        try {
+          cvText = await extractTextFromDOCX(buffer, { maxLength: 80_000 });
+        } catch (extractError) {
+          console.error("[Portal Apply] Failed to extract text from CV:", extractError);
+          return NextResponse.json(
+            { success: false, error: "Could not read the document. Please try a different file." },
+            { status: 400 }
+          );
+        }
+      }
+
+      // STEP 2: Fast CV validation (regex-based, no AI)
+      if (!cvText || cvText.trim().length < 50) {
+        return NextResponse.json(
+          { success: false, error: "Could not extract enough text from the CV. Please upload a clearer document." },
+          { status: 400 }
+        );
+      }
+
+      const validation = validateCVContent(cvText);
+      if (!validation.isValid) {
+        const typeLabels: Record<string, string> = {
+          invoice: "an invoice or billing document",
+          cover_letter: "a cover letter",
+          letter: "a letter of recommendation",
+          other: "not a CV/resume",
+        };
+        const detectedLabel = typeLabels[validation.detectedType] || "not a CV/resume";
+
+        return NextResponse.json(
+          {
+            success: false,
+            error: validation.message || `This document appears to be ${detectedLabel}. Please upload your CV/resume containing your work experience, education, and contact information.`,
+            code: "INVALID_CV",
+            detectedType: validation.detectedType,
+          },
+          { status: 400 }
+        );
+      }
+
+      // STEP 3: Upload CV to OneDrive (only if validation passed)
       try {
         const uploadResult = await uploadApplicationFile(
           buffer,
@@ -236,6 +364,7 @@ export async function POST(request: Request) {
         });
 
         finalResumeUrl = uploadResult.downloadUrl;
+        finalResumeFileName = cv.name;
       } catch (uploadError) {
         console.error("[Portal Apply] Failed to upload CV:", uploadError);
         return NextResponse.json(
@@ -244,45 +373,32 @@ export async function POST(request: Request) {
         );
       }
 
-      // Parse CV to extract structured data
+      // STEP 4: Use provided parsed data (user-reviewed) OR parse CV
       try {
-        let cvText: string | null = null;
-
-        // Extract text based on file type
-        if (cv.type === "application/pdf") {
-          cvText = await extractTextFromPDF(buffer);
-        } else if (
-          cv.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-          cv.type === "application/msword"
-        ) {
-          cvText = await extractTextFromDOCX(buffer);
+        // Check if user-reviewed parsed data was provided
+        if (providedParsedData) {
+          try {
+            parsedCVData = JSON.parse(providedParsedData) as ParsedCVData;
+            console.log("[Portal Apply] Using user-reviewed parsed data:", {
+              fullName: parsedCVData.fullName,
+              skills: parsedCVData.skills?.length || 0,
+              experience: parsedCVData.experience?.length || 0,
+              education: parsedCVData.education?.length || 0,
+            });
+          } catch (jsonError) {
+            console.error("[Portal Apply] Failed to parse provided data, falling back to extraction:", jsonError);
+            // Fall through to parse CV
+          }
         }
 
-        // Parse the extracted text if we have enough content
-        if (cvText && cvText.trim().length >= 50) {
-          parsedCVData = await parseCV(cvText);
-          console.log("[Portal Apply] CV parsed successfully:", {
-            fileType: cv.type,
-            location: parsedCVData.location,
-            skills: parsedCVData.skills?.length || 0,
-            experience: parsedCVData.experience?.length || 0,
-            education: parsedCVData.education?.length || 0,
-          });
-        } else {
-          console.log("[Portal Apply] CV text too short or empty to parse:", {
-            fileType: cv.type,
-            textLength: cvText?.trim().length || 0,
-          });
+        // If no provided data or parsing failed, parse the CV from buffer
+        if (!parsedCVData) {
+          parsedCVData = await parseCVFromBuffer(buffer, cv.name);
         }
       } catch (parseError) {
         // CV parsing failure shouldn't block the application
         console.error("[Portal Apply] CV parsing failed (non-blocking):", parseError);
       }
-    }
-
-    // Use resume URL from attachment if no new CV uploaded
-    if (!finalResumeUrl && candidate?.attachments?.[0]?.fileUrl) {
-      finalResumeUrl = candidate.attachments[0].fileUrl;
     }
 
     // Create or update candidate with parsed CV data (matching Recruiter Add flow)
@@ -307,20 +423,20 @@ export async function POST(request: Request) {
           currentTitle: parsedCVData?.currentTitle || null,
           currentCompany: parsedCVData?.currentCompany || null,
           summary: parsedCVData?.summary || null,
-          parsedData: parsedCVData ? {
+          parsedData: parsedCVData ? JSON.parse(JSON.stringify({
             ...parsedCVData,
             parsedAt: new Date().toISOString(),
-          } : undefined,
+          })) : undefined,
 
           // Resume file info
           resumeUrl: finalResumeUrl,
-          resumeFileName: cv?.name || null,
+          resumeFileName: finalResumeFileName,
 
           // Create structured experience records (like Recruiter Add)
           experience: parsedCVData?.experience?.length
             ? {
                 create: parsedCVData.experience
-                  .filter((exp) => exp.company) // company is required
+                  .filter((exp) => exp.company && exp.title) // Both required
                   .map((exp) => ({
                     title: exp.title,
                     company: exp.company,
@@ -329,8 +445,9 @@ export async function POST(request: Request) {
                     endDate: parseDate(exp.endDate),
                     isCurrent: exp.isCurrent || false,
                     description: exp.description || null,
-                    achievements: exp.achievements || [],
-                    skills: exp.skills || [],
+                    // Ensure achievements and skills are always arrays (CV parser may return string)
+                    achievements: Array.isArray(exp.achievements) ? exp.achievements : (exp.achievements ? [String(exp.achievements)] : []),
+                    skills: Array.isArray(exp.skills) ? exp.skills : (exp.skills ? [String(exp.skills)] : []),
                   })),
               }
             : undefined,
@@ -338,15 +455,34 @@ export async function POST(request: Request) {
           // Create structured education records (like Recruiter Add)
           education: parsedCVData?.education?.length
             ? {
-                create: parsedCVData.education.map((edu) => ({
-                  institution: edu.institution,
-                  degree: edu.degree || null,
-                  field: edu.field || null,
-                  startDate: parseDate(edu.startDate),
-                  endDate: parseDate(edu.endDate),
-                  grade: edu.grade || null,
-                  achievements: edu.achievements || [],
-                })),
+                create: parsedCVData.education
+                  .filter((edu) => edu.institution) // Institution is required
+                  .map((edu) => ({
+                    institution: edu.institution,
+                    degree: edu.degree || null,
+                    field: edu.field || null,
+                    startDate: parseDate(edu.startDate),
+                    endDate: parseDate(edu.endDate),
+                    grade: edu.grade || null,
+                    // Ensure achievements is always an array (CV parser may return string)
+                    achievements: Array.isArray(edu.achievements) ? edu.achievements : (edu.achievements ? [String(edu.achievements)] : []),
+                  })),
+              }
+            : undefined,
+
+          // Create certification records
+          certifications: parsedCVData?.certifications?.length
+            ? {
+                create: parsedCVData.certifications
+                  .filter((cert) => cert.name) // Name is required
+                  .map((cert) => ({
+                    name: cert.name,
+                    issuer: cert.issuer || null,
+                    issueDate: parseDate(cert.issueDate),
+                    expiryDate: parseDate(cert.expiryDate),
+                    credentialId: cert.credentialId || null,
+                    credentialUrl: cert.credentialUrl || null,
+                  })),
               }
             : undefined,
         },
@@ -361,12 +497,15 @@ export async function POST(request: Request) {
           },
           experience: true,
           education: true,
+          certifications: true,
         },
       });
     } else {
-      // Update existing candidate with new parsed data if CV was uploaded
+      // Update existing candidate with parsed CV data if custom CV was uploaded
+      // IMPORTANT: For tailored CVs, we only update: skills, experience, education, certifications
+      // We do NOT update contact info, URLs, or other profile fields to preserve candidate's profile
       if (parsedCVData) {
-        // Delete existing experience and education records to replace with new ones
+        // Delete existing experience, education, and certifications to replace with new ones
         await prisma.$transaction([
           prisma.candidateExperience.deleteMany({
             where: { candidateId: candidate.id },
@@ -374,35 +513,34 @@ export async function POST(request: Request) {
           prisma.candidateEducation.deleteMany({
             where: { candidateId: candidate.id },
           }),
+          prisma.candidateCertification.deleteMany({
+            where: { candidateId: candidate.id },
+          }),
         ]);
 
-        // Update candidate with all parsed fields
+        // Update candidate with ONLY core fields from tailored CV
         candidate = await prisma.candidate.update({
           where: { id: candidate.id },
           data: {
-            // Update with new parsed data
-            location: parsedCVData.location || candidate.location,
-            linkedinUrl: parsedCVData.linkedinUrl || candidate.linkedinUrl,
-            portfolioUrl: parsedCVData.portfolioUrl || candidate.portfolioUrl,
-            skills: parsedCVData.skills || candidate.skills,
-            experienceYears: parsedCVData.experienceYears || candidate.experienceYears,
-            currentTitle: parsedCVData.currentTitle || candidate.currentTitle,
-            currentCompany: parsedCVData.currentCompany || candidate.currentCompany,
-            summary: parsedCVData.summary || candidate.summary,
-            parsedData: {
+            // Only update skills from tailored CV (merge or replace based on preference)
+            skills: parsedCVData.skills?.length ? parsedCVData.skills : candidate.skills,
+
+            // Update resume info for this application
+            resumeUrl: finalResumeUrl || candidate.resumeUrl,
+            resumeFileName: finalResumeFileName || candidate.resumeFileName,
+
+            // Store parsed data for reference
+            parsedData: JSON.parse(JSON.stringify({
               ...parsedCVData,
               parsedAt: new Date().toISOString(),
-            },
-
-            // Update resume info
-            resumeUrl: finalResumeUrl || candidate.resumeUrl,
-            resumeFileName: cv?.name || candidate.resumeFileName,
+              parsedFromTailoredCV: true,
+            })),
 
             // Create new structured experience records
             experience: parsedCVData.experience?.length
               ? {
                   create: parsedCVData.experience
-                    .filter((exp) => exp.company)
+                    .filter((exp) => exp.company && exp.title) // Both required
                     .map((exp) => ({
                       title: exp.title,
                       company: exp.company,
@@ -411,8 +549,9 @@ export async function POST(request: Request) {
                       endDate: parseDate(exp.endDate),
                       isCurrent: exp.isCurrent || false,
                       description: exp.description || null,
-                      achievements: exp.achievements || [],
-                      skills: exp.skills || [],
+                      // Ensure achievements and skills are always arrays (CV parser may return string)
+                      achievements: Array.isArray(exp.achievements) ? exp.achievements : (exp.achievements ? [String(exp.achievements)] : []),
+                      skills: Array.isArray(exp.skills) ? exp.skills : (exp.skills ? [String(exp.skills)] : []),
                     })),
                 }
               : undefined,
@@ -420,15 +559,34 @@ export async function POST(request: Request) {
             // Create new structured education records
             education: parsedCVData.education?.length
               ? {
-                  create: parsedCVData.education.map((edu) => ({
-                    institution: edu.institution,
-                    degree: edu.degree || null,
-                    field: edu.field || null,
-                    startDate: parseDate(edu.startDate),
-                    endDate: parseDate(edu.endDate),
-                    grade: edu.grade || null,
-                    achievements: edu.achievements || [],
-                  })),
+                  create: parsedCVData.education
+                    .filter((edu) => edu.institution) // Institution is required
+                    .map((edu) => ({
+                      institution: edu.institution,
+                      degree: edu.degree || null,
+                      field: edu.field || null,
+                      startDate: parseDate(edu.startDate),
+                      endDate: parseDate(edu.endDate),
+                      grade: edu.grade || null,
+                      // Ensure achievements is always an array (CV parser may return string)
+                      achievements: Array.isArray(edu.achievements) ? edu.achievements : (edu.achievements ? [String(edu.achievements)] : []),
+                    })),
+                }
+              : undefined,
+
+            // Create new certification records
+            certifications: parsedCVData.certifications?.length
+              ? {
+                  create: parsedCVData.certifications
+                    .filter((cert) => cert.name) // Name is required
+                    .map((cert) => ({
+                      name: cert.name,
+                      issuer: cert.issuer || null,
+                      issueDate: parseDate(cert.issueDate),
+                      expiryDate: parseDate(cert.expiryDate),
+                      credentialId: cert.credentialId || null,
+                      credentialUrl: cert.credentialUrl || null,
+                    })),
                 }
               : undefined,
           },
@@ -443,6 +601,7 @@ export async function POST(request: Request) {
             },
             experience: true,
             education: true,
+            certifications: true,
           },
         });
       }
@@ -471,7 +630,7 @@ export async function POST(request: Request) {
       currentCompany: candidate.currentCompany,
       summary: candidate.summary,
       resumeUrl: finalResumeUrl || candidate.resumeUrl,
-      resumeFileName: cv?.name || candidate.resumeFileName,
+      resumeFileName: finalResumeFileName || candidate.resumeFileName,
       experience: candidate.experience?.map((exp) => ({
         title: exp.title,
         company: exp.company,
@@ -492,6 +651,14 @@ export async function POST(request: Request) {
         grade: edu.grade,
         achievements: edu.achievements,
       })) || [],
+      certifications: candidate.certifications?.map((cert) => ({
+        name: cert.name,
+        issuer: cert.issuer,
+        issueDate: cert.issueDate?.toISOString(),
+        expiryDate: cert.expiryDate?.toISOString(),
+        credentialId: cert.credentialId,
+        credentialUrl: cert.credentialUrl,
+      })) || [],
       snapshotAt: new Date().toISOString(),
     };
 
@@ -502,8 +669,8 @@ export async function POST(request: Request) {
         jobId,
         status: "NEW",
         resumeUrl: finalResumeUrl,
-        resumeFileName: cv?.name || candidate.resumeFileName || null,
-        profileSnapshot, // Point-in-time snapshot of profile
+        resumeFileName: finalResumeFileName || candidate.resumeFileName || null,
+        profileSnapshot: JSON.parse(JSON.stringify(profileSnapshot)), // Point-in-time snapshot of profile (serialized for Prisma JSON field)
         coverLetter: coverLetter || null,
         source: ApplicationSource.DIRECT,
         sourceDetail: sourceDetail || "Portal Application",
@@ -528,6 +695,56 @@ export async function POST(request: Request) {
           candidateId: candidate.id,
         },
       });
+    }
+
+    // Upload and create ApplicationAttachment records for additional attachments
+    const uploadedAttachments: { fileName: string; displayName: string }[] = [];
+    if (attachmentFiles.length > 0) {
+      const visitorId = generateVisitorId();
+
+      for (const file of attachmentFiles) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const buffer = Buffer.from(arrayBuffer);
+
+          // Upload to OneDrive
+          const uploadResult = await uploadApplicationFile(
+            buffer,
+            file.name,
+            jobId,
+            visitorId,
+            "attachment",
+            file.type
+          );
+
+          // Create ApplicationAttachment record
+          await prisma.applicationAttachment.create({
+            data: {
+              applicationId: application.id,
+              displayName: file.name.replace(/\.[^/.]+$/, ""), // Remove extension for display
+              fileName: uploadResult.fileName,
+              fileType: file.type,
+              fileSize: file.size,
+              fileUrl: uploadResult.downloadUrl,
+              storagePath: uploadResult.folderPath,
+            },
+          });
+
+          uploadedAttachments.push({
+            fileName: uploadResult.fileName,
+            displayName: file.name,
+          });
+
+          console.log(`[Portal Apply] Attachment uploaded: ${file.name}`);
+        } catch (attachError) {
+          // Log but don't fail the whole application for attachment failures
+          console.error(`[Portal Apply] Failed to upload attachment ${file.name}:`, attachError);
+        }
+      }
+
+      if (uploadedAttachments.length > 0) {
+        console.log(`[Portal Apply] Successfully uploaded ${uploadedAttachments.length} attachment(s)`);
+      }
     }
 
     // Create activity record for application submission (matches Guest Apply flow)

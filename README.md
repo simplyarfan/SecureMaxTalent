@@ -76,7 +76,7 @@ Built-in tools for candidate engagement:
 | Styling | Tailwind CSS 4, Framer Motion |
 | Database | PostgreSQL (Neon Serverless) |
 | ORM | Prisma |
-| Cache | Redis (Upstash) |
+| Cache | PostgreSQL-backed distributed cache + in-memory L1 |
 | Auth | JWT, NextAuth.js |
 | Storage | Microsoft OneDrive (Graph API) |
 | AI | Custom ML Models |
@@ -117,7 +117,7 @@ securemaxtalent/
 - Node.js 20+
 - pnpm 8+
 - PostgreSQL (or Neon account)
-- Redis (or Upstash account)
+- PostgreSQL (Neon or equivalent; used for DB and distributed cache/rate limits)
 - Microsoft Azure AD app (for OneDrive)
 
 ### Installation

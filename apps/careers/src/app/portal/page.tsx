@@ -18,6 +18,9 @@ import {
   Calendar,
   Mail,
   LayoutDashboard,
+  X,
+  AlertTriangle,
+  XCircle,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -35,6 +38,7 @@ interface Application {
   id: string;
   status: string;
   appliedAt: string;
+  withdrawnAtStage?: string;
   job: {
     id: string;
     title: string;
@@ -59,13 +63,7 @@ interface UserData {
   applications: Application[];
 }
 
-const fetcher = async (url: string) => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Not authenticated");
-  return res.json();
-};
-
-const formatStatus = (status: string) => {
+const formatStatus = (status: string, withdrawnAtStage?: string) => {
   const statuses: Record<string, { label: string; color: string; bgColor: string; step: number }> = {
     NEW: { label: "Under Review", color: "text-blue-600", bgColor: "bg-blue-50 border-blue-200", step: 1 },
     SCREENING: { label: "Screening", color: "text-purple-600", bgColor: "bg-purple-50 border-purple-200", step: 2 },
@@ -73,10 +71,24 @@ const formatStatus = (status: string) => {
     OFFER: { label: "Offer", color: "text-green-600", bgColor: "bg-green-50 border-green-200", step: 4 },
     HIRED: { label: "Hired", color: "text-white", bgColor: "bg-green-600 border-green-600", step: 5 },
     REJECTED: { label: "Not Selected", color: "text-slate-500", bgColor: "bg-slate-50 border-slate-200", step: 0 },
-    WITHDRAWN: { label: "Withdrawn", color: "text-slate-400", bgColor: "bg-slate-50 border-slate-200", step: 0 },
+    WITHDRAWN: { label: "Withdrawn", color: "text-amber-600", bgColor: "bg-amber-50 border-amber-200", step: 0 },
     HIRED_ELSEWHERE: { label: "Position Filled", color: "text-slate-400", bgColor: "bg-slate-50 border-slate-200", step: 0 },
   };
-  return statuses[status] || { label: status, color: "text-slate-600", bgColor: "bg-slate-50 border-slate-200", step: 0 };
+  const baseStatus = statuses[status] || { label: status, color: "text-slate-600", bgColor: "bg-slate-50 border-slate-200", step: 0 };
+
+  // If withdrawn, show what stage they withdrew at
+  if (status === "WITHDRAWN" && withdrawnAtStage) {
+    const stageLabels: Record<string, string> = {
+      NEW: "Review",
+      SCREENING: "Screening",
+      INTERVIEW: "Interview",
+      OFFER: "Offer",
+    };
+    const stageLabel = stageLabels[withdrawnAtStage] || withdrawnAtStage;
+    return { ...baseStatus, label: `Withdrawn at ${stageLabel}` };
+  }
+
+  return baseStatus;
 };
 
 const formatEmploymentType = (type: string) => {
@@ -103,24 +115,66 @@ const getRelativeTime = (date: string) => {
 };
 
 // Application Timeline Component
-function ApplicationTimeline({ status }: { status: string }) {
-  const statusInfo = formatStatus(status);
+function ApplicationTimeline({ status, withdrawnAtStage }: { status: string; withdrawnAtStage?: string }) {
+  const statusInfo = formatStatus(status, withdrawnAtStage);
   const steps = [
-    { label: "Applied", step: 1 },
-    { label: "Screening", step: 2 },
-    { label: "Interview", step: 3 },
-    { label: "Offer", step: 4 },
-    { label: "Hired", step: 5 },
+    { label: "Applied", step: 1, key: "NEW" },
+    { label: "Screening", step: 2, key: "SCREENING" },
+    { label: "Interview", step: 3, key: "INTERVIEW" },
+    { label: "Offer", step: 4, key: "OFFER" },
+    { label: "Hired", step: 5, key: "HIRED" },
   ];
 
   const currentStep = statusInfo.step;
-  const isRejected = ["REJECTED", "WITHDRAWN", "HIRED_ELSEWHERE"].includes(status);
+  const isRejected = status === "REJECTED";
+  const isWithdrawn = status === "WITHDRAWN";
+  const isOther = status === "HIRED_ELSEWHERE";
 
-  if (isRejected) {
+  // Get the step index for withdrawn stage
+  const stageOrder: Record<string, number> = { NEW: 1, SCREENING: 2, INTERVIEW: 3, OFFER: 4, HIRED: 5 };
+  const withdrawnAtStep = withdrawnAtStage ? stageOrder[withdrawnAtStage] || 1 : 1;
+
+  if (isRejected || isOther) {
     return (
       <div className="flex items-center gap-2 text-sm text-slate-400">
         <div className="w-2 h-2 rounded-full bg-slate-300" />
         <span>{statusInfo.label}</span>
+      </div>
+    );
+  }
+
+  // Withdrawn with stage indicator (yellow)
+  if (isWithdrawn) {
+    return (
+      <div className="flex items-center gap-1">
+        {steps.map((step, idx) => {
+          const isBeforeWithdrawal = step.step < withdrawnAtStep;
+          const isWithdrawalStage = step.step === withdrawnAtStep;
+
+          return (
+            <div key={step.step} className="flex items-center">
+              <div
+                className={clsx(
+                  "w-2 h-2 rounded-full transition-colors",
+                  isWithdrawalStage ? "bg-amber-500" :
+                  isBeforeWithdrawal ? "bg-primary" : "bg-slate-200"
+                )}
+                title={isWithdrawalStage ? "Withdrawn" : step.label}
+              />
+              {idx < steps.length - 1 && (
+                <div
+                  className={clsx(
+                    "w-4 h-0.5 transition-colors",
+                    isBeforeWithdrawal ? "bg-primary" : "bg-slate-200"
+                  )}
+                />
+              )}
+            </div>
+          );
+        })}
+        <span className="ml-2 text-xs font-medium text-amber-600">
+          {statusInfo.label}
+        </span>
       </div>
     );
   }
@@ -382,7 +436,23 @@ function CalendarView({ applications }: { applications: Application[] }) {
   );
 }
 
-export default function PortalDashboardPage() {
+// Withdrawal reasons
+const WITHDRAWAL_REASONS = [
+  "Accepted another offer",
+  "Salary/compensation not meeting expectations",
+  "Role not a good fit for my career goals",
+  "Personal/family circumstances",
+  "Relocation issues",
+  "Timeline doesn't work for me",
+  "Found a better opportunity",
+  "Other",
+];
+
+interface PortalDashboardClientProps {
+  initialData?: { success: boolean; data: UserData } | null;
+}
+
+export default function PortalDashboardClient() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"active" | "past" | "calendar">("active");
   const [resendingEmail, setResendingEmail] = useState(false);
@@ -390,6 +460,13 @@ export default function PortalDashboardPage() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const logoutRef = useRef<HTMLDivElement>(null);
+
+  // Withdraw modal state
+  const [withdrawModalApp, setWithdrawModalApp] = useState<Application | null>(null);
+  const [withdrawReason, setWithdrawReason] = useState("");
+  const [withdrawReasonDetail, setWithdrawReasonDetail] = useState("");
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
+  const [withdrawError, setWithdrawError] = useState("");
 
   // Close logout popup when clicking outside
   useEffect(() => {
@@ -404,9 +481,13 @@ export default function PortalDashboardPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showLogoutConfirm]);
 
-  const { data, isLoading, error } = useSWR<{ success: boolean; data: UserData }>(
+  const { data, isLoading, error, mutate } = useSWR<{ success: boolean; data: UserData }>(
     "/api/portal/auth/me",
-    fetcher
+    {
+      revalidateOnFocus: false,
+      dedupingInterval: 30000,
+      keepPreviousData: true,
+    }
   );
 
   useEffect(() => {
@@ -440,15 +521,166 @@ export default function PortalDashboardPage() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto" />
-          <p className="mt-4 text-slate-600">Loading your dashboard...</p>
+  const handleWithdraw = async () => {
+    if (!withdrawModalApp || !withdrawReason) return;
+
+    // If "Other" is selected, require detail
+    if (withdrawReason === "Other" && !withdrawReasonDetail.trim()) {
+      setWithdrawError("Please provide details for your withdrawal reason");
+      return;
+    }
+
+    setIsWithdrawing(true);
+    setWithdrawError("");
+
+    try {
+      const response = await fetch(`/api/portal/applications/${withdrawModalApp.id}/withdraw`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reason: withdrawReason,
+          reasonDetail: withdrawReason === "Other" ? withdrawReasonDetail.trim() : undefined,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to withdraw application");
+      }
+
+      // Refresh data and close modal
+      mutate();
+      setWithdrawModalApp(null);
+      setWithdrawReason("");
+      setWithdrawReasonDetail("");
+    } catch (err) {
+      setWithdrawError(err instanceof Error ? err.message : "Failed to withdraw application");
+    } finally {
+      setIsWithdrawing(false);
+    }
+  };
+
+  const openWithdrawModal = (app: Application) => {
+    setWithdrawModalApp(app);
+    setWithdrawReason("");
+    setWithdrawReasonDetail("");
+    setWithdrawError("");
+  };
+
+  const closeWithdrawModal = () => {
+    setWithdrawModalApp(null);
+    setWithdrawReason("");
+    setWithdrawReasonDetail("");
+    setWithdrawError("");
+  };
+
+  // Skeleton Components for fast perceived loading
+  const DashboardSkeleton = () => (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      {/* Header Skeleton */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="h-9 w-32 bg-slate-200 rounded animate-pulse" />
+            <div className="hidden md:flex items-center gap-2">
+              <div className="h-9 w-28 bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-9 w-24 bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-9 w-28 bg-slate-200 rounded-lg animate-pulse" />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-9 w-9 bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-9 w-20 bg-slate-200 rounded-lg animate-pulse" />
+            </div>
+          </div>
         </div>
-      </div>
-    );
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+        {/* Welcome Section Skeleton */}
+        <div className="mb-8">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="h-8 w-64 bg-slate-200 rounded animate-pulse" />
+              <div className="h-5 w-48 bg-slate-200 rounded mt-2 animate-pulse" />
+            </div>
+            <div className="hidden sm:block h-10 w-32 bg-slate-200 rounded-lg animate-pulse" />
+          </div>
+        </div>
+
+        {/* Stats Grid Skeleton */}
+        <div className="grid grid-cols-3 gap-4 mb-8">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-white rounded-xl border border-slate-200 p-5">
+              <div className="w-10 h-10 rounded-lg bg-slate-200 animate-pulse mb-3" />
+              <div className="h-8 w-12 bg-slate-200 rounded animate-pulse" />
+              <div className="h-4 w-28 bg-slate-200 rounded mt-2 animate-pulse" />
+            </div>
+          ))}
+        </div>
+
+        {/* Applications Section Skeleton */}
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          {/* Tabs Skeleton */}
+          <div className="border-b border-slate-200 px-6">
+            <div className="flex gap-6 py-4">
+              <div className="h-5 w-20 bg-slate-200 rounded animate-pulse" />
+              <div className="h-5 w-16 bg-slate-200 rounded animate-pulse" />
+              <div className="h-5 w-20 bg-slate-200 rounded animate-pulse" />
+            </div>
+          </div>
+
+          {/* Application Items Skeleton */}
+          <div className="divide-y divide-slate-100">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-slate-200 animate-pulse flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="h-5 w-48 bg-slate-200 rounded animate-pulse" />
+                    <div className="h-4 w-32 bg-slate-200 rounded mt-2 animate-pulse" />
+                    <div className="flex gap-4 mt-3">
+                      <div className="h-4 w-24 bg-slate-200 rounded animate-pulse" />
+                      <div className="h-4 w-20 bg-slate-200 rounded animate-pulse" />
+                      <div className="h-4 w-28 bg-slate-200 rounded animate-pulse" />
+                    </div>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-2">
+                    {[1, 2, 3, 4, 5].map((j) => (
+                      <div key={j} className="flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-slate-200 animate-pulse" />
+                        {j < 5 && <div className="w-4 h-0.5 bg-slate-200 animate-pulse" />}
+                      </div>
+                    ))}
+                    <div className="h-4 w-20 bg-slate-200 rounded ml-2 animate-pulse" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+
+      {/* Footer Skeleton */}
+      <footer className="border-t border-slate-200 bg-white mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <div className="h-6 w-24 bg-slate-200 rounded animate-pulse" />
+              <div className="h-4 w-48 bg-slate-200 rounded animate-pulse" />
+            </div>
+            <div className="flex items-center gap-6">
+              <div className="h-4 w-16 bg-slate-200 rounded animate-pulse" />
+              <div className="h-4 w-14 bg-slate-200 rounded animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+
+  if (isLoading) {
+    return <DashboardSkeleton />;
   }
 
   if (!data?.data) {
@@ -470,7 +702,7 @@ export default function PortalDashboardPage() {
   const scheduledInterviewCount = scheduledInterviews.length;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-slate-50">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -571,7 +803,7 @@ export default function PortalDashboardPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
         {/* Welcome Section */}
         <div className="mb-8">
           <div className="flex items-start justify-between">
@@ -783,14 +1015,44 @@ export default function PortalDashboardPage() {
 
                             {/* Timeline on mobile */}
                             <div className="sm:hidden mt-3">
-                              <ApplicationTimeline status={app.status} />
+                              <ApplicationTimeline status={app.status} withdrawnAtStage={app.withdrawnAtStage} />
                             </div>
                           </div>
 
                           {/* Timeline on larger screens - centered vertically */}
-                          <div className="hidden sm:block flex-shrink-0">
-                            <ApplicationTimeline status={app.status} />
+                          <div className="hidden sm:flex sm:items-center sm:gap-4 flex-shrink-0">
+                            <ApplicationTimeline status={app.status} withdrawnAtStage={app.withdrawnAtStage} />
+                            {/* Withdraw button for active applications */}
+                            {activeTab === "active" && (
+                              <button
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  openWithdrawModal(app);
+                                }}
+                                className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 hover:border-red-300 rounded-lg transition-colors flex items-center gap-1.5"
+                                title="Withdraw application"
+                              >
+                                <XCircle className="w-4 h-4" />
+                                Withdraw
+                              </button>
+                            )}
                           </div>
+
+                          {/* Withdraw button on mobile */}
+                          {activeTab === "active" && (
+                            <div className="sm:hidden mt-3 flex justify-end">
+                              <button
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  openWithdrawModal(app);
+                                }}
+                                className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 hover:border-red-300 rounded-lg transition-colors flex items-center gap-1.5"
+                              >
+                                <XCircle className="w-4 h-4" />
+                                Withdraw
+                              </button>
+                            </div>
+                          )}
 
                         </div>
                       </div>
@@ -823,6 +1085,138 @@ export default function PortalDashboardPage() {
           </div>
         </div>
       </footer>
+
+      {/* Withdraw Application Modal */}
+      {withdrawModalApp && (
+        <div className="fixed inset-0 z-50 overflow-y-auto">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/50 transition-opacity"
+            onClick={closeWithdrawModal}
+          />
+
+          {/* Modal */}
+          <div className="flex min-h-full items-center justify-center p-4">
+            <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl">
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-slate-200">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900">Withdraw Application</h2>
+                  <p className="text-sm text-slate-500 mt-0.5">
+                    {withdrawModalApp.job.title} at {withdrawModalApp.job.company.name}
+                  </p>
+                </div>
+                <button
+                  onClick={closeWithdrawModal}
+                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Content */}
+              <div className="p-6">
+                <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg mb-6">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-amber-800">This action cannot be undone</p>
+                    <p className="text-sm text-amber-600 mt-0.5">
+                      Once withdrawn, you won&apos;t be able to reapply to this position immediately.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-3">
+                      Why are you withdrawing? <span className="text-red-500">*</span>
+                    </label>
+                    <div className="space-y-2">
+                      {WITHDRAWAL_REASONS.map((reason) => (
+                        <label
+                          key={reason}
+                          className={clsx(
+                            "flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors",
+                            withdrawReason === reason
+                              ? "border-primary bg-primary/5"
+                              : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            name="withdrawReason"
+                            value={reason}
+                            checked={withdrawReason === reason}
+                            onChange={(e) => {
+                              setWithdrawReason(e.target.value);
+                              setWithdrawError("");
+                            }}
+                            className="w-4 h-4 text-primary focus:ring-primary border-slate-300"
+                          />
+                          <span className="text-sm text-slate-700">{reason}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Text input for "Other" reason */}
+                  {withdrawReason === "Other" && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Please provide details <span className="text-red-500">*</span>
+                      </label>
+                      <textarea
+                        value={withdrawReasonDetail}
+                        onChange={(e) => {
+                          setWithdrawReasonDetail(e.target.value);
+                          setWithdrawError("");
+                        }}
+                        placeholder="Please tell us why you're withdrawing..."
+                        rows={3}
+                        className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
+                      />
+                    </div>
+                  )}
+
+                  {/* Error message */}
+                  {withdrawError && (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <p className="text-sm text-red-600">{withdrawError}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+                <button
+                  onClick={closeWithdrawModal}
+                  className="px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleWithdraw}
+                  disabled={!withdrawReason || (withdrawReason === "Other" && !withdrawReasonDetail.trim()) || isWithdrawing}
+                  className="px-4 py-2.5 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {isWithdrawing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Withdrawing...
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="w-4 h-4" />
+                      Withdraw Application
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

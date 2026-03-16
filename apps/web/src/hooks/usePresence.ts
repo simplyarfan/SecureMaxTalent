@@ -1,82 +1,84 @@
 "use client";
 
-import { useEffect, useCallback, useState } from "react";
-import useSWR from "swr";
-
-const HEARTBEAT_INTERVAL = 30000; // 30 seconds
-
-// Fetcher for online users
-const onlineUsersFetcher = async (url: string) => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Failed to fetch online users");
-  const data = await res.json();
-  return data.data?.onlineUserIds || [];
-};
+import { useEffect, useState, useRef, useCallback } from "react";
+import { getPusherClient, disconnectPusher } from "@/lib/pusher-client";
+import type { PresenceChannel, Members } from "pusher-js";
 
 /**
- * Hook to manage user presence and heartbeat
- * Call this in the main layout to keep user online
+ * Hook to manage Pusher presence connection.
+ * Connects to a company-scoped presence channel for real-time online/offline tracking.
+ *
+ * @param companyId - The company ID to scope the presence channel
+ * @param userId - Current user's ID
+ * @param enabled - Only connect when true (user authenticated)
  */
-export function usePresenceHeartbeat() {
-  const sendHeartbeat = useCallback(async () => {
-    try {
-      await fetch("/api/presence/heartbeat", { method: "POST" });
-    } catch (error) {
-      console.error("Failed to send heartbeat:", error);
-    }
+export function usePresenceChannel(
+  companyId: string | undefined,
+  userId: string | undefined,
+  enabled: boolean = true
+) {
+  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
+  const channelRef = useRef<PresenceChannel | null>(null);
+
+  const updateMembers = useCallback((members: Members) => {
+    const ids: string[] = [];
+    members.each((member: { id: string }) => {
+      ids.push(member.id);
+    });
+    setOnlineUserIds(ids);
   }, []);
 
   useEffect(() => {
-    // Send initial heartbeat
-    sendHeartbeat();
+    if (!enabled || !companyId || !userId) return;
 
-    // Set up interval for heartbeats
-    const interval = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL);
+    const pusher = getPusherClient();
+    const channelName = `presence-company-${companyId}`;
+    const channel = pusher.subscribe(channelName) as PresenceChannel;
+    channelRef.current = channel;
 
-    // Handle visibility change - send heartbeat when tab becomes visible
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        sendHeartbeat();
+    // When subscription succeeds, get initial member list
+    channel.bind("pusher:subscription_succeeded", (members: Members) => {
+      updateMembers(members);
+    });
+
+    // When a new member comes online
+    channel.bind("pusher:member_added", () => {
+      if (channel.members) {
+        updateMembers(channel.members);
       }
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    });
 
-    // Handle beforeunload - optional cleanup
-    const handleBeforeUnload = () => {
-      // Use sendBeacon for reliable last-ditch request
-      navigator.sendBeacon("/api/presence/heartbeat");
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
+    // When a member goes offline
+    channel.bind("pusher:member_removed", () => {
+      if (channel.members) {
+        updateMembers(channel.members);
+      }
+    });
 
     return () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("beforeunload", handleBeforeUnload);
+      channel.unbind_all();
+      pusher.unsubscribe(channelName);
+      channelRef.current = null;
     };
-  }, [sendHeartbeat]);
+  }, [enabled, companyId, userId, updateMembers]);
+
+  return { onlineUserIds };
 }
 
 /**
- * Hook to get online users for admin/manager views
- * @param enabled - Whether to enable polling
- * @returns Object with onlineUserIds array and loading state
+ * Hook to get online users for admin/manager views.
+ * Wraps usePresenceChannel with a simpler API.
  */
-export function useOnlineUsers(enabled: boolean = true) {
-  const { data, error, isLoading, mutate } = useSWR<string[]>(
-    enabled ? "/api/presence/online" : null,
-    onlineUsersFetcher,
-    {
-      refreshInterval: 10000, // Poll every 10 seconds for updates
-      revalidateOnFocus: true,
-      dedupingInterval: 5000,
-    }
-  );
+export function useOnlineUsers(
+  companyId: string | undefined,
+  userId: string | undefined,
+  enabled: boolean = true
+) {
+  const { onlineUserIds } = usePresenceChannel(companyId, userId, enabled);
 
   return {
-    onlineUserIds: data || [],
-    isLoading,
-    error,
-    refresh: mutate,
+    onlineUserIds,
+    isLoading: false, // Pusher is always "loaded" once connected
   };
 }
 
@@ -85,4 +87,11 @@ export function useOnlineUsers(enabled: boolean = true) {
  */
 export function useIsUserOnline(userId: string, onlineUserIds: string[]) {
   return onlineUserIds.includes(userId);
+}
+
+/**
+ * Disconnect Pusher entirely (call on logout)
+ */
+export function cleanupPresence() {
+  disconnectPusher();
 }

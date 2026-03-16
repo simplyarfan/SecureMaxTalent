@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   MessageSquare,
   ArrowRight,
+  AlertTriangle,
+  FileSearch,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -66,6 +68,12 @@ export function GuestApplicationForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // CV Validation states
+  type CVValidationStatus = 'idle' | 'validating' | 'valid' | 'invalid';
+  const [cvValidationStatus, setCvValidationStatus] = useState<CVValidationStatus>('idle');
+  const [cvValidationError, setCvValidationError] = useState<string | null>(null);
+  const [cvAutoPopulated, setCvAutoPopulated] = useState(false);
+
   const handleInputChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -81,9 +89,13 @@ export function GuestApplicationForm({
     if (errors[name as keyof FormErrors]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
+    // Dismiss auto-populate banner when user edits name or email
+    if (cvAutoPopulated && (name === "fullName" || name === "email")) {
+      setCvAutoPopulated(false);
+    }
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -105,12 +117,65 @@ export function GuestApplicationForm({
       return;
     }
 
+    // Set file and start validation
     setCvFile(file);
     setErrors((prev) => ({ ...prev, cv: undefined }));
+    setCvValidationStatus('validating');
+    setCvValidationError(null);
+
+    try {
+      // Fast CV validation
+      const validationFormData = new FormData();
+      validationFormData.append("cv", file);
+
+      const validationResponse = await fetch("/api/careers/cv/validate", {
+        method: "POST",
+        body: validationFormData,
+      });
+
+      const validationResult = await validationResponse.json();
+
+      if (!validationResponse.ok || !validationResult.success) {
+        setCvValidationStatus('invalid');
+        setCvValidationError(validationResult.error || "This doesn't appear to be a valid CV/resume");
+        return;
+      }
+
+      // Validation passed
+      setCvValidationStatus('valid');
+
+      // Auto-populate name and email from parsed CV data
+      const parsed = validationResult.data?.parsed;
+      if (parsed) {
+        let didPopulate = false;
+        setFormData((prev) => {
+          const updated = { ...prev };
+          if (!prev.fullName.trim() && parsed.fullName) {
+            updated.fullName = parsed.fullName;
+            didPopulate = true;
+          }
+          if (!prev.email.trim() && parsed.email) {
+            updated.email = parsed.email;
+            didPopulate = true;
+          }
+          return updated;
+        });
+        if (didPopulate) {
+          setCvAutoPopulated(true);
+        }
+      }
+    } catch (error) {
+      console.error("CV validation error:", error);
+      // On network error, allow file (validation is optional enhancement)
+      setCvValidationStatus('valid');
+    }
   };
 
   const removeFile = () => {
     setCvFile(null);
+    setCvValidationStatus('idle');
+    setCvValidationError(null);
+    setCvAutoPopulated(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -218,6 +283,16 @@ export function GuestApplicationForm({
         </div>
       )}
 
+      {/* Auto-populated info banner */}
+      {cvAutoPopulated && (
+        <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-start gap-2">
+          <CheckCircle2 className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+          <p className="text-sm text-blue-700">
+            We extracted your name and email from your CV. Please verify the details below.
+          </p>
+        </div>
+      )}
+
       {/* Basic Info Section */}
       <div className="space-y-4">
         {/* Full Name */}
@@ -291,23 +366,75 @@ export function GuestApplicationForm({
         </label>
 
         {cvFile ? (
-          <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
-            <FileText className="w-8 h-8 text-green-600" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-green-900 truncate">
-                {cvFile.name}
-              </p>
-              <p className="text-xs text-green-600">
-                {(cvFile.size / 1024).toFixed(1)} KB
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={removeFile}
-              className="p-1.5 text-green-600 hover:bg-green-100 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+          <div className={clsx(
+            "p-4 border rounded-lg overflow-hidden",
+            cvValidationStatus === 'validating' && "bg-primary/5 border-primary/30",
+            cvValidationStatus === 'valid' && "bg-green-50 border-green-200",
+            cvValidationStatus === 'invalid' && "bg-red-50 border-red-200"
+          )}>
+            {/* Validation in progress */}
+            {cvValidationStatus === 'validating' && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <FileSearch className="w-6 h-6 text-primary animate-pulse" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-slate-900 truncate max-w-[200px]">
+                      {cvFile.name}
+                    </p>
+                    <p className="text-xs text-primary">Validating document...</p>
+                  </div>
+                </div>
+                <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                  <div className="bg-primary h-1.5 rounded-full animate-pulse w-2/3" />
+                </div>
+              </div>
+            )}
+
+            {/* Validation passed */}
+            {cvValidationStatus === 'valid' && (
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-green-900 truncate max-w-[200px]">
+                    {cvFile.name}
+                  </p>
+                  <p className="text-xs text-green-600">
+                    {(cvFile.size / 1024).toFixed(1)} KB • Valid CV detected
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={removeFile}
+                  className="p-1.5 text-green-600 hover:bg-green-100 rounded-lg transition-colors flex-shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            )}
+
+            {/* Validation failed */}
+            {cvValidationStatus === 'invalid' && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <AlertTriangle className="w-6 h-6 text-red-500 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-red-900 truncate max-w-[200px]">
+                      {cvFile.name}
+                    </p>
+                    <p className="text-xs text-red-600">
+                      {cvValidationError || "This doesn't appear to be a valid CV"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={removeFile}
+                  className="w-full py-2 text-sm font-medium text-red-700 bg-red-100 hover:bg-red-200 rounded-lg transition-colors"
+                >
+                  Choose Different File
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div
@@ -392,7 +519,7 @@ export function GuestApplicationForm({
         </button>
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || cvValidationStatus === 'validating' || cvValidationStatus === 'invalid'}
           className="flex-1 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {isSubmitting ? (

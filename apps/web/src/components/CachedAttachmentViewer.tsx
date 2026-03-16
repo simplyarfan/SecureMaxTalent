@@ -89,7 +89,12 @@ export function CachedAttachmentViewer({
         throw new Error(errorData.error || "Failed to load file content");
       }
 
-      const blob = await response.blob();
+      const rawBlob = await response.blob();
+      // Ensure correct MIME type for PDFs - the API might return application/octet-stream
+      // for files with missing fileType in the database
+      const blob = isPdf && rawBlob.type !== "application/pdf"
+        ? new Blob([rawBlob], { type: "application/pdf" })
+        : rawBlob;
       const url = URL.createObjectURL(blob);
 
       // Store in cache
@@ -211,32 +216,11 @@ export function CachedAttachmentViewer({
             </a>
           </div>
         </div>
-        {isPdf ? (
-          // Use object tag for PDF - native browser viewer
-          <object
-            data={blobUrl}
-            type="application/pdf"
-            className="w-full h-[500px]"
-          >
-            <div className="flex flex-col items-center justify-center py-12">
-              <AlertCircle className="h-8 w-8 text-gray-400 mb-3" />
-              <p className="text-sm text-gray-600 mb-4">Cannot preview PDF in browser</p>
-              <a
-                href={downloadUrl}
-                download={safeFileName}
-                className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700"
-              >
-                Download File
-              </a>
-            </div>
-          </object>
-        ) : (
-          <iframe
-            src={blobUrl}
-            className="w-full h-[500px] bg-white"
-            title={safeDisplayName}
-          />
-        )}
+        <iframe
+          src={blobUrl}
+          className="w-full h-[500px] bg-white"
+          title={safeDisplayName}
+        />
       </div>
     );
   }

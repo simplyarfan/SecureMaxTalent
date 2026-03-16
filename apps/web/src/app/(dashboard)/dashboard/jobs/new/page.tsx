@@ -99,7 +99,7 @@ export default function NewJobPage() {
   const [newBenefit, setNewBenefit] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Handle file upload and AI parsing
+  // Handle file upload and parsing
   const handleFileUpload = useCallback(async (file: File) => {
     setIsParsingFile(true);
     setParseStatus("idle");

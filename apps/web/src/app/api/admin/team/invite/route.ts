@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser, hashPassword } from "@/lib/auth";
+import { sendTeamInvitationEmail } from "@/lib/smtp-email";
 import crypto from "crypto";
 
 // POST /api/admin/team/invite - Invite a new team member
@@ -88,13 +89,27 @@ export async function POST(request: Request) {
       return newUser;
     });
 
-    // TODO: Send invitation email with tempPassword
-    // For now, we'll include the temp password in non-production responses
+    // Send invitation email with temporary password
+    const company = await prisma.company.findUnique({
+      where: { id: user.companyId },
+      select: { name: true },
+    });
+
+    try {
+      await sendTeamInvitationEmail(
+        email.toLowerCase(),
+        fullName,
+        tempPassword,
+        company?.name || "SecureMax"
+      );
+    } catch (emailError) {
+      console.error("Failed to send invitation email:", emailError);
+      // Don't fail the invite if email fails - user was already created
+    }
 
     return NextResponse.json({
       success: true,
       data: result,
-      ...(process.env.NODE_ENV !== "production" && { temporaryPassword: tempPassword }),
     });
   } catch (error) {
     console.error("Error inviting team member:", error);

@@ -55,7 +55,7 @@ export async function GET(request: Request) {
           orderBy: { scheduledAt: "asc" },
         });
       },
-      CACHE_TTL.TINY // 30 seconds
+      CACHE_TTL.MEDIUM // 5 minutes
     );
 
     return NextResponse.json({ success: true, data: interviews });

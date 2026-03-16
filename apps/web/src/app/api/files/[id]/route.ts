@@ -130,6 +130,15 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Require authentication for all file access
+    const user = await getCurrentUser();
+    if (!user?.id) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+
     const { id } = await params;
     const { searchParams } = new URL(request.url);
     const shouldDownload = searchParams.get("download") === "true";
@@ -177,15 +186,6 @@ export async function GET(
       });
 
       if (attachment && attachment.storagePath) {
-        // Verify user is authenticated
-        const user = await getCurrentUser();
-        if (!user?.id) {
-          return NextResponse.json(
-            { success: false, error: "Unauthorized" },
-            { status: 401, headers: corsHeaders }
-          );
-        }
-
         const oneDriveId = attachment.storagePath;
 
         // If download or view requested, proxy the file content
@@ -214,10 +214,26 @@ export async function GET(
             }
 
             const contentDisposition = shouldDownload ? "attachment" : "inline";
+            // Infer MIME type from extension if fileType is missing
+            let mimeType = attachment.fileType;
+            if (!mimeType) {
+              const ext = attachment.fileName.split(".").pop()?.toLowerCase();
+              const mimeMap: Record<string, string> = {
+                pdf: "application/pdf",
+                doc: "application/msword",
+                docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                png: "image/png",
+                jpg: "image/jpeg",
+                jpeg: "image/jpeg",
+                gif: "image/gif",
+                txt: "text/plain",
+              };
+              mimeType = (ext && mimeMap[ext]) || "application/octet-stream";
+            }
             return new NextResponse(fileContent.buffer as ArrayBuffer, {
               headers: {
                 ...corsHeaders,
-                "Content-Type": attachment.fileType || "application/octet-stream",
+                "Content-Type": mimeType,
                 "Content-Length": String(fileContent.length),
                 "Content-Disposition": `${contentDisposition}; filename="${encodeURIComponent(attachment.fileName)}"`,
                 "Cache-Control": "private, max-age=3600",
@@ -266,15 +282,6 @@ export async function GET(
     // If no document or attachment record found, try treating id as a direct OneDrive file ID
     // This handles cases like Candidate.resumeStoragePath which stores OneDrive IDs directly
     if (!document) {
-      // Verify user is authenticated before allowing direct OneDrive access
-      const user = await getCurrentUser();
-      if (!user?.id) {
-        return NextResponse.json(
-          { success: false, error: "Unauthorized" },
-          { status: 401, headers: corsHeaders }
-        );
-      }
-
       // Try to fetch file info from OneDrive directly
       try {
         const fileInfo = await getFileInfo(id);
@@ -304,10 +311,24 @@ export async function GET(
           }
 
           const contentDisposition = shouldDownload ? "attachment" : "inline";
+          // Infer MIME type from extension if missing
+          let resolvedMimeType = fileInfo.mimeType;
+          if (!resolvedMimeType) {
+            const ext = fileInfo.name.split(".").pop()?.toLowerCase();
+            const mimeMap: Record<string, string> = {
+              pdf: "application/pdf",
+              doc: "application/msword",
+              docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              png: "image/png",
+              jpg: "image/jpeg",
+              jpeg: "image/jpeg",
+            };
+            resolvedMimeType = (ext && mimeMap[ext]) || "application/octet-stream";
+          }
           return new NextResponse(fileContent.buffer as ArrayBuffer, {
             headers: {
               ...corsHeaders,
-              "Content-Type": fileInfo.mimeType || "application/octet-stream",
+              "Content-Type": resolvedMimeType,
               "Content-Length": String(fileContent.length),
               "Content-Disposition": `${contentDisposition}; filename="${encodeURIComponent(fileInfo.name)}"`,
               "Cache-Control": "private, max-age=3600",
@@ -337,17 +358,6 @@ export async function GET(
         return NextResponse.json(
           { success: false, error: "File not found" },
           { status: 404, headers: corsHeaders }
-        );
-      }
-    }
-
-    // For candidate documents, verify session
-    if (document.candidateId) {
-      const user = await getCurrentUser();
-      if (!user?.id) {
-        return NextResponse.json(
-          { success: false, error: "Unauthorized" },
-          { status: 401, headers: corsHeaders }
         );
       }
     }
@@ -401,10 +411,19 @@ export async function GET(
           }
         }
 
+        // Infer MIME type from extension if missing
+        let docMimeType = document.mimeType;
+        if (!docMimeType) {
+          const ext = document.fileName.split(".").pop()?.toLowerCase();
+          if (ext === "pdf") docMimeType = "application/pdf";
+          else if (ext === "doc") docMimeType = "application/msword";
+          else if (ext === "docx") docMimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+          else docMimeType = "application/octet-stream";
+        }
         return new NextResponse(fileContent.buffer as ArrayBuffer, {
           headers: {
             ...corsHeaders,
-            "Content-Type": document.mimeType || "application/octet-stream",
+            "Content-Type": docMimeType,
             "Content-Length": String(fileContent.length),
             "Content-Disposition": `inline; filename="${document.fileName}"`,
             // Cache for 1 hour

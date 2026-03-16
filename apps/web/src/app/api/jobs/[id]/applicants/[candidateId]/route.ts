@@ -25,6 +25,9 @@ const applicationInclude = {
       education: {
         orderBy: { startDate: "desc" as const },
       },
+      certifications: {
+        orderBy: { issueDate: "desc" as const },
+      },
       addedBy: {
         select: { id: true, fullName: true, role: true },
       },
@@ -100,32 +103,35 @@ export async function GET(
     const { id: jobId, candidateId: lookupId } = await params;
 
     // Try to find the application using different lookup strategies
-    // 1. First try by candidateId
+    // Optimized order: try applicationId first (most common from dashboard links),
+    // then candidateId, then guestApplicantId
+
+    // 1. First try by applicationId directly (fastest for dashboard links)
     let application = await prisma.application.findFirst({
       where: {
+        id: lookupId,
         jobId,
-        candidateId: lookupId,
       },
       include: applicationInclude,
     });
 
-    // 2. If not found, try by guestApplicantId
+    // 2. If not found, try by candidateId
     if (!application) {
       application = await prisma.application.findFirst({
         where: {
           jobId,
-          guestApplicantId: lookupId,
+          candidateId: lookupId,
         },
         include: applicationInclude,
       });
     }
 
-    // 3. If still not found, try by applicationId directly
+    // 3. If still not found, try by guestApplicantId
     if (!application) {
       application = await prisma.application.findFirst({
         where: {
-          id: lookupId,
           jobId,
+          guestApplicantId: lookupId,
         },
         include: applicationInclude,
       });
@@ -138,29 +144,83 @@ export async function GET(
       );
     }
 
-    // Fetch EmailLog entries for this specific application
-    const emailLogs = await prisma.emailLog.findMany({
-      where: {
-        applicationId: application.id,
-      },
-      include: {
-        sentBy: {
-          select: { id: true, fullName: true, avatarUrl: true },
-        },
-      },
-      orderBy: { sentAt: "desc" },
-    });
+    // Determine if this is a guest application (needed for linked apps query)
+    const isGuest = !!application.guestApplicantId && !application.candidateId;
+    const guestParsedData = application.guestApplicant?.parsedData as Record<string, unknown> | null;
 
-    // Get ALL activities for this application
-    const rawActivities = await prisma.activity.findMany({
-      where: { applicationId: application.id },
-      include: {
-        user: {
-          select: { id: true, fullName: true, avatarUrl: true },
+    // Get CV document for resume URL
+    const cvDocument = application.documents?.find(
+      (doc) => doc.documentType === "CV"
+    );
+
+    // Build linked applications query based on candidate type
+    const linkedAppsQuery = application.candidateId
+      ? prisma.application.findMany({
+          where: {
+            candidateId: application.candidateId,
+            id: { not: application.id },
+          },
+          include: {
+            job: {
+              select: {
+                id: true,
+                title: true,
+                department: true,
+                location: true,
+                status: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        })
+      : application.guestApplicantId
+        ? prisma.application.findMany({
+            where: {
+              guestApplicantId: application.guestApplicantId,
+              id: { not: application.id },
+            },
+            include: {
+              job: {
+                select: {
+                  id: true,
+                  title: true,
+                  department: true,
+                  location: true,
+                  status: true,
+                },
+              },
+            },
+            orderBy: { createdAt: "desc" },
+          })
+        : Promise.resolve([]);
+
+    // Run all additional queries in parallel for better performance
+    const [emailLogs, rawActivities, linkedApplications] = await Promise.all([
+      // Fetch EmailLog entries for this specific application
+      prisma.emailLog.findMany({
+        where: {
+          applicationId: application.id,
         },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+        include: {
+          sentBy: {
+            select: { id: true, fullName: true, avatarUrl: true },
+          },
+        },
+        orderBy: { sentAt: "desc" },
+      }),
+      // Get ALL activities for this application
+      prisma.activity.findMany({
+        where: { applicationId: application.id },
+        include: {
+          user: {
+            select: { id: true, fullName: true, avatarUrl: true },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      // Get linked applications
+      linkedAppsQuery,
+    ]);
 
     // Transform activities to match frontend expectations
     const activities = rawActivities.map((activity) => ({
@@ -170,59 +230,6 @@ export async function GET(
       timestamp: activity.createdAt.toISOString(),
       user: activity.user?.fullName,
     }));
-
-    // Determine if this is a guest application
-    const isGuest = !!application.guestApplicantId && !application.candidateId;
-    const guestParsedData = application.guestApplicant?.parsedData as Record<string, unknown> | null;
-
-    // Get CV document for resume URL
-    const cvDocument = application.documents?.find(
-      (doc) => doc.documentType === "CV"
-    );
-
-    // Get linked applications (other jobs this candidate/guest has applied to)
-    let linkedApplications: any[] = [];
-    if (application.candidateId) {
-      linkedApplications = await prisma.application.findMany({
-        where: {
-          candidateId: application.candidateId,
-          id: { not: application.id },
-        },
-        include: {
-          job: {
-            select: {
-              id: true,
-              title: true,
-              department: true,
-              location: true,
-              status: true,
-            },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-    } else if (application.guestApplicantId) {
-      linkedApplications = await prisma.application.findMany({
-        where: {
-          guestApplicantId: application.guestApplicantId,
-          id: { not: application.id },
-        },
-        include: {
-          job: {
-            select: {
-              id: true,
-              title: true,
-              department: true,
-              location: true,
-              status: true,
-            },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-    } else {
-      linkedApplications = [];
-    }
 
     // Build normalized candidate data for frontend
     // This ensures consistent data structure whether it's a guest or registered candidate
@@ -246,6 +253,7 @@ export async function GET(
           summary: (guestParsedData?.summary as string) || application.guestApplicant?.additionalNote || null,
           experience: (guestParsedData?.experience as unknown[]) || [],
           education: (guestParsedData?.education as unknown[]) || [],
+          certifications: (guestParsedData?.certifications as unknown[]) || [],
           addedBy: null,
         }
       : {
@@ -269,6 +277,7 @@ export async function GET(
           summary: application.candidate?.summary || null,
           experience: application.candidate?.experience || [],
           education: application.candidate?.education || [],
+          certifications: application.candidate?.certifications || [],
           addedBy: application.candidate?.addedBy || null,
         };
 
@@ -284,7 +293,12 @@ export async function GET(
         updatedAt: application.updatedAt,
         rejectedAt: application.rejectedAt,
         rejectedAtStage: application.rejectedAtStage,
+        rejectedReason: application.rejectedReason,
         rejectionEmailSentAt: application.rejectionEmailSentAt,
+        withdrawnAt: application.withdrawnAt,
+        withdrawnAtStage: application.withdrawnAtStage,
+        withdrawnReason: application.withdrawnReason,
+        coverLetter: application.coverLetter,
         isGuest,
         job: application.job,
         candidate: candidateData,
@@ -321,8 +335,9 @@ export async function GET(
     });
   } catch (error) {
     console.error("Error fetching application:", error);
+    const message = error instanceof Error ? error.message : "Failed to fetch application";
     return NextResponse.json(
-      { success: false, error: "Failed to fetch application" },
+      { success: false, error: message },
       { status: 500 }
     );
   }

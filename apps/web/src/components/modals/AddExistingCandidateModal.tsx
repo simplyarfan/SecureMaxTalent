@@ -31,18 +31,7 @@ interface AddExistingCandidateModalProps {
   existingCandidateIds?: string[]; // IDs of candidates already applied to this job
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
-
-const avatarColors = [
-  "bg-[#6366F1]",
-  "bg-[#EC4899]",
-  "bg-[#F97316]",
-  "bg-[#8B5CF6]",
-  "bg-[#3B82F6]",
-  "bg-[#059669]",
-  "bg-[#DC2626]",
-  "bg-[#0891B2]",
-];
+import { getAvatarColor, getInitials } from "@/lib/shared-utils";
 
 // Custom hook for debouncing
 function useDebounce<T>(value: T, delay: number): T {
@@ -81,7 +70,6 @@ export default function AddExistingCandidateModal({
   // Fetch candidates with debounced query
   const { data: candidatesData, isLoading } = useSWR<CandidatesResponse>(
     isOpen ? `/api/candidates?search=${encodeURIComponent(debouncedSearchQuery)}` : null,
-    fetcher,
     { revalidateOnFocus: false, dedupingInterval: 300 }
   );
 
@@ -103,18 +91,6 @@ export default function AddExistingCandidateModal({
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [isOpen]);
-
-  const getInitials = (fullName: string) => {
-    if (!fullName) return "??";
-    const parts = fullName.trim().split(" ");
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-    return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
-  };
-
-  const getAvatarColor = (id: string) => {
-    const hash = id.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return avatarColors[hash % avatarColors.length];
-  };
 
   const handleSubmit = async () => {
     if (!selectedCandidateId) return;

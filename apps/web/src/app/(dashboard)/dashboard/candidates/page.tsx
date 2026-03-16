@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
@@ -41,10 +41,12 @@ interface Candidate {
   currentCompany: string | null;
   createdAt: string;
   accountId: string | null; // null = not registered on careers portal
+  isAnonymous?: boolean; // true = guest applicant (anonymous application)
+  guestApplicantId?: string; // Original guest applicant ID for linking
   addedBy: AddedByUser | null;
   applications: {
     id: string;
-    jobId: string;
+    jobId?: string;
     status: string;
     matchScore: number | null;
     job: {
@@ -91,20 +93,21 @@ const pipelineStages = [
 
 const sourceOptions = ["All Sources", "Recruiter", "Direct"];
 
-const avatarColors = [
-  "bg-[#DC2626]",
-  "bg-[#6366F1]",
-  "bg-[#F59E0B]",
-  "bg-[#EF4444]",
-  "bg-[#8B5CF6]",
-  "bg-[#EC4899]",
-  "bg-[#10B981]",
-  "bg-[#3B82F6]",
-];
+import { avatarColors, getAvatarColor, getInitials } from "@/lib/shared-utils";
+
+interface PaginationInfo {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
 
 interface CandidatesResponse {
   success: boolean;
   data: Candidate[];
+  pagination?: PaginationInfo;
 }
 
 interface TagsResponse {
@@ -117,7 +120,7 @@ interface CommunitiesResponse {
   data: CommunityItem[];
 }
 
-export default function CandidatesPage() {
+export default function CandidatesClient() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeStage, setActiveStage] = useState("all");
@@ -132,45 +135,67 @@ export default function CandidatesPage() {
   const [showTagsSection, setShowTagsSection] = useState(false);
   const [showCommunitiesSection, setShowCommunitiesSection] = useState(false);
 
-  // Add Candidate Modal
   const [showAddModal, setShowAddModal] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_LIMIT = 20;
+
+  // Check URL param on mount and clean it up after opening the modal.
+  useEffect(() => {
+    const shouldOpenModal =
+      new URLSearchParams(window.location.search).get("addCandidate") === "true";
+    if (shouldOpenModal) {
+      setShowAddModal(true);
+      // Remove the query parameter from URL after a short delay to prevent issues
+      const timer = setTimeout(() => {
+        router.replace("/dashboard/candidates", { scroll: false });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [router]);
+
+  // Reset page when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
 
   // SWR for instant data fetching with caching
-  const candidatesUrl = `/api/candidates${searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : ""}`;
+  const candidatesParams = new URLSearchParams();
+  candidatesParams.set("page", String(currentPage));
+  candidatesParams.set("limit", String(PAGE_LIMIT));
+  if (searchQuery) candidatesParams.set("search", searchQuery);
+  const candidatesUrl = `/api/candidates?${candidatesParams.toString()}`;
 
   const { data: candidatesData, mutate: mutateCandidates } = useSWR<CandidatesResponse>(
     candidatesUrl,
     {
       refreshInterval: 30000, // Refresh every 30 seconds
-      revalidateOnFocus: true,
       dedupingInterval: 2000,
     }
   );
 
   const { data: tagsData } = useSWR<TagsResponse>("/api/tags", {
     refreshInterval: 60000, // Refresh every minute
-    revalidateOnFocus: true,
   });
 
   const { data: communitiesData } = useSWR<CommunitiesResponse>("/api/communities", {
     refreshInterval: 60000,
-    revalidateOnFocus: true,
   });
 
   // Extract data from SWR responses
   const candidates = candidatesData?.success ? candidatesData.data : [];
+  const pagination = candidatesData?.pagination;
   const tags = tagsData?.success ? tagsData.data : [];
   const communities = communitiesData?.success ? communitiesData.data : [];
 
   // Calculate stage counts
-  const stageCounts = candidates.reduce((acc, candidate) => {
+  const stageCounts = useMemo(() => candidates.reduce((acc, candidate) => {
     candidate.applications.forEach((app) => {
       acc[app.status] = (acc[app.status] || 0) + 1;
     });
     return acc;
-  }, {} as Record<string, number>);
+  }, {} as Record<string, number>), [candidates]);
 
-  const filteredCandidates = candidates.filter((candidate) => {
+  const filteredCandidates = useMemo(() => candidates.filter((candidate) => {
     // Filter by stage
     if (activeStage !== "all") {
       const hasMatchingApplication = candidate.applications.some(
@@ -195,7 +220,7 @@ export default function CandidatesPage() {
       if (!hasMatchingCommunity) return false;
     }
     return true;
-  });
+  }), [candidates, activeStage, selectedSource, selectedTags, selectedCommunities]);
 
   const toggleSelect = (id: string) => {
     setSelectedCandidates((prev) =>
@@ -304,19 +329,6 @@ export default function CandidatesPage() {
     selectedTags.length > 0 ||
     selectedCommunities.length > 0;
 
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  const getAvatarColor = (id: string) => {
-    const index = id.charCodeAt(id.length - 1) % avatarColors.length;
-    return avatarColors[index];
-  };
 
   return (
     <div className="flex min-h-[calc(100vh-56px)]">
@@ -652,6 +664,9 @@ export default function CandidatesPage() {
                   Candidate
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                  Email
+                </th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
                   Applied To
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
@@ -675,7 +690,7 @@ export default function CandidatesPage() {
                 </>
               ) : filteredCandidates.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={7}>
                     <EmptyState
                       icon={Users}
                       title={candidates.length === 0 ? "No candidates yet" : "No candidates match your filters"}
@@ -690,7 +705,11 @@ export default function CandidatesPage() {
                   </td>
                 </tr>
               ) : (
-                filteredCandidates.map((candidate) => (
+                filteredCandidates.map((candidate) => {
+                  // Check if candidate is anonymous (guest applicant)
+                  const isAnonymous = candidate.isAnonymous || candidate.id.startsWith("guest_");
+
+                  return (
                   <tr
                       key={candidate.id}
                       className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB] transition-colors"
@@ -705,13 +724,17 @@ export default function CandidatesPage() {
                       </td>
                       <td className="px-4 py-4">
                         <Link
-                          href={`/dashboard/candidates/${candidate.id}`}
+                          href={
+                            isAnonymous && candidate.applications[0]
+                              ? `/dashboard/jobs/${candidate.applications[0].job.id}/applications/${candidate.applications[0].id}`
+                              : `/dashboard/candidates/${candidate.id}`
+                          }
                           className="flex items-center gap-3"
                         >
                           <div
                             className={clsx(
                               "w-10 h-10 rounded-full text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
-                              getAvatarColor(candidate.id)
+                              !candidate.accountId ? "bg-amber-500" : getAvatarColor(candidate.id)
                             )}
                           >
                             {getInitials(candidate.fullName)}
@@ -726,6 +749,11 @@ export default function CandidatesPage() {
                             </p>
                           </div>
                         </Link>
+                      </td>
+                      <td className="px-4 py-4">
+                        <span className="text-sm text-[#6B7280]">
+                          {candidate.email}
+                        </span>
                       </td>
                       <td className="px-4 py-4">
                         {candidate.applications.length > 0 ? (
@@ -751,28 +779,22 @@ export default function CandidatesPage() {
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex flex-col gap-1">
+                          {/* Source: Careers Portal or Recruiter: [name] */}
                           <span className="text-sm text-[#6B7280]">
-                            {candidate.source === "Recruiter" ? "Recruiter" : candidate.source || "Direct Apply"}
+                            {candidate.addedBy
+                              ? `Recruiter: ${candidate.addedBy.fullName}`
+                              : "Careers Portal"}
                           </span>
-                          {candidate.source === "Recruiter" && candidate.addedBy && (
-                            <span className="text-xs text-[#9CA3AF]">
-                              by {candidate.addedBy.fullName}
-                            </span>
-                          )}
-                          {/* Registration status indicator */}
-                          {candidate.accountId && candidate.addedBy ? (
-                            <span className="inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-100 text-purple-700">
-                              Recruiter Added → Registered
-                            </span>
-                          ) : candidate.accountId ? (
+                          {/* Registration status: based on accountId */}
+                          {candidate.accountId ? (
                             <span className="inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[10px] font-medium bg-green-100 text-green-700">
                               Registered
                             </span>
-                          ) : candidate.addedBy ? (
-                            <span className="inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600">
-                              Not Registered
+                          ) : (
+                            <span className="inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-700">
+                              Unregistered
                             </span>
-                          ) : null}
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-4">
@@ -793,12 +815,43 @@ export default function CandidatesPage() {
                           )}
                         </div>
                       </td>
-                  </tr>
-                ))
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Controls */}
+        {pagination && pagination.totalPages > 1 && (
+          <div className="flex items-center justify-between px-4 py-3 border-t border-[#E5E7EB]">
+            <div className="text-sm text-[#6B7280]">
+              Showing {((pagination.page - 1) * pagination.limit) + 1} to{" "}
+              {Math.min(pagination.page * pagination.limit, pagination.total)} of{" "}
+              {pagination.total} candidates
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={!pagination.hasPrev}
+                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Previous
+              </button>
+              <span className="text-sm text-[#6B7280]">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
+                disabled={!pagination.hasNext}
+                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Add Candidate Modal */}

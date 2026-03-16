@@ -360,6 +360,13 @@ export async function notifyInterviewRescheduled({
 // Communication Notifications (Dashboard Users)
 // ==========================================
 
+/**
+ * Notify users when an email reply is received from a candidate
+ *
+ * IMPORTANT: To notify all recruiters in the company, use:
+ *   const recruiters = await getAllRecruiters(companyId);
+ *   await notifyEmailReceived({ ..., notifyUserIds: recruiters });
+ */
 export async function notifyEmailReceived({
   candidateId,
   candidateName,
@@ -457,6 +464,272 @@ export async function notifyTaskDueSoon({
 }
 
 // ==========================================
+// Approval Notifications (Dashboard Users)
+// ==========================================
+
+export async function notifyApprovalRequired({
+  entityType,
+  entityId,
+  entityTitle,
+  requestedByName,
+  approverId,
+  jobId,
+  applicationId,
+}: {
+  entityType: "job" | "offer" | "requisition";
+  entityId: string;
+  entityTitle: string;
+  requestedByName: string;
+  approverId: string;
+  jobId?: string;
+  applicationId?: string;
+}) {
+  const typeLabel = entityType === "job" ? "Job Posting" : entityType === "offer" ? "Offer" : "Requisition";
+  const actionUrl = entityType === "job"
+    ? `/dashboard/jobs/${entityId}`
+    : jobId && applicationId
+      ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
+      : "/dashboard/approvals";
+
+  return createNotification({
+    userId: approverId,
+    type: "APPROVAL_REQUIRED",
+    title: "Approval Required",
+    message: `${requestedByName} requested approval for ${typeLabel}: "${entityTitle}"`,
+    actionUrl,
+    metadata: { entityType, entityId, entityTitle, requestedByName, jobId, applicationId },
+  });
+}
+
+export async function notifyApprovalGranted({
+  entityType,
+  entityId,
+  entityTitle,
+  approvedByName,
+  requestedById,
+  jobId,
+  applicationId,
+}: {
+  entityType: "job" | "offer" | "requisition";
+  entityId: string;
+  entityTitle: string;
+  approvedByName: string;
+  requestedById: string;
+  jobId?: string;
+  applicationId?: string;
+}) {
+  const typeLabel = entityType === "job" ? "Job Posting" : entityType === "offer" ? "Offer" : "Requisition";
+  const actionUrl = entityType === "job"
+    ? `/dashboard/jobs/${entityId}`
+    : jobId && applicationId
+      ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
+      : "/dashboard";
+
+  return createNotification({
+    userId: requestedById,
+    type: "APPROVAL_GRANTED",
+    title: "Approval Granted",
+    message: `${approvedByName} approved your ${typeLabel}: "${entityTitle}"`,
+    actionUrl,
+    metadata: { entityType, entityId, entityTitle, approvedByName, jobId, applicationId },
+  });
+}
+
+export async function notifyApprovalRejected({
+  entityType,
+  entityId,
+  entityTitle,
+  rejectedByName,
+  requestedById,
+  reason,
+  jobId,
+  applicationId,
+}: {
+  entityType: "job" | "offer" | "requisition";
+  entityId: string;
+  entityTitle: string;
+  rejectedByName: string;
+  requestedById: string;
+  reason?: string;
+  jobId?: string;
+  applicationId?: string;
+}) {
+  const typeLabel = entityType === "job" ? "Job Posting" : entityType === "offer" ? "Offer" : "Requisition";
+  const reasonText = reason ? `: "${reason.substring(0, 50)}${reason.length > 50 ? "..." : ""}"` : "";
+  const actionUrl = entityType === "job"
+    ? `/dashboard/jobs/${entityId}`
+    : jobId && applicationId
+      ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
+      : "/dashboard";
+
+  return createNotification({
+    userId: requestedById,
+    type: "APPROVAL_REJECTED",
+    title: "Approval Rejected",
+    message: `${rejectedByName} rejected your ${typeLabel}: "${entityTitle}"${reasonText}`,
+    actionUrl,
+    metadata: { entityType, entityId, entityTitle, rejectedByName, reason, jobId, applicationId },
+  });
+}
+
+// ==========================================
+// Offer Notifications (Dashboard Users)
+// ==========================================
+
+export async function notifyOfferExtended({
+  applicationId,
+  candidateName,
+  jobTitle,
+  jobId,
+  extendedByName,
+  notifyUserIds,
+}: {
+  applicationId: string;
+  candidateName: string;
+  jobTitle: string;
+  jobId: string;
+  extendedByName: string;
+  notifyUserIds: string[];
+}) {
+  return createNotificationsForUsers(notifyUserIds, {
+    type: "OFFER_EXTENDED",
+    title: "Offer Extended",
+    message: `${extendedByName} extended an offer to ${candidateName} for ${jobTitle}`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
+    metadata: { applicationId, candidateName, jobTitle, jobId, extendedByName },
+  });
+}
+
+export async function notifyOfferAccepted({
+  applicationId,
+  candidateName,
+  jobTitle,
+  jobId,
+  notifyUserIds,
+}: {
+  applicationId: string;
+  candidateName: string;
+  jobTitle: string;
+  jobId: string;
+  notifyUserIds: string[];
+}) {
+  return createNotificationsForUsers(notifyUserIds, {
+    type: "OFFER_ACCEPTED",
+    title: "Offer Accepted",
+    message: `${candidateName} accepted the offer for ${jobTitle}`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
+    metadata: { applicationId, candidateName, jobTitle, jobId },
+  });
+}
+
+export async function notifyOfferDeclined({
+  applicationId,
+  candidateName,
+  jobTitle,
+  jobId,
+  reason,
+  notifyUserIds,
+}: {
+  applicationId: string;
+  candidateName: string;
+  jobTitle: string;
+  jobId: string;
+  reason?: string;
+  notifyUserIds: string[];
+}) {
+  const reasonText = reason ? ` - Reason: "${reason.substring(0, 40)}${reason.length > 40 ? "..." : ""}"` : "";
+
+  return createNotificationsForUsers(notifyUserIds, {
+    type: "OFFER_DECLINED",
+    title: "Offer Declined",
+    message: `${candidateName} declined the offer for ${jobTitle}${reasonText}`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
+    metadata: { applicationId, candidateName, jobTitle, jobId, reason },
+  });
+}
+
+// ==========================================
+// Mention Notifications (Dashboard Users)
+// ==========================================
+
+export async function notifyMention({
+  mentionedUserId,
+  mentionedByName,
+  context,
+  contextType,
+  candidateName,
+  jobTitle,
+  jobId,
+  applicationId,
+  noteId,
+}: {
+  mentionedUserId: string;
+  mentionedByName: string;
+  context: string;
+  contextType: "note" | "comment" | "message";
+  candidateName?: string;
+  jobTitle?: string;
+  jobId?: string;
+  applicationId?: string;
+  noteId?: string;
+}) {
+  const contextLabel = contextType === "note" ? "a note" : contextType === "comment" ? "a comment" : "a message";
+  const candidateContext = candidateName ? ` on ${candidateName}'s application` : "";
+  const preview = context.substring(0, 60) + (context.length > 60 ? "..." : "");
+
+  const actionUrl = jobId && applicationId
+    ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
+    : "/dashboard";
+
+  return createNotification({
+    userId: mentionedUserId,
+    type: "MENTION",
+    title: "You were mentioned",
+    message: `${mentionedByName} mentioned you in ${contextLabel}${candidateContext}: "${preview}"`,
+    actionUrl,
+    metadata: { mentionedByName, context, contextType, candidateName, jobTitle, jobId, applicationId, noteId },
+  });
+}
+
+// ==========================================
+// Message Notifications (Dashboard Users)
+// ==========================================
+
+export async function notifyNewMessage({
+  recipientUserId,
+  senderName,
+  messagePreview,
+  candidateName,
+  jobTitle,
+  jobId,
+  applicationId,
+}: {
+  recipientUserId: string;
+  senderName: string;
+  messagePreview: string;
+  candidateName?: string;
+  jobTitle?: string;
+  jobId?: string;
+  applicationId?: string;
+}) {
+  const preview = messagePreview.substring(0, 60) + (messagePreview.length > 60 ? "..." : "");
+  const candidateContext = candidateName ? ` about ${candidateName}` : "";
+
+  const actionUrl = jobId && applicationId
+    ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
+    : "/dashboard/messages";
+
+  return createNotification({
+    userId: recipientUserId,
+    type: "NEW_MESSAGE",
+    title: "New Message",
+    message: `${senderName} sent a message${candidateContext}: "${preview}"`,
+    actionUrl,
+    metadata: { senderName, messagePreview, candidateName, jobTitle, jobId, applicationId },
+  });
+}
+
+// ==========================================
 // Job Notifications (Dashboard Users)
 // ==========================================
 
@@ -512,6 +785,20 @@ export async function getCompanyRecruitersAndManagers(companyId: string) {
     where: {
       companyId,
       role: { in: ["RECRUITER", "HIRING_MANAGER", "ADMIN"] },
+    },
+    select: { id: true },
+  });
+  return users.map((u) => u.id);
+}
+
+/**
+ * Get all recruiters for a company (for email notifications)
+ */
+export async function getAllRecruiters(companyId: string) {
+  const users = await prisma.user.findMany({
+    where: {
+      companyId,
+      role: { in: ["RECRUITER", "ADMIN"] },
     },
     select: { id: true },
   });

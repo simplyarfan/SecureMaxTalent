@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 
 // GET /api/employees - Get all employees with filters
 export async function GET(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const onboardingStatus = searchParams.get("onboardingStatus");
@@ -11,7 +20,7 @@ export async function GET(request: Request) {
     const search = searchParams.get("search");
 
     // Build where clause
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = { companyId: user.companyId };
 
     if (status === "onboarding") {
       where.onboardingStatus = { in: ["PENDING", "IN_PROGRESS"] };

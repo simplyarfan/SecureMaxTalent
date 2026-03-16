@@ -5,6 +5,8 @@ import { SWRProvider } from "@/lib/swr-config";
 import { UserProvider } from "@/contexts/UserContext";
 import { PageErrorBoundary } from "@/components/error-boundary";
 import { PresenceProvider } from "@/components/PresenceProvider";
+import { DataGate } from "@/components/DataGate";
+import { NavigationProgress } from "@/components/NavigationProgress";
 
 export default function DashboardLayout({
   children,
@@ -15,14 +17,17 @@ export default function DashboardLayout({
     <SWRProvider>
       <UserProvider>
         <PresenceProvider>
-          <div className="min-h-screen bg-[#F9FAFB]">
-            <Header />
-            <main>
-              <PageErrorBoundary pageName="Dashboard">
-                {children}
-              </PageErrorBoundary>
-            </main>
-          </div>
+          <DataGate>
+            <NavigationProgress />
+            <div className="min-h-screen bg-[#F9FAFB]">
+              <Header />
+              <main>
+                <PageErrorBoundary pageName="Dashboard">
+                  {children}
+                </PageErrorBoundary>
+              </main>
+            </div>
+          </DataGate>
         </PresenceProvider>
       </UserProvider>
     </SWRProvider>

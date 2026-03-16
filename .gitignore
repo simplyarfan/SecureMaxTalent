@@ -27,8 +27,16 @@ yarn-error.log*
 # IDE
 .idea
 .vscode
+.cursor
+.windsurf
 *.swp
 *.swo
+
+# AI Tools
+.agents
+.claude/skills
+.claude/settings.local.json
+Screenshots
 
 # OS
 .DS_Store
@@ -40,6 +48,8 @@ Thumbs.db
 # Testing
 coverage
 .nyc_output
+playwright-report
+test-results
 
 # Misc
 *.tsbuildinfo

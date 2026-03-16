@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle } from "lucide-react";
 
 function ResetPasswordForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
 
@@ -16,6 +15,14 @@ function ResetPasswordForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [invalidToken, setInvalidToken] = useState(false);
+
+  // Only check for missing token after mount to avoid hydration mismatch
+  useEffect(() => {
+    if (!token) {
+      setInvalidToken(true);
+    }
+  }, [token]);
 
   // Password strength validation
   const passwordChecks = {
@@ -69,7 +76,7 @@ function ResetPasswordForm() {
     }
   };
 
-  if (!token) {
+  if (invalidToken) {
     return (
       <div className="bg-white rounded-xl shadow-lg p-8">
         <div className="text-center">

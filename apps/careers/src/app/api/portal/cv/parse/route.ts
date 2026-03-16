@@ -1,19 +1,42 @@
 import { NextResponse } from "next/server";
-import { parseCV } from "@/lib/cv-parser";
-import { extractTextFromPDF } from "@/lib/pdf-parser";
-import { createClient } from "@supabase/supabase-js";
+import { parseCVFromBuffer } from "@apex-talent/utils/parsers";
+import type { ParsedCVData } from "@apex-talent/utils/parsers";
+import { uploadFile } from "@/lib/onedrive";
 import { verifyToken } from "@/lib/portal-auth";
 import { cookies } from "next/headers";
+import { PORTAL_AUTH_COOKIE } from "@apex-talent/auth/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Lazy initialize Supabase client
-function getSupabaseClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
-  );
+function normalizeParsedData(input: ParsedCVData): ParsedCVData {
+  const dedupedSkills = Array.from(
+    new Set((input.skills || []).map((skill) => skill.trim()).filter(Boolean).map((skill) => skill.toLowerCase()))
+  ).map((lower) => {
+    const original = (input.skills || []).find((skill) => skill.toLowerCase() === lower);
+    return original || lower;
+  });
+
+  return {
+    ...input,
+    fullName: input.fullName?.trim() || "Unknown",
+    email: input.email?.trim() || "",
+    phone: input.phone?.trim() || undefined,
+    location: input.location?.trim() || undefined,
+    linkedinUrl: input.linkedinUrl?.trim() || undefined,
+    portfolioUrl: input.portfolioUrl?.trim() || undefined,
+    summary: input.summary?.trim() || undefined,
+    currentTitle: input.currentTitle?.trim() || undefined,
+    currentCompany: input.currentCompany?.trim() || undefined,
+    skills: dedupedSkills,
+    experience: (input.experience || []).filter((entry) => {
+      return Boolean(entry.title?.trim() || entry.company?.trim() || entry.description?.trim());
+    }),
+    education: (input.education || []).filter((entry) => {
+      return Boolean(entry.institution?.trim() || entry.degree?.trim());
+    }),
+    certifications: (input.certifications || []).filter((entry) => Boolean(entry.name?.trim())),
+  };
 }
 
 // POST /api/portal/cv/parse - Parse a CV file and return structured data
@@ -23,7 +46,7 @@ export async function POST(request: Request) {
     let userId: string | null = null;
     try {
       const cookieStore = await cookies();
-      const token = cookieStore.get("portal_token")?.value;
+      const token = cookieStore.get(PORTAL_AUTH_COOKIE.name)?.value;
       if (token) {
         const user = await verifyToken(token);
         // Access accountId from the token payload (id field in JWT corresponds to accountId)
@@ -70,79 +93,43 @@ export async function POST(request: Request) {
       );
     }
 
-    // Extract text from file
-    let cvText = "";
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    if (file.type === "application/pdf") {
-      try {
-        cvText = await extractTextFromPDF(buffer);
-      } catch (pdfError) {
-        console.error("PDF parsing error:", pdfError);
-        return NextResponse.json(
-          {
-            success: false,
-            error: pdfError instanceof Error ? pdfError.message : "Failed to parse PDF file",
-          },
-          { status: 400 }
-        );
-      }
-    } else if (file.type === "text/plain") {
-      cvText = buffer.toString("utf-8");
-    } else {
-      // For DOC/DOCX, return an error for now
+    let parsedData: ParsedCVData;
+    try {
+      parsedData = normalizeParsedData(
+        await parseCVFromBuffer(buffer, file.name)
+      );
+    } catch (parseError) {
+      console.error("CV parse error:", parseError);
       return NextResponse.json(
         {
           success: false,
-          error: "DOC/DOCX parsing is not yet supported. Please upload a PDF file.",
+          error: parseError instanceof Error ? parseError.message : "Failed to parse CV file",
         },
         { status: 400 }
       );
     }
 
-    if (!cvText || cvText.trim().length < 50) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Could not extract enough text from the file. Please ensure the file contains readable text.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Parse CV using AI
-    const parsedData = await parseCV(cvText);
-
-    // Upload the file to Supabase Storage
+    // Upload the file to OneDrive for storage
     let resumeUrl = "";
     let storagePath = "";
     try {
-      // Generate a unique path with timestamp to avoid collisions
       const timestamp = Date.now();
       const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
       const prefix = userId ? `candidates/${userId}` : "temp";
-      storagePath = `${prefix}/${timestamp}-${sanitizedName}`;
+      const fileName = `${timestamp}-${sanitizedName}`;
 
-      const supabase = getSupabaseClient();
-      const { data, error } = await supabase.storage
-        .from("resumes")
-        .upload(storagePath, file, {
-          contentType: file.type,
-          upsert: false,
-        });
-
-      if (error) {
-        console.error("Supabase upload error:", error);
-      } else if (data) {
-        // Get public URL
-        const { data: urlData } = supabase.storage
-          .from("resumes")
-          .getPublicUrl(storagePath);
-        resumeUrl = urlData.publicUrl;
-        console.log(`[CV Upload] Uploaded resume to: ${resumeUrl}`);
-      }
+      const uploadResult = await uploadFile(
+        buffer,
+        fileName,
+        `/ParsedCVs/${prefix}`,
+        file.type
+      );
+      resumeUrl = uploadResult.downloadUrl;
+      storagePath = uploadResult.folderPath;
     } catch (uploadError) {
-      console.error("Error uploading CV to storage:", uploadError);
+      console.error("Error uploading CV to OneDrive:", uploadError);
       // Continue without failing - file storage is optional
     }
 

@@ -567,6 +567,78 @@ export async function sendApplicationStatusUpdateEmail(
 }
 
 /**
+ * Send team invitation email with temporary password
+ * @throws Error if email fails to send
+ */
+export async function sendTeamInvitationEmail(
+  email: string,
+  name: string,
+  tempPassword: string,
+  companyName: string
+): Promise<void> {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const loginUrl = `${appUrl}/login`;
+
+  const content = `
+    <h2 style="margin: 0 0 24px 0; color: #111827; font-size: 20px; font-weight: 600;">You're Invited!</h2>
+
+    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+      Dear ${name},
+    </p>
+
+    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+      You've been invited to join <strong>${companyName}</strong> on SecureMax Talent. An account has been created for you with a temporary password.
+    </p>
+
+    <!-- Credentials Box -->
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; margin: 24px 0;">
+      <tr>
+        <td style="padding: 24px;">
+          <p style="margin: 0 0 16px 0; color: #1e40af; font-size: 14px; font-weight: 600;">
+            Your Login Credentials
+          </p>
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
+            <tr>
+              <td style="padding: 6px 0; color: #6b7280; font-size: 13px; width: 120px;">Email:</td>
+              <td style="padding: 6px 0; color: #111827; font-size: 14px; font-weight: 500;">${email}</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; color: #6b7280; font-size: 13px;">Temporary Password:</td>
+              <td style="padding: 6px 0; color: #111827; font-size: 14px; font-weight: 500; font-family: monospace;">${tempPassword}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    ${createActionBox(
+      "Get Started",
+      "Sign in with your credentials above and change your password after your first login.",
+      "Sign In to SecureMax",
+      loginUrl,
+      "blue"
+    )}
+
+    ${createAlternativeLinkBox(loginUrl)}
+
+    ${createNoticeBox(
+      "<strong>Security Notice:</strong> Please change your password immediately after your first sign-in. Do not share this email with anyone.",
+      "warning"
+    )}
+
+    ${createSignature()}
+  `;
+
+  const html = getEmailWrapper(content, `You're Invited - ${companyName}`, { portalType: "hr" });
+
+  await sendEmail({
+    to: email,
+    subject: `You're invited to join ${companyName} on SecureMax Talent`,
+    html,
+  });
+}
+
+/**
  * Send admin notification when a new user registers (requires role assignment)
  * This notifies admins so they can assign an appropriate role to the new user
  * @throws Error if email fails to send
