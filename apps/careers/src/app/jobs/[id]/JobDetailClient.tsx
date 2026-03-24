@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   Briefcase,
   MapPin,
-  Building2,
   Clock,
   DollarSign,
   Loader2,
@@ -17,7 +16,6 @@ import {
   Globe,
   Users,
   Share2,
-  Bookmark,
   ChevronRight,
   Shield,
   Send,
@@ -27,6 +25,8 @@ import {
   X,
   UserPlus,
   Upload,
+  Check,
+  Link as LinkIcon,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { GuestApplicationForm } from "@/components/GuestApplicationForm";
@@ -212,6 +212,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
   const [applySuccess, setApplySuccess] = useState(false);
   const [guestSuccess, setGuestSuccess] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [cvFileName, setCvFileName] = useState<string>("");
 
@@ -620,16 +621,12 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div className="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
-                {job.company.logoUrl ? (
-                  <img
-                    src={job.company.logoUrl}
-                    alt={job.company.name}
-                    className="w-14 h-14 rounded-lg object-contain"
-                  />
-                ) : (
-                  <Building2 className="w-8 h-8 text-slate-400" />
-                )}
+              <div className="w-16 h-16 rounded-xl bg-slate-50 flex items-center justify-center flex-shrink-0">
+                <img
+                  src="/Logomark.svg"
+                  alt={job.company.name}
+                  className="w-10 h-10"
+                />
               </div>
               <div>
                 <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-1">
@@ -859,15 +856,32 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 </p>
               )}
 
-              {/* Quick Actions */}
-              <div className="flex items-center justify-center gap-4 mt-6 pt-6 border-t border-slate-100">
-                <button className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-primary transition-colors">
-                  <Share2 className="w-4 h-4" />
-                  Share
-                </button>
-                <button className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-primary transition-colors">
-                  <Bookmark className="w-4 h-4" />
-                  Save
+              {/* Share Action */}
+              <div className="flex items-center justify-center mt-6 pt-6 border-t border-slate-100">
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(window.location.href);
+                    setLinkCopied(true);
+                    setTimeout(() => setLinkCopied(false), 2000);
+                  }}
+                  className={clsx(
+                    "flex items-center gap-1.5 text-sm transition-all",
+                    linkCopied
+                      ? "text-green-600"
+                      : "text-slate-500 hover:text-primary"
+                  )}
+                >
+                  {linkCopied ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      Copied to clipboard
+                    </>
+                  ) : (
+                    <>
+                      <LinkIcon className="w-4 h-4" />
+                      Share Job
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -879,24 +893,24 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               </h3>
 
               <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center">
-                  {job.company.logoUrl ? (
-                    <img
-                      src={job.company.logoUrl}
-                      alt={job.company.name}
-                      className="w-10 h-10 rounded-lg object-contain"
-                    />
-                  ) : (
-                    <Building2 className="w-6 h-6 text-slate-400" />
-                  )}
+                <div className="w-12 h-12 rounded-lg bg-slate-50 flex items-center justify-center">
+                  <img
+                    src="/Logomark.svg"
+                    alt={job.company.name}
+                    className="w-8 h-8"
+                  />
                 </div>
                 <div>
                   <p className="font-semibold text-slate-900">{job.company.name}</p>
-                  {job.company.industry && (
-                    <p className="text-sm text-slate-500">{job.company.industry}</p>
-                  )}
+                  <p className="text-sm text-slate-500">IT Services, Solutions &amp; Consulting</p>
                 </div>
               </div>
+
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                SecureMax is an IT Services, Solutions and Consulting company helping businesses
+                modernize their technology infrastructure. We deliver secure, scalable solutions
+                with a focus on innovation and client success.
+              </p>
 
               {job.company.website && (
                 <a
@@ -1132,21 +1146,28 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       {/* Guest Application Modal */}
       {showGuestModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900">Apply for {job.title}</h2>
-                <p className="text-sm text-slate-500 mt-1">at {job.company.name}</p>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden">
+            <div className="p-6 pb-4">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <img src="/Logomark.svg" alt="SecureMax" className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Apply for {job.title}</h2>
+                    <p className="text-sm text-slate-500">at {job.company.name}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowGuestModal(false)}
+                  className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors -mt-1 -mr-1"
+                >
+                  <X className="w-5 h-5 text-slate-400" />
+                </button>
               </div>
-              <button
-                onClick={() => setShowGuestModal(false)}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5 text-slate-400" />
-              </button>
             </div>
 
-            <div className="p-6">
+            <div className="px-6 pb-6">
               <GuestApplicationForm
                 jobId={jobId}
                 jobTitle={job.title}

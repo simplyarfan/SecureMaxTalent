@@ -103,6 +103,7 @@ function parseDate(dateStr: string | undefined | null): Date | null {
  * - cv: File (required) - PDF, DOC, or DOCX
  * - additionalNote: string (optional) - Free-form note from applicant (max 2000 chars)
  * - source: string (optional) - How they found the job
+ * - reviewedData: string (optional) - JSON string of user-reviewed parsed CV data (from split-view)
  */
 export async function POST(request: Request) {
   try {
@@ -125,6 +126,7 @@ export async function POST(request: Request) {
     const cv = formData.get("cv") as File | null;
     const additionalNote = formData.get("additionalNote") as string | null;
     const source = formData.get("source") as string | null;
+    const reviewedDataRaw = formData.get("reviewedData") as string | null;
 
     // Validate required fields
     if (!jobId) {
@@ -264,8 +266,8 @@ export async function POST(request: Request) {
     const arrayBuffer = await cv.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // Upload CV to OneDrive
-    let cvDocument;
+    // Upload CV to OneDrive (non-blocking — application proceeds even if upload fails)
+    let cvDocument: { id: string; downloadUrl: string | null } | null = null;
     try {
       const uploadResult = await uploadApplicationFile(
         buffer,
@@ -290,35 +292,48 @@ export async function POST(request: Request) {
         },
       });
     } catch (uploadError) {
-      console.error("Failed to upload CV:", uploadError);
-      return NextResponse.json(
-        { success: false, error: "Failed to upload CV. Please try again." },
-        { status: 500, headers: corsHeaders }
+      console.error(
+        "[Guest Apply] OneDrive upload failed (non-blocking):",
+        uploadError instanceof Error ? uploadError.message : uploadError,
+        { fileName: cv.name, fileSize: cv.size, jobId, visitorId }
       );
+      // Continue without the document — the parsed structured data is the valuable part
     }
 
-    // Parse CV using the single shared pipeline: extract text -> validate -> parse.
+    // Use user-reviewed data if provided (from split-view), otherwise parse server-side
     let parsedCVData: ParsedCVData | null = null;
-    try {
-      let cvText = "";
-      if (cv.type === "application/pdf") {
-        cvText = await extractTextFromPDF(buffer, { maxLength: 80_000 });
-      } else if (
-        cv.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-        cv.type === "application/msword"
-      ) {
-        cvText = await extractTextFromDOCX(buffer, { maxLength: 80_000 });
+    if (reviewedDataRaw) {
+      try {
+        parsedCVData = JSON.parse(reviewedDataRaw) as ParsedCVData;
+      } catch (jsonErr) {
+        console.error("[Guest Apply] Failed to parse reviewedData JSON:", jsonErr);
+        // Fall through to server-side parsing
       }
+    }
 
-      if (cvText.trim().length >= 50) {
-        const validation = validateCVContent(cvText);
-        if (validation.isValid) {
-          parsedCVData = await parseCVFromBuffer(buffer, cv.name);
+    if (!parsedCVData) {
+      // Server-side parsing as fallback
+      try {
+        let cvText = "";
+        if (cv.type === "application/pdf") {
+          cvText = await extractTextFromPDF(buffer, { maxLength: 80_000 });
+        } else if (
+          cv.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+          cv.type === "application/msword"
+        ) {
+          cvText = await extractTextFromDOCX(buffer, { maxLength: 80_000 });
         }
+
+        if (cvText.trim().length >= 50) {
+          const validation = validateCVContent(cvText);
+          if (validation.isValid) {
+            parsedCVData = await parseCVFromBuffer(buffer, cv.name);
+          }
+        }
+      } catch (parseError) {
+        // CV parsing failure shouldn't block the application
+        console.error("[Guest Apply] CV parsing failed (non-blocking):", parseError);
       }
-    } catch (parseError) {
-      // CV parsing failure shouldn't block the application
-      console.error("[Guest Apply] CV parsing failed (non-blocking):", parseError);
     }
 
     let application;
@@ -348,7 +363,7 @@ export async function POST(request: Request) {
         currentTitle: existingCandidate.currentTitle,
         currentCompany: existingCandidate.currentCompany,
         summary: existingCandidate.summary,
-        resumeUrl: cvDocument.downloadUrl,
+        resumeUrl: cvDocument?.downloadUrl || null,
         resumeFileName: cv.name,
         experience: existingCandidate.experience?.map((exp) => ({
           title: exp.title,
@@ -386,16 +401,14 @@ export async function POST(request: Request) {
           candidateId: existingCandidate.id,
           jobId,
           status: "NEW",
-          resumeUrl: cvDocument.downloadUrl,
+          resumeUrl: cvDocument?.downloadUrl || null,
           resumeFileName: cv.name,
           profileSnapshot: JSON.parse(JSON.stringify(profileSnapshot)),
           coverLetter: additionalNote || null,
           source: ApplicationSource.GUEST,
           sourceDetail: source || "Guest Application (Matched to Candidate)",
           appliedViaPortal: false,
-          documents: {
-            connect: { id: cvDocument.id },
-          },
+          ...(cvDocument ? { documents: { connect: { id: cvDocument.id } } } : {}),
         },
       });
     } else {
@@ -425,7 +438,7 @@ export async function POST(request: Request) {
           })) : undefined,
 
           // Resume file info
-          resumeUrl: cvDocument.downloadUrl,
+          resumeUrl: cvDocument?.downloadUrl || null,
           resumeFileName: cv.name,
 
           // Create structured experience records
@@ -500,7 +513,7 @@ export async function POST(request: Request) {
         currentTitle: candidate.currentTitle,
         currentCompany: candidate.currentCompany,
         summary: candidate.summary,
-        resumeUrl: cvDocument.downloadUrl,
+        resumeUrl: cvDocument?.downloadUrl || null,
         resumeFileName: cv.name,
         experience: candidate.experience?.map((exp) => ({
           title: exp.title,
@@ -538,27 +551,27 @@ export async function POST(request: Request) {
           candidateId: candidate.id,
           jobId,
           status: "NEW",
-          resumeUrl: cvDocument.downloadUrl,
+          resumeUrl: cvDocument?.downloadUrl || null,
           resumeFileName: cv.name,
           profileSnapshot: JSON.parse(JSON.stringify(profileSnapshot)),
           coverLetter: additionalNote || null,
           source: ApplicationSource.GUEST,
           sourceDetail: source || "Guest Application",
           appliedViaPortal: false,
-          documents: {
-            connect: { id: cvDocument.id },
-          },
+          ...(cvDocument ? { documents: { connect: { id: cvDocument.id } } } : {}),
         },
       });
 
       // Update document with application and candidate reference
-      await prisma.document.update({
-        where: { id: cvDocument.id },
-        data: {
-          applicationId: application.id,
-          candidateId: candidate.id,
-        },
-      });
+      if (cvDocument) {
+        await prisma.document.update({
+          where: { id: cvDocument.id },
+          data: {
+            applicationId: application.id,
+            candidateId: candidate.id,
+          },
+        });
+      }
     }
 
     // Create activity record for application submission

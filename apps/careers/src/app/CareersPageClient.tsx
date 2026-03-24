@@ -12,7 +12,8 @@ import {
   Loader2,
   ArrowRight,
   Users,
-  DollarSign,
+  Banknote,
+  LayoutGrid,
   Filter,
   X,
   ChevronRight,
@@ -401,13 +402,14 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                             </span>
                           )}
                           {job.department && (
-                            <span className="px-3 py-1.5 bg-slate-100 text-slate-600 text-sm rounded-md">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-600 text-sm rounded-md">
+                              <LayoutGrid className="w-3.5 h-3.5" />
                               {job.department}
                             </span>
                           )}
                           {formatSalary(job.salaryMin, job.salaryMax, job.currency) && (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 text-sm font-medium rounded-md">
-                              <DollarSign className="w-3.5 h-3.5" />
+                              <Banknote className="w-3.5 h-3.5" />
                               {formatSalary(job.salaryMin, job.salaryMax, job.currency)}
                             </span>
                           )}

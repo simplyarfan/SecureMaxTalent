@@ -15,6 +15,7 @@
   "dependencies": {
     "@apex-talent/auth": "*",
     "@apex-talent/database": "*",
+    "@apex-talent/ui": "*",
     "@apex-talent/utils": "*",
     "@microsoft/microsoft-graph-client": "^3.0.7",
     "@prolaxu/open-resume-pdf-parser": "^0.1.2",
