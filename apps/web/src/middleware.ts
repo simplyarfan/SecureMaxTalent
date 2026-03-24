@@ -17,7 +17,7 @@ const publicRoutes = [
   "/api/auth/reset-password",
   "/api/auth/verify-email",
   "/api/auth/resend-verification",
-  "/api/auth/microsoft",
+  "/api/auth/microsoft/connect",
   "/api/auth/microsoft/callback",
   "/api/auth/me", // Allow checking auth status without being authenticated
   "/api/files", // Files API handles its own auth (supports both auth token and candidate sessions)

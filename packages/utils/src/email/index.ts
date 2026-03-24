@@ -106,6 +106,9 @@ export function resetTransporter(): void {
 // Email Wrapper
 // ============================================
 
+// SecureMax logo URL - hosted publicly for email compatibility
+const SECUREMAX_LOGO_URL = "https://securemaxtech.com/wp-content/uploads/2024/04/logo.png";
+
 /**
  * Professional email wrapper with SecureMax branding
  *
@@ -146,7 +149,7 @@ export function getEmailWrapper(
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                 <tr>
                   <td style="vertical-align: middle;">
-                    <span style="font-size: 20px; font-weight: 600; color: #111827;">${companyName}</span>
+                    <img src="${SECUREMAX_LOGO_URL}" alt="${companyName}" style="height: 36px; width: auto; display: block;" />
                   </td>
                   <td style="text-align: right; color: #6b7280; font-size: 14px; vertical-align: middle;">
                     ${portalLabel}

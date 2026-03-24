@@ -182,11 +182,12 @@ export async function POST(
         );
       }
 
-      // Update job status to ACTIVE
+      // Update job status to ACTIVE and visibility to PUBLIC
       const updatedJob = await prisma.job.update({
         where: { id },
         data: {
           status: "ACTIVE",
+          visibility: "PUBLIC",
           publishedAt: new Date(),
         },
       });
@@ -388,11 +389,12 @@ export async function POST(
         });
       }
 
-      // Update job status to ACTIVE
+      // Update job status to ACTIVE and visibility to PUBLIC
       await prisma.job.update({
         where: { id },
         data: {
           status: "ACTIVE",
+          visibility: "PUBLIC",
           publishedAt: new Date(),
         },
       });

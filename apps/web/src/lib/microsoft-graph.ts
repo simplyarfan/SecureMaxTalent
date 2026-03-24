@@ -10,7 +10,7 @@ const MICROSOFT_CLIENT_SECRET = process.env.MICROSOFT_CLIENT_SECRET || "";
 const MICROSOFT_TENANT_ID = process.env.MICROSOFT_TENANT_ID || "common";
 const REDIRECT_URI = process.env.NEXT_PUBLIC_APP_URL
   ? `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/microsoft/callback`
-  : "http://localhost:3001/api/auth/microsoft/callback";
+  : "http://localhost:3000/api/auth/microsoft/callback";
 
 // Microsoft Graph API endpoints
 const AUTHORITY_URL = `https://login.microsoftonline.com/${MICROSOFT_TENANT_ID}`;

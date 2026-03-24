@@ -252,7 +252,7 @@ function LoginForm() {
 
         <button
           type="button"
-          onClick={() => window.location.href = "/api/auth/microsoft"}
+          onClick={() => window.location.href = "/api/auth/microsoft/connect"}
           className="mt-4 w-full py-3 px-4 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center gap-3 text-gray-700 font-medium"
         >
           <svg className="h-5 w-5" viewBox="0 0 21 21">

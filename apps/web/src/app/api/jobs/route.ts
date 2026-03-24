@@ -209,8 +209,8 @@ export async function POST(request: Request) {
         status: jobStatus,
         companyId,
         createdById,
-        // Set publishedAt if publishing directly
-        ...(canPublishDirectly && { publishedAt: new Date() }),
+        // Set publishedAt and visibility if publishing directly
+        ...(canPublishDirectly && { publishedAt: new Date(), visibility: "PUBLIC" as const }),
       },
     });
 
