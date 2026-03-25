@@ -3,7 +3,17 @@ const isProduction = process.env.NODE_ENV === "production";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Expose build ID to client so SWR localStorage cache auto-clears on new deploys
+  generateBuildId: async () => {
+    return process.env.VERCEL_GIT_COMMIT_SHA || `build-${Date.now()}`;
+  },
+  env: {
+    NEXT_PUBLIC_BUILD_ID:
+      process.env.VERCEL_GIT_COMMIT_SHA || `build-${Date.now()}`,
+  },
+
   reactStrictMode: true,
+  transpilePackages: ["@apex-talent/database"],
 
   // Enable standalone output for Docker
   output: "standalone",

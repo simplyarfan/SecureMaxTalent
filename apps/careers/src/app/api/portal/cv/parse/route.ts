@@ -10,11 +10,32 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function normalizeParsedData(input: ParsedCVData): ParsedCVData {
-  const dedupedSkills = Array.from(
+  const skills = Array.from(
     new Set((input.skills || []).map((skill) => skill.trim()).filter(Boolean).map((skill) => skill.toLowerCase()))
   ).map((lower) => {
     const original = (input.skills || []).find((skill) => skill.toLowerCase() === lower);
     return original || lower;
+  });
+
+  const certifications = Array.from(
+    new Set(
+      (input.certifications || [])
+        .map((cert) => cert.name?.trim())
+        .filter(Boolean)
+        .map((name) => name.toLowerCase())
+    )
+  ).map((lowerName) => {
+    const original = (input.certifications || []).find(
+      (cert) => cert.name?.trim().toLowerCase() === lowerName
+    );
+    return {
+      name: original?.name?.trim() || "",
+      issuer: original?.issuer?.trim() || undefined,
+      issueDate: original?.issueDate?.trim() || undefined,
+      expiryDate: original?.expiryDate?.trim() || undefined,
+      credentialId: original?.credentialId?.trim() || undefined,
+      credentialUrl: original?.credentialUrl?.trim() || undefined,
+    };
   });
 
   return {
@@ -28,14 +49,14 @@ function normalizeParsedData(input: ParsedCVData): ParsedCVData {
     summary: input.summary?.trim() || undefined,
     currentTitle: input.currentTitle?.trim() || undefined,
     currentCompany: input.currentCompany?.trim() || undefined,
-    skills: dedupedSkills,
+    skills,
     experience: (input.experience || []).filter((entry) => {
       return Boolean(entry.title?.trim() || entry.company?.trim() || entry.description?.trim());
     }),
     education: (input.education || []).filter((entry) => {
       return Boolean(entry.institution?.trim() || entry.degree?.trim());
     }),
-    certifications: (input.certifications || []).filter((entry) => Boolean(entry.name?.trim())),
+    certifications: certifications.filter((cert) => cert.name.length > 1),
   };
 }
 

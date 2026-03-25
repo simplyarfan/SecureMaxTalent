@@ -6,7 +6,7 @@ import { persistentCacheProvider } from "./swr-cache-provider";
 
 // Global fetcher for SWR
 const fetcher = async (url: string) => {
-  const res = await fetch(url);
+  const res = await fetch(url, { credentials: "include" });
 
   // Parse JSON response regardless of status
   const data = await res.json();
