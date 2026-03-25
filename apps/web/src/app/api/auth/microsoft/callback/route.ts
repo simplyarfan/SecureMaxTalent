@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
         await saveMicrosoftTokens(existingUser.id, tokens);
 
         // Generate JWT and set auth cookie (includes fullName for zero-DB auth)
-        const jwtToken = generateToken({
+        const jwtToken = await generateToken({
           userId: existingUser.id,
           email: existingUser.email,
           role: existingUser.role,

@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate proper JWT token for the user (includes fullName for zero-DB auth)
-    const token = generateToken({
+    const token = await generateToken({
       userId: user.id,
       email: user.email,
       role: user.role,

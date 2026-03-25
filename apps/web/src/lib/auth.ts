@@ -1,51 +1,22 @@
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import prisma from "./db";
-import crypto from "crypto";
 import { sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail, sendNewUserRegistrationNotification } from "./smtp-email";
 import { memGet, memSet } from "./memory-cache";
+import {
+  createJWT, verifyJWT, validateJWTSecret,
+  hashPassword as _hashPassword, verifyPassword,
+  validatePassword as _validatePassword,
+  hashToken, generateSecureToken,
+  generateEmailVerificationToken, generatePasswordResetToken,
+  HR_AUTH_COOKIE,
+  type HRSessionPayload,
+} from "@apex-talent/auth";
 
 // ============================================
 // Configuration
 // ============================================
 
 const JWT_EXPIRES_IN = "7d"; // 7 days
-const BCRYPT_ROUNDS = 12;
-
-// Lazy JWT_SECRET validation - only validate when actually needed
-function getJWTSecret(): string {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error("JWT_SECRET environment variable is required");
-  }
-  if (secret.length < 32) {
-    throw new Error("JWT_SECRET must be at least 32 characters for security");
-  }
-  return secret;
-}
-
-// ============================================
-// Token Security Utilities
-// ============================================
-
-/**
- * Hash a token using SHA-256 for secure storage
- * SECURITY: Never store plaintext tokens in the database
- */
-function hashTokenForStorage(token: string): string {
-  return crypto.createHash("sha256").update(token).digest("hex");
-}
-
-// Cookie settings
-const COOKIE_NAME = "auth_token";
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  maxAge: 7 * 24 * 60 * 60, // 7 days in seconds
-  path: "/",
-};
 
 // ============================================
 // Types
@@ -59,6 +30,7 @@ export interface JWTPayload {
   fullName: string;
   iat?: number;
   exp?: number;
+  [key: string]: unknown;
 }
 
 export interface AuthUser {
@@ -81,37 +53,23 @@ export interface AuthUser {
  * Hash a password using bcrypt
  */
 export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, BCRYPT_ROUNDS);
+  return _hashPassword(password);
 }
 
 /**
  * Compare a password with a hash
  */
 export async function comparePassword(password: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(password, hash);
+  return verifyPassword(password, hash);
 }
 
 /**
  * Validate password strength
- * - Minimum 8 characters
- * - At least one uppercase letter
- * - At least one lowercase letter
- * - At least one number
+ * Maps shared package result ({error}) to local format ({message}) for backward compat
  */
 export function validatePassword(password: string): { valid: boolean; message?: string } {
-  if (password.length < 8) {
-    return { valid: false, message: "Password must be at least 8 characters long" };
-  }
-  if (!/[A-Z]/.test(password)) {
-    return { valid: false, message: "Password must contain at least one uppercase letter" };
-  }
-  if (!/[a-z]/.test(password)) {
-    return { valid: false, message: "Password must contain at least one lowercase letter" };
-  }
-  if (!/[0-9]/.test(password)) {
-    return { valid: false, message: "Password must contain at least one number" };
-  }
-  return { valid: true };
+  const result = _validatePassword(password);
+  return { valid: result.valid, message: result.error };
 }
 
 // ============================================
@@ -119,21 +77,20 @@ export function validatePassword(password: string): { valid: boolean; message?: 
 // ============================================
 
 /**
- * Generate a JWT token for a user
+ * Generate a JWT token for a user (async, edge-compatible via jose)
  */
-export function generateToken(payload: Omit<JWTPayload, "iat" | "exp">): string {
-  return jwt.sign(payload, getJWTSecret(), { expiresIn: JWT_EXPIRES_IN });
+export async function generateToken(payload: Omit<JWTPayload, "iat" | "exp">): Promise<string> {
+  const secret = validateJWTSecret(process.env.JWT_SECRET);
+  return createJWT(payload as HRSessionPayload, { secret, expiresIn: JWT_EXPIRES_IN });
 }
 
 /**
- * Verify and decode a JWT token
+ * Verify and decode a JWT token (async, edge-compatible via jose)
  */
-export function verifyToken(token: string): JWTPayload | null {
-  try {
-    return jwt.verify(token, getJWTSecret()) as JWTPayload;
-  } catch {
-    return null;
-  }
+export async function verifyToken(token: string): Promise<JWTPayload | null> {
+  const secret = validateJWTSecret(process.env.JWT_SECRET);
+  const result = await verifyJWT<JWTPayload>(token, { secret });
+  return result;
 }
 
 /**
@@ -141,7 +98,8 @@ export function verifyToken(token: string): JWTPayload | null {
  */
 export async function setAuthCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, token, COOKIE_OPTIONS);
+  const { name, ...options } = HR_AUTH_COOKIE;
+  cookieStore.set(name, token, options);
 }
 
 /**
@@ -149,7 +107,7 @@ export async function setAuthCookie(token: string): Promise<void> {
  */
 export async function getAuthToken(): Promise<string | null> {
   const cookieStore = await cookies();
-  return cookieStore.get(COOKIE_NAME)?.value || null;
+  return cookieStore.get(HR_AUTH_COOKIE.name)?.value || null;
 }
 
 /**
@@ -157,7 +115,7 @@ export async function getAuthToken(): Promise<string | null> {
  */
 export async function clearAuthCookie(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete(COOKIE_NAME);
+  cookieStore.delete(HR_AUTH_COOKIE.name);
 }
 
 // ============================================
@@ -172,7 +130,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const token = await getAuthToken();
   if (!token) return null;
 
-  const payload = verifyToken(token);
+  const payload = await verifyToken(token);
   if (!payload) return null;
 
   const cacheKey = `auth_user:${payload.userId}`;
@@ -236,25 +194,21 @@ export async function requireAuth(): Promise<AuthUser> {
  * Generate a random token for email verification or password reset
  */
 export function generateRandomToken(): string {
-  return crypto.randomBytes(32).toString("hex");
+  return generateSecureToken(32);
 }
 
 /**
  * Generate email verification token with 24-hour expiry
  */
 export function generateEmailVerifyToken(): { token: string; expires: Date } {
-  const token = generateRandomToken();
-  const expires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-  return { token, expires };
+  return generateEmailVerificationToken();
 }
 
 /**
  * Generate password reset token with 1-hour expiry
  */
 export function generateResetToken(): { token: string; expires: Date } {
-  const token = generateRandomToken();
-  const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
-  return { token, expires };
+  return generatePasswordResetToken();
 }
 
 // ============================================
@@ -304,7 +258,7 @@ export async function registerUser(data: {
     const { token: emailVerifyToken, expires: emailVerifyExpires } = generateEmailVerifyToken();
 
     // SECURITY: Hash the token before storing in database
-    const hashedEmailVerifyToken = hashTokenForStorage(emailVerifyToken);
+    const hashedEmailVerifyToken = hashToken(emailVerifyToken);
 
     // Create user
     const user = await prisma.user.create({
@@ -429,7 +383,7 @@ export async function loginUser(
     }
 
     // Generate JWT token (includes fullName for zero-DB auth checks)
-    const token = generateToken({
+    const token = await generateToken({
       userId: user.id,
       email: user.email,
       role: user.role,
@@ -475,7 +429,7 @@ export async function logoutUser(): Promise<void> {
 export async function verifyEmail(token: string): Promise<{ success: boolean; error?: string }> {
   try {
     // Hash the incoming token for comparison
-    const hashedToken = hashTokenForStorage(token);
+    const hashedToken = hashToken(token);
 
     const user = await prisma.user.findFirst({
       where: {
@@ -527,7 +481,7 @@ export async function requestPasswordReset(
     const { token, expires } = generateResetToken();
 
     // SECURITY: Hash the token before storing in database
-    const hashedResetToken = hashTokenForStorage(token);
+    const hashedResetToken = hashToken(token);
 
     await prisma.user.update({
       where: { id: user.id },
@@ -564,7 +518,7 @@ export async function resetPassword(
     }
 
     // Hash the incoming token for comparison
-    const hashedToken = hashTokenForStorage(token);
+    const hashedToken = hashToken(token);
 
     const user = await prisma.user.findFirst({
       where: {
