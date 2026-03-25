@@ -9,8 +9,11 @@
  */
 
 const CACHE_KEY = "smt-swr-cache";
-const CACHE_VERSION = 1;
-const MAX_AGE_MS = 24 * 60 * 60 * 1000; // Discard cache older than 24 hours
+// Use Next.js build ID so cache auto-clears on every deployment.
+// Falls back to a static version for local dev.
+const CACHE_VERSION =
+  process.env.NEXT_PUBLIC_BUILD_ID || process.env.BUILD_ID || "dev-1";
+const MAX_AGE_MS = 4 * 60 * 60 * 1000; // Discard cache older than 4 hours
 
 // Keys that should NOT be persisted (auth, presence, etc.)
 const SKIP_PERSIST_PATTERNS = [

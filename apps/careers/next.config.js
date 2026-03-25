@@ -52,6 +52,16 @@ const nextConfig = {
 
     return [
       {
+        // API routes - no browser caching, CDN caches briefly
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, must-revalidate",
+          },
+        ],
+      },
+      {
         source: "/:path*",
         headers: [
           {
