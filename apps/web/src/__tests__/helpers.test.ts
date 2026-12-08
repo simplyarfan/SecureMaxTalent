@@ -64,3 +64,26 @@ describe("canApproveJobs", () => {
     expect(canApproveJobs("RECRUITER")).toBe(false);
   });
 });
+
+describe("email template escaping", () => {
+  it("escapes markup typed into names and messages", async () => {
+    const { generateGeneralEmail } = await import("@/lib/email-templates");
+    const html = generateGeneralEmail({
+      candidateName: '<a href="https://evil.test">Click</a>',
+      candidateEmail: "x@example.com",
+      jobTitle: "Engineer",
+      subject: "Hello <b>there</b>",
+      messageBody: "Line one\n\n<script>alert(1)</script>",
+    });
+    expect(html).not.toContain('<a href="https://evil.test">');
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("drops non-http links", async () => {
+    const { escapeTemplateData } = await import("@/lib/email-templates");
+    const data = escapeTemplateData({ meetingUrl: "javascript:alert(1)", companyLogoUrl: "https://a.test/x.png?a=1&b=2" });
+    expect(data.meetingUrl).toBeUndefined();
+    expect(data.companyLogoUrl).toBe("https://a.test/x.png?a=1&amp;b=2");
+  });
+});

@@ -39,7 +39,7 @@ export async function sendVerificationEmail(
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Verify Your Email</h2>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+      Dear ${escapeHtml(name)},
     </p>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
@@ -127,7 +127,7 @@ export async function sendPasswordResetEmail(
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Reset Your Password</h2>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+      Dear ${escapeHtml(name)},
     </p>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
@@ -193,7 +193,7 @@ export async function sendPasswordResetConfirmationEmail(
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Password Changed Successfully</h2>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+      Dear ${escapeHtml(name)},
     </p>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">

@@ -45,6 +45,48 @@ export interface RejectionTemplateData extends EmailTemplateData {
   talentPoolMessage?: string;
 }
 
+/**
+ * Escape a value before it goes into email HTML. Candidate names, job titles
+ * and messages are typed by people, so they must never be read as markup.
+ */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Only http(s) links may become buttons in an email. */
+function safeUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Return a copy of template data with every string escaped for HTML.
+ * Fields ending in "Url" are dropped unless they are http(s) links.
+ */
+export function escapeTemplateData<T extends object>(data: T): T {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value !== "string") {
+      result[key] = value;
+    } else if (key.endsWith("Url")) {
+      const url = safeUrl(value);
+      result[key] = url === undefined ? undefined : escapeHtml(url);
+    } else {
+      result[key] = escapeHtml(value);
+    }
+  }
+  return result as T;
+}
+
 // SecureMax logo URL - hosted publicly for email compatibility
 const SECUREMAX_LOGO_URL =
   process.env.EMAIL_LOGO_URL ||
@@ -66,8 +108,8 @@ const getEmailWrapper = (content: string, companyName: string = "SecureMax", com
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f4f4f6;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f6;">
     <tr>
-      <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);">
+      <td align="center" style="padding: 24px 12px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);">
           <!-- Header -->
           <tr>
             <td style="background: #ffffff; border-top: 4px solid #e31b23; border-bottom: 1px solid #e2e2e6; padding: 24px 32px; border-radius: 16px 16px 0 0;">
@@ -121,6 +163,7 @@ const getEmailWrapper = (content: string, companyName: string = "SecureMax", com
 
 // Interview Confirmed / Scheduled Template
 export function generateInterviewConfirmedEmail(data: InterviewTemplateData): string {
+  data = escapeTemplateData(data);
   const content = `
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Interview Confirmed</h2>
 
@@ -210,6 +253,7 @@ export function generateInterviewConfirmedEmail(data: InterviewTemplateData): st
 
 // Interview Rescheduled Template
 export function generateInterviewRescheduledEmail(data: RescheduleTemplateData): string {
+  data = escapeTemplateData(data);
   const content = `
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Interview Rescheduled</h2>
 
@@ -330,6 +374,7 @@ export function generateInterviewRescheduledEmail(data: RescheduleTemplateData):
 
 // Interview Cancelled Template
 export function generateInterviewCancelledEmail(data: CancellationTemplateData): string {
+  data = escapeTemplateData(data);
   const content = `
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Interview Cancelled</h2>
 
@@ -381,6 +426,7 @@ export function generateInterviewCancelledEmail(data: CancellationTemplateData):
 
 // Application Update / Rejection Template
 export function generateApplicationUpdateEmail(data: RejectionTemplateData): string {
+  data = escapeTemplateData(data);
   const content = `
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Application Update</h2>
 
@@ -446,6 +492,7 @@ export function generateApplicationUpdateEmail(data: RejectionTemplateData): str
 
 // Initial Acknowledgement Template
 export function generateInitialAcknowledgementEmail(data: EmailTemplateData): string {
+  data = escapeTemplateData(data);
   const content = `
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Application Received</h2>
 
@@ -529,6 +576,7 @@ export function generateInitialAcknowledgementEmail(data: EmailTemplateData): st
 
 // General Email Template (for custom messages)
 export function generateGeneralEmail(data: EmailTemplateData & { subject: string; messageBody: string }): string {
+  data = escapeTemplateData(data);
   // Convert plain text to HTML paragraphs
   const htmlBody = data.messageBody
     .split('\n\n')

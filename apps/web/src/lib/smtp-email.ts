@@ -15,6 +15,7 @@ import {
   createSignature,
   type SendEmailOptions,
 } from "@apex-talent/utils/email";
+import { escapeHtml } from "./email-templates";
 
 // Re-export core functions
 export { testEmailConnection } from "@apex-talent/utils/email";
@@ -40,7 +41,7 @@ export async function sendVerificationEmail(
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Verify Your Email</h2>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+      Dear ${escapeHtml(name)},
     </p>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
@@ -128,7 +129,7 @@ export async function sendPasswordResetEmail(
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Reset Your Password</h2>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+      Dear ${escapeHtml(name)},
     </p>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
@@ -186,7 +187,7 @@ export async function sendWelcomeEmail(
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Welcome to SecureMax!</h2>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+      Dear ${escapeHtml(name)},
     </p>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
@@ -296,11 +297,11 @@ export async function sendTeamInvitationEmail(
     <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">You're Invited!</h2>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+      Dear ${escapeHtml(name)},
     </p>
 
     <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      You've been invited to join <strong>${companyName}</strong> on SecureMax Talent. An account has been created for you with a temporary password.
+      You've been invited to join <strong>${escapeHtml(companyName)}</strong> on SecureMax Talent. An account has been created for you with a temporary password.
     </p>
 
     <!-- Credentials Box -->
@@ -313,11 +314,11 @@ export async function sendTeamInvitationEmail(
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
             <tr>
               <td style="padding: 6px 0; color: #5c5c66; font-size: 13px; width: 120px;">Email:</td>
-              <td style="padding: 6px 0; color: #0b0b0f; font-size: 14px; font-weight: 500;">${email}</td>
+              <td style="padding: 6px 0; color: #0b0b0f; font-size: 14px; font-weight: 500;">${escapeHtml(email)}</td>
             </tr>
             <tr>
               <td style="padding: 6px 0; color: #5c5c66; font-size: 13px;">Temporary Password:</td>
-              <td style="padding: 6px 0; color: #0b0b0f; font-size: 14px; font-weight: 500; font-family: monospace;">${tempPassword}</td>
+              <td style="padding: 6px 0; color: #0b0b0f; font-size: 14px; font-weight: 500; font-family: monospace;">${escapeHtml(tempPassword)}</td>
             </tr>
           </table>
         </td>
@@ -342,7 +343,7 @@ export async function sendTeamInvitationEmail(
     ${createSignature()}
   `;
 
-  const html = getEmailWrapper(content, `You're Invited - ${companyName}`, { portalType: "hr" });
+  const html = getEmailWrapper(content, `You're Invited - ${escapeHtml(companyName)}`, { portalType: "hr" });
 
   await sendEmail({
     to: email,
@@ -390,11 +391,11 @@ export async function sendNewUserRegistrationNotification(
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
             <tr>
               <td style="padding: 8px 0; color: #78350f; font-size: 14px; width: 100px;"><strong>Name:</strong></td>
-              <td style="padding: 8px 0; color: #1f1f24; font-size: 14px;">${newUserName}</td>
+              <td style="padding: 8px 0; color: #1f1f24; font-size: 14px;">${escapeHtml(newUserName)}</td>
             </tr>
             <tr>
               <td style="padding: 8px 0; color: #78350f; font-size: 14px;"><strong>Email:</strong></td>
-              <td style="padding: 8px 0; color: #1f1f24; font-size: 14px;">${newUserEmail}</td>
+              <td style="padding: 8px 0; color: #1f1f24; font-size: 14px;">${escapeHtml(newUserEmail)}</td>
             </tr>
             <tr>
               <td style="padding: 8px 0; color: #78350f; font-size: 14px;"><strong>Registered:</strong></td>
