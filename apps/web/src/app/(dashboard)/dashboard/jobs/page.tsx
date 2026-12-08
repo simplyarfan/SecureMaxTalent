@@ -448,10 +448,10 @@ export default function JobsClient() {
   };
 
   return (
-    <div className="p-6 bg-white min-h-[calc(100vh-56px)]">
+    <div className="min-h-[calc(100vh-56px)] bg-white p-4 sm:p-6">
       {/* Header with Search and Create Button */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="relative max-w-md flex-1">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full flex-1 sm:w-auto sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
             type="text"
@@ -461,11 +461,11 @@ export default function JobsClient() {
             className="w-full h-10 pl-10 pr-3 rounded-md border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
           />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <Link
             href="/dashboard/jobs/approvals"
             className={clsx(
-              "px-4 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center gap-2",
+              "whitespace-nowrap px-3 py-2 sm:px-4 border rounded-lg text-sm font-medium transition-colors flex items-center gap-2",
               pendingApprovalsCount > 0
                 ? "border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100"
                 : "border-gray-200 text-gray-700 hover:bg-gray-100"
@@ -481,7 +481,7 @@ export default function JobsClient() {
           </Link>
           <Link
             href="/dashboard/jobs/drafts"
-            className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
+            className="whitespace-nowrap px-3 py-2 sm:px-4 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
           >
             <FileText className="w-4 h-4" />
             Job Drafts
@@ -493,7 +493,7 @@ export default function JobsClient() {
           </Link>
           <Link
             href="/dashboard/jobs/new"
-            className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-2"
+            className="whitespace-nowrap px-3 py-2 sm:px-4 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             Create Job
@@ -572,7 +572,7 @@ export default function JobsClient() {
       </div>
 
       {/* Jobs Table */}
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
+      <div className="overflow-x-auto rounded-lg border border-gray-200">
         <table className="w-full">
           <thead>
             <tr className="border-b border-gray-200 bg-white">
