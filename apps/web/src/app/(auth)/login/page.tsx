@@ -21,7 +21,10 @@ function LoginForm() {
 
   // Warm up Neon DB connection while user types credentials
   useEffect(() => {
-    fetch("/api/warmup").catch(() => {});
+    // Discard the body so the connection is released straight away
+    fetch("/api/warmup")
+      .then((res) => res.body?.cancel())
+      .catch(() => {});
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
