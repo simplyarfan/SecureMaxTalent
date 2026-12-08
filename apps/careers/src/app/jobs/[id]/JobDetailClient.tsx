@@ -61,6 +61,12 @@ interface UserData {
   id: string;
   email: string;
   fullName: string;
+  applications?: {
+    id: string;
+    status: string;
+    appliedAt: string;
+    job: { id: string } | null;
+  }[];
 }
 
 interface CandidateProfile {
@@ -157,13 +163,26 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
     }
   );
 
-  const { data: userData, isLoading: userLoading } = useSWR<{ success: boolean; data: UserData }>(
-    "/api/portal/auth/me",
-    { revalidateOnFocus: false }
-  );
+  // Cheap sign-in check first, so anonymous visitors make no authenticated calls.
+  const { data: sessionData, isLoading: sessionLoading } = useSWR<{
+    success: boolean;
+    data: { authenticated: boolean };
+  }>("/api/portal/auth/session", { revalidateOnFocus: false });
+  const isLoggedIn = Boolean(sessionData?.data?.authenticated);
+
+  const {
+    data: userData,
+    isLoading: meLoading,
+    mutate: refreshUser,
+  } = useSWR<{ success: boolean; data: UserData }>(isLoggedIn ? "/api/portal/auth/me" : null, {
+    revalidateOnFocus: false,
+  });
+  const userLoading = sessionLoading || meLoading;
 
   const job = data?.data;
-  const isLoggedIn = userData?.success && userData?.data;
+  const existingApplication = userData?.data?.applications?.find(
+    (application) => application.job?.id === jobId && application.status !== "WITHDRAWN"
+  );
 
   const { data: profileData, isLoading: profileLoading } = useSWR<{ success: boolean; data: CandidateProfile | null }>(
     isLoggedIn ? "/api/portal/my-profile" : null
@@ -234,6 +253,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 
       setApplySuccess(true);
       setShowApplyModal(false);
+      void refreshUser();
       // Reset form state
       setCvFile(null);
       setCvFileName("");
@@ -733,6 +753,9 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 Interested in this role?
               </h3>
 
+              {existingApplication ? (
+                <AppliedNotice appliedAt={existingApplication.appliedAt} />
+              ) : (
               <button
                 onClick={handleApplyClick}
                 disabled={userLoading || profileLoading}
@@ -760,6 +783,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   </>
                 )}
               </button>
+              )}
 
               {!isLoggedIn && (
                 <div className="mt-4 space-y-4">
@@ -864,7 +888,9 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 
       {/* Mobile Apply Button */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4">
-        {isLoggedIn ? (
+        {existingApplication ? (
+          <AppliedNotice appliedAt={existingApplication.appliedAt} compact />
+        ) : isLoggedIn ? (
           <button
             onClick={handleApplyClick}
             disabled={userLoading || profileLoading}
@@ -1109,6 +1135,37 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       <div className="mb-20 lg:mb-0">
         <SiteFooter />
       </div>
+    </div>
+  );
+}
+
+/** Shown instead of the apply button when the signed-in candidate already applied. */
+function AppliedNotice({ appliedAt, compact = false }: { appliedAt: string; compact?: boolean }) {
+  const date = new Date(appliedAt).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return (
+    <div
+      className={clsx(
+        "rounded-lg border border-green-200 bg-green-50 text-green-800",
+        compact ? "flex items-center justify-between gap-3 px-4 py-3" : "p-4"
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <CheckCircle2 className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+        <p className="text-sm font-medium">You applied on {date}</p>
+      </div>
+      <Link
+        href="/portal"
+        className={clsx(
+          "text-sm font-semibold text-green-900 underline-offset-2 hover:underline",
+          compact ? "" : "mt-2 inline-block"
+        )}
+      >
+        Track your application
+      </Link>
     </div>
   );
 }

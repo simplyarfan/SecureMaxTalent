@@ -673,7 +673,7 @@ export default function MyProfileClient() {
                 <div className="border-2 border-dashed border-slate-200 rounded-lg p-8 text-center">
                   <Upload className="w-12 h-12 text-slate-300 mx-auto mb-4" />
                   <p className="text-slate-600 mb-4">
-                    Upload your CV to auto-fill your profile information
+                    Upload your CV so recruiters can review it with every application
                   </p>
                   <label className="cursor-pointer inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-primary-hover transition-colors">
                     <Upload className="w-4 h-4" />

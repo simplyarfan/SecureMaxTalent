@@ -177,7 +177,7 @@ function buildJobPostingJsonLd(job: NonNullable<Awaited<ReturnType<typeof getJob
   if (job.salaryMin || job.salaryMax) {
     jsonLd.baseSalary = {
       "@type": "MonetaryAmount",
-      currency: job.salaryCurrency || "USD",
+      currency: job.salaryCurrency || "SAR",
       value: {
         "@type": "QuantitativeValue",
         ...(job.salaryMin && job.salaryMax

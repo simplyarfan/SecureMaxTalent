@@ -110,10 +110,11 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
     needsClientFetch ? `/api/careers/jobs?${queryParams.toString()}` : null,
     { keepPreviousData: true }
   );
-  const { data: session } = useSWR<{ success: boolean; data?: unknown }>("/api/portal/auth/me", {
-    revalidateOnFocus: false,
-  });
-  const isLoggedIn = Boolean(session?.success && session?.data);
+  const { data: session } = useSWR<{ success: boolean; data?: { authenticated: boolean } }>(
+    "/api/portal/auth/session",
+    { revalidateOnFocus: false }
+  );
+  const isLoggedIn = Boolean(session?.data?.authenticated);
 
   const fetchedJobs = needsClientFetch ? data?.data || initialJobs : initialJobs;
   const filters = data?.filters || initialFilters;

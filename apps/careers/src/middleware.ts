@@ -29,6 +29,7 @@ const publicRoutes = [
   "/api/portal/auth/reset-password",
   "/api/portal/auth/verify-email",
   "/api/portal/auth/oauth", // OAuth login flow (Google, Microsoft)
+  "/api/portal/auth/session", // Sign-in check for public pages (always 200)
 ];
 
 // Static files and assets - always allowed
