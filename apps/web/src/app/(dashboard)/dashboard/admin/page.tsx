@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { useUser } from "@/contexts/UserContext";
 import { usePresence } from "@/components/PresenceProvider";
 import { clsx } from "clsx";
+import dynamic from "next/dynamic";
 import {
   Users,
   BarChart3,
@@ -25,22 +26,22 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
 
 type TabType = "team" | "metrics";
 type UserRole = "ADMIN" | "RECRUITER" | "HIRING_MANAGER";
+
+
+// Charts load only when the Metrics tab is opened, keeping the chart library
+// out of the admin page's initial download.
+const chartLoading = () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-100" />;
+const StatusPieChart = dynamic(() => import("@/components/admin/AdminCharts").then((m) => m.StatusPieChart), {
+  ssr: false,
+  loading: chartLoading,
+});
+const TeamBarChart = dynamic(() => import("@/components/admin/AdminCharts").then((m) => m.TeamBarChart), {
+  ssr: false,
+  loading: chartLoading,
+});
 
 interface TeamMember {
   id: string;
@@ -711,51 +712,7 @@ export default function AdminClient() {
                   <div className="bg-white rounded-lg border border-gray-200 p-6">
                     <h3 className="text-lg font-semibold text-gray-800 mb-4">Applications by Status</h3>
                     <div className="h-[300px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={Object.entries(overviewMetrics.applications.byStatus)
-                              .filter(([, count]) => count > 0)
-                              .map(([status, count]) => ({
-                                name: status.replace("_", " ").toLowerCase(),
-                                value: count,
-                              }))}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={60}
-                            outerRadius={100}
-                            paddingAngle={2}
-                            dataKey="value"
-                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                            labelLine={false}
-                          >
-                            {Object.entries(overviewMetrics.applications.byStatus)
-                              .filter(([, count]) => count > 0)
-                              .map((_, index) => (
-                                <Cell
-                                  key={`cell-${index}`}
-                                  fill={[
-                                    "#3B82F6",
-                                    "#8B5CF6",
-                                    "#EC4899",
-                                    "#F59E0B",
-                                    "#10B981",
-                                    "#EF4444",
-                                    "#6366F1",
-                                  ][index % 7]}
-                                />
-                              ))}
-                          </Pie>
-                          <Tooltip
-                            formatter={(value: number) => [value, "Count"]}
-                            contentStyle={{
-                              backgroundColor: "white",
-                              border: "1px solid #E5E7EB",
-                              borderRadius: "8px",
-                            }}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
+                      <StatusPieChart byStatus={overviewMetrics.applications.byStatus} />
                     </div>
                   </div>
                 )}
@@ -808,39 +765,7 @@ export default function AdminClient() {
                 <div className="bg-white rounded-lg border border-gray-200 p-6">
                   <h3 className="text-lg font-semibold text-gray-800 mb-4">Team Performance Chart</h3>
                   <div className="h-[350px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={recruiterMetrics.map((item) => ({
-                          name: item.recruiter.fullName.split(" ")[0],
-                          "Jobs Created": item.metrics.jobsCreated,
-                          "Candidates Added": item.metrics.candidatesAdded,
-                          "Hires": item.metrics.hires,
-                        }))}
-                        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                        <XAxis
-                          dataKey="name"
-                          tick={{ fontSize: 12, fill: "#6B7280" }}
-                          axisLine={{ stroke: "#E5E7EB" }}
-                        />
-                        <YAxis
-                          tick={{ fontSize: 12, fill: "#6B7280" }}
-                          axisLine={{ stroke: "#E5E7EB" }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: "white",
-                            border: "1px solid #E5E7EB",
-                            borderRadius: "8px",
-                          }}
-                        />
-                        <Legend />
-                        <Bar dataKey="Jobs Created" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Candidates Added" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Hires" fill="#10B981" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <TeamBarChart recruiters={recruiterMetrics} />
                   </div>
                 </div>
               )}
