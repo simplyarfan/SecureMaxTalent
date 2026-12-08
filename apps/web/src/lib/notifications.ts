@@ -117,7 +117,7 @@ export async function notifyInterviewScheduled({
 
   return createNotificationsForUsers(notifyUserIds, {
     type: "INTERVIEW_SCHEDULED",
-    title: "Interview Scheduled",
+    title: "Interview scheduled",
     message: `Interview with ${candidateName} scheduled for ${formattedDate}`,
     actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: { interviewId, applicationId, candidateName, jobTitle, jobId, scheduledAt: scheduledAt.toISOString(), interviewerName },
@@ -424,7 +424,7 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "APPLICATION_STATUS_UPDATE",
-        title: "Application Under Review",
+        title: "Application under review",
         message: `Your application for ${jobTitle} at ${companyName} is now being reviewed by the hiring team.`,
         actionUrl: "/portal",
       };
@@ -434,7 +434,7 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "INTERVIEW_INVITATION",
-        title: "Interview Scheduled",
+        title: "Interview scheduled",
         message: additionalInfo?.interviewDate
           ? `An interview has been scheduled for your ${jobTitle} application at ${companyName}.`
           : `You've been selected for an interview for the ${jobTitle} position at ${companyName}. You'll receive scheduling details soon.`,
@@ -449,8 +449,8 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "OFFER_RECEIVED",
-        title: "Offer Extended!",
-        message: `Congratulations! ${companyName} has extended an offer for the ${jobTitle} position. Please review the offer details.`,
+        title: "Offer extended",
+        message: `Congratulations! ${companyName} would like to offer you the ${jobTitle} position. The team will contact you with the details.`,
         actionUrl: "/portal",
       };
       break;
@@ -459,8 +459,8 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "APPLICATION_STATUS_UPDATE",
-        title: "Welcome Aboard!",
-        message: `Congratulations! You've been officially hired for the ${jobTitle} position at ${companyName}. Your onboarding process will begin soon.`,
+        title: "Welcome aboard",
+        message: `You've been hired for the ${jobTitle} position at ${companyName}. The team will be in touch about your first days.`,
         actionUrl: "/portal",
       };
       break;
@@ -469,7 +469,7 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "APPLICATION_REJECTED",
-        title: "Application Update",
+        title: "Application update",
         message: `Thank you for your interest in the ${jobTitle} position at ${companyName}. Unfortunately, we've decided to move forward with other candidates.`,
         actionUrl: "/portal",
         metadata: additionalInfo?.notes ? { rejectionNote: additionalInfo.notes } : undefined,

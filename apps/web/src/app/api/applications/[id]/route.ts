@@ -371,36 +371,48 @@ export async function PATCH(
     // Build update data - include rejection fields when status is REJECTED
     interface ApplicationUpdateData {
       status: ApplicationStatus;
-      rejectedAt?: Date;
-      rejectedAtStage?: string;
+      rejectedAt?: Date | null;
+      rejectedAtStage?: string | null;
     }
     const updateData: ApplicationUpdateData = { status: nextStatus };
     if (nextStatus === "REJECTED") {
       updateData.rejectedAt = new Date();
-      if (rejectedAtStage) {
+      // Record the stage the candidate reached. Only pipeline stages are valid;
+      // otherwise fall back to the stage they were in before rejection.
+      const pipelineStages = ["NEW", "SCREENING", "INTERVIEW", "OFFER"];
+      if (typeof rejectedAtStage === "string" && pipelineStages.includes(rejectedAtStage)) {
         updateData.rejectedAtStage = rejectedAtStage;
+      } else if (pipelineStages.includes(application.status)) {
+        updateData.rejectedAtStage = application.status;
       }
+    } else if (application.status === "REJECTED") {
+      // Reopened: clear the old rejection so the timeline reads correctly
+      updateData.rejectedAt = null;
+      updateData.rejectedAtStage = null;
     }
 
-    // Update application
-    const updatedApplication = await prisma.application.update({
-      where: { id },
-      data: updateData,
-    });
+    // Update the application and record who changed it, together
+    const updatedApplication = await prisma.$transaction(async (tx) => {
+      const updated = await tx.application.update({
+        where: { id },
+        data: updateData,
+      });
 
-    // Create activity record for status change
-    await prisma.activity.create({
-      data: {
-        applicationId: id,
-        userId: user.id,
-        action: `STATUS_CHANGED_TO_${status}`,
-        entityType: "APPLICATION",
-        entityId: id,
-        metadata: {
-          oldStatus: application.status,
-          newStatus: nextStatus,
+      await tx.activity.create({
+        data: {
+          applicationId: id,
+          userId: user.id,
+          action: `STATUS_CHANGED_TO_${nextStatus}`,
+          entityType: "APPLICATION",
+          entityId: id,
+          metadata: {
+            oldStatus: application.status,
+            newStatus: nextStatus,
+          },
         },
-      },
+      });
+
+      return updated;
     });
 
     // Let the candidate see the update in their portal (non-blocking)
