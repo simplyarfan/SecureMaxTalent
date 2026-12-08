@@ -3,7 +3,7 @@
   "globalDependencies": ["**/.env.*local"],
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "db:generate"],
+      "dependsOn": ["^build", "db:generate", "@apex-talent/database#db:generate"],
       "env": [
         "DATABASE_URL",
         "DIRECT_DATABASE_URL",
@@ -36,11 +36,11 @@
       "dependsOn": ["^lint", "db:generate"]
     },
     "typecheck": {
-      "dependsOn": ["^build", "^typecheck", "db:generate"],
+      "dependsOn": ["^build", "^typecheck", "db:generate", "@apex-talent/database#db:generate"],
       "outputs": []
     },
     "test": {
-      "dependsOn": ["^build", "^test", "db:generate"],
+      "dependsOn": ["^build", "^test", "db:generate", "@apex-talent/database#db:generate"],
       "outputs": ["coverage/**"]
     },
     "test:coverage": {
