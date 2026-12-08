@@ -167,13 +167,13 @@ export default function ApprovalsClient() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING":
-        return { bg: "bg-[#FEF3C7]", text: "text-[#92400E]", label: "Pending Review" };
+        return { bg: "bg-amber-100", text: "text-amber-800", label: "Pending Review" };
       case "MORE_INFO_REQUESTED":
-        return { bg: "bg-[#DBEAFE]", text: "text-[#1E40AF]", label: "Info Requested" };
+        return { bg: "bg-blue-100", text: "text-blue-800", label: "Info Requested" };
       case "REVISION_SUBMITTED":
-        return { bg: "bg-[#E0E7FF]", text: "text-[#4338CA]", label: "Revision Submitted" };
+        return { bg: "bg-indigo-100", text: "text-[#4338CA]", label: "Revision Submitted" };
       default:
-        return { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]", label: status };
+        return { bg: "bg-gray-100", text: "text-gray-500", label: status };
     }
   };
 
@@ -198,11 +198,11 @@ export default function ApprovalsClient() {
     return (
       <div className="p-6 bg-white min-h-[calc(100vh-56px)]">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-[#F3F4F6] rounded w-48" />
-          <div className="h-4 bg-[#F3F4F6] rounded w-96" />
+          <div className="h-8 bg-gray-100 rounded w-48" />
+          <div className="h-4 bg-gray-100 rounded w-96" />
           <div className="space-y-3 mt-8">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-32 bg-[#F3F4F6] rounded-lg" />
+              <div key={i} className="h-32 bg-gray-100 rounded-lg" />
             ))}
           </div>
         </div>
@@ -216,15 +216,15 @@ export default function ApprovalsClient() {
       <div className="mb-6">
         <Link
           href="/dashboard/jobs"
-          className="inline-flex items-center gap-1.5 text-sm text-[#6B7280] hover:text-[#1F2937] mb-4"
+          className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Jobs
         </Link>
-        <h1 className="text-2xl font-bold text-[#1F2937]">
+        <h1 className="text-2xl font-bold text-gray-800">
           {isHiringManager ? "Pending Approvals" : "My Submissions"}
         </h1>
-        <p className="text-[#6B7280] mt-1">
+        <p className="text-gray-500 mt-1">
           {isHiringManager
             ? "Review and approve job postings submitted by recruiters"
             : "Track the status of your job submissions awaiting approval"}
@@ -233,12 +233,12 @@ export default function ApprovalsClient() {
 
       {/* Approvals List */}
       {approvals.length === 0 ? (
-        <div className="text-center py-16 border border-[#E5E7EB] rounded-lg bg-[#F9FAFB]">
-          <div className="w-16 h-16 bg-[#ECFDF5] rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-8 h-8 text-[#059669]" />
+        <div className="text-center py-16 border border-gray-200 rounded-lg bg-gray-50">
+          <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-8 h-8 text-emerald-600" />
           </div>
-          <h3 className="text-lg font-semibold text-[#1F2937] mb-2">All caught up!</h3>
-          <p className="text-[#6B7280]">There are no pending job approvals at this time.</p>
+          <h3 className="text-lg font-semibold text-gray-800 mb-2">All caught up!</h3>
+          <p className="text-gray-500">There are no pending job approvals at this time.</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -249,22 +249,22 @@ export default function ApprovalsClient() {
             return (
               <div
                 key={approval.id}
-                className="border border-[#E5E7EB] rounded-lg overflow-hidden bg-white"
+                className="border border-gray-200 rounded-lg overflow-hidden bg-white"
               >
                 {/* Card Header */}
                 <div
-                  className="p-4 cursor-pointer hover:bg-[#F9FAFB]"
+                  className="p-4 cursor-pointer hover:bg-gray-50"
                   onClick={() => setExpandedJobId(isExpanded ? null : approval.job.id)}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-lg font-semibold text-[#1F2937]">{approval.job.title}</h3>
+                        <h3 className="text-lg font-semibold text-gray-800">{approval.job.title}</h3>
                         <span className={clsx("px-2 py-0.5 text-xs font-medium rounded-full", statusBadge.bg, statusBadge.text)}>
                           {statusBadge.label}
                         </span>
                       </div>
-                      <div className="flex items-center gap-4 text-sm text-[#6B7280]">
+                      <div className="flex items-center gap-4 text-sm text-gray-500">
                         {approval.job.department && (
                           <span className="flex items-center gap-1">
                             <Building2 className="w-4 h-4" />
@@ -282,15 +282,15 @@ export default function ApprovalsClient() {
                           Submitted {formatDate(approval.createdAt)}
                         </span>
                       </div>
-                      <div className="mt-2 text-sm text-[#6B7280]">
-                        Requested by: <span className="font-medium text-[#1F2937]">{approval.requestedBy.fullName}</span>
+                      <div className="mt-2 text-sm text-gray-500">
+                        Requested by: <span className="font-medium text-gray-800">{approval.requestedBy.fullName}</span>
                       </div>
                     </div>
-                    <button className="p-2 hover:bg-[#F3F4F6] rounded-lg">
+                    <button className="p-2 hover:bg-gray-100 rounded-lg">
                       {isExpanded ? (
-                        <ChevronUp className="w-5 h-5 text-[#6B7280]" />
+                        <ChevronUp className="w-5 h-5 text-gray-500" />
                       ) : (
-                        <ChevronDown className="w-5 h-5 text-[#6B7280]" />
+                        <ChevronDown className="w-5 h-5 text-gray-500" />
                       )}
                     </button>
                   </div>
@@ -298,29 +298,29 @@ export default function ApprovalsClient() {
 
                 {/* Expanded Content */}
                 {isExpanded && (
-                  <div className="border-t border-[#E5E7EB]">
+                  <div className="border-t border-gray-200">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
                       {/* Job Details */}
                       <div className="space-y-4">
-                        <h4 className="font-semibold text-[#1F2937] flex items-center gap-2">
+                        <h4 className="font-semibold text-gray-800 flex items-center gap-2">
                           <Briefcase className="w-4 h-4" />
                           Job Details
                         </h4>
 
-                        <div className="bg-[#F9FAFB] rounded-lg p-4 space-y-3">
+                        <div className="bg-gray-50 rounded-lg p-4 space-y-3">
                           <div className="grid grid-cols-2 gap-3 text-sm">
                             <div>
-                              <span className="text-[#6B7280]">Employment Type</span>
-                              <p className="font-medium text-[#1F2937]">{approval.job.employmentType.replace(/_/g, " ")}</p>
+                              <span className="text-gray-500">Employment Type</span>
+                              <p className="font-medium text-gray-800">{approval.job.employmentType.replace(/_/g, " ")}</p>
                             </div>
                             <div>
-                              <span className="text-[#6B7280]">Visibility</span>
-                              <p className="font-medium text-[#1F2937]">{approval.job.visibility}</p>
+                              <span className="text-gray-500">Visibility</span>
+                              <p className="font-medium text-gray-800">{approval.job.visibility}</p>
                             </div>
                             {formatSalary(approval.job.salaryMin, approval.job.salaryMax) && (
                               <div className="col-span-2">
-                                <span className="text-[#6B7280]">Salary Range</span>
-                                <p className="font-medium text-[#059669] flex items-center gap-1">
+                                <span className="text-gray-500">Salary Range</span>
+                                <p className="font-medium text-emerald-600 flex items-center gap-1">
                                   <DollarSign className="w-4 h-4" />
                                   {formatSalary(approval.job.salaryMin, approval.job.salaryMax)}
                                 </p>
@@ -331,15 +331,15 @@ export default function ApprovalsClient() {
 
                         {approval.job.description && (
                           <div>
-                            <h5 className="text-sm font-medium text-[#374151] mb-1">Description</h5>
-                            <p className="text-sm text-[#6B7280] line-clamp-4">{approval.job.description}</p>
+                            <h5 className="text-sm font-medium text-gray-700 mb-1">Description</h5>
+                            <p className="text-sm text-gray-500 line-clamp-4">{approval.job.description}</p>
                           </div>
                         )}
 
                         {approval.job.requirements.length > 0 && (
                           <div>
-                            <h5 className="text-sm font-medium text-[#374151] mb-1">Requirements</h5>
-                            <ul className="text-sm text-[#6B7280] list-disc list-inside space-y-0.5">
+                            <h5 className="text-sm font-medium text-gray-700 mb-1">Requirements</h5>
+                            <ul className="text-sm text-gray-500 list-disc list-inside space-y-0.5">
                               {approval.job.requirements.map((req, i) => (
                                 <li key={i}>{req}</li>
                               ))}
@@ -349,12 +349,12 @@ export default function ApprovalsClient() {
 
                         {approval.job.requiredSkills.length > 0 && (
                           <div>
-                            <h5 className="text-sm font-medium text-[#374151] mb-1">Required Skills</h5>
+                            <h5 className="text-sm font-medium text-gray-700 mb-1">Required Skills</h5>
                             <div className="flex flex-wrap gap-1.5">
                               {approval.job.requiredSkills.map((skill, i) => (
                                 <span
                                   key={i}
-                                  className="px-2 py-0.5 text-xs font-medium rounded-full bg-[#DBEAFE] text-[#1E40AF]"
+                                  className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-800"
                                 >
                                   {skill}
                                 </span>
@@ -365,12 +365,12 @@ export default function ApprovalsClient() {
 
                         {approval.job.preferredSkills.length > 0 && (
                           <div>
-                            <h5 className="text-sm font-medium text-[#374151] mb-1">Preferred Skills</h5>
+                            <h5 className="text-sm font-medium text-gray-700 mb-1">Preferred Skills</h5>
                             <div className="flex flex-wrap gap-1.5">
                               {approval.job.preferredSkills.map((skill, i) => (
                                 <span
                                   key={i}
-                                  className="px-2 py-0.5 text-xs font-medium rounded-full bg-[#E0E7FF] text-[#4338CA]"
+                                  className="px-2 py-0.5 text-xs font-medium rounded-full bg-indigo-100 text-[#4338CA]"
                                 >
                                   {skill}
                                 </span>
@@ -381,8 +381,8 @@ export default function ApprovalsClient() {
 
                         {approval.job.benefits.length > 0 && (
                           <div>
-                            <h5 className="text-sm font-medium text-[#374151] mb-1">Benefits</h5>
-                            <ul className="text-sm text-[#6B7280] list-disc list-inside space-y-0.5">
+                            <h5 className="text-sm font-medium text-gray-700 mb-1">Benefits</h5>
+                            <ul className="text-sm text-gray-500 list-disc list-inside space-y-0.5">
                               {approval.job.benefits.map((benefit, i) => (
                                 <li key={i}>{benefit}</li>
                               ))}
@@ -396,22 +396,22 @@ export default function ApprovalsClient() {
                         {/* Comments Thread */}
                         {approval.comments.length > 0 && (
                           <div>
-                            <h4 className="font-semibold text-[#1F2937] flex items-center gap-2 mb-3">
+                            <h4 className="font-semibold text-gray-800 flex items-center gap-2 mb-3">
                               <MessageSquare className="w-4 h-4" />
                               Discussion ({approval.comments.length})
                             </h4>
                             <div className="space-y-3 max-h-48 overflow-y-auto">
                               {approval.comments.map((comment) => (
-                                <div key={comment.id} className="bg-[#F9FAFB] rounded-lg p-3">
+                                <div key={comment.id} className="bg-gray-50 rounded-lg p-3">
                                   <div className="flex items-center gap-2 mb-1">
-                                    <span className="text-xs px-1.5 py-0.5 bg-white rounded border border-[#E5E7EB] text-[#6B7280] flex items-center gap-1">
+                                    <span className="text-xs px-1.5 py-0.5 bg-white rounded border border-gray-200 text-gray-500 flex items-center gap-1">
                                       {getActionIcon(comment.actionType)}
                                       {comment.actionType === "request_info" ? "Requested" : comment.actionType === "provide_info" ? "Provided" : comment.actionType.replace(/_/g, " ")}
                                     </span>
-                                    <span className="text-xs text-[#9CA3AF]">{formatDate(comment.createdAt)}</span>
+                                    <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
                                   </div>
-                                  <p className="text-sm text-[#1F2937]">{comment.content}</p>
-                                  <p className="text-xs text-[#6B7280] mt-1">— {comment.user.fullName}</p>
+                                  <p className="text-sm text-gray-800">{comment.content}</p>
+                                  <p className="text-xs text-gray-500 mt-1">— {comment.user.fullName}</p>
                                 </div>
                               ))}
                             </div>
@@ -422,7 +422,7 @@ export default function ApprovalsClient() {
                           <>
                             {/* Add Comment - Only for Hiring Managers */}
                             <div>
-                              <label className="block text-sm font-medium text-[#374151] mb-1.5">
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">
                                 Add Comment (Optional)
                               </label>
                               <textarea
@@ -431,7 +431,7 @@ export default function ApprovalsClient() {
                                   setCommentText((prev) => ({ ...prev, [approval.job.id]: e.target.value }))
                                 }
                                 placeholder="Add a comment for the recruiter..."
-                                className="w-full h-20 px-3 py-2 rounded-lg border border-[#E5E7EB] text-sm placeholder:text-[#9CA3AF] focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
+                                className="w-full h-20 px-3 py-2 rounded-lg border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
                               />
                             </div>
 
@@ -445,8 +445,8 @@ export default function ApprovalsClient() {
                                   className={clsx(
                                     "flex-1 flex items-center justify-center gap-2 h-10 rounded-lg font-medium text-sm transition-colors",
                                     actionInProgress === `${approval.job.id}-approve`
-                                      ? "bg-[#D1FAE5] text-[#059669]"
-                                      : "bg-[#059669] text-white hover:bg-[#047857]",
+                                      ? "bg-emerald-100 text-emerald-600"
+                                      : "bg-emerald-600 text-white hover:bg-[#047857]",
                                     actionInProgress !== null && actionInProgress !== `${approval.job.id}-approve` && "opacity-50 cursor-not-allowed"
                                   )}
                                 >
@@ -465,8 +465,8 @@ export default function ApprovalsClient() {
                                 className={clsx(
                                   "flex-1 flex items-center justify-center gap-2 h-10 rounded-lg font-medium text-sm transition-colors border",
                                   actionInProgress === `${approval.job.id}-request_info`
-                                    ? "bg-[#DBEAFE] border-[#3B82F6] text-[#1E40AF]"
-                                    : "border-[#3B82F6] text-[#3B82F6] hover:bg-[#EFF6FF]",
+                                    ? "bg-blue-100 border-blue-500 text-blue-800"
+                                    : "border-blue-500 text-blue-500 hover:bg-blue-50",
                                   (actionInProgress !== null && actionInProgress !== `${approval.job.id}-request_info`) || !commentText[approval.job.id]?.trim()
                                     ? "opacity-50 cursor-not-allowed"
                                     : ""
@@ -487,8 +487,8 @@ export default function ApprovalsClient() {
                                 className={clsx(
                                   "flex-1 flex items-center justify-center gap-2 h-10 rounded-lg font-medium text-sm transition-colors border",
                                   actionInProgress === `${approval.job.id}-reject`
-                                    ? "bg-[#FEE2E2] border-[#DC2626] text-[#DC2626]"
-                                    : "border-[#DC2626] text-[#DC2626] hover:bg-[#FEF2F2]",
+                                    ? "bg-primary-100 border-primary-600 text-primary-600"
+                                    : "border-primary-600 text-primary-600 hover:bg-primary-50",
                                   actionInProgress !== null && actionInProgress !== `${approval.job.id}-reject` && "opacity-50 cursor-not-allowed"
                                 )}
                               >
@@ -502,7 +502,7 @@ export default function ApprovalsClient() {
 
                               <Link
                                 href={`/dashboard/jobs/${approval.job.id}/edit`}
-                                className="flex-1 flex items-center justify-center gap-2 h-10 rounded-lg font-medium text-sm transition-colors border border-[#6B7280] text-[#6B7280] hover:bg-[#F3F4F6]"
+                                className="flex-1 flex items-center justify-center gap-2 h-10 rounded-lg font-medium text-sm transition-colors border border-gray-500 text-gray-500 hover:bg-gray-100"
                               >
                                 <Pencil className="w-4 h-4" />
                                 Edit Job
@@ -514,14 +514,14 @@ export default function ApprovalsClient() {
                           <div className="space-y-3">
                             {/* PENDING Status */}
                             {approval.status === "PENDING" && (
-                              <div className="rounded-xl border border-[#FDE68A] bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] p-4">
+                              <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-amber-100 p-4">
                                 <div className="flex items-start gap-3">
-                                  <div className="w-10 h-10 rounded-full bg-[#F59E0B]/10 flex items-center justify-center flex-shrink-0">
-                                    <Clock className="w-5 h-5 text-[#F59E0B]" />
+                                  <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center flex-shrink-0">
+                                    <Clock className="w-5 h-5 text-amber-500" />
                                   </div>
                                   <div>
-                                    <h4 className="text-sm font-semibold text-[#92400E]">Awaiting Review</h4>
-                                    <p className="text-sm text-[#B45309] mt-0.5">
+                                    <h4 className="text-sm font-semibold text-amber-800">Awaiting Review</h4>
+                                    <p className="text-sm text-amber-700 mt-0.5">
                                       Your submission is pending review by the hiring manager.
                                     </p>
                                   </div>
@@ -534,8 +534,8 @@ export default function ApprovalsClient() {
                               <>
                                 <div className="rounded-xl border border-[#FDBA74] bg-gradient-to-br from-[#FFF7ED] to-[#FFEDD5] p-4">
                                   <div className="flex items-start gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-[#F97316]/10 flex items-center justify-center flex-shrink-0">
-                                      <AlertCircle className="w-5 h-5 text-[#F97316]" />
+                                    <div className="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center flex-shrink-0">
+                                      <AlertCircle className="w-5 h-5 text-orange-500" />
                                     </div>
                                     <div>
                                       <h4 className="text-sm font-semibold text-[#9A3412]">Changes Requested</h4>
@@ -547,7 +547,7 @@ export default function ApprovalsClient() {
                                 </div>
                                 <Link
                                   href={`/dashboard/jobs/${approval.job.id}/edit`}
-                                  className="flex items-center justify-center gap-2 h-11 rounded-lg font-medium text-sm transition-colors bg-[#F97316] text-white hover:bg-[#EA580C] w-full shadow-sm"
+                                  className="flex items-center justify-center gap-2 h-11 rounded-lg font-medium text-sm transition-colors bg-orange-500 text-white hover:bg-[#EA580C] w-full shadow-sm"
                                 >
                                   <Pencil className="w-4 h-4" />
                                   Edit Draft & Respond
@@ -557,14 +557,14 @@ export default function ApprovalsClient() {
 
                             {/* REVISION_SUBMITTED Status */}
                             {approval.status === "REVISION_SUBMITTED" && (
-                              <div className="rounded-xl border border-[#A5B4FC] bg-gradient-to-br from-[#EEF2FF] to-[#E0E7FF] p-4">
+                              <div className="rounded-xl border border-[#A5B4FC] bg-gradient-to-br from-[#EEF2FF] to-indigo-100 p-4">
                                 <div className="flex items-start gap-3">
-                                  <div className="w-10 h-10 rounded-full bg-[#6366F1]/10 flex items-center justify-center flex-shrink-0">
-                                    <Send className="w-5 h-5 text-[#6366F1]" />
+                                  <div className="w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center flex-shrink-0">
+                                    <Send className="w-5 h-5 text-indigo-500" />
                                   </div>
                                   <div>
                                     <h4 className="text-sm font-semibold text-[#4338CA]">Revision Submitted</h4>
-                                    <p className="text-sm text-[#6366F1] mt-0.5">
+                                    <p className="text-sm text-indigo-500 mt-0.5">
                                       Your updated submission is being reviewed by the hiring manager.
                                     </p>
                                   </div>

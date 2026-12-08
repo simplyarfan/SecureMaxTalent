@@ -420,7 +420,7 @@ export default function ScheduleInterviewModal({
           <button
             onClick={handleSchedule}
             disabled={!scheduledDate || !scheduledTime || isScheduling}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 bg-ink text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {isScheduling ? (
               <>

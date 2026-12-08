@@ -107,7 +107,11 @@ export function resetTransporter(): void {
 // ============================================
 
 // SecureMax logo URL - hosted publicly for email compatibility
-const SECUREMAX_LOGO_URL = "https://securemaxtech.com/wp-content/uploads/2024/04/logo.png";
+const SECUREMAX_LOGO_URL =
+  process.env.EMAIL_LOGO_URL ||
+  (process.env.NEXT_PUBLIC_CAREERS_URL
+    ? `${process.env.NEXT_PUBLIC_CAREERS_URL.replace(/\/$/, "")}/brand/securemax-logo.png`
+    : "https://securemaxtech.com/wp-content/uploads/2024/04/logo.png");
 
 /**
  * Professional email wrapper with SecureMax branding
@@ -138,20 +142,20 @@ export function getEmailWrapper(
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title}</title>
 </head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f3f4f6;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f3f4f6;">
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f4f4f6;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f6;">
     <tr>
       <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);">
           <!-- Header -->
           <tr>
-            <td style="background: #f9fafb; border-bottom: 1px solid #e5e7eb; padding: 24px 32px; border-radius: 8px 8px 0 0;">
+            <td style="background: #ffffff; border-top: 4px solid #e31b23; border-bottom: 1px solid #e2e2e6; padding: 24px 32px; border-radius: 16px 16px 0 0;">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                 <tr>
                   <td style="vertical-align: middle;">
-                    <img src="${SECUREMAX_LOGO_URL}" alt="${companyName}" style="height: 36px; width: auto; display: block;" />
+                    <img src="${SECUREMAX_LOGO_URL}" alt="${companyName}" width="140" height="28" style="height: 28px; width: auto; display: block; border: 0;" />
                   </td>
-                  <td style="text-align: right; color: #6b7280; font-size: 14px; vertical-align: middle;">
+                  <td style="text-align: right; color: #5c5c66; font-size: 14px; vertical-align: middle;">
                     ${portalLabel}
                   </td>
                 </tr>
@@ -166,13 +170,13 @@ export function getEmailWrapper(
           </tr>
           <!-- Footer -->
           <tr>
-            <td style="background-color: #f9fafb; padding: 24px 32px; border-radius: 0 0 8px 8px; border-top: 1px solid #e5e7eb;">
+            <td style="background-color: #f4f4f6; padding: 24px 32px; border-radius: 0 0 16px 16px; border-top: 1px solid #e2e2e6;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>
-                    <p style="margin: 0; color: #6b7280; font-size: 13px; line-height: 2; text-align: center;">
-                      Website: <a href="https://securemaxtech.com/" style="color: #2563eb; text-decoration: none;">https://securemaxtech.com/</a><br>
-                      LinkedIn: <a href="https://www.linkedin.com/company/securemax" style="color: #2563eb; text-decoration: none;">https://www.linkedin.com/company/securemax</a><br>
+                    <p style="margin: 0; color: #5c5c66; font-size: 13px; line-height: 2; text-align: center;">
+                      Website: <a href="https://securemaxtech.com/" style="color: #c8161d; text-decoration: none;">https://securemaxtech.com/</a><br>
+                      LinkedIn: <a href="https://www.linkedin.com/company/securemax" style="color: #c8161d; text-decoration: none;">https://www.linkedin.com/company/securemax</a><br>
                       Phone: +966112299801
                     </p>
                   </td>
@@ -182,7 +186,7 @@ export function getEmailWrapper(
           </tr>
         </table>
         <!-- Email footer disclaimer -->
-        <p style="margin-top: 24px; color: #9ca3af; font-size: 12px; text-align: center; line-height: 1.6;">
+        <p style="margin-top: 24px; color: #9a9aa3; font-size: 12px; text-align: center; line-height: 1.6;">
           ${footer}<br>
           &copy; ${new Date().getFullYear()} ${companyName}. All rights reserved.
         </p>
@@ -241,18 +245,18 @@ export async function testEmailConnection(): Promise<boolean> {
 // ============================================
 
 /**
- * Create an action box for emails (blue theme)
+ * Create an action box for emails (neutral brand theme by default)
  */
 export function createActionBox(
   title: string,
   message: string,
   buttonText: string,
   buttonUrl: string,
-  theme: "blue" | "red" | "green" = "blue"
+  theme: "brand" | "red" | "green" = "brand"
 ): string {
   const themes = {
-    blue: { bg: "#eff6ff", border: "#bfdbfe", title: "#1e40af", text: "#1e3a8a", button: "#2563eb" },
-    red: { bg: "#fef2f2", border: "#fecaca", title: "#991b1b", text: "#7f1d1d", button: "#dc2626" },
+    brand: { bg: "#f4f4f6", border: "#e2e2e6", title: "#0b0b0f", text: "#3a3a42", button: "#0b0b0f" },
+    red: { bg: "#fef2f2", border: "#fecaca", title: "#991b1b", text: "#7f1d1d", button: "#e31b23" },
     green: { bg: "#ecfdf5", border: "#a7f3d0", title: "#065f46", text: "#047857", button: "#059669" },
   };
   const t = themes[theme];
@@ -281,13 +285,13 @@ export function createActionBox(
  */
 export function createAlternativeLinkBox(url: string): string {
   return `
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; margin: 24px 0;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f4f4f6; border: 1px solid #e2e2e6; border-radius: 8px; margin: 24px 0;">
       <tr>
         <td style="padding: 16px;">
-          <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 13px;">
-            <strong style="color: #111827;">Can't click the button?</strong> Copy and paste this link into your browser:
+          <p style="margin: 0 0 8px 0; color: #5c5c66; font-size: 13px;">
+            <strong style="color: #0b0b0f;">Can't click the button?</strong> Copy and paste this link into your browser:
           </p>
-          <p style="margin: 0; color: #2563eb; font-size: 13px; word-break: break-all;">
+          <p style="margin: 0; color: #c8161d; font-size: 13px; word-break: break-all;">
             ${url}
           </p>
         </td>
@@ -328,10 +332,10 @@ export function createNoticeBox(
  */
 export function createSignature(name: string = "The SecureMax Team", subtitle: string = "Talent Acquisition"): string {
   return `
-    <p style="margin: 24px 0 0 0; color: #374151; font-size: 15px; line-height: 1.6;">
+    <p style="margin: 24px 0 0 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
       Best regards,<br>
-      <strong style="color: #111827;">${name}</strong><br>
-      <span style="color: #6b7280; font-size: 13px;">${subtitle}</span>
+      <strong style="color: #0b0b0f;">${name}</strong><br>
+      <span style="color: #5c5c66; font-size: 13px;">${subtitle}</span>
     </p>
   `;
 }

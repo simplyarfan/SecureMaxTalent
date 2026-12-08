@@ -8,7 +8,7 @@ export default function PublicTermsOfServicePage() {
       <header className="bg-white border-b border-slate-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <Link href="/" className="inline-flex items-center">
-            <img src="/SM_Logo.png" alt="SecureMax" className="h-9 w-auto" />
+            <img src="/brand/securemax-logo.svg" alt="SecureMax" className="h-9 w-auto" />
           </Link>
         </div>
       </header>
@@ -22,7 +22,7 @@ export default function PublicTermsOfServicePage() {
           Back to careers
         </Link>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-8 md:p-12">
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 md:p-12">
           <h1 className="text-3xl font-bold text-slate-900 mb-2">Terms of Service</h1>
           <p className="text-slate-500 mb-8">Last updated: January 2025</p>
 

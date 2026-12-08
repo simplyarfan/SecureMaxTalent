@@ -158,7 +158,7 @@ export default function PortalJobsClient() {
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Sidebar Filters */}
           <aside className="lg:w-72 flex-shrink-0">
-            <div className="bg-white rounded-xl border border-slate-200 p-6 sticky top-24">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 sticky top-24">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="font-semibold text-slate-900 flex items-center gap-2">
                   <Filter className="w-4 h-4" />
@@ -201,7 +201,7 @@ export default function PortalJobsClient() {
                     <select
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-ink focus:ring-2 focus:ring-ink/10 appearance-none cursor-pointer"
                     >
                       <option value="">All Departments</option>
                       {filters.departments.map((dept) => (
@@ -221,7 +221,7 @@ export default function PortalJobsClient() {
                     <select
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
-                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-ink focus:ring-2 focus:ring-ink/10 appearance-none cursor-pointer"
                     >
                       <option value="">All Locations</option>
                       {filters.locations.map((loc) => (
@@ -241,7 +241,7 @@ export default function PortalJobsClient() {
                     <select
                       value={employmentType}
                       onChange={(e) => setEmploymentType(e.target.value)}
-                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-primary focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-ink focus:ring-2 focus:ring-ink/10 appearance-none cursor-pointer"
                     >
                       <option value="">All Types</option>
                       {filters.employmentTypes.map((type) => (
@@ -274,7 +274,7 @@ export default function PortalJobsClient() {
             {isLoading && !data && (
               <div className="space-y-4">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="bg-white rounded-xl border border-slate-200 p-6">
+                  <div key={i} className="bg-white rounded-2xl border border-slate-200 p-6">
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 rounded-lg bg-slate-200 animate-pulse flex-shrink-0" />
                       <div className="flex-1 min-w-0">
@@ -295,7 +295,7 @@ export default function PortalJobsClient() {
 
             {/* Empty State */}
             {!isLoading && jobs.length === 0 && (
-              <div className="bg-white rounded-xl border border-slate-200 p-16 text-center">
+              <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
                 <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
                   <Search className="w-8 h-8 text-slate-400" />
                 </div>
@@ -322,7 +322,7 @@ export default function PortalJobsClient() {
                   <Link
                     key={job.id}
                     href={`/portal/jobs/${job.id}`}
-                    className="group block bg-white rounded-xl border border-slate-200 p-6 hover:border-primary hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
+                    className="group block bg-white rounded-2xl border border-slate-200 p-6 hover:border-primary hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
                   >
                     <div className="flex items-start gap-4">
                       {/* Company Logo */}

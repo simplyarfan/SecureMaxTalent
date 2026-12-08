@@ -92,9 +92,9 @@ function LoginForm() {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-8">
+    <div className="bg-white">
       <div className="text-center mb-8">
-        <h2 className="text-2xl font-bold text-gray-900">Welcome back</h2>
+        <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Welcome back</h2>
         <p className="text-gray-600 mt-2">Sign in to your account</p>
       </div>
 
@@ -157,7 +157,7 @@ function LoginForm() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
               placeholder="you@company.com"
               required
             />
@@ -175,7 +175,7 @@ function LoginForm() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+              className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
               placeholder="Enter your password"
               required
             />
@@ -277,7 +277,7 @@ function LoginForm() {
 
 function LoginFormFallback() {
   return (
-    <div className="bg-white rounded-xl shadow-lg p-8 animate-pulse">
+    <div className="bg-white animate-pulse">
       <div className="text-center mb-8">
         <div className="h-8 w-48 bg-gray-200 rounded mx-auto" />
         <div className="h-4 w-36 bg-gray-200 rounded mx-auto mt-2" />

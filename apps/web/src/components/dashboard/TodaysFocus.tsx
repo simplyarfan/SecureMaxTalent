@@ -94,10 +94,10 @@ export function TodaysFocus({ items, isLoading = false }: TodaysFocusProps) {
   const activeItems = items.filter((item) => item.count > 0);
 
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+    <div className="bg-white border border-gray-200 rounded-xl p-5">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-[#1F2937]">Today&apos;s Focus</h3>
-        <Clock className="w-4 h-4 text-[#9CA3AF]" />
+        <h3 className="text-sm font-semibold text-gray-800">Today&apos;s Focus</h3>
+        <Clock className="w-4 h-4 text-gray-400" />
       </div>
 
       {activeItems.length === 0 ? (
@@ -105,8 +105,8 @@ export function TodaysFocus({ items, isLoading = false }: TodaysFocusProps) {
           <div className="w-10 h-10 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-500" />
           </div>
-          <p className="text-sm font-medium text-[#1F2937]">All caught up!</p>
-          <p className="text-xs text-[#6B7280] mt-1">No urgent items to address</p>
+          <p className="text-sm font-medium text-gray-800">All caught up!</p>
+          <p className="text-xs text-gray-500 mt-1">No urgent items to address</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -146,7 +146,7 @@ export function TodaysFocus({ items, isLoading = false }: TodaysFocusProps) {
 
 export function TodaysFocusSkeleton() {
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+    <div className="bg-white border border-gray-200 rounded-xl p-5">
       <div className="flex items-center justify-between mb-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-4 w-4 rounded" />

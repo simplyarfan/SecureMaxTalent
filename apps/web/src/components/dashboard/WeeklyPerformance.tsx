@@ -27,7 +27,7 @@ function getTrendIcon(change: number) {
 function getTrendColor(change: number) {
   if (change > 0) return "text-emerald-600";
   if (change < 0) return "text-red-600";
-  return "text-[#6B7280]";
+  return "text-gray-500";
 }
 
 function formatChange(change: number) {
@@ -42,10 +42,10 @@ export function WeeklyPerformance({ metrics, isLoading = false }: WeeklyPerforma
   }
 
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 w-full h-full flex flex-col min-h-0">
+    <div className="bg-white border border-gray-200 rounded-xl p-5 w-full h-full flex flex-col min-h-0">
       <div className="flex items-center justify-between mb-4 flex-shrink-0">
-        <h3 className="text-sm font-semibold text-[#1F2937]">This Week</h3>
-        <span className="text-xs text-[#6B7280]">vs last week</span>
+        <h3 className="text-sm font-semibold text-gray-800">This Week</h3>
+        <span className="text-xs text-gray-500">vs last week</span>
       </div>
 
       <div className="space-y-4 flex-1 min-h-0 overflow-y-auto">
@@ -60,8 +60,8 @@ export function WeeklyPerformance({ metrics, isLoading = false }: WeeklyPerforma
                   <metric.icon className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-sm text-[#6B7280]">{metric.label}</p>
-                  <p className="text-lg font-semibold text-[#1F2937]">{metric.value}</p>
+                  <p className="text-sm text-gray-500">{metric.label}</p>
+                  <p className="text-lg font-semibold text-gray-800">{metric.value}</p>
                 </div>
               </div>
               <div className={clsx("flex items-center gap-1", trendColor)}>
@@ -78,7 +78,7 @@ export function WeeklyPerformance({ metrics, isLoading = false }: WeeklyPerforma
 
 export function WeeklyPerformanceSkeleton() {
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+    <div className="bg-white border border-gray-200 rounded-xl p-5">
       <div className="flex items-center justify-between mb-4">
         <Skeleton className="h-4 w-20" />
         <Skeleton className="h-3 w-16" />

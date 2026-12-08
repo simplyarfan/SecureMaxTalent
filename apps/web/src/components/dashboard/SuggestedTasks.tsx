@@ -121,10 +121,10 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
             <Icon className={clsx("w-4 h-4", colors.icon)} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-[#1F2937] truncate">
+            <p className="text-sm font-medium text-gray-800 truncate">
               {task.title}
             </p>
-            <p className="text-xs text-[#6B7280] truncate">
+            <p className="text-xs text-gray-500 truncate">
               {task.description}
             </p>
           </div>
@@ -138,13 +138,13 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
           {hasCandidates ? (
             <ChevronDown
               className={clsx(
-                "w-4 h-4 text-[#9CA3AF] transition-transform duration-200",
+                "w-4 h-4 text-gray-400 transition-transform duration-200",
                 isExpanded && "rotate-180"
               )}
             />
           ) : (
             <Link href={task.href} className="p-1 hover:bg-white/50 rounded">
-              <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+              <ChevronRight className="w-4 h-4 text-gray-400" />
             </Link>
           )}
         </div>
@@ -175,15 +175,15 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
                       .slice(0, 2)}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#1F2937] truncate group-hover:text-primary transition-colors">
+                    <p className="text-sm font-medium text-gray-800 truncate group-hover:text-primary transition-colors">
                       {candidate.name}
                     </p>
-                    <p className="text-xs text-[#6B7280] truncate">
+                    <p className="text-xs text-gray-500 truncate">
                       {candidate.jobTitle}
                     </p>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#9CA3AF] group-hover:text-primary transition-colors flex-shrink-0" />
+                <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-primary transition-colors flex-shrink-0" />
               </Link>
             ))}
 
@@ -203,7 +203,7 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
           <div className={clsx("px-3 py-2 border-t", colors.border)}>
             <Link
               href={task.href}
-              className="flex items-center justify-between text-xs text-[#6B7280] hover:text-primary transition-colors"
+              className="flex items-center justify-between text-xs text-gray-500 hover:text-primary transition-colors"
             >
               <span>View all in {isJobType ? "Jobs" : "Candidates"}</span>
               <ArrowRight className="w-3 h-3" />
@@ -222,8 +222,8 @@ export function SuggestedTasks({ tasks, className }: SuggestedTasksProps) {
         <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
           <Sparkles className="w-6 h-6 text-emerald-500" />
         </div>
-        <p className="text-sm font-medium text-[#1F2937]">All caught up!</p>
-        <p className="text-xs text-[#6B7280] mt-1">No pending tasks or suggestions right now</p>
+        <p className="text-sm font-medium text-gray-800">All caught up!</p>
+        <p className="text-xs text-gray-500 mt-1">No pending tasks or suggestions right now</p>
       </div>
     );
   }
@@ -232,10 +232,10 @@ export function SuggestedTasks({ tasks, className }: SuggestedTasksProps) {
     <div className={className}>
       <div className="flex items-center gap-2 mb-3">
         <Lightbulb className="w-4 h-4 text-amber-500" />
-        <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
+        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
           Suggested Actions
         </span>
-        <span className="text-xs text-[#9CA3AF]">
+        <span className="text-xs text-gray-400">
           (click to expand)
         </span>
       </div>

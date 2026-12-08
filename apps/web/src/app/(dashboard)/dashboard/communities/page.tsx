@@ -202,8 +202,8 @@ export default function CommunitiesClient() {
       <div className="p-6 bg-white min-h-[calc(100vh-56px)]">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-xl font-semibold text-[#1F2937]">Communities</h1>
-            <p className="text-sm text-[#6B7280] mt-1">
+            <h1 className="text-xl font-semibold text-gray-800">Communities</h1>
+            <p className="text-sm text-gray-500 mt-1">
               Organize candidates into talent pools for easier management
             </p>
           </div>
@@ -225,8 +225,8 @@ export default function CommunitiesClient() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-[#1F2937]">Communities</h1>
-          <p className="text-sm text-[#6B7280] mt-1">
+          <h1 className="text-xl font-semibold text-gray-800">Communities</h1>
+          <p className="text-sm text-gray-500 mt-1">
             Organize candidates into talent pools for easier management
           </p>
         </div>
@@ -242,13 +242,13 @@ export default function CommunitiesClient() {
       {/* Search */}
       <div className="mb-6">
         <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search communities..."
-            className="w-full h-10 pl-10 pr-3 rounded-md border border-[#E5E7EB] text-sm placeholder:text-[#9CA3AF] focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+            className="w-full h-10 pl-10 pr-3 rounded-md border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
           />
         </div>
       </div>
@@ -256,9 +256,9 @@ export default function CommunitiesClient() {
       {/* Communities Grid */}
       {filteredCommunities.length === 0 ? (
         <div className="text-center py-12">
-          <Users className="w-12 h-12 text-[#D1D5DB] mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-[#1F2937] mb-2">No communities yet</h3>
-          <p className="text-sm text-[#6B7280] mb-4">
+          <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-gray-800 mb-2">No communities yet</h3>
+          <p className="text-sm text-gray-500 mb-4">
             Create your first community to start organizing candidates
           </p>
           <button
@@ -274,7 +274,7 @@ export default function CommunitiesClient() {
           {filteredCommunities.map((community) => (
             <div
               key={community.id}
-              className="border border-[#E5E7EB] rounded-lg p-4 hover:shadow-md transition-shadow"
+              className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
             >
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
@@ -285,8 +285,8 @@ export default function CommunitiesClient() {
                     <Users className="w-5 h-5" style={{ color: community.color }} />
                   </div>
                   <div>
-                    <h3 className="font-medium text-[#1F2937]">{community.name}</h3>
-                    <p className="text-xs text-[#6B7280]">
+                    <h3 className="font-medium text-gray-800">{community.name}</h3>
+                    <p className="text-xs text-gray-500">
                       {community.memberCount} member{community.memberCount !== 1 ? "s" : ""}
                     </p>
                   </div>
@@ -294,26 +294,26 @@ export default function CommunitiesClient() {
                 <div className="relative">
                   <button
                     onClick={() => setActiveMenu(activeMenu === community.id ? null : community.id)}
-                    className="p-1.5 rounded hover:bg-[#F3F4F6] text-[#6B7280]"
+                    className="p-1.5 rounded hover:bg-gray-100 text-gray-500"
                   >
                     <MoreVertical className="w-4 h-4" />
                   </button>
                   {activeMenu === community.id && (
-                    <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-10">
+                    <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
                       <button
                         onClick={() => {
                           setSelectedCommunity(community);
                           setShowMembersModal(true);
                           setActiveMenu(null);
                         }}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#1F2937] hover:bg-[#F3F4F6]"
+                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-800 hover:bg-gray-100"
                       >
                         <UserPlus className="w-4 h-4" />
                         View Members
                       </button>
                       <button
                         onClick={() => handleDeleteCommunity(community.id)}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[#DC2626] hover:bg-[#FEE2E2]"
+                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary-600 hover:bg-primary-100"
                       >
                         <Trash2 className="w-4 h-4" />
                         Delete
@@ -323,7 +323,7 @@ export default function CommunitiesClient() {
                 </div>
               </div>
               {community.description && (
-                <p className="text-sm text-[#6B7280] mb-3 line-clamp-2">
+                <p className="text-sm text-gray-500 mb-3 line-clamp-2">
                   {community.description}
                 </p>
               )}
@@ -334,7 +334,7 @@ export default function CommunitiesClient() {
                     {community.candidates.slice(0, 4).map((candidate, idx) => (
                       <div
                         key={candidate.id}
-                        className="w-8 h-8 rounded-full bg-[#E5E7EB] border-2 border-white flex items-center justify-center text-xs font-medium text-[#6B7280]"
+                        className="w-8 h-8 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-xs font-medium text-gray-500"
                         title={candidate.fullName}
                       >
                         {candidate.fullName
@@ -346,7 +346,7 @@ export default function CommunitiesClient() {
                       </div>
                     ))}
                     {community.memberCount > 4 && (
-                      <div className="w-8 h-8 rounded-full bg-[#F3F4F6] border-2 border-white flex items-center justify-center text-xs font-medium text-[#6B7280]">
+                      <div className="w-8 h-8 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center text-xs font-medium text-gray-500">
                         +{community.memberCount - 4}
                       </div>
                     )}
@@ -372,17 +372,17 @@ export default function CommunitiesClient() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[#1F2937]">Create Community</h2>
+              <h2 className="text-lg font-semibold text-gray-800">Create Community</h2>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="p-1 rounded hover:bg-[#F3F4F6] text-[#6B7280]"
+                className="p-1 rounded hover:bg-gray-100 text-gray-500"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
                   Name *
                 </label>
                 <input
@@ -390,11 +390,11 @@ export default function CommunitiesClient() {
                   value={newCommunity.name}
                   onChange={(e) => setNewCommunity({ ...newCommunity, name: e.target.value })}
                   placeholder="e.g., Tech Talent Pool"
-                  className="w-full h-10 px-3 rounded-md border border-[#E5E7EB] text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                  className="w-full h-10 px-3 rounded-md border border-gray-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
                   Description
                 </label>
                 <textarea
@@ -402,11 +402,11 @@ export default function CommunitiesClient() {
                   onChange={(e) => setNewCommunity({ ...newCommunity, description: e.target.value })}
                   placeholder="Describe the purpose of this community..."
                   rows={3}
-                  className="w-full px-3 py-2 rounded-md border border-[#E5E7EB] text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
+                  className="w-full px-3 py-2 rounded-md border border-gray-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#374151] mb-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Color
                 </label>
                 <div className="flex gap-2">
@@ -416,7 +416,7 @@ export default function CommunitiesClient() {
                       onClick={() => setNewCommunity({ ...newCommunity, color })}
                       className={clsx(
                         "w-8 h-8 rounded-full transition-transform",
-                        newCommunity.color === color && "ring-2 ring-offset-2 ring-[#1F2937] scale-110"
+                        newCommunity.color === color && "ring-2 ring-offset-2 ring-gray-800 scale-110"
                       )}
                       style={{ backgroundColor: color }}
                     />
@@ -427,7 +427,7 @@ export default function CommunitiesClient() {
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="px-4 py-2 text-sm font-medium text-[#6B7280] hover:text-[#1F2937]"
+                className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-800"
               >
                 Cancel
               </button>
@@ -457,8 +457,8 @@ export default function CommunitiesClient() {
                   <Users className="w-5 h-5" style={{ color: selectedCommunity.color }} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-[#1F2937]">{selectedCommunity.name}</h2>
-                  <p className="text-sm text-[#6B7280]">
+                  <h2 className="text-lg font-semibold text-gray-800">{selectedCommunity.name}</h2>
+                  <p className="text-sm text-gray-500">
                     {selectedCommunity.memberCount} member{selectedCommunity.memberCount !== 1 ? "s" : ""}
                   </p>
                 </div>
@@ -469,33 +469,33 @@ export default function CommunitiesClient() {
                   setSelectedCommunity(null);
                   setCandidateSearchQuery("");
                 }}
-                className="p-1 rounded hover:bg-[#F3F4F6] text-[#6B7280]"
+                className="p-1 rounded hover:bg-gray-100 text-gray-500"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             {selectedCommunity.description && (
-              <p className="text-sm text-[#6B7280] mb-4">{selectedCommunity.description}</p>
+              <p className="text-sm text-gray-500 mb-4">{selectedCommunity.description}</p>
             )}
 
             {/* Add Members Section */}
-            <div className="mb-4 border-b border-[#E5E7EB] pb-4">
-              <label className="block text-sm font-medium text-[#374151] mb-2">
+            <div className="mb-4 border-b border-gray-200 pb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 <UserPlus className="w-4 h-4 inline mr-1" />
                 Add Members
               </label>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   type="text"
                   value={candidateSearchQuery}
                   onChange={(e) => setCandidateSearchQuery(e.target.value)}
                   placeholder="Search candidates to add..."
-                  className="w-full h-10 pl-10 pr-3 rounded-md border border-[#E5E7EB] text-sm placeholder:text-[#9CA3AF] focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                  className="w-full h-10 pl-10 pr-3 rounded-md border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                 />
               </div>
               {candidateSearchQuery && (
-                <div className="mt-2 max-h-40 overflow-y-auto border border-[#E5E7EB] rounded-md">
+                <div className="mt-2 max-h-40 overflow-y-auto border border-gray-200 rounded-md">
                   {(() => {
                     const memberIds = new Set(selectedCommunity.candidates.map((c) => c.id));
                     const availableCandidates = allCandidates.filter(
@@ -506,7 +506,7 @@ export default function CommunitiesClient() {
                     );
                     if (availableCandidates.length === 0) {
                       return (
-                        <p className="p-3 text-sm text-[#6B7280] text-center">
+                        <p className="p-3 text-sm text-gray-500 text-center">
                           No matching candidates found
                         </p>
                       );
@@ -516,9 +516,9 @@ export default function CommunitiesClient() {
                         key={candidate.id}
                         onClick={() => handleAddMember(candidate.id)}
                         disabled={addingMember}
-                        className="w-full flex items-center gap-3 p-3 hover:bg-[#F9FAFB] transition-colors border-b last:border-b-0 border-[#E5E7EB] disabled:opacity-50"
+                        className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 transition-colors border-b last:border-b-0 border-gray-200 disabled:opacity-50"
                       >
-                        <div className="w-8 h-8 rounded-full bg-[#E5E7EB] flex items-center justify-center text-xs font-medium text-[#6B7280]">
+                        <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-medium text-gray-500">
                           {candidate.fullName
                             .split(" ")
                             .map((n) => n[0])
@@ -527,11 +527,11 @@ export default function CommunitiesClient() {
                             .slice(0, 2)}
                         </div>
                         <div className="flex-1 min-w-0 text-left">
-                          <p className="font-medium text-[#1F2937] text-sm truncate">{candidate.fullName}</p>
-                          <p className="text-xs text-[#6B7280] truncate">{candidate.email}</p>
+                          <p className="font-medium text-gray-800 text-sm truncate">{candidate.fullName}</p>
+                          <p className="text-xs text-gray-500 truncate">{candidate.email}</p>
                         </div>
                         {addingMember ? (
-                          <Loader2 className="w-4 h-4 animate-spin text-[#6B7280]" />
+                          <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
                         ) : (
                           <Plus className="w-4 h-4 text-primary" />
                         )}
@@ -544,21 +544,21 @@ export default function CommunitiesClient() {
 
             {/* Current Members */}
             <div className="flex-1 overflow-y-auto">
-              <p className="text-sm font-medium text-[#374151] mb-2">Current Members</p>
+              <p className="text-sm font-medium text-gray-700 mb-2">Current Members</p>
               {selectedCommunity.candidates.length === 0 ? (
                 <div className="text-center py-8">
-                  <Users className="w-8 h-8 text-[#D1D5DB] mx-auto mb-2" />
-                  <p className="text-sm text-[#6B7280]">No members in this community yet</p>
-                  <p className="text-xs text-[#9CA3AF] mt-1">Search and add candidates above</p>
+                  <Users className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm text-gray-500">No members in this community yet</p>
+                  <p className="text-xs text-gray-400 mt-1">Search and add candidates above</p>
                 </div>
               ) : (
                 <div className="space-y-2">
                   {selectedCommunity.candidates.map((candidate) => (
                     <div
                       key={candidate.id}
-                      className="flex items-center gap-3 p-3 rounded-lg hover:bg-[#F9FAFB] transition-colors group"
+                      className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors group"
                     >
-                      <div className="w-10 h-10 rounded-full bg-[#E5E7EB] flex items-center justify-center text-sm font-medium text-[#6B7280]">
+                      <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium text-gray-500">
                         {candidate.fullName
                           .split(" ")
                           .map((n) => n[0])
@@ -570,17 +570,17 @@ export default function CommunitiesClient() {
                         href={`/dashboard/candidates/${candidate.id}`}
                         className="flex-1 min-w-0"
                       >
-                        <p className="font-medium text-[#1F2937] truncate hover:text-primary">
+                        <p className="font-medium text-gray-800 truncate hover:text-primary">
                           {candidate.fullName}
                         </p>
-                        <p className="text-sm text-[#6B7280] truncate">
+                        <p className="text-sm text-gray-500 truncate">
                           {candidate.currentTitle || "No title"} {candidate.location && `• ${candidate.location}`}
                         </p>
                       </Link>
                       <button
                         onClick={() => handleRemoveMember(candidate.id)}
                         disabled={removingMember === candidate.id}
-                        className="p-1.5 rounded hover:bg-[#FEE2E2] text-[#6B7280] hover:text-[#DC2626] opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50"
+                        className="p-1.5 rounded hover:bg-primary-100 text-gray-500 hover:text-primary-600 opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50"
                         title="Remove from community"
                       >
                         {removingMember === candidate.id ? (

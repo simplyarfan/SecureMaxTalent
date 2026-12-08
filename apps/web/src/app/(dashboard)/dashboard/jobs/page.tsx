@@ -307,17 +307,17 @@ export default function JobsClient() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return "text-[#059669]";
+        return "text-emerald-600";
       case "DRAFT":
-        return "text-[#6B7280]";
+        return "text-gray-500";
       case "CLOSED":
       case "ARCHIVED":
-        return "text-[#DC2626]";
+        return "text-primary-600";
       case "ON_HOLD":
       case "PAUSED":
-        return "text-[#F59E0B]";
+        return "text-amber-500";
       default:
-        return "text-[#6B7280]";
+        return "text-gray-500";
     }
   };
 
@@ -351,13 +351,13 @@ export default function JobsClient() {
   const getVisibilityStyle = (visibility: string) => {
     switch (visibility) {
       case "PUBLIC":
-        return { bg: "bg-[#ECFDF5]", text: "text-[#059669]", label: "Public" };
+        return { bg: "bg-emerald-50", text: "text-emerald-600", label: "Public" };
       case "PRIVATE":
-        return { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]", label: "Private" };
+        return { bg: "bg-gray-100", text: "text-gray-500", label: "Private" };
       case "INTERNAL":
-        return { bg: "bg-[#FEF3C7]", text: "text-[#92400E]", label: "Internal" };
+        return { bg: "bg-amber-100", text: "text-amber-800", label: "Internal" };
       default:
-        return { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]", label: visibility };
+        return { bg: "bg-gray-100", text: "text-gray-500", label: visibility };
     }
   };
 
@@ -452,13 +452,13 @@ export default function JobsClient() {
       {/* Header with Search and Create Button */}
       <div className="flex items-center justify-between mb-4">
         <div className="relative max-w-md flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search"
-            className="w-full h-10 pl-10 pr-3 rounded-md border border-[#E5E7EB] text-sm placeholder:text-[#9CA3AF] focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+            className="w-full h-10 pl-10 pr-3 rounded-md border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
           />
         </div>
         <div className="flex items-center gap-3">
@@ -467,26 +467,26 @@ export default function JobsClient() {
             className={clsx(
               "px-4 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center gap-2",
               pendingApprovalsCount > 0
-                ? "border-[#F59E0B] bg-[#FFFBEB] text-[#92400E] hover:bg-[#FEF3C7]"
-                : "border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4F6]"
+                ? "border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                : "border-gray-200 text-gray-700 hover:bg-gray-100"
             )}
           >
             <Clock className="w-4 h-4" />
             Pending Approvals
             {pendingApprovalsCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 text-xs bg-[#F59E0B] text-white rounded-full">
+              <span className="ml-1 px-1.5 py-0.5 text-xs bg-amber-500 text-white rounded-full">
                 {pendingApprovalsCount}
               </span>
             )}
           </Link>
           <Link
             href="/dashboard/jobs/drafts"
-            className="px-4 py-2 border border-[#E5E7EB] rounded-lg text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors flex items-center gap-2"
+            className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
           >
             <FileText className="w-4 h-4" />
             Job Drafts
             {draftJobs.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 text-xs bg-[#FEF3C7] text-[#92400E] rounded-full">
+              <span className="ml-1 px-1.5 py-0.5 text-xs bg-amber-100 text-amber-800 rounded-full">
                 {draftJobs.length}
               </span>
             )}
@@ -510,8 +510,8 @@ export default function JobsClient() {
               className={clsx(
                 "flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-full transition-colors",
                 activeFilters[key].length > 0
-                  ? "bg-[#DBEAFE] border-[#3B82F6] text-[#1E40AF]"
-                  : "border-[#E5E7EB] text-[#6B7280] hover:bg-[#F3F4F6]"
+                  ? "bg-blue-100 border-blue-500 text-blue-800"
+                  : "border-gray-200 text-gray-500 hover:bg-gray-100"
               )}
             >
               {activeFilters[key].length > 0 ? (
@@ -535,7 +535,7 @@ export default function JobsClient() {
 
             {/* Dropdown - Single select */}
             {openFilter === key && (
-              <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-10">
+              <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
                 <div className="py-1">
                   {filterOptions[key].map((option) => {
                     const isSelected = activeFilters[key].includes(option);
@@ -546,8 +546,8 @@ export default function JobsClient() {
                         className={clsx(
                           "w-full text-left px-3 py-2 text-sm transition-colors",
                           isSelected
-                            ? "bg-[#DBEAFE] text-[#1E40AF] font-medium"
-                            : "text-[#1F2937] hover:bg-[#F3F4F6]"
+                            ? "bg-blue-100 text-blue-800 font-medium"
+                            : "text-gray-800 hover:bg-gray-100"
                         )}
                       >
                         {option}
@@ -564,7 +564,7 @@ export default function JobsClient() {
         {hasActiveFilters && (
           <button
             onClick={clearAllFilters}
-            className="px-3 py-1.5 text-sm text-[#3B82F6] hover:underline"
+            className="px-3 py-1.5 text-sm text-blue-500 hover:underline"
           >
             Clear all
           </button>
@@ -572,27 +572,27 @@ export default function JobsClient() {
       </div>
 
       {/* Jobs Table */}
-      <div className="border border-[#E5E7EB] rounded-lg overflow-hidden">
+      <div className="border border-gray-200 rounded-lg overflow-hidden">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-[#E5E7EB] bg-white">
-              <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280]">
+            <tr className="border-b border-gray-200 bg-white">
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
                 Jobs ({filteredJobs.length})
               </th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280]">
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
                 Created By
               </th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280]">
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
                 Approved By
               </th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280]">
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
                 Department
               </th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280]">
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
                 Visibility
               </th>
               {pipelineColumns.map((col) => (
-                <th key={col.key} className="text-center px-3 py-3 text-xs font-medium text-[#6B7280]">
+                <th key={col.key} className="text-center px-3 py-3 text-xs font-medium text-gray-500">
                   {col.label}
                 </th>
               ))}
@@ -635,58 +635,58 @@ export default function JobsClient() {
               return (
               <tr
                 key={job.id}
-                className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]"
+                className="border-b border-gray-200 hover:bg-gray-50"
               >
                 {/* Job Info */}
                 <td className="px-4 py-4">
                   <Link href={jobUrl} className="block">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium text-[#1F2937] hover:text-primary">
+                      <p className="text-sm font-medium text-gray-800 hover:text-primary">
                         {job.title}
                       </p>
                       {isAwaitingApproval && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-[#DBEAFE] text-[#1E40AF] rounded-full">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
                           <Clock className="w-3 h-3" />
                           Awaiting Approval
                         </span>
                       )}
                       {hasChangesRequested && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-[#FEF3C7] text-[#B45309] rounded-full">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded-full">
                           <AlertCircle className="w-3 h-3" />
                           Changes Requested
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#6B7280] mt-0.5">{job.location || "Remote"}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">{job.location || "Remote"}</p>
                     <div className="flex items-center gap-2 mt-1.5">
                       <span className={clsx("flex items-center gap-1 text-xs", getStatusColor(job.status))}>
                         <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
                         {formatStatus(job.status)}
                       </span>
-                      <span className="text-xs text-[#9CA3AF]">•</span>
-                      <span className="text-xs text-[#6B7280]">{job.department || "General"}</span>
-                      <span className="text-xs text-[#9CA3AF]">•</span>
-                      <span className="text-xs text-[#6B7280]">{formatDate(job.publishedAt || job.createdAt)}</span>
+                      <span className="text-xs text-gray-400">•</span>
+                      <span className="text-xs text-gray-500">{job.department || "General"}</span>
+                      <span className="text-xs text-gray-400">•</span>
+                      <span className="text-xs text-gray-500">{formatDate(job.publishedAt || job.createdAt)}</span>
                     </div>
                   </Link>
                 </td>
 
                 {/* Recruiter/Creator */}
                 <td className="px-4 py-4">
-                  <span className="text-sm text-[#1F2937]">{job.createdBy?.fullName || "-"}</span>
+                  <span className="text-sm text-gray-800">{job.createdBy?.fullName || "-"}</span>
                 </td>
 
                 {/* Approved By */}
                 <td className="px-4 py-4">
-                  <span className="text-sm text-[#1F2937]">
+                  <span className="text-sm text-gray-800">
                     {job.approvedBy?.fullName || "-"}
                   </span>
                 </td>
 
                 {/* Department */}
                 <td className="px-4 py-4">
-                  <div className="text-sm text-[#1F2937]">
-                    {job.department || <span className="text-[#9CA3AF]">-</span>}
+                  <div className="text-sm text-gray-800">
+                    {job.department || <span className="text-gray-400">-</span>}
                   </div>
                 </td>
 
@@ -708,14 +708,14 @@ export default function JobsClient() {
                   return (
                     <td key={col.key} className="px-3 py-4 text-center">
                       {isDraft ? (
-                        <span className="text-sm text-[#9CA3AF]">-</span>
+                        <span className="text-sm text-gray-400">-</span>
                       ) : count > 0 ? (
-                        <button className="inline-flex items-center gap-0.5 text-sm text-[#1F2937] hover:text-primary">
+                        <button className="inline-flex items-center gap-0.5 text-sm text-gray-800 hover:text-primary">
                           {count}
-                          <ChevronDown className="w-3 h-3 text-[#9CA3AF]" />
+                          <ChevronDown className="w-3 h-3 text-gray-400" />
                         </button>
                       ) : (
-                        <span className="text-sm text-[#9CA3AF]">-</span>
+                        <span className="text-sm text-gray-400">-</span>
                       )}
                     </td>
                   );
@@ -727,7 +727,7 @@ export default function JobsClient() {
                     {isDraft && !isAwaitingApproval ? (
                       <Link
                         href={`/dashboard/jobs/${job.id}/edit`}
-                        className="p-1.5 hover:bg-[#F3F4F6] rounded text-[#9CA3AF] hover:text-[#6B7280]"
+                        className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-500"
                         title="Edit draft"
                       >
                         <Pencil className="w-4 h-4" />
@@ -735,7 +735,7 @@ export default function JobsClient() {
                     ) : isAwaitingApproval ? (
                       <Link
                         href={`/dashboard/jobs/${job.id}`}
-                        className="p-1.5 hover:bg-[#F3F4F6] rounded text-[#9CA3AF] hover:text-[#6B7280]"
+                        className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-500"
                         title="View (Awaiting approval)"
                       >
                         <ExternalLink className="w-4 h-4" />
@@ -747,7 +747,7 @@ export default function JobsClient() {
                             href={`${careersBaseUrl}/jobs/${job.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1.5 hover:bg-[#F3F4F6] rounded text-[#9CA3AF] hover:text-[#6B7280]"
+                            className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-500"
                             title="View on careers page"
                           >
                             <ExternalLink className="w-4 h-4" />
@@ -755,7 +755,7 @@ export default function JobsClient() {
                         )}
                         <button
                           onClick={() => handleShareJob(job.id)}
-                          className="p-1.5 hover:bg-[#F3F4F6] rounded text-[#9CA3AF] hover:text-[#6B7280]"
+                          className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-500"
                           title="Copy job link"
                         >
                           {copiedJobId === job.id ? (
@@ -770,7 +770,7 @@ export default function JobsClient() {
                     {isHiringManager && canDeleteJob(job) && (
                       <button
                         onClick={() => openDeleteModal(job)}
-                        className="p-1.5 hover:bg-[#FEE2E2] rounded text-[#9CA3AF] hover:text-[#DC2626]"
+                        className="p-1.5 hover:bg-primary-100 rounded text-gray-400 hover:text-primary-600"
                         title="Delete job"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -788,8 +788,8 @@ export default function JobsClient() {
 
       {/* Pagination Controls */}
       {jobsPagination && jobsPagination.totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-[#E5E7EB]">
-          <div className="text-sm text-[#6B7280]">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
+          <div className="text-sm text-gray-500">
             Showing {((jobsPagination.page - 1) * jobsPagination.limit) + 1} to{" "}
             {Math.min(jobsPagination.page * jobsPagination.limit, jobsPagination.total)} of{" "}
             {jobsPagination.total} jobs
@@ -798,17 +798,17 @@ export default function JobsClient() {
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={!jobsPagination.hasPrev}
-              className="px-3 py-1.5 text-sm font-medium rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Previous
             </button>
-            <span className="text-sm text-[#6B7280]">
+            <span className="text-sm text-gray-500">
               Page {jobsPagination.page} of {jobsPagination.totalPages}
             </span>
             <button
               onClick={() => setCurrentPage((p) => Math.min(jobsPagination.totalPages, p + 1))}
               disabled={!jobsPagination.hasNext}
-              className="px-3 py-1.5 text-sm font-medium rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Next
             </button>
@@ -834,37 +834,37 @@ export default function JobsClient() {
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden">
               {/* Modal Header */}
-              <div className="px-6 py-5 border-b border-[#E5E7EB]">
+              <div className="px-6 py-5 border-b border-gray-200">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-[#FEE2E2] rounded-lg">
-                    <Trash2 className="w-5 h-5 text-[#DC2626]" />
+                  <div className="p-2 bg-primary-100 rounded-lg">
+                    <Trash2 className="w-5 h-5 text-primary-600" />
                   </div>
-                  <h2 className="text-lg font-semibold text-[#1F2937]">Delete Job</h2>
+                  <h2 className="text-lg font-semibold text-gray-800">Delete Job</h2>
                 </div>
               </div>
 
               {/* Modal Content */}
               <div className="px-6 py-5">
-                <p className="text-sm text-[#6B7280]">
+                <p className="text-sm text-gray-500">
                   Are you sure you want to delete{" "}
-                  <span className="font-medium text-[#1F2937]">&quot;{deleteModalState.jobTitle}&quot;</span>?
+                  <span className="font-medium text-gray-800">&quot;{deleteModalState.jobTitle}&quot;</span>?
                   This action cannot be undone.
                 </p>
               </div>
 
               {/* Modal Actions */}
-              <div className="px-6 py-4 bg-[#F9FAFB] flex justify-end gap-3">
+              <div className="px-6 py-4 bg-gray-50 flex justify-end gap-3">
                 <button
                   onClick={closeDeleteModal}
                   disabled={isDeleting}
-                  className="px-4 py-2 text-sm font-medium text-[#374151] bg-white border border-[#E5E7EB] rounded-lg hover:bg-[#F3F4F6] transition-colors disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleDeleteJob}
                   disabled={isDeleting}
-                  className="px-4 py-2 text-sm font-medium text-white bg-[#DC2626] rounded-lg hover:bg-[#B91C1C] transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {isDeleting ? (
                     <>

@@ -44,12 +44,12 @@ function VerifyEmailContent() {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center">
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
           {/* Logo */}
           <div className="mb-6">
             <Link href="/careers" className="inline-flex items-center justify-center">
               <img
-                src="/SM_Logo.png"
+                src="/brand/securemax-logo.svg"
                 alt="SecureMax"
                 className="h-10 w-auto"
               />
@@ -155,7 +155,7 @@ function LoadingFallback() {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center">
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>

@@ -19,7 +19,7 @@ export default function DashboardLayout({
         <PresenceProvider>
           <DataGate>
             <NavigationProgress />
-            <div className="min-h-screen bg-[#F9FAFB]">
+            <div className="min-h-screen bg-surface/60">
               <Header />
               <main>
                 <PageErrorBoundary pageName="Dashboard">

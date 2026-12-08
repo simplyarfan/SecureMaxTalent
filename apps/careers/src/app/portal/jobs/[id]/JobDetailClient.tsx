@@ -134,8 +134,12 @@ const getTimeAgo = (date: string) => {
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
   if (diffDays < 7) return `${diffDays} days ago`;
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-  return `${Math.floor(diffDays / 30)} months ago`;
+  if (diffDays < 30) {
+    const w = Math.floor(diffDays / 7);
+    return `${w} ${w === 1 ? "week" : "weeks"} ago`;
+  }
+  const m = Math.floor(diffDays / 30);
+  return `${m} ${m === 1 ? "month" : "months"} ago`;
 };
 
 // ============================================================================
@@ -620,7 +624,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
             {/* Main Content Skeleton */}
             <div className="lg:col-span-2 space-y-6">
               {/* Job Header Skeleton */}
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6">
                 <div className="flex items-start gap-4 mb-6">
                   <div className="w-16 h-16 rounded-xl bg-slate-200 animate-pulse flex-shrink-0" />
                   <div className="flex-1">
@@ -636,7 +640,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
               </div>
 
               {/* Description Skeleton */}
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6">
                 <div className="h-6 w-32 bg-slate-200 rounded mb-4 animate-pulse" />
                 <div className="space-y-3">
                   <div className="h-4 w-full bg-slate-200 rounded animate-pulse" />
@@ -648,7 +652,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
               </div>
 
               {/* Requirements Skeleton */}
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6">
                 <div className="h-6 w-28 bg-slate-200 rounded mb-4 animate-pulse" />
                 <div className="space-y-2">
                   {[1, 2, 3, 4].map((i) => (
@@ -663,14 +667,14 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
 
             {/* Sidebar Skeleton */}
             <div className="space-y-6">
-              <div className="bg-white rounded-xl border border-slate-200 p-6 sticky top-24">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 sticky top-24">
                 <div className="h-12 w-full bg-slate-200 rounded-lg mb-4 animate-pulse" />
                 <div className="space-y-3">
                   <div className="h-4 w-full bg-slate-200 rounded animate-pulse" />
                   <div className="h-4 w-3/4 bg-slate-200 rounded animate-pulse" />
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6">
                 <div className="h-5 w-36 bg-slate-200 rounded mb-4 animate-pulse" />
                 <div className="flex items-center gap-4 mb-4">
                   <div className="w-12 h-12 rounded-lg bg-slate-200 animate-pulse" />
@@ -691,7 +695,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
     return (
       <PortalLayout>
         <div className="min-h-[60vh] flex items-center justify-center px-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-8 max-w-md w-full text-center">
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-md w-full text-center">
             <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="w-8 h-8 text-red-500" />
             </div>
@@ -710,7 +714,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
     return (
       <PortalLayout>
         <div className="min-h-[60vh] flex items-center justify-center px-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-8 max-w-lg w-full text-center">
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-lg w-full text-center">
             <div className="w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-6"><Clock className="w-8 h-8 text-amber-600" /></div>
             <h1 className="text-2xl font-bold text-slate-900 mb-3">Not Accepting Applications</h1>
             <p className="text-slate-600 mb-2"><span className="font-semibold">{job.title}</span> at {job.company.name}</p>
@@ -726,7 +730,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
     return (
       <PortalLayout>
         <div className="min-h-[60vh] flex items-center justify-center px-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-8 max-w-lg w-full text-center">
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-lg w-full text-center">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6"><AlertCircle className="w-8 h-8 text-slate-500" /></div>
             <h1 className="text-2xl font-bold text-slate-900 mb-3">Position Closed</h1>
             <p className="text-slate-600 mb-2"><span className="font-semibold">{job.title}</span> at {job.company.name}</p>
@@ -742,7 +746,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
     return (
       <PortalLayout>
         <div className="min-h-[60vh] flex items-center justify-center px-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-8 max-w-lg w-full text-center">
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-lg w-full text-center">
             <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6"><CheckCircle2 className="w-10 h-10 text-green-600" /></div>
             <h1 className="text-2xl font-bold text-slate-900 mb-3">Application Submitted!</h1>
             <p className="text-slate-600 mb-2">Thank you for applying to <span className="font-semibold">{job.title}</span></p>
@@ -767,7 +771,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
           <span className="text-slate-900 font-medium truncate">{job.title}</span>
         </nav>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-6 mb-8">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-8">
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
             <div className="flex items-start gap-4">
               <div className="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
@@ -790,7 +794,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             {formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency) && (
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center"><DollarSign className="w-6 h-6 text-green-600" /></div>
                   <div><p className="text-sm text-slate-500">Salary Range</p><p className="text-xl font-bold text-slate-900">{formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency)}</p></div>
@@ -798,31 +802,31 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
               </div>
             )}
             {job.description && (
-              <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2"><FileText className="w-5 h-5 text-primary" />About the Role</h2>
                 <div className="prose prose-slate max-w-none"><p className="text-slate-600 leading-relaxed whitespace-pre-line">{job.description}</p></div>
               </div>
             )}
             {job.requirements && job.requirements.length > 0 && (
-              <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2"><Shield className="w-5 h-5 text-primary" />Requirements</h2>
                 <ul className="space-y-3">{job.requirements.map((req, idx) => <li key={idx} className="flex items-start gap-3"><div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5"><CheckCircle2 className="w-3 h-3 text-primary" /></div><span className="text-slate-600">{req}</span></li>)}</ul>
               </div>
             )}
             {job.requiredSkills && job.requiredSkills.length > 0 && (
-              <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2"><Zap className="w-5 h-5 text-primary" />Required Skills</h2>
                 <div className="flex flex-wrap gap-2">{job.requiredSkills.map((skill, idx) => <span key={idx} className="px-4 py-2 bg-primary/5 text-primary text-sm font-medium rounded-lg border border-primary/10">{skill}</span>)}</div>
               </div>
             )}
             {job.preferredSkills && job.preferredSkills.length > 0 && (
-              <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2"><Star className="w-5 h-5 text-amber-500" />Nice to Have</h2>
                 <div className="flex flex-wrap gap-2">{job.preferredSkills.map((skill, idx) => <span key={idx} className="px-4 py-2 bg-slate-100 text-slate-700 text-sm font-medium rounded-lg">{skill}</span>)}</div>
               </div>
             )}
             {job.benefits && job.benefits.length > 0 && (
-              <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-green-500" />Benefits & Perks</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{job.benefits.map((benefit, idx) => <div key={idx} className="flex items-center gap-3 p-3 bg-green-50 rounded-lg"><CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" /><span className="text-slate-700">{benefit}</span></div>)}</div>
               </div>
@@ -830,7 +834,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
           </div>
           <div className="lg:col-span-1">
             <div className="sticky top-24 space-y-6">
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6">
                 <h3 className="text-lg font-bold text-slate-900 mb-4">{hasApplied ? "Application Status" : "Interested in this role?"}</h3>
                 {hasApplied ? (
                   <>
@@ -848,7 +852,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                   </>
                 )}
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6">
                 <h3 className="text-lg font-bold text-slate-900 mb-4">About {job.company.name}</h3>
                 <div className="flex items-center gap-4 mb-4">
                   <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center">{job.company.logoUrl ? <img src={job.company.logoUrl} alt={job.company.name} className="w-10 h-10 rounded-lg object-contain" /> : <Building2 className="w-6 h-6 text-slate-400" />}</div>
@@ -1095,7 +1099,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                           type="text"
                           value={editedCVData.fullName || ''}
                           onChange={(e) => setEditedCVData(prev => prev ? {...prev, fullName: e.target.value} : prev)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="Your full name"
                         />
                       </div>
@@ -1105,7 +1109,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                           type="email"
                           value={editedCVData.email || ''}
                           onChange={(e) => setEditedCVData(prev => prev ? {...prev, email: e.target.value} : prev)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="your@email.com"
                         />
                       </div>
@@ -1115,7 +1119,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                           type="text"
                           value={editedCVData.phone || ''}
                           onChange={(e) => setEditedCVData(prev => prev ? {...prev, phone: e.target.value} : prev)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="+1 (555) 000-0000"
                         />
                       </div>
@@ -1125,7 +1129,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                           type="text"
                           value={editedCVData.location || ''}
                           onChange={(e) => setEditedCVData(prev => prev ? {...prev, location: e.target.value} : prev)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="City, Country"
                         />
                       </div>
@@ -1135,7 +1139,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                           type="text"
                           value={editedCVData.currentTitle || ''}
                           onChange={(e) => setEditedCVData(prev => prev ? {...prev, currentTitle: e.target.value} : prev)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="Software Engineer"
                         />
                       </div>
@@ -1145,7 +1149,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                           type="text"
                           value={editedCVData.currentCompany || ''}
                           onChange={(e) => setEditedCVData(prev => prev ? {...prev, currentCompany: e.target.value} : prev)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="Company Name"
                         />
                       </div>
@@ -1164,7 +1168,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                           type="url"
                           value={editedCVData.linkedinUrl || ''}
                           onChange={(e) => setEditedCVData(prev => prev ? {...prev, linkedinUrl: e.target.value} : prev)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="linkedin.com/in/yourprofile"
                         />
                       </div>
@@ -1174,7 +1178,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                           type="url"
                           value={editedCVData.portfolioUrl || ''}
                           onChange={(e) => setEditedCVData(prev => prev ? {...prev, portfolioUrl: e.target.value} : prev)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="yourportfolio.com"
                         />
                       </div>
@@ -1255,7 +1259,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                     newExp[idx] = {...newExp[idx], title: e.target.value};
                                     return {...prev, experience: newExp};
                                   })}
-                                  className="px-2 py-1.5 text-sm font-medium border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                  className="px-2 py-1.5 text-sm font-medium border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                   placeholder="Job Title"
                                 />
                                 <input
@@ -1267,7 +1271,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                     newExp[idx] = {...newExp[idx], company: e.target.value};
                                     return {...prev, experience: newExp};
                                   })}
-                                  className="px-2 py-1.5 text-sm border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                  className="px-2 py-1.5 text-sm border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                   placeholder="Company"
                                 />
                               </div>
@@ -1289,7 +1293,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                   newExp[idx] = {...newExp[idx], startDate: e.target.value};
                                   return {...prev, experience: newExp};
                                 })}
-                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                 placeholder="Start Date"
                               />
                               <input
@@ -1302,7 +1306,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                   newExp[idx] = {...newExp[idx], endDate: val === 'Present' ? '' : val, isCurrent: val.toLowerCase() === 'present'};
                                   return {...prev, experience: newExp};
                                 })}
-                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                 placeholder="End Date"
                               />
                               <input
@@ -1314,7 +1318,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                   newExp[idx] = {...newExp[idx], location: e.target.value};
                                   return {...prev, experience: newExp};
                                 })}
-                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                 placeholder="Location"
                               />
                             </div>
@@ -1361,7 +1365,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                     newEdu[idx] = {...newEdu[idx], degree: e.target.value};
                                     return {...prev, education: newEdu};
                                   })}
-                                  className="px-2 py-1.5 text-sm font-medium border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                  className="px-2 py-1.5 text-sm font-medium border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                   placeholder="Degree"
                                 />
                                 <input
@@ -1373,7 +1377,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                     newEdu[idx] = {...newEdu[idx], institution: e.target.value};
                                     return {...prev, education: newEdu};
                                   })}
-                                  className="px-2 py-1.5 text-sm border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                  className="px-2 py-1.5 text-sm border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                   placeholder="Institution"
                                 />
                               </div>
@@ -1395,7 +1399,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                   newEdu[idx] = {...newEdu[idx], field: e.target.value};
                                   return {...prev, education: newEdu};
                                 })}
-                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                 placeholder="Field of Study"
                               />
                               <input
@@ -1407,7 +1411,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
                                   newEdu[idx] = {...newEdu[idx], grade: e.target.value};
                                   return {...prev, education: newEdu};
                                 })}
-                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                                className="px-2 py-1.5 text-xs border border-slate-200 rounded focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                 placeholder="Grade/GPA"
                               />
                             </div>
@@ -1478,7 +1482,7 @@ export default function JobDetailClient({ initialAppliedJobIds }: JobDetailClien
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">Cover Letter <span className="text-slate-400 font-normal">(Optional)</span></label>
-                <textarea value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} rows={5} placeholder="Tell us why you're interested in this role..." className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none transition-all" />
+                <textarea value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} rows={5} placeholder="Tell us why you're interested in this role..." className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none transition-all" />
               </div>
               </>
             </div>

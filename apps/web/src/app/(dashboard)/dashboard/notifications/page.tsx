@@ -207,7 +207,7 @@ export default function NotificationsClient() {
   const groupOrder = ["Today", "Yesterday", "This Week", "Earlier"];
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB]">
+    <div className="min-h-[calc(100vh-56px)] bg-gray-50">
       <div className="max-w-4xl mx-auto px-6 py-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
@@ -219,8 +219,8 @@ export default function NotificationsClient() {
               <ChevronLeft className="w-5 h-5 text-gray-500" />
             </Link>
             <div>
-              <h1 className="text-xl font-semibold text-[#1F2937]">Notifications</h1>
-              <p className="text-sm text-[#6B7280]">
+              <h1 className="text-xl font-semibold text-gray-800">Notifications</h1>
+              <p className="text-sm text-gray-500">
                 {unreadCount > 0 ? `${unreadCount} unread` : "All caught up!"}
               </p>
             </div>
@@ -228,14 +228,14 @@ export default function NotificationsClient() {
 
           <div className="flex items-center gap-3">
             {/* Filter */}
-            <div className="flex items-center gap-1 bg-white border border-[#E5E7EB] rounded-lg p-1">
+            <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1">
               <button
                 onClick={() => setFilter("unread")}
                 className={clsx(
                   "px-3 py-1.5 text-sm font-medium rounded-md transition-colors",
                   filter === "unread"
-                    ? "bg-[#F3F4F6] text-[#1F2937]"
-                    : "text-[#6B7280] hover:text-[#1F2937]"
+                    ? "bg-gray-100 text-gray-800"
+                    : "text-gray-500 hover:text-gray-800"
                 )}
               >
                 Unread
@@ -250,8 +250,8 @@ export default function NotificationsClient() {
                 className={clsx(
                   "px-3 py-1.5 text-sm font-medium rounded-md transition-colors",
                   filter === "read"
-                    ? "bg-[#F3F4F6] text-[#1F2937]"
-                    : "text-[#6B7280] hover:text-[#1F2937]"
+                    ? "bg-gray-100 text-gray-800"
+                    : "text-gray-500 hover:text-gray-800"
                 )}
               >
                 Read
@@ -272,9 +272,9 @@ export default function NotificationsClient() {
         </div>
 
         {/* Notifications List */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
           {!data ? (
-            <div className="divide-y divide-[#E5E7EB]">
+            <div className="divide-y divide-gray-200">
               <NotificationSkeleton />
               <NotificationSkeleton />
               <NotificationSkeleton />
@@ -286,10 +286,10 @@ export default function NotificationsClient() {
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Bell className="w-8 h-8 text-gray-400" />
               </div>
-              <h3 className="text-lg font-medium text-[#1F2937] mb-1">
+              <h3 className="text-lg font-medium text-gray-800 mb-1">
                 {filter === "unread" ? "No unread notifications" : "No read notifications"}
               </h3>
-              <p className="text-sm text-[#6B7280]">
+              <p className="text-sm text-gray-500">
                 {filter === "unread"
                   ? "You're all caught up!"
                   : "Notifications you've read will appear here."}
@@ -303,18 +303,18 @@ export default function NotificationsClient() {
 
                 return (
                   <div key={group}>
-                    <div className="px-4 py-2 bg-[#F9FAFB] border-b border-[#E5E7EB]">
-                      <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
+                    <div className="px-4 py-2 bg-gray-50 border-b border-gray-200">
+                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
                         {group}
                       </span>
                     </div>
-                    <div className="divide-y divide-[#E5E7EB]">
+                    <div className="divide-y divide-gray-200">
                       {groupNotifications.map((notification) => (
                         <div
                           key={notification.id}
                           className={clsx(
                             "flex items-start gap-4 p-4",
-                            !notification.read && "bg-[#EFF6FF]"
+                            !notification.read && "bg-blue-50"
                           )}
                         >
                           {/* Icon */}
@@ -325,15 +325,15 @@ export default function NotificationsClient() {
                           {/* Content */}
                           <div className="flex-1 min-w-0">
                             <p className={clsx(
-                              "text-sm text-[#1F2937]",
+                              "text-sm text-gray-800",
                               !notification.read && "font-medium"
                             )}>
                               {notification.title}
                             </p>
-                            <p className="text-sm text-[#6B7280] mt-0.5">
+                            <p className="text-sm text-gray-500 mt-0.5">
                               {notification.message}
                             </p>
-                            <p className="text-xs text-[#9CA3AF] mt-1.5">
+                            <p className="text-xs text-gray-400 mt-1.5">
                               {formatTime(notification.createdAt)}
                             </p>
                           </div>
@@ -342,7 +342,7 @@ export default function NotificationsClient() {
                           {!notification.read && (
                             <button
                               onClick={() => markAsRead(notification.id)}
-                              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#6B7280] hover:text-primary hover:bg-primary/5 rounded-md transition-colors flex-shrink-0"
+                              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-gray-500 hover:text-primary hover:bg-primary/5 rounded-md transition-colors flex-shrink-0"
                             >
                               <Check className="w-3.5 h-3.5" />
                               Mark read

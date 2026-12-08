@@ -50,8 +50,8 @@ async function generateTimeline(candidateId: string, companyId: string): Promise
       : `Added via ${candidate.source || "Direct Add"}`,
     timestamp: candidate.createdAt.toISOString(),
     icon: "UserPlus",
-    iconBg: "bg-[#DBEAFE]",
-    iconColor: "text-[#2563EB]",
+    iconBg: "bg-blue-100",
+    iconColor: "text-blue-600",
     user: candidate.addedBy || undefined,
   });
 
@@ -77,8 +77,8 @@ async function generateTimeline(candidateId: string, companyId: string): Promise
       description: `Applied for ${app.job.title}${app.job.department ? ` (${app.job.department})` : ""}`,
       timestamp: app.createdAt.toISOString(),
       icon: "Briefcase",
-      iconBg: "bg-[#D1FAE5]",
-      iconColor: "text-[#059669]",
+      iconBg: "bg-emerald-100",
+      iconColor: "text-emerald-600",
       metadata: { jobId: app.job.id, applicationId: app.id },
     });
   }
@@ -124,15 +124,15 @@ async function generateTimeline(candidateId: string, companyId: string): Promise
       timestamp: interview.createdAt.toISOString(),
       icon: "Calendar",
       iconBg: isCompleted
-        ? "bg-[#D1FAE5]"
+        ? "bg-emerald-100"
         : isCancelled
-          ? "bg-[#FEE2E2]"
-          : "bg-[#FEF3C7]",
+          ? "bg-primary-100"
+          : "bg-amber-100",
       iconColor: isCompleted
-        ? "text-[#059669]"
+        ? "text-emerald-600"
         : isCancelled
-          ? "text-[#DC2626]"
-          : "text-[#D97706]",
+          ? "text-primary-600"
+          : "text-amber-600",
       user: interview.interviewer || undefined,
       metadata: {
         interviewId: interview.id,
@@ -171,8 +171,8 @@ async function generateTimeline(candidateId: string, companyId: string): Promise
       description: `Added a note on ${note.application.job.title} application`,
       timestamp: note.createdAt.toISOString(),
       icon: "MessageSquare",
-      iconBg: "bg-[#E5E7EB]",
-      iconColor: "text-[#4B5563]",
+      iconBg: "bg-gray-200",
+      iconColor: "text-gray-600",
       user: note.user,
       metadata: {
         noteId: note.id,
@@ -224,52 +224,52 @@ async function generateTimeline(candidateId: string, companyId: string): Promise
       STATUS_CHANGED: {
         title: "Stage Updated",
         icon: "ArrowRight",
-        iconBg: "bg-[#EDE9FE]",
-        iconColor: "text-[#7C3AED]",
+        iconBg: "bg-violet-100",
+        iconColor: "text-violet-600",
       },
       STAGE_CHANGED: {
         title: "Stage Updated",
         icon: "ArrowRight",
-        iconBg: "bg-[#EDE9FE]",
-        iconColor: "text-[#7C3AED]",
+        iconBg: "bg-violet-100",
+        iconColor: "text-violet-600",
       },
       REJECTED: {
         title: "Application Rejected",
         icon: "XCircle",
-        iconBg: "bg-[#FEE2E2]",
-        iconColor: "text-[#DC2626]",
+        iconBg: "bg-primary-100",
+        iconColor: "text-primary-600",
       },
       HIRED: {
         title: "Candidate Hired",
         icon: "CheckCircle",
-        iconBg: "bg-[#D1FAE5]",
-        iconColor: "text-[#059669]",
+        iconBg: "bg-emerald-100",
+        iconColor: "text-emerald-600",
       },
       OFFER_SENT: {
         title: "Offer Sent",
         icon: "Send",
-        iconBg: "bg-[#DBEAFE]",
-        iconColor: "text-[#2563EB]",
+        iconBg: "bg-blue-100",
+        iconColor: "text-blue-600",
       },
       OFFER_ACCEPTED: {
         title: "Offer Accepted",
         icon: "CheckCircle",
-        iconBg: "bg-[#D1FAE5]",
-        iconColor: "text-[#059669]",
+        iconBg: "bg-emerald-100",
+        iconColor: "text-emerald-600",
       },
       OFFER_DECLINED: {
         title: "Offer Declined",
         icon: "XCircle",
-        iconBg: "bg-[#FEE2E2]",
-        iconColor: "text-[#DC2626]",
+        iconBg: "bg-primary-100",
+        iconColor: "text-primary-600",
       },
     };
 
     const mapped = actionMap[activity.action] || {
       title: activity.action.replace(/_/g, " "),
       icon: "Activity",
-      iconBg: "bg-[#E5E7EB]",
-      iconColor: "text-[#4B5563]",
+      iconBg: "bg-gray-200",
+      iconColor: "text-gray-600",
     };
 
     let description = activity.action.replace(/_/g, " ").toLowerCase();

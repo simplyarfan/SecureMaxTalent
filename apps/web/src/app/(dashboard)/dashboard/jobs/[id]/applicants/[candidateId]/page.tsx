@@ -140,12 +140,12 @@ function SkeletonContent() {
         </div>
       </div>
       <div className="w-[340px] space-y-4">
-        <div className="bg-white rounded-lg border p-4">
+        <div className="bg-white rounded-2xl border border-line p-5">
           <div className="h-5 w-32 bg-gray-200 rounded animate-pulse mb-3" />
           <div className="h-4 w-full bg-gray-200 rounded animate-pulse mb-2" />
           <div className="h-4 w-3/4 bg-gray-200 rounded animate-pulse" />
         </div>
-        <div className="bg-white rounded-lg border p-4">
+        <div className="bg-white rounded-2xl border border-line p-5">
           <div className="h-5 w-28 bg-gray-200 rounded animate-pulse mb-3" />
           <div className="h-8 w-full bg-gray-200 rounded animate-pulse" />
         </div>
@@ -516,7 +516,7 @@ export default function ApplicantDetailClient() {
         <p className="text-gray-600">This application may have been removed or you don&apos;t have access.</p>
         <button
           onClick={() => router.back()}
-          className="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+          className="mt-4 px-4 py-2 bg-ink text-white rounded-lg hover:bg-gray-800"
         >
           Go Back
         </button>
@@ -543,7 +543,7 @@ export default function ApplicantDetailClient() {
 
           {/* Candidate Info */}
           <div className="flex items-start gap-4">
-            <div className="h-16 w-16 rounded-full bg-green-600 flex items-center justify-center text-white text-xl font-semibold flex-shrink-0">
+            <div className="h-16 w-16 rounded-full bg-ink flex items-center justify-center text-white text-xl font-semibold flex-shrink-0">
               {candidate.fullName.split(" ").map((n) => n[0]).join("").slice(0, 2)}
             </div>
             <div className="flex-1 min-w-0">
@@ -583,7 +583,7 @@ export default function ApplicantDetailClient() {
                     {candidate.phone}
                   </span>
                 )}
-                <a href={`mailto:${candidate.email}`} className="flex items-center gap-1.5 text-blue-600 hover:underline">
+                <a href={`mailto:${candidate.email}`} className="flex items-center gap-1.5 text-primary-700 hover:underline">
                   <Mail className="h-4 w-4" />
                   {candidate.email}
                 </a>
@@ -648,7 +648,7 @@ export default function ApplicantDetailClient() {
                         setShowSendEmailModal(true);
                       }
                     }}
-                    className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                    className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
                   >
                     <Plus className="h-4 w-4" />
                     Send Email
@@ -776,7 +776,7 @@ export default function ApplicantDetailClient() {
                                   <button
                                     onClick={() => handleSendReply(comm.id)}
                                     disabled={!replyContent.trim() || isSendingReply}
-                                    className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                                   >
                                     {isSendingReply ? (
                                       <>
@@ -811,7 +811,7 @@ export default function ApplicantDetailClient() {
                           setShowSendEmailModal(true);
                         }
                       }}
-                      className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700"
+                      className="px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800"
                     >
                       Send Email
                     </button>
@@ -833,7 +833,7 @@ export default function ApplicantDetailClient() {
                         }
                         setShowScheduleInterviewModal(true);
                       }}
-                      className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                      className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
                     >
                       <Plus className="h-4 w-4" />
                       Schedule Interview
@@ -988,7 +988,7 @@ export default function ApplicantDetailClient() {
                       <button
                         onClick={handleAddNote}
                         disabled={!newNoteContent.trim() || isAddingNote}
-                        className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                       >
                         {isAddingNote ? (
                           <>
@@ -1150,7 +1150,7 @@ export default function ApplicantDetailClient() {
                     onClick={() => setActiveProfileTab("profile")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
                       activeProfileTab === "profile"
-                        ? "bg-green-600 text-white"
+                        ? "bg-ink text-white"
                         : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                     }`}
                   >
@@ -1161,7 +1161,7 @@ export default function ApplicantDetailClient() {
                     onClick={() => setActiveProfileTab("attachments")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
                       activeProfileTab === "attachments"
-                        ? "bg-green-600 text-white"
+                        ? "bg-ink text-white"
                         : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                     }`}
                   >
@@ -1180,7 +1180,7 @@ export default function ApplicantDetailClient() {
                       onClick={() => setActiveProfileTab("coverLetter")}
                       className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
                         activeProfileTab === "coverLetter"
-                          ? "bg-green-600 text-white"
+                          ? "bg-ink text-white"
                           : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                       }`}
                     >
@@ -1236,7 +1236,7 @@ export default function ApplicantDetailClient() {
                                       <li key={i}>* {ach}</li>
                                     ))}
                                     {exp.achievements && exp.achievements.length > 3 && (
-                                      <button className="text-blue-600 hover:underline text-xs font-medium">
+                                      <button className="text-primary-700 hover:underline text-xs font-medium">
                                         SHOW MORE
                                       </button>
                                     )}
@@ -1310,7 +1310,7 @@ export default function ApplicantDetailClient() {
                                       href={cert.credentialUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-xs text-blue-600 hover:underline flex items-center gap-1 mt-1"
+                                      className="text-xs text-primary-700 hover:underline flex items-center gap-1 mt-1"
                                     >
                                       Verify Credential <ExternalLink className="h-3 w-3" />
                                     </a>
@@ -1334,7 +1334,7 @@ export default function ApplicantDetailClient() {
                       {!isClosedStatus && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
                         <button
                           onClick={() => setShowAttachmentUploadModal(true)}
-                          className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                          className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
                         >
                           <Plus className="h-4 w-4" />
                           Add Attachment
@@ -1419,7 +1419,7 @@ export default function ApplicantDetailClient() {
                         {!isClosedStatus && (
                           <button
                             onClick={() => setShowAttachmentUploadModal(true)}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700"
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800"
                           >
                             <Plus className="h-4 w-4" />
                             Add First Attachment
@@ -1449,9 +1449,9 @@ export default function ApplicantDetailClient() {
           {/* Right Column - Sidebar */}
           <div className="w-[340px] flex-shrink-0 space-y-4">
             {/* Applicant Profile Card */}
-            <div className="bg-white rounded-lg border p-4">
+            <div className="bg-white rounded-2xl border border-line p-5">
               <div className="flex items-center justify-between mb-3">
-                <span className="px-2 py-1 bg-green-600 text-white text-xs font-medium rounded">
+                <span className="px-2 py-1 bg-ink text-white text-xs font-medium rounded">
                   Applicant profile
                 </span>
                 <User className="h-5 w-5 text-gray-400" />
@@ -1465,7 +1465,7 @@ export default function ApplicantDetailClient() {
                     href={`${process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3000"}/jobs/${jobId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 hover:underline"
+                    className="text-primary-700 hover:underline"
                   >
                     View job posting
                   </a>
@@ -1665,7 +1665,7 @@ export default function ApplicantDetailClient() {
                           <button
                             onClick={() => setShowMoveConfirmation(!showMoveConfirmation)}
                             disabled={isUpdatingStatus || !nextStage}
-                            className="w-full px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {isUpdatingStatus ? (
                               <>
@@ -1707,7 +1707,7 @@ export default function ApplicantDetailClient() {
                                 <button
                                   onClick={() => handleStatusChange(nextStage.key, nextStage.key === "SCREENING")}
                                   disabled={isUpdatingStatus}
-                                  className="flex-1 px-3 py-1.5 text-sm bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+                                  className="flex-1 px-3 py-1.5 text-sm bg-ink text-white rounded hover:bg-gray-800 disabled:opacity-50"
                                 >
                                   Confirm
                                 </button>
@@ -1806,7 +1806,7 @@ export default function ApplicantDetailClient() {
             </div>
 
             {/* Attachments - Simple list with download/delete buttons */}
-            <div className="bg-white rounded-lg border p-4">
+            <div className="bg-white rounded-2xl border border-line p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <h4 className="font-medium text-gray-900">Attachments</h4>
@@ -1817,7 +1817,7 @@ export default function ApplicantDetailClient() {
                 {!isClosedStatus && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
                   <button
                     onClick={() => setShowAttachmentUploadModal(true)}
-                    className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                    className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add
@@ -1942,7 +1942,7 @@ export default function ApplicantDetailClient() {
             </div>
 
             {/* Skills */}
-            <div className="bg-white rounded-lg border p-4">
+            <div className="bg-white rounded-2xl border border-line p-5">
               <h4 className="font-medium text-gray-900">Skills</h4>
               {candidate.skills && candidate.skills.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5 mt-2">

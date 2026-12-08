@@ -32,6 +32,7 @@ export function usePresenceChannel(
     if (!enabled || !companyId || !userId) return;
 
     const pusher = getPusherClient();
+    if (!pusher) return;
     const channelName = `presence-company-${companyId}`;
     const channel = pusher.subscribe(channelName) as PresenceChannel;
     channelRef.current = channel;

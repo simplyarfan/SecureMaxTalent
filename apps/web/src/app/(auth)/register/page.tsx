@@ -66,12 +66,12 @@ export default function RegisterPage() {
   // Show success message after registration
   if (registrationComplete) {
     return (
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="text-center">
           <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
             <UserPlus className="h-8 w-8 text-green-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Account created!</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Account created!</h2>
           <p className="text-gray-600 mt-4">
             Your account has been created successfully.
           </p>
@@ -101,9 +101,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-8">
+    <div className="bg-white">
       <div className="text-center mb-8">
-        <h2 className="text-2xl font-bold text-gray-900">Create an account</h2>
+        <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Create an account</h2>
         <p className="text-gray-600 mt-2">Get started with SecureMax ATS</p>
       </div>
 
@@ -126,7 +126,7 @@ export default function RegisterPage() {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
               placeholder="John Doe"
               required
             />
@@ -144,7 +144,7 @@ export default function RegisterPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
               placeholder="you@company.com"
               required
             />
@@ -162,7 +162,7 @@ export default function RegisterPage() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+              className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
               placeholder="Create a strong password"
               required
             />
@@ -212,7 +212,7 @@ export default function RegisterPage() {
               type={showPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors ${
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors ${
                 confirmPassword && password !== confirmPassword
                   ? "border-red-300 bg-red-50"
                   : "border-gray-300"

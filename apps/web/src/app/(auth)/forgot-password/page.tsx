@@ -39,12 +39,12 @@ export default function ForgotPasswordPage() {
 
   if (success) {
     return (
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="text-center">
           <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
             <CheckCircle className="h-8 w-8 text-green-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Check your email</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Check your email</h2>
           <p className="text-gray-600 mt-4">
             If an account exists for <span className="font-medium">{email}</span>, you will receive a password reset link shortly.
           </p>
@@ -72,7 +72,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-8">
+    <div className="bg-white">
       <Link
         href="/login"
         className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6"
@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
       </Link>
 
       <div className="text-center mb-8">
-        <h2 className="text-2xl font-bold text-gray-900">Forgot your password?</h2>
+        <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Forgot your password?</h2>
         <p className="text-gray-600 mt-2">
           Enter your email address and we&apos;ll send you a link to reset your password.
         </p>

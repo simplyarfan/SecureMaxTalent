@@ -584,7 +584,7 @@ export default function MyProfileClient() {
           </div>
 
           {/* Basic Info Card Skeleton */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
             <div className="h-5 w-32 bg-slate-200 rounded mb-6 animate-pulse" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[1, 2, 3, 4].map((i) => (
@@ -597,7 +597,7 @@ export default function MyProfileClient() {
           </div>
 
           {/* Professional Info Skeleton */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
             <div className="h-5 w-40 bg-slate-200 rounded mb-6 animate-pulse" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[1, 2, 3, 4].map((i) => (
@@ -614,7 +614,7 @@ export default function MyProfileClient() {
           </div>
 
           {/* Skills Skeleton */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
             <div className="h-5 w-16 bg-slate-200 rounded mb-6 animate-pulse" />
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((i) => (
@@ -624,7 +624,7 @@ export default function MyProfileClient() {
           </div>
 
           {/* Experience Skeleton */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
             <div className="flex items-center justify-between mb-6">
               <div className="h-5 w-24 bg-slate-200 rounded animate-pulse" />
               <div className="h-9 w-28 bg-slate-200 rounded-lg animate-pulse" />
@@ -681,7 +681,7 @@ export default function MyProfileClient() {
 
         <div className="space-y-6">
           {/* CV Upload Section */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-slate-600" />
@@ -825,7 +825,7 @@ export default function MyProfileClient() {
           </div>
 
           {/* Basic Information */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-2">
                 <User className="w-5 h-5 text-slate-600" />
@@ -845,7 +845,7 @@ export default function MyProfileClient() {
                       autoComplete="name"
                       value={formData.fullName}
                       onChange={handleInputChange}
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -876,7 +876,7 @@ export default function MyProfileClient() {
                       value={formData.phone}
                       onChange={handleInputChange}
                       placeholder="+966 XX XXX XXXX"
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -892,7 +892,7 @@ export default function MyProfileClient() {
                       value={formData.location}
                       onChange={handleInputChange}
                       placeholder="City, Country"
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -911,7 +911,7 @@ export default function MyProfileClient() {
                       value={formData.currentTitle}
                       onChange={handleInputChange}
                       placeholder="e.g. Software Engineer"
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -927,7 +927,7 @@ export default function MyProfileClient() {
                       value={formData.currentCompany}
                       onChange={handleInputChange}
                       placeholder="Company name"
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -946,7 +946,7 @@ export default function MyProfileClient() {
                       value={formData.linkedinUrl}
                       onChange={handleInputChange}
                       placeholder="https://linkedin.com/in/..."
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -962,7 +962,7 @@ export default function MyProfileClient() {
                       value={formData.portfolioUrl}
                       onChange={handleInputChange}
                       placeholder="https://..."
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -978,14 +978,14 @@ export default function MyProfileClient() {
                   onChange={handleInputChange}
                   rows={4}
                   placeholder="Brief summary of your professional background..."
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-none"
+                  className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all resize-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Skills */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
               <h2 className="text-lg font-semibold text-slate-900">Skills</h2>
             </div>
@@ -1001,7 +1001,7 @@ export default function MyProfileClient() {
                   onChange={(e) => setSkillInput(e.target.value)}
                   onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), handleAddSkill())}
                   placeholder="Add a skill..."
-                  className="flex-1 h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  className="flex-1 h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                 />
                 <button
                   onClick={handleAddSkill}
@@ -1033,7 +1033,7 @@ export default function MyProfileClient() {
           </div>
 
           {/* Experience */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Briefcase className="w-5 h-5 text-slate-600" />
@@ -1092,7 +1092,7 @@ export default function MyProfileClient() {
           </div>
 
           {/* Education */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <GraduationCap className="w-5 h-5 text-slate-600" />
@@ -1153,7 +1153,7 @@ export default function MyProfileClient() {
           </div>
 
           {/* Certifications */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Award className="w-5 h-5 text-slate-600" />
@@ -1349,7 +1349,7 @@ function EducationFormModal({
               type="text"
               value={form.institution}
               onChange={(e) => setForm((p) => ({ ...p, institution: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="University or School name"
             />
           </div>
@@ -1360,7 +1360,7 @@ function EducationFormModal({
                 type="text"
                 value={form.degree}
                 onChange={(e) => setForm((p) => ({ ...p, degree: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                 placeholder="e.g. Bachelor's"
               />
             </div>
@@ -1370,7 +1370,7 @@ function EducationFormModal({
                 type="text"
                 value={form.field}
                 onChange={(e) => setForm((p) => ({ ...p, field: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                 placeholder="e.g. Computer Science"
               />
             </div>
@@ -1382,7 +1382,7 @@ function EducationFormModal({
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               />
             </div>
             <div>
@@ -1391,7 +1391,7 @@ function EducationFormModal({
                 type="date"
                 value={form.endDate}
                 onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               />
             </div>
           </div>
@@ -1401,7 +1401,7 @@ function EducationFormModal({
               type="text"
               value={form.grade}
               onChange={(e) => setForm((p) => ({ ...p, grade: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="e.g. 3.8 GPA"
             />
           </div>
@@ -1464,7 +1464,7 @@ function ExperienceFormModal({
               type="text"
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="e.g. Software Engineer"
             />
           </div>
@@ -1474,7 +1474,7 @@ function ExperienceFormModal({
               type="text"
               value={form.company}
               onChange={(e) => setForm((p) => ({ ...p, company: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="Company name"
             />
           </div>
@@ -1484,7 +1484,7 @@ function ExperienceFormModal({
               type="text"
               value={form.location}
               onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="City, Country"
             />
           </div>
@@ -1495,7 +1495,7 @@ function ExperienceFormModal({
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               />
             </div>
             <div>
@@ -1505,7 +1505,7 @@ function ExperienceFormModal({
                 value={form.endDate}
                 onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
                 disabled={form.isCurrent}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none disabled:bg-slate-50 disabled:text-slate-400"
               />
             </div>
           </div>
@@ -1527,7 +1527,7 @@ function ExperienceFormModal({
               value={form.description}
               onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
               rows={3}
-              className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none resize-none"
+              className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
               placeholder="Describe your role and responsibilities..."
             />
           </div>
@@ -1589,7 +1589,7 @@ function CertificationFormModal({
               type="text"
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="e.g. AWS Solutions Architect Professional"
             />
           </div>
@@ -1599,7 +1599,7 @@ function CertificationFormModal({
               type="text"
               value={form.issuer}
               onChange={(e) => setForm((p) => ({ ...p, issuer: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="e.g. Amazon Web Services"
             />
           </div>
@@ -1610,7 +1610,7 @@ function CertificationFormModal({
                 type="date"
                 value={form.issueDate}
                 onChange={(e) => setForm((p) => ({ ...p, issueDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               />
             </div>
             <div>
@@ -1619,7 +1619,7 @@ function CertificationFormModal({
                 type="date"
                 value={form.expiryDate}
                 onChange={(e) => setForm((p) => ({ ...p, expiryDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               />
               <p className="text-xs text-slate-400 mt-1">Leave empty if no expiry</p>
             </div>
@@ -1630,7 +1630,7 @@ function CertificationFormModal({
               type="text"
               value={form.credentialId}
               onChange={(e) => setForm((p) => ({ ...p, credentialId: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="e.g. ABC123XYZ"
             />
           </div>
@@ -1640,7 +1640,7 @@ function CertificationFormModal({
               type="url"
               value={form.credentialUrl}
               onChange={(e) => setForm((p) => ({ ...p, credentialUrl: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               placeholder="https://..."
             />
             <p className="text-xs text-slate-400 mt-1">Link to verify the credential</p>

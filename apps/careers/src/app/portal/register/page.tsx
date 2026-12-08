@@ -91,7 +91,7 @@ function RegisterContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-white flex">
       {/* Left Side - Form */}
       <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 lg:px-16 xl:px-20 py-12">
         <div className="w-full max-w-md mx-auto">
@@ -99,7 +99,7 @@ function RegisterContent() {
           <div className="mb-6">
             <Link href="/" className="inline-flex items-center">
               <img
-                src="/SM_Logo.png"
+                src="/brand/securemax-logo.svg"
                 alt="SecureMax"
                 className="h-10 w-auto"
               />
@@ -137,7 +137,7 @@ function RegisterContent() {
                     onChange={handleInputChange}
                     required
                     autoComplete="name"
-                    className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
                     placeholder="John Doe"
                   />
                 </div>
@@ -155,7 +155,7 @@ function RegisterContent() {
                     value={formData.phone}
                     onChange={handleInputChange}
                     autoComplete="tel"
-                    className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                    className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
                     placeholder="+966 XX XXX XXXX"
                   />
                 </div>
@@ -175,7 +175,7 @@ function RegisterContent() {
                   onChange={handleInputChange}
                   required
                   autoComplete="email"
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
                   placeholder="you@example.com"
                 />
               </div>
@@ -194,7 +194,7 @@ function RegisterContent() {
                   onChange={handleInputChange}
                   required
                   autoComplete="new-password"
-                  className="w-full h-12 pl-11 pr-12 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full h-12 pl-11 pr-12 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
                   placeholder="Create a strong password"
                 />
                 <button
@@ -241,7 +241,7 @@ function RegisterContent() {
                   onChange={handleInputChange}
                   required
                   autoComplete="new-password"
-                  className="w-full h-12 pl-11 pr-12 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full h-12 pl-11 pr-12 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
                   placeholder="Confirm your password"
                 />
                 <button

@@ -85,7 +85,7 @@ const InterviewCard = memo(function InterviewCard({ interview }: { interview: In
   const TypeIcon = interview.type === "VIDEO" ? Video : interview.type === "PHONE" ? Phone : MapPin;
 
   return (
-    <div className="flex items-start gap-3 p-3 rounded-lg bg-[#F9FAFB] hover:bg-[#F3F4F6] transition-colors">
+    <div className="flex items-start gap-3 p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
       {/* Avatar */}
       <Link
         href={interview.candidateId ? `/dashboard/candidates/${interview.candidateId}` : "#"}
@@ -98,23 +98,23 @@ const InterviewCard = memo(function InterviewCard({ interview }: { interview: In
       <div className="flex-1 min-w-0">
         <Link
           href={interview.candidateId ? `/dashboard/candidates/${interview.candidateId}` : "#"}
-          className="text-sm font-medium text-[#1F2937] truncate block hover:text-primary transition-colors"
+          className="text-sm font-medium text-gray-800 truncate block hover:text-primary transition-colors"
         >
           {interview.candidateName}
         </Link>
-        <p className="text-xs text-[#6B7280] truncate">for {interview.jobTitle}</p>
+        <p className="text-xs text-gray-500 truncate">for {interview.jobTitle}</p>
         <div className="flex items-center gap-2 mt-1.5">
-          <TypeIcon className="w-3 h-3 text-[#9CA3AF]" />
+          <TypeIcon className="w-3 h-3 text-gray-400" />
           <span className={clsx(
             "text-xs",
-            interviewIsToday ? "text-primary font-medium" : "text-[#6B7280]"
+            interviewIsToday ? "text-primary font-medium" : "text-gray-500"
           )}>
             {formatDate(interview.scheduledAt)}
           </span>
-          <span className="text-[#D1D5DB]">•</span>
-          <span className="text-xs text-[#6B7280]">{formatTime(interview.scheduledAt)}</span>
-          <span className="text-[#D1D5DB]">•</span>
-          <span className="text-xs text-[#6B7280]">{interview.duration}min</span>
+          <span className="text-gray-300">•</span>
+          <span className="text-xs text-gray-500">{formatTime(interview.scheduledAt)}</span>
+          <span className="text-gray-300">•</span>
+          <span className="text-xs text-gray-500">{interview.duration}min</span>
         </div>
       </div>
 
@@ -135,16 +135,16 @@ const InterviewCard = memo(function InterviewCard({ interview }: { interview: In
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setShowMenu(!showMenu)}
-            className="p-1.5 rounded-lg hover:bg-[#E5E7EB] transition-colors"
+            className="p-1.5 rounded-lg hover:bg-gray-200 transition-colors"
           >
-            <MoreHorizontal className="w-4 h-4 text-[#6B7280]" />
+            <MoreHorizontal className="w-4 h-4 text-gray-500" />
           </button>
 
           {showMenu && (
-            <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-[#E5E7EB] rounded-lg shadow-lg py-1 z-10">
+            <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-10">
               <Link
                 href={interview.candidateId ? `/dashboard/candidates/${interview.candidateId}` : "#"}
-                className="block px-3 py-2 text-sm text-[#1F2937] hover:bg-[#F3F4F6]"
+                className="block px-3 py-2 text-sm text-gray-800 hover:bg-gray-100"
               >
                 View Candidate
               </Link>
@@ -153,20 +153,20 @@ const InterviewCard = memo(function InterviewCard({ interview }: { interview: In
                   href={interview.meetingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block px-3 py-2 text-sm text-[#1F2937] hover:bg-[#F3F4F6]"
+                  className="block px-3 py-2 text-sm text-gray-800 hover:bg-gray-100"
                 >
                   Join Meeting
                 </a>
               )}
               <Link
                 href={interview.applicationId ? `/dashboard/candidates/${interview.candidateId}?tab=interviews` : "#"}
-                className="block px-3 py-2 text-sm text-[#1F2937] hover:bg-[#F3F4F6]"
+                className="block px-3 py-2 text-sm text-gray-800 hover:bg-gray-100"
               >
                 Reschedule
               </Link>
               <Link
                 href={interview.applicationId ? `/dashboard/candidates/${interview.candidateId}?tab=interviews` : "#"}
-                className="block px-3 py-2 text-sm text-red-600 hover:bg-[#F3F4F6]"
+                className="block px-3 py-2 text-sm text-red-600 hover:bg-gray-100"
               >
                 Cancel Interview
               </Link>
@@ -184,20 +184,20 @@ export function UpcomingInterviews({ interviews, isLoading = false }: UpcomingIn
   }
 
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 w-full h-full flex flex-col min-h-0">
+    <div className="bg-white border border-gray-200 rounded-xl p-5 w-full h-full flex flex-col min-h-0">
       <div className="flex items-center justify-between mb-4 flex-shrink-0">
-        <h3 className="text-sm font-semibold text-[#1F2937]">Upcoming Interviews</h3>
+        <h3 className="text-sm font-semibold text-gray-800">Upcoming Interviews</h3>
         {interviews.length > 0 && (
-          <span className="text-xs text-[#6B7280]">{interviews.length} scheduled</span>
+          <span className="text-xs text-gray-500">{interviews.length} scheduled</span>
         )}
       </div>
 
       {interviews.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-6 text-center flex-1">
-          <div className="w-10 h-10 bg-[#F3F4F6] rounded-full flex items-center justify-center mb-3">
-            <Calendar className="w-5 h-5 text-[#9CA3AF]" />
+          <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+            <Calendar className="w-5 h-5 text-gray-400" />
           </div>
-          <p className="text-sm text-[#6B7280]">No upcoming interviews</p>
+          <p className="text-sm text-gray-500">No upcoming interviews</p>
         </div>
       ) : (
         <div className="space-y-3 flex-1 overflow-y-auto min-h-0 pr-1">
@@ -212,13 +212,13 @@ export function UpcomingInterviews({ interviews, isLoading = false }: UpcomingIn
 
 export function UpcomingInterviewsSkeleton() {
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5">
+    <div className="bg-white border border-gray-200 rounded-xl p-5">
       <div className="flex items-center justify-between mb-4">
         <Skeleton className="h-4 w-32" />
       </div>
       <div className="space-y-3">
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-[#F9FAFB]">
+          <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-gray-50">
             <Skeleton className="w-9 h-9 rounded-full flex-shrink-0" />
             <div className="flex-1">
               <Skeleton className="h-4 w-28 mb-1" />

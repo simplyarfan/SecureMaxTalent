@@ -225,7 +225,7 @@ export default function DashboardClient() {
     : [], [dashboard]);
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB]">
+    <div className="min-h-[calc(100vh-56px)] bg-gray-50">
       <div className="max-w-7xl mx-auto px-6 py-6">
         {/* Greeting */}
         {isLoading ? (
@@ -242,21 +242,21 @@ export default function DashboardClient() {
         <QuickActions />
 
         {/* Tasks Section - Right after Quick Actions as requested */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 mb-6">
+        <div className="bg-white border border-gray-200 rounded-xl p-5 mb-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-[#1F2937]">My Tasks</h3>
-                <span className="text-xs text-[#6B7280]" suppressHydrationWarning>· {todayFormatted}</span>
+                <h3 className="text-sm font-semibold text-gray-800">My Tasks</h3>
+                <span className="text-xs text-gray-500" suppressHydrationWarning>· {todayFormatted}</span>
               </div>
-              <div className="flex items-center gap-1 bg-[#F3F4F6] rounded-lg p-1">
+              <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
                 <button
                   onClick={() => setTaskFilter("pending")}
                   className={clsx(
                     "px-3 py-1 text-xs font-medium rounded-md transition-colors",
                     taskFilter === "pending"
-                      ? "bg-white text-[#1F2937] shadow-sm"
-                      : "text-[#6B7280] hover:text-[#1F2937]"
+                      ? "bg-white text-gray-800 shadow-sm"
+                      : "text-gray-500 hover:text-gray-800"
                   )}
                   suppressHydrationWarning
                 >
@@ -267,8 +267,8 @@ export default function DashboardClient() {
                   className={clsx(
                     "px-3 py-1 text-xs font-medium rounded-md transition-colors",
                     taskFilter === "completed"
-                      ? "bg-white text-[#1F2937] shadow-sm"
-                      : "text-[#6B7280] hover:text-[#1F2937]"
+                      ? "bg-white text-gray-800 shadow-sm"
+                      : "text-gray-500 hover:text-gray-800"
                   )}
                 >
                   Completed
@@ -278,8 +278,8 @@ export default function DashboardClient() {
                   className={clsx(
                     "px-3 py-1 text-xs font-medium rounded-md transition-colors",
                     taskFilter === "all"
-                      ? "bg-white text-[#1F2937] shadow-sm"
-                      : "text-[#6B7280] hover:text-[#1F2937]"
+                      ? "bg-white text-gray-800 shadow-sm"
+                      : "text-gray-500 hover:text-gray-800"
                   )}
                 >
                   All
@@ -291,8 +291,8 @@ export default function DashboardClient() {
                     className={clsx(
                       "px-3 py-1 text-xs font-medium rounded-md transition-colors flex items-center gap-1",
                       taskFilter === "assigned"
-                        ? "bg-white text-[#1F2937] shadow-sm"
-                        : "text-[#6B7280] hover:text-[#1F2937]"
+                        ? "bg-white text-gray-800 shadow-sm"
+                        : "text-gray-500 hover:text-gray-800"
                     )}
                     suppressHydrationWarning
                   >
@@ -326,12 +326,12 @@ export default function DashboardClient() {
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <Circle className="w-4 h-4 text-amber-500" />
-                    <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
+                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
                       In Progress ({tasksAssignedByMe.filter((t) => t.status !== "COMPLETED").length})
                     </span>
                   </div>
                   {tasksAssignedByMe.filter((t) => t.status !== "COMPLETED").length === 0 ? (
-                    <p className="text-sm text-[#9CA3AF] pl-6">No pending assigned tasks</p>
+                    <p className="text-sm text-gray-400 pl-6">No pending assigned tasks</p>
                   ) : (
                     <div className="space-y-2">
                       {tasksAssignedByMe.filter((t) => t.status !== "COMPLETED").map((task) => {
@@ -340,29 +340,29 @@ export default function DashboardClient() {
                         return (
                           <div
                             key={task.id}
-                            className="flex items-start gap-3 p-3 rounded-lg border border-[#E5E7EB] hover:border-[#D1D5DB] transition-colors"
+                            className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 hover:border-gray-300 transition-colors"
                           >
-                            <div className="w-5 h-5 rounded border-2 border-[#D1D5DB] flex items-center justify-center flex-shrink-0 opacity-50 cursor-not-allowed" title="Only the assignee can complete this task" />
-                            <div className={clsx("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0", task.flagged ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#DBEAFE] text-[#2563EB]")}>
+                            <div className="w-5 h-5 rounded border-2 border-gray-300 flex items-center justify-center flex-shrink-0 opacity-50 cursor-not-allowed" title="Only the assignee can complete this task" />
+                            <div className={clsx("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0", task.flagged ? "bg-primary-100 text-primary-600" : "bg-blue-100 text-blue-600")}>
                               <ClipboardList className="w-4 h-4" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm text-[#1F2937]">{task.title}</p>
+                              <p className="text-sm text-gray-800">{task.title}</p>
                               {task.description && (
-                                <p className="text-xs text-[#6B7280] mt-0.5 line-clamp-2">{task.description}</p>
+                                <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{task.description}</p>
                               )}
                             </div>
                             <div className="flex items-center gap-3 flex-shrink-0">
-                              {task.flagged && <Flag className="w-3.5 h-3.5 text-[#EF4444]" fill="#EF4444" />}
+                              {task.flagged && <Flag className="w-3.5 h-3.5 text-red-500" fill="#EF4444" />}
                               {dueDate && (
-                                <span className={clsx("flex items-center gap-1 text-xs", isOverdue ? "text-[#EF4444] font-medium" : "text-[#6B7280]")}>
+                                <span className={clsx("flex items-center gap-1 text-xs", isOverdue ? "text-red-500 font-medium" : "text-gray-500")}>
                                   <Calendar className="w-3 h-3" />
                                   {dueDate}
                                 </span>
                               )}
                               {task.assignee && (
-                                <span className="text-xs text-[#6B7280]">
-                                  Assigned to: <span className="font-medium text-[#374151]">{task.assignee.fullName}</span>
+                                <span className="text-xs text-gray-500">
+                                  Assigned to: <span className="font-medium text-gray-700">{task.assignee.fullName}</span>
                                 </span>
                               )}
                             </div>
@@ -377,34 +377,34 @@ export default function DashboardClient() {
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                    <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
+                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
                       Completed ({tasksAssignedByMe.filter((t) => t.status === "COMPLETED").length})
                     </span>
                   </div>
                   {tasksAssignedByMe.filter((t) => t.status === "COMPLETED").length === 0 ? (
-                    <p className="text-sm text-[#9CA3AF] pl-6">No completed assigned tasks</p>
+                    <p className="text-sm text-gray-400 pl-6">No completed assigned tasks</p>
                   ) : (
                     <div className="space-y-2">
                       {tasksAssignedByMe.filter((t) => t.status === "COMPLETED").map((task) => (
                         <div
                           key={task.id}
-                          className="flex items-start gap-3 p-3 rounded-lg border border-[#E5E7EB] opacity-60"
+                          className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 opacity-60"
                         >
                           <div className="w-5 h-5 rounded border-2 bg-emerald-500 border-emerald-500 text-white flex items-center justify-center flex-shrink-0">
                             <Check className="w-3 h-3" />
                           </div>
-                          <div className={clsx("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#DBEAFE] text-[#2563EB]")}>
+                          <div className={clsx("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-blue-100 text-blue-600")}>
                             <ClipboardList className="w-4 h-4" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm text-[#9CA3AF] line-through">{task.title}</p>
+                            <p className="text-sm text-gray-400 line-through">{task.title}</p>
                             {task.description && (
-                              <p className="text-xs text-[#9CA3AF] mt-0.5 line-clamp-2">{task.description}</p>
+                              <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{task.description}</p>
                             )}
                           </div>
                           <div className="flex items-center gap-3 flex-shrink-0">
                             {task.assignee && (
-                              <span className="text-xs text-[#9CA3AF]">
+                              <span className="text-xs text-gray-400">
                                 Completed by: <span className="font-medium">{task.assignee.fullName}</span>
                               </span>
                             )}
@@ -417,21 +417,21 @@ export default function DashboardClient() {
               </div>
             ) : taskFilter === "completed" && filteredTasks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
-                <ClipboardList className="w-10 h-10 text-[#9CA3AF] mb-2" />
-                <p className="text-sm text-[#6B7280]">No completed tasks yet</p>
+                <ClipboardList className="w-10 h-10 text-gray-400 mb-2" />
+                <p className="text-sm text-gray-500">No completed tasks yet</p>
               </div>
             ) : (
               <>
                 {/* User tasks FIRST */}
                 {filteredTasks.length === 0 && taskFilter === "pending" && (!dashboard?.suggestedTasks || dashboard.suggestedTasks.length === 0) ? (
                   <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <ClipboardList className="w-10 h-10 text-[#9CA3AF] mb-2" />
-                    <p className="text-sm text-[#6B7280]">No pending tasks</p>
+                    <ClipboardList className="w-10 h-10 text-gray-400 mb-2" />
+                    <p className="text-sm text-gray-500">No pending tasks</p>
                   </div>
                 ) : filteredTasks.length === 0 && taskFilter === "all" ? (
                   <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <ClipboardList className="w-10 h-10 text-[#9CA3AF] mb-2" />
-                    <p className="text-sm text-[#6B7280]">No tasks yet</p>
+                    <ClipboardList className="w-10 h-10 text-gray-400 mb-2" />
+                    <p className="text-sm text-gray-500">No tasks yet</p>
                   </div>
                 ) : (
                   filteredTasks.slice(0, 5).map((task) => {
@@ -444,7 +444,7 @@ export default function DashboardClient() {
                       <div
                         key={task.id}
                         className={clsx(
-                          "flex items-start gap-3 p-3 rounded-lg border border-[#E5E7EB] hover:border-[#D1D5DB] transition-colors",
+                          "flex items-start gap-3 p-3 rounded-lg border border-gray-200 hover:border-gray-300 transition-colors",
                           isCompleted && "opacity-60"
                         )}
                       >
@@ -456,8 +456,8 @@ export default function DashboardClient() {
                             isCompleted
                               ? "bg-primary border-primary text-white"
                               : canToggle
-                                ? "border-[#D1D5DB] hover:border-primary cursor-pointer"
-                                : "border-[#D1D5DB] opacity-50 cursor-not-allowed"
+                                ? "border-gray-300 hover:border-primary cursor-pointer"
+                                : "border-gray-300 opacity-50 cursor-not-allowed"
                           )}
                           title={!canToggle ? "Only the assignee can complete this task" : undefined}
                         >
@@ -467,18 +467,18 @@ export default function DashboardClient() {
                         <div
                           className={clsx(
                             "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
-                            task.flagged ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#DBEAFE] text-[#2563EB]"
+                            task.flagged ? "bg-primary-100 text-primary-600" : "bg-blue-100 text-blue-600"
                           )}
                         >
                           <ClipboardList className="w-4 h-4" />
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <p className={clsx("text-sm", isCompleted ? "text-[#9CA3AF] line-through" : "text-[#1F2937]")}>
+                          <p className={clsx("text-sm", isCompleted ? "text-gray-400 line-through" : "text-gray-800")}>
                             {task.title}
                           </p>
                           {task.description && (
-                            <p className={clsx("text-xs mt-0.5 line-clamp-2", isCompleted ? "text-[#9CA3AF]" : "text-[#6B7280]")}>
+                            <p className={clsx("text-xs mt-0.5 line-clamp-2", isCompleted ? "text-gray-400" : "text-gray-500")}>
                               {task.description}
                             </p>
                           )}
@@ -487,7 +487,7 @@ export default function DashboardClient() {
                         <div className="flex items-center gap-3 flex-shrink-0">
                           {task.flagged && !isCompleted && (
                             <Flag
-                              className="w-3.5 h-3.5 text-[#EF4444]"
+                              className="w-3.5 h-3.5 text-red-500"
                               fill="#EF4444"
                             />
                           )}
@@ -496,7 +496,7 @@ export default function DashboardClient() {
                             <span
                               className={clsx(
                                 "flex items-center gap-1 text-xs",
-                                isOverdue ? "text-[#EF4444] font-medium" : "text-[#6B7280]"
+                                isOverdue ? "text-red-500 font-medium" : "text-gray-500"
                               )}
                             >
                               <Calendar className="w-3 h-3" />
@@ -506,15 +506,15 @@ export default function DashboardClient() {
 
                           {/* Show "Assigned to" when I created a task for someone else */}
                           {task.assignee && task.assignee.id !== user?.id && task.createdBy.id === user?.id && (
-                            <span className="text-xs text-[#6B7280]">
-                              Assigned to: <span className="font-medium text-[#374151]">{task.assignee.fullName}</span>
+                            <span className="text-xs text-gray-500">
+                              Assigned to: <span className="font-medium text-gray-700">{task.assignee.fullName}</span>
                             </span>
                           )}
 
                           {/* Show "Assigned by" when someone else assigned a task to me */}
                           {task.assignee?.id === user?.id && task.createdBy.id !== user?.id && (
-                            <span className="text-xs text-[#6B7280]">
-                              Assigned by: <span className="font-medium text-[#374151]">{task.createdBy.fullName}</span>
+                            <span className="text-xs text-gray-500">
+                              Assigned by: <span className="font-medium text-gray-700">{task.createdBy.fullName}</span>
                             </span>
                           )}
                         </div>
@@ -534,7 +534,7 @@ export default function DashboardClient() {
 
                 {/* Suggested tasks AFTER user tasks (in pending view only) */}
                 {taskFilter === "pending" && dashboard?.suggestedTasks && dashboard.suggestedTasks.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-[#E5E7EB]">
+                  <div className="mt-4 pt-4 border-t border-gray-200">
                     <SuggestedTasks tasks={dashboard.suggestedTasks} />
                   </div>
                 )}

@@ -332,11 +332,11 @@ export default function CandidatesClient() {
   return (
     <div className="flex min-h-[calc(100vh-56px)]">
       {/* Left Sidebar - Filters */}
-      <aside className="w-64 border-r border-[#E5E7EB] bg-[#FAFAFA] flex-shrink-0 overflow-y-auto">
+      <aside className="w-64 border-r border-gray-200 bg-gray-50 flex-shrink-0 overflow-y-auto">
         <div className="p-4">
           {/* Sidebar Header */}
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-[#1F2937]">Filters</h2>
+            <h2 className="text-sm font-semibold text-gray-800">Filters</h2>
             {hasActiveFilters && (
               <button
                 onClick={clearAllFilters}
@@ -351,16 +351,16 @@ export default function CandidatesClient() {
           <div className="mb-4">
             <button
               onClick={() => setShowPipeline(!showPipeline)}
-              className="flex items-center justify-between w-full py-2 text-sm font-medium text-[#374151]"
+              className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-700"
             >
               <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-[#6B7280]" />
+                <Briefcase className="w-4 h-4 text-gray-500" />
                 Pipeline Stage
               </div>
               {showPipeline ? (
-                <ChevronDown className="w-4 h-4 text-[#6B7280]" />
+                <ChevronDown className="w-4 h-4 text-gray-500" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+                <ChevronRight className="w-4 h-4 text-gray-500" />
               )}
             </button>
             {showPipeline && (
@@ -378,7 +378,7 @@ export default function CandidatesClient() {
                         "w-full flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors",
                         activeStage === stage.key
                           ? "bg-primary/10 text-primary font-medium"
-                          : "text-[#6B7280] hover:bg-[#F3F4F6]"
+                          : "text-gray-500 hover:bg-gray-100"
                       )}
                     >
                       <span>{stage.label}</span>
@@ -387,7 +387,7 @@ export default function CandidatesClient() {
                           "text-xs px-2 py-0.5 rounded-full",
                           activeStage === stage.key
                             ? "bg-primary/20 text-primary"
-                            : "bg-[#E5E7EB] text-[#6B7280]"
+                            : "bg-gray-200 text-gray-500"
                         )}
                       >
                         {count}
@@ -403,16 +403,16 @@ export default function CandidatesClient() {
           <div className="mb-4">
             <button
               onClick={() => setShowSources(!showSources)}
-              className="flex items-center justify-between w-full py-2 text-sm font-medium text-[#374151]"
+              className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-700"
             >
               <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-[#6B7280]" />
+                <Filter className="w-4 h-4 text-gray-500" />
                 Source
               </div>
               {showSources ? (
-                <ChevronDown className="w-4 h-4 text-[#6B7280]" />
+                <ChevronDown className="w-4 h-4 text-gray-500" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+                <ChevronRight className="w-4 h-4 text-gray-500" />
               )}
             </button>
             {showSources && (
@@ -425,7 +425,7 @@ export default function CandidatesClient() {
                       "w-full text-left px-3 py-2 text-sm rounded-md transition-colors",
                       selectedSource === source
                         ? "bg-primary/10 text-primary font-medium"
-                        : "text-[#6B7280] hover:bg-[#F3F4F6]"
+                        : "text-gray-500 hover:bg-gray-100"
                     )}
                   >
                     {source}
@@ -439,22 +439,22 @@ export default function CandidatesClient() {
           <div className="mb-4">
             <button
               onClick={() => setShowTagsSection(!showTagsSection)}
-              className="flex items-center justify-between w-full py-2 text-sm font-medium text-[#374151]"
+              className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-700"
             >
               <div className="flex items-center gap-2">
-                <Tag className="w-4 h-4 text-[#6B7280]" />
+                <Tag className="w-4 h-4 text-gray-500" />
                 Tags
               </div>
               {showTagsSection ? (
-                <ChevronDown className="w-4 h-4 text-[#6B7280]" />
+                <ChevronDown className="w-4 h-4 text-gray-500" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+                <ChevronRight className="w-4 h-4 text-gray-500" />
               )}
             </button>
             {showTagsSection && (
               <div className="mt-2 space-y-1">
                 {tags.length === 0 ? (
-                  <p className="px-3 py-2 text-xs text-[#9CA3AF]">No tags available</p>
+                  <p className="px-3 py-2 text-xs text-gray-400">No tags available</p>
                 ) : (
                   tags.map((tag) => (
                     <button
@@ -464,7 +464,7 @@ export default function CandidatesClient() {
                         "w-full flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors",
                         selectedTags.includes(tag.id)
                           ? "bg-primary/10"
-                          : "hover:bg-[#F3F4F6]"
+                          : "hover:bg-gray-100"
                       )}
                     >
                       <div className="flex items-center gap-2">
@@ -476,13 +476,13 @@ export default function CandidatesClient() {
                           className={clsx(
                             selectedTags.includes(tag.id)
                               ? "text-primary font-medium"
-                              : "text-[#6B7280]"
+                              : "text-gray-500"
                           )}
                         >
                           {tag.name}
                         </span>
                       </div>
-                      <span className="text-xs text-[#9CA3AF]">{tag.candidateCount}</span>
+                      <span className="text-xs text-gray-400">{tag.candidateCount}</span>
                     </button>
                   ))
                 )}
@@ -494,22 +494,22 @@ export default function CandidatesClient() {
           <div className="mb-4">
             <button
               onClick={() => setShowCommunitiesSection(!showCommunitiesSection)}
-              className="flex items-center justify-between w-full py-2 text-sm font-medium text-[#374151]"
+              className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-700"
             >
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#6B7280]" />
+                <Users className="w-4 h-4 text-gray-500" />
                 Communities
               </div>
               {showCommunitiesSection ? (
-                <ChevronDown className="w-4 h-4 text-[#6B7280]" />
+                <ChevronDown className="w-4 h-4 text-gray-500" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+                <ChevronRight className="w-4 h-4 text-gray-500" />
               )}
             </button>
             {showCommunitiesSection && (
               <div className="mt-2 space-y-1">
                 {communities.length === 0 ? (
-                  <p className="px-3 py-2 text-xs text-[#9CA3AF]">No communities available</p>
+                  <p className="px-3 py-2 text-xs text-gray-400">No communities available</p>
                 ) : (
                   communities.map((community) => (
                     <button
@@ -519,7 +519,7 @@ export default function CandidatesClient() {
                         "w-full flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors",
                         selectedCommunities.includes(community.id)
                           ? "bg-primary/10"
-                          : "hover:bg-[#F3F4F6]"
+                          : "hover:bg-gray-100"
                       )}
                     >
                       <div className="flex items-center gap-2">
@@ -531,13 +531,13 @@ export default function CandidatesClient() {
                           className={clsx(
                             selectedCommunities.includes(community.id)
                               ? "text-primary font-medium"
-                              : "text-[#6B7280]"
+                              : "text-gray-500"
                           )}
                         >
                           {community.name}
                         </span>
                       </div>
-                      <span className="text-xs text-[#9CA3AF]">{community.memberCount}</span>
+                      <span className="text-xs text-gray-400">{community.memberCount}</span>
                     </button>
                   ))
                 )}
@@ -552,8 +552,8 @@ export default function CandidatesClient() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-xl font-semibold text-[#1F2937]">All Candidates</h1>
-            <p className="text-sm text-[#6B7280] mt-1">
+            <h1 className="text-xl font-semibold text-gray-800">All Candidates</h1>
+            <p className="text-sm text-gray-500 mt-1">
               {filteredCandidates.length} of {candidates.length} candidates
             </p>
           </div>
@@ -561,7 +561,7 @@ export default function CandidatesClient() {
             {selectedCandidates.length > 0 && (
               <button
                 onClick={handleExportSelected}
-                className="flex items-center gap-2 px-4 py-2 bg-[#1F2937] text-white text-sm font-medium rounded-lg hover:bg-[#374151] transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-gray-800 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors"
               >
                 <Download className="w-4 h-4" />
                 Export ({selectedCandidates.length})
@@ -580,13 +580,13 @@ export default function CandidatesClient() {
         {/* Search */}
         <div className="mb-4">
           <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search candidates..."
-              className="w-full h-10 pl-10 pr-3 rounded-lg border border-[#E5E7EB] text-sm placeholder:text-[#9CA3AF] focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+              className="w-full h-10 pl-10 pr-3 rounded-lg border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
             />
           </div>
         </div>
@@ -595,7 +595,7 @@ export default function CandidatesClient() {
         {hasActiveFilters && (
           <div className="flex items-center gap-2 mb-4 flex-wrap">
             {activeStage !== "all" && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#DBEAFE] text-[#1E40AF] text-sm rounded-full">
+              <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">
                 Stage: {pipelineStages.find((s) => s.key === activeStage)?.label}
                 <button onClick={() => setActiveStage("all")} className="ml-1">
                   <X className="w-3 h-3" />
@@ -603,7 +603,7 @@ export default function CandidatesClient() {
               </span>
             )}
             {selectedSource !== "All Sources" && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#DBEAFE] text-[#1E40AF] text-sm rounded-full">
+              <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">
                 Source: {selectedSource}
                 <button onClick={() => setSelectedSource("All Sources")} className="ml-1">
                   <X className="w-3 h-3" />
@@ -644,10 +644,10 @@ export default function CandidatesClient() {
         )}
 
         {/* Candidates Table */}
-        <div className="bg-white border border-[#E5E7EB] rounded-lg overflow-hidden">
+        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB]">
+              <tr className="border-b border-gray-200 bg-gray-50">
                 <th className="w-12 px-4 py-3">
                   <input
                     type="checkbox"
@@ -656,22 +656,22 @@ export default function CandidatesClient() {
                       filteredCandidates.length > 0
                     }
                     onChange={toggleSelectAll}
-                    className="w-4 h-4 rounded border-[#D1D5DB] text-primary focus:ring-primary"
+                    className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
                   />
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Candidate
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Email
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Applied To
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Source
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Tags
                 </th>
                 <th className="w-12 px-4 py-3"></th>
@@ -711,14 +711,14 @@ export default function CandidatesClient() {
                   return (
                   <tr
                       key={candidate.id}
-                      className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB] transition-colors"
+                      className="border-b border-gray-200 hover:bg-gray-50 transition-colors"
                     >
                       <td className="px-4 py-4">
                         <input
                           type="checkbox"
                           checked={selectedCandidates.includes(candidate.id)}
                           onChange={() => toggleSelect(candidate.id)}
-                          className="w-4 h-4 rounded border-[#D1D5DB] text-primary focus:ring-primary"
+                          className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
                         />
                       </td>
                       <td className="px-4 py-4">
@@ -739,10 +739,10 @@ export default function CandidatesClient() {
                             {getInitials(candidate.fullName)}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-[#1F2937] hover:text-primary truncate">
+                            <p className="text-sm font-medium text-gray-800 hover:text-primary truncate">
                               {candidate.fullName}
                             </p>
-                            <p className="text-xs text-[#6B7280] truncate flex items-center gap-1">
+                            <p className="text-xs text-gray-500 truncate flex items-center gap-1">
                               <MapPin className="w-3 h-3 flex-shrink-0" />
                               {candidate.location || "Location not specified"}
                             </p>
@@ -750,7 +750,7 @@ export default function CandidatesClient() {
                         </Link>
                       </td>
                       <td className="px-4 py-4">
-                        <span className="text-sm text-[#6B7280]">
+                        <span className="text-sm text-gray-500">
                           {candidate.email}
                         </span>
                       </td>
@@ -761,25 +761,25 @@ export default function CandidatesClient() {
                               <Link
                                 key={app.id}
                                 href={`/dashboard/jobs/${app.job.id}`}
-                                className="text-sm text-[#3B82F6] hover:underline"
+                                className="text-sm text-blue-500 hover:underline"
                               >
                                 {app.job.title}
                               </Link>
                             ))}
                             {candidate.applications.length > 2 && (
-                              <span className="text-xs text-[#9CA3AF]">
+                              <span className="text-xs text-gray-400">
                                 +{candidate.applications.length - 2} more
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-sm text-[#9CA3AF]">No application</span>
+                          <span className="text-sm text-gray-400">No application</span>
                         )}
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex flex-col gap-1">
                           {/* Source: Careers Portal or Recruiter: [name] */}
-                          <span className="text-sm text-[#6B7280]">
+                          <span className="text-sm text-gray-500">
                             {candidate.addedBy
                               ? `Recruiter: ${candidate.addedBy.fullName}`
                               : "Careers Portal"}
@@ -808,7 +808,7 @@ export default function CandidatesClient() {
                             </span>
                           ))}
                           {candidate.tags.length > 2 && (
-                            <span className="text-xs text-[#6B7280]">
+                            <span className="text-xs text-gray-500">
                               +{candidate.tags.length - 2}
                             </span>
                           )}
@@ -824,8 +824,8 @@ export default function CandidatesClient() {
 
         {/* Pagination Controls */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-[#E5E7EB]">
-            <div className="text-sm text-[#6B7280]">
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
+            <div className="text-sm text-gray-500">
               Showing {((pagination.page - 1) * pagination.limit) + 1} to{" "}
               {Math.min(pagination.page * pagination.limit, pagination.total)} of{" "}
               {pagination.total} candidates
@@ -834,17 +834,17 @@ export default function CandidatesClient() {
               <button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={!pagination.hasPrev}
-                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Previous
               </button>
-              <span className="text-sm text-[#6B7280]">
+              <span className="text-sm text-gray-500">
                 Page {pagination.page} of {pagination.totalPages}
               </span>
               <button
                 onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
                 disabled={!pagination.hasNext}
-                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Next
               </button>

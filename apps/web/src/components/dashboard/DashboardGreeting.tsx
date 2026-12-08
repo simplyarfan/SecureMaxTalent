@@ -52,11 +52,14 @@ export function DashboardGreeting({ interviewsToday, tasksOverdue, pendingAction
     : "You're all caught up!";
 
   return (
-    <div className="mb-6">
-      <h1 className="text-2xl font-semibold text-[#1F2937]">
-        {greeting}, {firstName}!
+    <div className="mb-8">
+      <p className="eyebrow mb-3">
+        {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+      </p>
+      <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tightest text-ink sm:text-[40px]">
+        {greeting}, {firstName}.
       </h1>
-      <p className="text-[#6B7280] mt-1">
+      <p className="mt-2 text-ink-muted">
         {summaryMessage}
       </p>
     </div>

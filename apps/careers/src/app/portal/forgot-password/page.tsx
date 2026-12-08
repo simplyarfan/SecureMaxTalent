@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
         <div className="w-full max-w-md">
-          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center">
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="w-8 h-8 text-green-600" />
             </div>
@@ -72,14 +72,14 @@ export default function ForgotPasswordPage() {
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center justify-center">
             <img
-              src="/SM_Logo.png"
+              src="/brand/securemax-logo.svg"
               alt="SecureMax"
               className="h-10 w-auto"
             />
           </Link>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-8">
+        <div className="bg-white rounded-2xl border border-slate-200 p-8">
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold text-slate-900 mb-2">Forgot your password?</h1>
             <p className="text-slate-600">
@@ -107,7 +107,7 @@ export default function ForgotPasswordPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors"
+                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
                   placeholder="you@example.com"
                 />
               </div>

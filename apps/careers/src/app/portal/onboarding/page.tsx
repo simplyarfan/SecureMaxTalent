@@ -538,7 +538,7 @@ export default function OnboardingPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
             <Link href="/" className="inline-flex items-center">
-              <img src="/SM_Logo.png" alt="SecureMax" className="h-9 w-auto" />
+              <img src="/brand/securemax-logo.svg" alt="SecureMax" className="h-9 w-auto" />
             </Link>
             <button
               onClick={handleSkip}
@@ -606,7 +606,7 @@ export default function OnboardingPage() {
         </div>
 
         {/* Step Content */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           {/* Step 1: Upload CV */}
           {currentStep === 1 && (
             <div className="p-8">
@@ -785,7 +785,7 @@ export default function OnboardingPage() {
                         value={formData.phone}
                         onChange={handleInputChange}
                         placeholder="+966 XX XXX XXXX"
-                        className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                        className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -801,7 +801,7 @@ export default function OnboardingPage() {
                         value={formData.location}
                         onChange={handleInputChange}
                         placeholder="City, Country"
-                        className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                        className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -820,7 +820,7 @@ export default function OnboardingPage() {
                         value={formData.currentTitle}
                         onChange={handleInputChange}
                         placeholder="e.g. Software Engineer"
-                        className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                        className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -836,7 +836,7 @@ export default function OnboardingPage() {
                         value={formData.currentCompany}
                         onChange={handleInputChange}
                         placeholder="Company name"
-                        className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                        className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -852,7 +852,7 @@ export default function OnboardingPage() {
                     onChange={handleInputChange}
                     rows={4}
                     placeholder="Tell us about your experience and what you're looking for..."
-                    className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-none"
+                    className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all resize-none"
                   />
                 </div>
               </div>
@@ -909,7 +909,7 @@ export default function OnboardingPage() {
                               value={exp.title}
                               onChange={(e) => handleExperienceChange(index, "title", e.target.value)}
                               placeholder="e.g. Software Engineer"
-                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                             />
                           </div>
                           <div>
@@ -921,7 +921,7 @@ export default function OnboardingPage() {
                               value={exp.company}
                               onChange={(e) => handleExperienceChange(index, "company", e.target.value)}
                               placeholder="Company name"
-                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                             />
                           </div>
                           <div>
@@ -933,7 +933,7 @@ export default function OnboardingPage() {
                               value={exp.location}
                               onChange={(e) => handleExperienceChange(index, "location", e.target.value)}
                               placeholder="City, Country"
-                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                             />
                           </div>
                           <div className="flex items-center gap-4">
@@ -947,7 +947,7 @@ export default function OnboardingPage() {
                                   type="date"
                                   value={exp.startDate}
                                   onChange={(e) => handleExperienceChange(index, "startDate", e.target.value)}
-                                  className="w-full h-10 pl-10 pr-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                                  className="w-full h-10 pl-10 pr-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                 />
                               </div>
                             </div>
@@ -963,7 +963,7 @@ export default function OnboardingPage() {
                                 value={exp.endDate}
                                 onChange={(e) => handleExperienceChange(index, "endDate", e.target.value)}
                                 disabled={exp.isCurrent}
-                                className="w-full h-10 pl-10 pr-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                className="w-full h-10 pl-10 pr-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none disabled:bg-slate-100 disabled:cursor-not-allowed"
                               />
                             </div>
                           </div>
@@ -973,7 +973,7 @@ export default function OnboardingPage() {
                                 type="checkbox"
                                 checked={exp.isCurrent}
                                 onChange={(e) => handleExperienceChange(index, "isCurrent", e.target.checked)}
-                                className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/20"
+                                className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-ink/10"
                               />
                               <span className="text-sm text-slate-700">I currently work here</span>
                             </label>
@@ -989,7 +989,7 @@ export default function OnboardingPage() {
                             onChange={(e) => handleExperienceChange(index, "description", e.target.value)}
                             rows={3}
                             placeholder="Describe your responsibilities and achievements..."
-                            className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none resize-none"
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
                           />
                         </div>
                       </div>
@@ -1058,7 +1058,7 @@ export default function OnboardingPage() {
                               value={edu.institution}
                               onChange={(e) => handleEducationChange(index, "institution", e.target.value)}
                               placeholder="University or school name"
-                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                             />
                           </div>
                           <div>
@@ -1070,7 +1070,7 @@ export default function OnboardingPage() {
                               value={edu.degree}
                               onChange={(e) => handleEducationChange(index, "degree", e.target.value)}
                               placeholder="e.g. Bachelor's, Master's"
-                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                             />
                           </div>
                           <div>
@@ -1082,7 +1082,7 @@ export default function OnboardingPage() {
                               value={edu.field}
                               onChange={(e) => handleEducationChange(index, "field", e.target.value)}
                               placeholder="e.g. Computer Science"
-                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                             />
                           </div>
                           <div>
@@ -1095,7 +1095,7 @@ export default function OnboardingPage() {
                                 type="date"
                                 value={edu.startDate}
                                 onChange={(e) => handleEducationChange(index, "startDate", e.target.value)}
-                                className="w-full h-10 pl-10 pr-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                                className="w-full h-10 pl-10 pr-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                               />
                             </div>
                           </div>
@@ -1109,7 +1109,7 @@ export default function OnboardingPage() {
                                 type="date"
                                 value={edu.endDate}
                                 onChange={(e) => handleEducationChange(index, "endDate", e.target.value)}
-                                className="w-full h-10 pl-10 pr-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                                className="w-full h-10 pl-10 pr-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                               />
                             </div>
                           </div>
@@ -1122,7 +1122,7 @@ export default function OnboardingPage() {
                               value={edu.grade}
                               onChange={(e) => handleEducationChange(index, "grade", e.target.value)}
                               placeholder="e.g. 3.8/4.0"
-                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                             />
                           </div>
                         </div>
@@ -1162,7 +1162,7 @@ export default function OnboardingPage() {
                   onChange={(e) => setSkillInput(e.target.value)}
                   onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), handleAddSkill())}
                   placeholder="Type a skill and press Enter..."
-                  className="flex-1 h-12 px-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  className="flex-1 h-12 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                 />
                 <button
                   onClick={handleAddSkill}

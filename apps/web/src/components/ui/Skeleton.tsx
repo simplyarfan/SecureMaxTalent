@@ -8,7 +8,7 @@ export function Skeleton({ className }: SkeletonProps) {
   return (
     <div
       className={clsx(
-        "animate-pulse rounded-md bg-[#E5E7EB]",
+        "animate-pulse rounded-md bg-gray-200",
         className
       )}
     />
@@ -18,7 +18,7 @@ export function Skeleton({ className }: SkeletonProps) {
 // Task skeleton for dashboard
 export function TaskSkeleton() {
   return (
-    <div className="flex items-center gap-4 p-4 bg-white border border-[#E5E7EB] rounded-lg">
+    <div className="flex items-center gap-4 p-4 bg-white border border-gray-200 rounded-lg">
       <Skeleton className="w-5 h-5 rounded" />
       <Skeleton className="w-9 h-9 rounded-lg" />
       <div className="flex-1 min-w-0">
@@ -33,7 +33,7 @@ export function TaskSkeleton() {
 // Candidate row skeleton
 export function CandidateRowSkeleton() {
   return (
-    <tr className="border-b border-[#E5E7EB]">
+    <tr className="border-b border-gray-200">
       <td className="py-4 pr-4">
         <Skeleton className="w-5 h-5" />
       </td>
@@ -74,7 +74,7 @@ export function CandidateRowSkeleton() {
 // Activity skeleton
 export function ActivitySkeleton() {
   return (
-    <div className="flex items-start gap-3 p-4 bg-white border border-[#E5E7EB] rounded-lg">
+    <div className="flex items-start gap-3 p-4 bg-white border border-gray-200 rounded-lg">
       <Skeleton className="w-8 h-8 rounded-full" />
       <div className="flex-1">
         <Skeleton className="h-4 w-3/4 mb-2" />
@@ -87,7 +87,7 @@ export function ActivitySkeleton() {
 // Notification item skeleton
 export function NotificationSkeleton() {
   return (
-    <div className="flex items-start gap-3 p-4 border-b border-[#E5E7EB]">
+    <div className="flex items-start gap-3 p-4 border-b border-gray-200">
       <Skeleton className="w-6 h-6 rounded" />
       <div className="flex-1">
         <Skeleton className="h-4 w-3/4 mb-2" />
@@ -101,7 +101,7 @@ export function NotificationSkeleton() {
 // Interview sidebar skeleton
 export function InterviewSkeleton() {
   return (
-    <div className="p-3 bg-[#F9FAFB] rounded-lg">
+    <div className="p-3 bg-gray-50 rounded-lg">
       <div className="flex items-center gap-2 mb-1">
         <Skeleton className="w-6 h-6 rounded-full" />
         <Skeleton className="h-4 w-24" />
@@ -116,7 +116,7 @@ export function InterviewSkeleton() {
 // Job row skeleton for jobs table
 export function JobRowSkeleton() {
   return (
-    <tr className="border-b border-[#E5E7EB]">
+    <tr className="border-b border-gray-200">
       {/* Job Info */}
       <td className="px-4 py-4">
         <Skeleton className="h-4 w-48 mb-2" />
@@ -158,7 +158,7 @@ export function JobDetailSkeleton() {
   return (
     <div className="min-h-[calc(100vh-56px)] bg-white">
       {/* Header */}
-      <div className="border-b border-[#E5E7EB] px-6 py-4">
+      <div className="border-b border-gray-200 px-6 py-4">
         <div className="flex items-center gap-3 mb-4">
           <Skeleton className="w-8 h-8 rounded-lg" />
           <div className="flex-1">
@@ -189,7 +189,7 @@ export function JobDetailSkeleton() {
         </div>
       </div>
       {/* Tabs */}
-      <div className="border-b border-[#E5E7EB] px-6">
+      <div className="border-b border-gray-200 px-6">
         <div className="flex items-center gap-6 py-3">
           {[...Array(7)].map((_, i) => (
             <Skeleton key={i} className="h-4 w-20" />
@@ -208,8 +208,8 @@ export function JobDetailSkeleton() {
         </div>
         <Skeleton className="h-4 w-48 mb-4" />
         {/* Applicants table skeleton */}
-        <div className="border border-[#E5E7EB] rounded-lg overflow-hidden">
-          <div className="p-4 border-b border-[#E5E7EB]">
+        <div className="border border-gray-200 rounded-lg overflow-hidden">
+          <div className="p-4 border-b border-gray-200">
             <div className="flex gap-4">
               <Skeleton className="w-4 h-4" />
               <Skeleton className="h-4 w-20" />
@@ -220,7 +220,7 @@ export function JobDetailSkeleton() {
             </div>
           </div>
           {[...Array(5)].map((_, i) => (
-            <div key={i} className="flex items-center gap-4 p-4 border-b border-[#E5E7EB]">
+            <div key={i} className="flex items-center gap-4 p-4 border-b border-gray-200">
               <Skeleton className="w-4 h-4" />
               <Skeleton className="w-10 h-10 rounded-full" />
               <div className="flex-1">
@@ -246,9 +246,9 @@ export function JobDetailSkeleton() {
 // Candidate detail page skeleton
 export function CandidateDetailSkeleton() {
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB]">
+    <div className="min-h-[calc(100vh-56px)] bg-gray-50">
       {/* Header */}
-      <div className="bg-white border-b border-[#E5E7EB] px-6 py-4">
+      <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="flex items-center gap-4 mb-4">
           <Skeleton className="w-8 h-8 rounded-lg" />
           <div className="flex items-center gap-4 flex-1">
@@ -276,13 +276,13 @@ export function CandidateDetailSkeleton() {
         {/* Main Content */}
         <div className="flex-1 p-6 max-w-3xl">
           {/* Tabs */}
-          <div className="flex gap-6 border-b border-[#E5E7EB] mb-6 pb-3">
+          <div className="flex gap-6 border-b border-gray-200 mb-6 pb-3">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-4 w-20" />
             ))}
           </div>
           {/* Skills */}
-          <div className="bg-white border border-[#E5E7EB] rounded-lg p-4 mb-4">
+          <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
             <Skeleton className="h-4 w-16 mb-3" />
             <div className="flex flex-wrap gap-2">
               {[...Array(6)].map((_, i) => (
@@ -291,7 +291,7 @@ export function CandidateDetailSkeleton() {
             </div>
           </div>
           {/* Timeline */}
-          <div className="bg-white border border-[#E5E7EB] rounded-lg p-4">
+          <div className="bg-white border border-gray-200 rounded-lg p-4">
             <Skeleton className="h-4 w-20 mb-3" />
             {[...Array(3)].map((_, i) => (
               <div key={i} className="flex gap-3 mb-3">
@@ -305,7 +305,7 @@ export function CandidateDetailSkeleton() {
           </div>
         </div>
         {/* Sidebar */}
-        <div className="w-[340px] p-6 border-l border-[#E5E7EB] bg-white">
+        <div className="w-[340px] p-6 border-l border-gray-200 bg-white">
           <div className="flex items-center gap-3 mb-4">
             <Skeleton className="w-12 h-12 rounded-full" />
             <div>
@@ -330,7 +330,7 @@ export function CandidateDetailSkeleton() {
 // Community card skeleton
 export function CommunityCardSkeleton() {
   return (
-    <div className="border border-[#E5E7EB] rounded-lg p-4">
+    <div className="border border-gray-200 rounded-lg p-4">
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3">
           <Skeleton className="w-10 h-10 rounded-lg" />
@@ -359,7 +359,7 @@ export function DashboardStatsCardsSkeleton() {
       {[...Array(4)].map((_, i) => (
         <div
           key={i}
-          className="border border-[#E5E7EB] rounded-lg p-4 bg-white"
+          className="border border-gray-200 rounded-lg p-4 bg-white"
         >
           <div className="flex items-center justify-between mb-2">
             <Skeleton className="w-10 h-10 rounded-lg" />
@@ -376,7 +376,7 @@ export function DashboardStatsCardsSkeleton() {
 // Pagination skeleton
 export function PaginationSkeleton() {
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t border-[#E5E7EB]">
+    <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
       <Skeleton className="h-4 w-32" />
       <div className="flex gap-1">
         <Skeleton className="w-8 h-8 rounded" />

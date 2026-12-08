@@ -391,13 +391,13 @@ export default function AddCandidateModal({
         "relative bg-white rounded-xl shadow-xl w-full max-h-[90vh]",
         uploadStatus === "parsed" && previewUrl ? "max-w-7xl overflow-hidden" : "max-w-4xl overflow-y-auto"
       )}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E7EB]">
-          <h2 className="text-lg font-semibold text-[#1F2937]">Add New Candidate</h2>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <h2 className="text-lg font-semibold text-gray-800">Add New Candidate</h2>
           <button
             onClick={handleClose}
-            className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors"
+            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
           >
-            <X className="w-5 h-5 text-[#6B7280]" />
+            <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
 
@@ -412,7 +412,7 @@ export default function AddCandidateModal({
                 "border-2 border-dashed rounded-xl p-12 text-center transition-all",
                 dragActive
                   ? "border-primary bg-primary/5"
-                  : "border-[#E5E7EB] hover:border-primary/50 hover:bg-[#F9FAFB]"
+                  : "border-gray-200 hover:border-primary/50 hover:bg-gray-50"
               )}
             >
               <input
@@ -426,15 +426,15 @@ export default function AddCandidateModal({
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
                   <Upload className="w-8 h-8 text-primary" />
                 </div>
-                <h3 className="text-lg font-semibold text-[#1F2937] mb-2">Upload CV/Resume</h3>
-                <p className="text-sm text-[#6B7280] mb-4">Drop your file here or click to browse</p>
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">Upload CV/Resume</h3>
+                <p className="text-sm text-gray-500 mb-4">Drop your file here or click to browse</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors"
                 >
                   Select File
                 </button>
-                <p className="text-xs text-[#9CA3AF] mt-4">
+                <p className="text-xs text-gray-400 mt-4">
                   Supported formats: PDF, DOC, DOCX, TXT (max 10MB)
                 </p>
               </div>
@@ -444,10 +444,10 @@ export default function AddCandidateModal({
           {(uploadStatus === "uploading" || uploadStatus === "parsing") && (
             <div className="flex flex-col items-center py-12">
               <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" />
-              <p className="text-lg font-medium text-[#1F2937] mb-2">
+              <p className="text-lg font-medium text-gray-800 mb-2">
                 {uploadStatus === "uploading" ? "Uploading CV..." : "Processing CV..."}
               </p>
-              <p className="text-sm text-[#6B7280]">
+              <p className="text-sm text-gray-500">
                 {uploadStatus === "parsing" &&
                   "Extracting candidate information, this may take a moment..."}
               </p>
@@ -485,7 +485,7 @@ export default function AddCandidateModal({
               )} style={{ height: previewUrl ? "calc(90vh - 220px)" : "auto" }}>
                 {/* Left pane: CV Preview */}
                 {previewUrl ? (
-                  <div className="w-full md:w-1/2 flex-shrink-0 border border-[#E5E7EB] rounded-lg overflow-hidden bg-[#F9FAFB] relative">
+                  <div className="w-full md:w-1/2 flex-shrink-0 border border-gray-200 rounded-lg overflow-hidden bg-gray-50 relative">
                     {previewType === "pdf" ? (
                       <div className="absolute inset-0 overflow-hidden">
                         <iframe
@@ -505,11 +505,11 @@ export default function AddCandidateModal({
                     )}
                   </div>
                 ) : cvFile && !previewUrl ? (
-                  <div className="flex items-center gap-3 p-4 bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg">
-                    <FileQuestion className="w-8 h-8 text-[#9CA3AF]" />
+                  <div className="flex items-center gap-3 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                    <FileQuestion className="w-8 h-8 text-gray-400" />
                     <div>
-                      <p className="text-sm font-medium text-[#374151]">{cvFile.name}</p>
-                      <p className="text-xs text-[#9CA3AF]">
+                      <p className="text-sm font-medium text-gray-700">{cvFile.name}</p>
+                      <p className="text-xs text-gray-400">
                         Preview not available for this file format.
                       </p>
                     </div>
@@ -536,11 +536,11 @@ export default function AddCandidateModal({
         </div>
 
         {uploadStatus !== "parsed" && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#E5E7EB]">
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200">
             <button
               type="button"
               onClick={handleClose}
-              className="px-4 py-2 text-sm font-medium text-[#6B7280] hover:text-[#1F2937] transition-colors"
+              className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors"
             >
               Cancel
             </button>

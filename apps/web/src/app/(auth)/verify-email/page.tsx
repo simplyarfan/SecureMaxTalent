@@ -55,10 +55,10 @@ function VerifyEmailContent() {
 
   if (status === "loading") {
     return (
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="text-center">
           <Loader2 className="h-12 w-12 text-blue-600 animate-spin mx-auto mb-6" />
-          <h2 className="text-2xl font-bold text-gray-900">Verifying your email...</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Verifying your email...</h2>
           <p className="text-gray-600 mt-4">Please wait while we verify your email address.</p>
         </div>
       </div>
@@ -67,12 +67,12 @@ function VerifyEmailContent() {
 
   if (status === "success") {
     return (
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="text-center">
           <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
             <CheckCircle className="h-8 w-8 text-green-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Email verified!</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Email verified!</h2>
           <p className="text-gray-600 mt-4">{message}</p>
         </div>
         <Link
@@ -87,12 +87,12 @@ function VerifyEmailContent() {
 
   if (status === "error") {
     return (
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="text-center">
           <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-6">
             <AlertCircle className="h-8 w-8 text-red-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Verification failed</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Verification failed</h2>
           <p className="text-gray-600 mt-4">{message}</p>
           <p className="text-gray-500 mt-4 text-sm">
             The verification link may have expired or already been used.
@@ -119,12 +119,12 @@ function VerifyEmailContent() {
   // Just registered state - show success message with email verification instructions
   if (status === "just_registered") {
     return (
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="text-center">
           <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
             <UserPlus className="h-8 w-8 text-green-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Account created!</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Account created!</h2>
           <p className="text-gray-600 mt-4">
             Your account has been created successfully.
           </p>
@@ -155,12 +155,12 @@ function VerifyEmailContent() {
 
   // Pending state - no token provided, just show info
   return (
-    <div className="bg-white rounded-xl shadow-lg p-8">
+    <div className="bg-white">
       <div className="text-center">
         <div className="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-6">
           <Mail className="h-8 w-8 text-blue-600" />
         </div>
-        <h2 className="text-2xl font-bold text-gray-900">Check your email</h2>
+        <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Check your email</h2>
         <p className="text-gray-600 mt-4">
           We&apos;ve sent you a verification email. Please click the link in the email to verify your account.
         </p>
@@ -181,7 +181,7 @@ function VerifyEmailContent() {
 export default function VerifyEmailPage() {
   return (
     <Suspense fallback={
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
         </div>

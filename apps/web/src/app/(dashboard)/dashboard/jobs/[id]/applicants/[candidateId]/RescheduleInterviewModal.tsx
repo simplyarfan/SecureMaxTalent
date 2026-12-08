@@ -257,7 +257,7 @@ export default function RescheduleInterviewModal({
             <button
               type="button"
               onClick={() => setShowCcBcc(!showCcBcc)}
-              className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+              className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
             >
               {showCcBcc ? "Hide" : "Add"} CC/BCC
             </button>

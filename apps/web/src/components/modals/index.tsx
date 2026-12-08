@@ -31,7 +31,7 @@ const ModalLoadingFallback = () => (
     <div className="bg-white rounded-lg p-8 shadow-xl">
       <div className="flex items-center gap-3">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        <span className="text-[#374151]">Loading...</span>
+        <span className="text-gray-700">Loading...</span>
       </div>
     </div>
   </div>

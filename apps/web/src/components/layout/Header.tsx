@@ -86,14 +86,15 @@ export function Header() {
   };
 
   return (
-    <header className="h-14 bg-white border-b border-[#E5E7EB] flex items-center px-4 sticky top-0 z-50">
+    <header className="sticky top-0 z-50 flex h-16 items-center border-b border-line bg-white/90 px-4 backdrop-blur-md backdrop-saturate-150 lg:px-6">
       {/* Logo */}
-      <Link href="/dashboard" className="flex items-center mr-8">
-        <img src="/SM_Logo.png" alt="SecureMax" className="h-8 w-auto" />
+      <Link href="/dashboard" className="mr-8 flex items-center gap-3" aria-label="SecureMax Talent home">
+        <img src="/brand/securemax-logo.svg" alt="SecureMax" width={150} height={29} className="h-auto w-[140px]" />
+        <span className="hidden border-l border-line pl-3 font-mono text-eyebrow text-ink-muted xl:inline">Talent</span>
       </Link>
 
       {/* Main Navigation */}
-      <nav className="flex items-center gap-1 h-full">
+      <nav aria-label="Main" className="flex items-center gap-1">
         {filteredNavigation.map((item) => {
           const isActive = isActiveLink(item.href);
           return (
@@ -101,16 +102,13 @@ export function Header() {
               key={item.name}
               href={item.href}
               className={clsx(
-                "flex items-center gap-1 px-3 h-full text-sm font-medium transition-colors relative",
+                "relative flex h-9 items-center gap-1 rounded-lg px-3 text-[14.5px] font-medium transition-colors",
                 isActive
-                  ? "text-[#1F2937]"
-                  : "text-[#6B7280] hover:text-[#1F2937]"
+                  ? "bg-surface text-ink"
+                  : "text-ink-muted hover:bg-surface hover:text-ink"
               )}
             >
               {item.name}
-              {isActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
-              )}
             </Link>
           );
         })}
@@ -122,8 +120,9 @@ export function Header() {
 
         <button
           onClick={() => setIsTaskModalOpen(true)}
-          className="p-2 rounded hover:bg-[#F3F4F6] text-[#6B7280] hover:text-[#1F2937] transition-colors"
-          title="Create Task"
+          className="grid h-10 w-10 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+          title="Create task"
+          aria-label="Create task"
         >
           <Plus className="w-5 h-5" />
         </button>
@@ -132,9 +131,9 @@ export function Header() {
         <div className="relative" ref={userDropdownRef}>
           <button
             onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
-            className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-[#F3F4F6] transition-colors"
+            className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-gray-100 transition-colors"
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-hover text-white flex items-center justify-center text-xs font-semibold overflow-hidden">
+            <div className="w-8 h-8 rounded-full bg-ink text-white flex items-center justify-center text-xs font-semibold overflow-hidden">
               {user?.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
@@ -158,7 +157,7 @@ export function Header() {
               )}
             </div>
             <div className="hidden sm:flex flex-col items-start">
-              <span className="text-xs font-medium text-[#1F2937] max-w-[100px] truncate">
+              <span className="text-xs font-medium text-gray-800 max-w-[100px] truncate">
                 {user?.fullName}
               </span>
               <span
@@ -172,7 +171,7 @@ export function Header() {
             </div>
             <ChevronDown
               className={clsx(
-                "w-4 h-4 text-[#6B7280] transition-transform",
+                "w-4 h-4 text-gray-500 transition-transform",
                 isUserDropdownOpen && "rotate-180"
               )}
             />
@@ -180,16 +179,16 @@ export function Header() {
 
           {/* Simplified User Menu Dropdown */}
           {isUserDropdownOpen && (
-            <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-[#E5E7EB] py-1 z-50">
+            <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
               <Link
                 href="/dashboard/settings"
                 onClick={() => setIsUserDropdownOpen(false)}
-                className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#1F2937] hover:bg-[#F3F4F6] transition-colors"
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-800 hover:bg-gray-100 transition-colors"
               >
-                <Settings className="w-4 h-4 text-[#6B7280]" />
+                <Settings className="w-4 h-4 text-gray-500" />
                 <span>Settings</span>
               </Link>
-              <div className="border-t border-[#E5E7EB] my-1" />
+              <div className="border-t border-gray-200 my-1" />
               <button
                 onClick={handleLogout}
                 className="flex items-center gap-3 px-4 py-2.5 w-full text-sm text-red-600 hover:bg-red-50 transition-colors"

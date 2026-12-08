@@ -65,7 +65,7 @@ function TaskCard({
   return (
     <div
       className={clsx(
-        "flex items-start gap-3 p-4 border-b border-[#E5E7EB] hover:bg-[#F9FAFB] transition-colors",
+        "flex items-start gap-3 p-4 border-b border-gray-200 hover:bg-gray-50 transition-colors",
         isCompleted && "opacity-60"
       )}
     >
@@ -76,7 +76,7 @@ function TaskCard({
           "w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors",
           isCompleted
             ? "bg-green-500 border-green-500 text-white"
-            : "border-[#D1D5DB] hover:border-primary"
+            : "border-gray-300 hover:border-primary"
         )}
       >
         {isCompleted && <Check className="w-3 h-3" />}
@@ -87,8 +87,8 @@ function TaskCard({
         <div className="flex items-start gap-2">
           <p
             className={clsx(
-              "text-sm text-[#1F2937] flex-1",
-              isCompleted && "line-through text-[#6B7280]"
+              "text-sm text-gray-800 flex-1",
+              isCompleted && "line-through text-gray-500"
             )}
           >
             {task.title}
@@ -99,7 +99,7 @@ function TaskCard({
         </div>
 
         {task.description && (
-          <p className="text-xs text-[#6B7280] mt-0.5 line-clamp-1">
+          <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">
             {task.description}
           </p>
         )}
@@ -109,7 +109,7 @@ function TaskCard({
             <span
               className={clsx(
                 "flex items-center gap-1 text-xs",
-                dueDateInfo.isOverdue ? "text-red-500" : "text-[#6B7280]"
+                dueDateInfo.isOverdue ? "text-red-500" : "text-gray-500"
               )}
             >
               <Calendar className="w-3 h-3" />
@@ -118,14 +118,14 @@ function TaskCard({
           )}
 
           {showAssignee && task.assignee && (
-            <span className="flex items-center gap-1 text-xs text-[#6B7280]">
+            <span className="flex items-center gap-1 text-xs text-gray-500">
               <ArrowRight className="w-3 h-3" />
               {task.assignee.fullName}
             </span>
           )}
 
           {showCreator && (
-            <span className="flex items-center gap-1 text-xs text-[#6B7280]">
+            <span className="flex items-center gap-1 text-xs text-gray-500">
               <User className="w-3 h-3" />
               {task.createdBy.fullName}
             </span>
@@ -186,7 +186,7 @@ export default function TasksClient() {
   const completedTasks = tasks.filter((t) => t.status === "COMPLETED");
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB]">
+    <div className="min-h-[calc(100vh-56px)] bg-gray-50">
       <div className="max-w-4xl mx-auto px-6 py-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
@@ -198,8 +198,8 @@ export default function TasksClient() {
               <ChevronLeft className="w-5 h-5 text-gray-500" />
             </Link>
             <div>
-              <h1 className="text-xl font-semibold text-[#1F2937]">Tasks</h1>
-              <p className="text-sm text-[#6B7280]">
+              <h1 className="text-xl font-semibold text-gray-800">Tasks</h1>
+              <p className="text-sm text-gray-500">
                 Manage your tasks and assignments
               </p>
             </div>
@@ -215,8 +215,8 @@ export default function TasksClient() {
         </div>
 
         {/* Tabs */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden">
-          <div className="flex border-b border-[#E5E7EB]">
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+          <div className="flex border-b border-gray-200">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               return (
@@ -227,7 +227,7 @@ export default function TasksClient() {
                     "flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors",
                     activeTab === tab.id
                       ? "text-primary border-b-2 border-primary bg-primary/5"
-                      : "text-[#6B7280] hover:text-[#1F2937] hover:bg-[#F9FAFB]"
+                      : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"
                   )}
                 >
                   <Icon className="w-4 h-4" />
@@ -238,7 +238,7 @@ export default function TasksClient() {
           </div>
 
           {/* Status Filters */}
-          <div className="flex items-center gap-2 p-3 border-b border-[#E5E7EB] bg-[#F9FAFB]">
+          <div className="flex items-center gap-2 p-3 border-b border-gray-200 bg-gray-50">
             {statusFilters.map((filter) => (
               <button
                 key={filter.id}
@@ -246,8 +246,8 @@ export default function TasksClient() {
                 className={clsx(
                   "px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
                   statusFilter === filter.id
-                    ? "bg-white text-[#1F2937] shadow-sm border border-[#E5E7EB]"
-                    : "text-[#6B7280] hover:text-[#1F2937]"
+                    ? "bg-white text-gray-800 shadow-sm border border-gray-200"
+                    : "text-gray-500 hover:text-gray-800"
                 )}
               >
                 {filter.label}
@@ -268,10 +268,10 @@ export default function TasksClient() {
                 <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <CheckSquare className="w-8 h-8 text-gray-400" />
                 </div>
-                <h3 className="text-lg font-medium text-[#1F2937] mb-1">
+                <h3 className="text-lg font-medium text-gray-800 mb-1">
                   No tasks found
                 </h3>
-                <p className="text-sm text-[#6B7280]">
+                <p className="text-sm text-gray-500">
                   {activeTab === "my" && "Create a new task to get started"}
                   {activeTab === "assigned_to_me" && "No tasks have been assigned to you"}
                   {activeTab === "assigned_by_me" && "You haven't assigned any tasks yet"}
@@ -282,8 +282,8 @@ export default function TasksClient() {
                 {/* Pending Section */}
                 {pendingTasks.length > 0 && (
                   <div>
-                    <div className="px-4 py-2 bg-[#F9FAFB] border-b border-[#E5E7EB]">
-                      <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
+                    <div className="px-4 py-2 bg-gray-50 border-b border-gray-200">
+                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
                         Pending ({pendingTasks.length})
                       </span>
                     </div>
@@ -302,8 +302,8 @@ export default function TasksClient() {
                 {/* Completed Section */}
                 {completedTasks.length > 0 && (
                   <div>
-                    <div className="px-4 py-2 bg-[#F9FAFB] border-b border-[#E5E7EB]">
-                      <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
+                    <div className="px-4 py-2 bg-gray-50 border-b border-gray-200">
+                      <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
                         Completed ({completedTasks.length})
                       </span>
                     </div>

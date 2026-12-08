@@ -7,14 +7,14 @@
  * Used in candidates, jobs, and modal components
  */
 export const avatarColors = [
-  "bg-[#DC2626]",
-  "bg-[#6366F1]",
-  "bg-[#F59E0B]",
-  "bg-[#EF4444]",
-  "bg-[#8B5CF6]",
+  "bg-primary-600",
+  "bg-indigo-500",
+  "bg-amber-500",
+  "bg-red-500",
+  "bg-violet-500",
   "bg-[#EC4899]",
-  "bg-[#10B981]",
-  "bg-[#3B82F6]",
+  "bg-emerald-500",
+  "bg-blue-500",
 ];
 
 /**

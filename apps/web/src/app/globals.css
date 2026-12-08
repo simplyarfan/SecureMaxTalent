@@ -2,101 +2,147 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Inter font import */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+/*
+ * SecureMax brand styles. Mirrors the company website (securemaxtech.com):
+ * Inter for text, Geist Mono for small labels, black primary buttons, red accents,
+ * tinted neutrals and soft 20px cards. Fonts are self-hosted via @fontsource (see layout.tsx).
+ */
 
 @layer base {
   html {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: theme("fontFamily.sans");
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
-    @apply bg-slate-50 text-charcoal;
+    @apply bg-white text-ink;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    @apply bg-primary-100 text-ink;
   }
 
   /* Focus ring for accessibility */
   *:focus-visible {
-    @apply outline-none ring-2 ring-accent-blue ring-offset-2;
+    @apply outline-none ring-2 ring-ink ring-offset-2;
   }
 }
 
 @layer components {
-  /* Button base styles */
+  /* Buttons: 46px, radius 8px, 15px/500 like the company site */
   .btn {
-    @apply inline-flex items-center justify-center h-12 px-6 rounded font-semibold text-body transition-all duration-150 ease-out;
+    @apply inline-flex items-center justify-center gap-2 h-[46px] px-5 rounded-lg border border-transparent text-[15px] font-medium whitespace-nowrap transition-colors duration-150 ease-brand disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply btn bg-accent-blue text-white hover:bg-accent-blue-hover active:bg-accent-blue-active active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed;
+    @apply btn bg-ink text-white hover:bg-gray-800 active:bg-gray-700;
+  }
+
+  .btn-accent {
+    @apply btn bg-primary text-white hover:bg-primary-800;
   }
 
   .btn-secondary {
-    @apply btn bg-transparent text-charcoal border border-slate-200 hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100;
+    @apply btn bg-white text-ink border-line hover:border-ink;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center h-10 px-4 rounded text-small font-semibold text-slate-500 hover:text-charcoal hover:bg-slate-50 active:bg-slate-100 transition-all duration-150;
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-small font-medium text-ink-muted hover:text-ink hover:bg-surface transition-colors duration-150;
   }
 
   .btn-danger {
-    @apply btn bg-error-red text-white hover:bg-red-600 active:bg-red-700;
+    @apply btn bg-primary-700 text-white hover:bg-primary-800;
   }
 
-  /* Card styles */
+  /* Cards: white, hairline border, 20px radius */
   .card {
-    @apply bg-white border border-slate-200 rounded p-xl shadow-subtle;
+    @apply bg-white border border-line rounded-2xl p-xl;
   }
 
   .card-interactive {
-    @apply card transition-all duration-150 hover:shadow-card hover:-translate-y-0.5 cursor-pointer;
+    @apply card transition-all duration-200 ease-brand hover:border-gray-300 hover:shadow-card cursor-pointer;
   }
 
-  /* Input styles */
+  /* Inputs */
   .input {
-    @apply h-12 px-md w-full border border-slate-200 rounded text-body text-charcoal bg-white transition-all duration-150 placeholder:text-slate-400;
+    @apply h-12 px-md w-full border border-line rounded-lg text-body text-ink bg-white transition-colors duration-150 placeholder:text-gray-400;
   }
 
   .input:focus {
-    @apply border-accent-blue ring-2 ring-accent-blue/10;
+    @apply border-ink ring-2 ring-ink/10 outline-none;
   }
 
   .input-error {
-    @apply border-error-red;
+    @apply border-primary;
   }
 
-  /* Badge styles */
+  /* Small mono label above headings, as on the company site */
+  .eyebrow {
+    @apply font-mono text-eyebrow text-ink-muted;
+  }
+
+  /* Red underline for key words in headings */
+  .mark {
+    font-style: normal;
+    background: linear-gradient(theme("colors.primary.600"), theme("colors.primary.600")) no-repeat 0 94% / 100% 0.08em;
+    padding-bottom: 0.02em;
+  }
+
+  /* Badges */
   .badge {
-    @apply inline-flex items-center px-3 py-1.5 rounded-full text-tiny font-semibold;
+    @apply inline-flex items-center px-3 py-1 rounded-full text-tiny font-medium;
   }
 
   .badge-active {
-    @apply bg-success-green/10 text-success-green;
+    @apply bg-success-green/10 text-emerald-700;
   }
 
   .badge-draft {
-    @apply bg-alert-amber/10 text-amber-600;
+    @apply bg-alert-amber/10 text-amber-700;
   }
 
   .badge-paused {
-    @apply bg-slate-100 text-slate-500;
+    @apply bg-surface text-ink-muted;
   }
 
   .badge-archived {
-    @apply bg-slate-100 text-slate-400;
+    @apply bg-surface text-gray-400;
   }
 
   /* Tag styles */
   .tag {
-    @apply inline-flex items-center gap-2 px-3 py-2 bg-deep-indigo/10 text-deep-indigo rounded text-small font-semibold;
+    @apply inline-flex items-center gap-2 px-3 py-1.5 bg-surface text-ink-muted rounded-full text-small font-medium;
   }
 }
 
 @layer utilities {
   /* Skeleton loading animation */
   .skeleton {
-    @apply bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100 bg-[length:200%_100%] animate-shimmer rounded;
+    @apply bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100 bg-[length:200%_100%] animate-shimmer rounded;
+  }
+
+  /* Faint grid background, as behind the company site's hero */
+  .bg-grid {
+    background-image: theme("backgroundImage.grid-faint");
+    background-size: 56px 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
