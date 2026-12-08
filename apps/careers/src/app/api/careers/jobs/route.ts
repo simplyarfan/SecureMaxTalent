@@ -3,8 +3,9 @@ import prisma from "@/lib/db";
 import { cacheAside, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
 import { getSession } from "@/lib/portal-auth";
 
-// Set revalidation time for ISR-like behavior
-export const revalidate = 300; // 5 minutes
+// Reads query parameters (and sometimes the session), so it always runs per request.
+// Shared caching is handled by Redis and the CDN headers below.
+export const dynamic = "force-dynamic";
 
 // GET /api/careers/jobs - Get all published/open jobs (public API)
 export async function GET(request: Request) {
@@ -153,7 +154,10 @@ export async function GET(request: Request) {
       },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+          // Responses filtered by the signed-in candidate must never be shared by a CDN
+          "Cache-Control": excludeApplied
+            ? "private, no-store"
+            : "public, s-maxage=300, stale-while-revalidate=600",
         },
       }
     );
