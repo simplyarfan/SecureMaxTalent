@@ -92,6 +92,26 @@ const pipelineStages = [
 
 const sourceOptions = ["All Sources", "Recruiter", "Direct"];
 
+// Colours for the small stage pill shown next to each application
+const stageStyles: Record<string, { label: string; className: string }> = {
+  NEW: { label: "New", className: "bg-sky-50 text-sky-700" },
+  SCREENING: { label: "Screening", className: "bg-blue-50 text-blue-700" },
+  INTERVIEW: { label: "Interview", className: "bg-violet-50 text-violet-700" },
+  OFFER: { label: "Offer", className: "bg-amber-50 text-amber-700" },
+  HIRED: { label: "Hired", className: "bg-emerald-50 text-emerald-700" },
+  REJECTED: { label: "Rejected", className: "bg-red-50 text-red-700" },
+  WITHDRAWN: { label: "Withdrawn", className: "bg-gray-100 text-gray-600" },
+};
+
+function StagePill({ status }: { status: string }) {
+  const style = stageStyles[status] ?? { label: status, className: "bg-gray-100 text-gray-600" };
+  return (
+    <span className={clsx("inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium", style.className)}>
+      {style.label}
+    </span>
+  );
+}
+
 import { avatarColors, getAvatarColor, getInitials } from "@/lib/shared-utils";
 
 interface PaginationInfo {
@@ -770,6 +790,13 @@ function CandidatesContent() {
                               <MapPin className="w-3 h-3 flex-shrink-0" />
                               {candidate.location || "Location not specified"}
                             </p>
+                            {/* On small screens the Applied To column is hidden, so show the latest here */}
+                            {candidate.applications[0] && (
+                              <p className="mt-1 flex items-center gap-2 text-xs text-gray-500 md:hidden">
+                                <span className="truncate">{candidate.applications[0].job.title}</span>
+                                <StagePill status={candidate.applications[0].status} />
+                              </p>
+                            )}
                           </div>
                         </Link>
                       </td>
@@ -782,13 +809,15 @@ function CandidatesContent() {
                         {candidate.applications.length > 0 ? (
                           <div className="flex flex-col gap-1">
                             {candidate.applications.slice(0, 2).map((app) => (
-                              <Link
-                                key={app.id}
-                                href={`/dashboard/jobs/${app.job.id}`}
-                                className="text-sm text-blue-500 hover:underline"
-                              >
-                                {app.job.title}
-                              </Link>
+                              <div key={app.id} className="flex items-center gap-2">
+                                <Link
+                                  href={`/dashboard/jobs/${app.job.id}`}
+                                  className="truncate text-sm text-blue-500 hover:underline"
+                                >
+                                  {app.job.title}
+                                </Link>
+                                <StagePill status={app.status} />
+                              </div>
                             ))}
                             {candidate.applications.length > 2 && (
                               <span className="text-xs text-gray-400">
