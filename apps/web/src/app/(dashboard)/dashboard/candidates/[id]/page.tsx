@@ -39,6 +39,7 @@ import { formatSource } from "@/lib/source-label";
 import { useToast } from "@/contexts/ToastContext";
 import { ATTACHMENT_ACCEPT, attachmentError } from "@/lib/attachment-types";
 import TimelineTab from "./TimelineTab";
+import { DocumentViewer } from "@/components/DocumentViewer";
 import type {
   Application,
   CandidateResponse,
@@ -346,24 +347,24 @@ export default function CandidateDetailClient() {
   return (
     <div className="min-h-[calc(100vh-56px)] bg-gray-50">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
-        <div className="flex items-center gap-4 mb-4">
+      <div className="border-b border-gray-200 bg-white px-4 py-4 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-center gap-3 sm:gap-4">
           <Link
             href="/dashboard/candidates"
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-gray-500" />
           </Link>
-          <div className="flex items-center gap-4 flex-1">
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
             <div
               className={clsx(
-                "w-14 h-14 rounded-full text-white flex items-center justify-center text-xl font-semibold",
+                "h-12 w-12 shrink-0 sm:h-14 sm:w-14 rounded-full text-white flex items-center justify-center text-xl font-semibold",
                 getAvatarColor(candidate.id)
               )}
             >
               {getInitials(candidate.fullName)}
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl font-semibold text-gray-800">{candidate.fullName}</h1>
               <div className="flex items-center gap-2 text-sm text-gray-500">
                 {candidate.currentTitle || candidate.currentCompany ? (
@@ -383,17 +384,19 @@ export default function CandidateDetailClient() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowEditModal(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-500 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors"
+              className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 sm:px-4"
+              aria-label="Edit candidate"
             >
               <Pencil className="w-4 h-4" />
-              Edit
+              <span className="hidden sm:inline">Edit</span>
             </button>
             <a
               href={`mailto:${candidate.email}`}
-              className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-500 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors"
+              className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 sm:px-4"
+              aria-label={`Email ${candidate.fullName}`}
             >
               <Mail className="w-4 h-4" />
-              Email
+              <span className="hidden sm:inline">Email</span>
             </a>
           </div>
         </div>
@@ -401,17 +404,17 @@ export default function CandidateDetailClient() {
       </div>
 
       {/* Content */}
-      <div className="flex">
+      <div className="flex flex-col lg:flex-row">
         {/* Main Content - Full width */}
-        <div className="flex-1 p-6">
+        <div className="min-w-0 flex-1 p-4 sm:p-6">
           {/* Tabs */}
-          <div className="flex items-center gap-6 border-b border-gray-200 mb-6">
+          <div className="mb-6 flex items-center gap-6 overflow-x-auto border-b border-gray-200">
             {candidateTabs.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={clsx(
-                  "pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2",
+                  "flex items-center gap-2 whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition-colors",
                   activeTab === tab.key
                     ? "border-primary text-gray-800"
                     : "border-transparent text-gray-500 hover:text-gray-800"
@@ -430,6 +433,25 @@ export default function CandidateDetailClient() {
           {/* Overview Tab */}
           {activeTab === "overview" && (
             <div className="space-y-4">
+              {/* CV first: it is the main thing recruiters read */}
+              {candidate.resumeUrl || candidate.resumeStoragePath ? (
+                <DocumentViewer
+                  url={candidate.resumeUrl}
+                  documentId={candidate.resumeUrl ? undefined : candidate.resumeStoragePath || undefined}
+                  fileName={candidate.resumeFileName || undefined}
+                  className="rounded-lg border border-gray-200 bg-white"
+                  height="75vh"
+                />
+              ) : (
+                <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center">
+                  <FileText className="mx-auto mb-3 h-8 w-8 text-gray-300" />
+                  <p className="text-sm font-medium text-gray-800">No CV on file</p>
+                  <p className="mt-1 text-sm text-gray-500">
+                    When the candidate uploads a CV, it will appear here.
+                  </p>
+                </div>
+              )}
+
               {/* Skills */}
               {candidate.skills.length > 0 && (
                 <div className="bg-white border border-gray-200 rounded-lg p-4">
@@ -752,7 +774,7 @@ export default function CandidateDetailClient() {
         </div>
 
         {/* Right Sidebar */}
-        <div className="w-[340px] shrink-0 ml-auto p-6 border-l border-gray-200 bg-white">
+        <div className="order-first w-full shrink-0 border-b border-gray-200 bg-white p-4 sm:p-6 lg:order-none lg:ml-auto lg:w-[340px] lg:border-b-0 lg:border-l">
           {/* Applicant Card */}
           <div className="mb-6 pb-6 border-b border-gray-200">
             <div className="flex items-center gap-3 mb-4">
