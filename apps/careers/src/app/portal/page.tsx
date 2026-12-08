@@ -816,11 +816,11 @@ export default function PortalDashboardClient() {
                     return (
                       <div
                         key={app.id}
-                        className="p-6 hover:bg-slate-50 transition-colors"
+                        className="p-4 transition-colors hover:bg-slate-50 sm:p-6"
                       >
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-start gap-3 sm:items-center sm:gap-4">
                           {/* Company Logo */}
-                          <div className="w-14 h-14 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0 border border-slate-200">
+                          <div className="h-11 w-11 sm:h-14 sm:w-14 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0 border border-slate-200">
                             {app.job.company.logoUrl ? (
                               <img
                                 src={app.job.company.logoUrl}
@@ -857,9 +857,21 @@ export default function PortalDashboardClient() {
                               </span>
                             </div>
 
-                            {/* Timeline on mobile */}
-                            <div className="sm:hidden mt-3">
+                            {/* Timeline and withdraw on mobile, below the details */}
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 sm:hidden">
                               <ApplicationTimeline status={app.status} withdrawnAtStage={app.withdrawnAtStage} />
+                              {activeTab === "active" && (
+                                <button
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    openWithdrawModal(app);
+                                  }}
+                                  className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-100"
+                                >
+                                  <XCircle className="h-4 w-4" />
+                                  Withdraw
+                                </button>
+                              )}
                             </div>
                           </div>
 
@@ -882,21 +894,6 @@ export default function PortalDashboardClient() {
                             )}
                           </div>
 
-                          {/* Withdraw button on mobile */}
-                          {activeTab === "active" && (
-                            <div className="sm:hidden mt-3 flex justify-end">
-                              <button
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  openWithdrawModal(app);
-                                }}
-                                className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 hover:border-red-300 rounded-lg transition-colors flex items-center gap-1.5"
-                              >
-                                <XCircle className="w-4 h-4" />
-                                Withdraw
-                              </button>
-                            </div>
-                          )}
 
                         </div>
                       </div>
