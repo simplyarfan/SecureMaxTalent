@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { notifyApplicationStatusChange } from "@/lib/notifications";
 import type { ApplicationStatus } from "@prisma/client";
 
 // GET /api/applications/[id] - Get application by ID (supports both guest and registered candidates)
@@ -350,7 +351,7 @@ export async function PATCH(
     // Verify company isolation - user can only update applications for their company's jobs
     const application = await prisma.application.findUnique({
       where: { id },
-      select: { job: { select: { companyId: true } } },
+      select: { status: true, job: { select: { companyId: true } } },
     });
 
     if (!application) {
@@ -391,14 +392,25 @@ export async function PATCH(
     await prisma.activity.create({
       data: {
         applicationId: id,
+        userId: user.id,
         action: `STATUS_CHANGED_TO_${status}`,
         entityType: "APPLICATION",
         entityId: id,
         metadata: {
+          oldStatus: application.status,
           newStatus: nextStatus,
         },
       },
     });
+
+    // Let the candidate see the update in their portal (non-blocking)
+    if (application.status !== nextStatus) {
+      after(() =>
+        notifyApplicationStatusChange(id, nextStatus).catch((err) =>
+          console.error("Candidate notification failed:", err)
+        )
+      );
+    }
 
     return NextResponse.json({
       success: true,

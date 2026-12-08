@@ -37,7 +37,7 @@ export async function notifyNewApplication(
           type: NotificationType.APPLICATION_RECEIVED,
           title: "New Application Received",
           message: `${data.candidateName} applied for ${data.jobTitle}`,
-          actionUrl: `/dashboard/jobs/${data.jobId}/applicants`,
+          actionUrl: `/dashboard/jobs/${data.jobId}/applicants/${data.applicationId}`,
           read: false,
         },
       });
@@ -128,7 +128,7 @@ export async function notifyApplicationWithdrawn(
           type: NotificationType.APPLICATION_WITHDRAWN,
           title: "Application Withdrawn",
           message: `${data.candidateName} has withdrawn their application for ${data.jobTitle}`,
-          actionUrl: `/dashboard/jobs/${data.jobId}/applicants`,
+          actionUrl: `/dashboard/jobs/${data.jobId}/applicants/${data.applicationId}`,
           read: false,
           metadata: {
             applicationId: data.applicationId,

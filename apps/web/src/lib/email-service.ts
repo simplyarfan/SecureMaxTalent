@@ -1,9 +1,8 @@
 import {
-  generateInitialAcknowledgementEmail,
   generateInterviewConfirmedEmail,
+  generateInterviewRescheduledEmail,
   generateInterviewCancelledEmail,
   generateApplicationUpdateEmail,
-  generateGeneralEmail,
 } from "./email-templates";
 import { sendEmail as sendMicrosoftEmail, EmailOptions } from "./microsoft-graph";
 import prisma from "./db";
@@ -24,7 +23,9 @@ export interface EmailAttachment {
   contentBytes: string; // Base64 encoded
 }
 
-export interface SendEmailParams {
+export type InterviewMode = "video" | "phone" | "in-person";
+
+interface SendEmailParams {
   userId: string; // The recruiter/user sending the email
   to: EmailRecipient | EmailRecipient[];
   cc?: EmailRecipient[];
@@ -32,7 +33,6 @@ export interface SendEmailParams {
   template: EmailTemplate;
   candidateId?: string;
   applicationId?: string;
-  offerId?: string;
   attachments?: EmailAttachment[];
 }
 
@@ -44,27 +44,30 @@ interface EmailTemplateBase {
   senderName?: string;
 }
 
-export type EmailTemplate =
+interface InterviewDetails {
+  interviewDate: string;
+  interviewTime: string;
+  interviewDuration?: string;
+  interviewType: InterviewMode;
+  interviewers?: string[];
+  meetingLink?: string;
+  meetingLocation?: string;
+}
+
+type EmailTemplate =
+  | { type: "interview-scheduled"; data: EmailTemplateBase & InterviewDetails }
   | {
-      type: "application-received";
-      data: EmailTemplateBase & {
-        applicationDate?: string;
-        jobLocation?: string;
-        nextSteps?: string;
-      };
+      type: "interview-rescheduled";
+      data: EmailTemplateBase &
+        InterviewDetails & { previousDate: string; previousTime: string; reason?: string };
     }
   | {
-      type: "interview-scheduled";
+      type: "interview-cancelled";
       data: EmailTemplateBase & {
         interviewDate: string;
         interviewTime: string;
-        interviewDuration?: string;
-        interviewType: "video" | "phone" | "in-person";
-        interviewers?: string[];
-        meetingLink?: string;
-        meetingLocation?: string;
-        additionalNotes?: string;
-        calendarLink?: string;
+        interviewType: InterviewMode;
+        reason?: string;
       };
     }
   | {
@@ -72,143 +75,108 @@ export type EmailTemplate =
       data: EmailTemplateBase & {
         feedbackMessage?: string;
         encourageFutureApplications?: boolean;
-        careerPageUrl?: string;
-      };
-    }
-  | {
-      type: "offer-letter";
-      data: EmailTemplateBase & {
-        offerDetails: {
-          salary?: string;
-          startDate?: string;
-          responseDeadline?: string;
-          benefits?: string;
-          probationPeriod?: string;
-          workingHours?: string;
-          location?: string;
-          reportingTo?: string;
-          department?: string;
-        };
-        customMessage?: string;
-        acceptOfferUrl?: string;
-        declineOfferUrl?: string;
-      };
-    }
-  | {
-      type: "interview-cancelled";
-      data: EmailTemplateBase & {
-        interviewDate: string;
-        interviewTime: string;
-        interviewType: "video" | "phone" | "in-person";
-        reason?: string;
       };
     };
 
-// Map kebab-case template types to Prisma enum values
-function mapTemplateTypeToPrisma(type: EmailTemplate["type"]): EmailTemplateType {
-  const mapping: Partial<Record<EmailTemplate["type"], EmailTemplateType>> = {
-    "application-received": "APPLICATION_RECEIVED",
-    "interview-scheduled": "INTERVIEW_SCHEDULED",
-    "rejection": "REJECTION",
-    "offer-letter": "OFFER",
-  };
-  return mapping[type] || "GENERAL";
-}
+// Map template types to the EmailLog enum
+const TEMPLATE_LOG_TYPE: Record<EmailTemplate["type"], EmailTemplateType> = {
+  "interview-scheduled": "INTERVIEW_SCHEDULED",
+  "interview-rescheduled": "INTERVIEW_SCHEDULED",
+  "interview-cancelled": "GENERAL",
+  rejection: "REJECTION",
+};
+
+const INTERVIEW_MODE_LABEL: Record<InterviewMode, string> = {
+  video: "Video Call",
+  phone: "Phone Call",
+  "in-person": "In-Person",
+};
 
 // ============================================
-// Email Template Rendering
+// Template Rendering
 // ============================================
+
+/** Names, notes and reasons come from people (including public applicants), so escape them for HTML */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function escapeData<T extends object>(data: T): T {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+    if (typeof value === "string") out[key] = escapeHtml(value);
+    else if (Array.isArray(value)) out[key] = value.map((v) => (typeof v === "string" ? escapeHtml(v) : v));
+    else out[key] = value;
+  }
+  return out as T;
+}
 
 function getEmailSubject(template: EmailTemplate): string {
   switch (template.type) {
-    case "application-received":
-      return `Application Received - ${template.data.jobTitle}`;
     case "interview-scheduled":
       return `Interview Scheduled - ${template.data.jobTitle}`;
+    case "interview-rescheduled":
+      return `Interview Rescheduled - ${template.data.jobTitle}`;
     case "interview-cancelled":
       return `Interview Cancelled - ${template.data.jobTitle}`;
     case "rejection":
       return `Application Update - ${template.data.jobTitle}`;
-    case "offer-letter":
-      return `Job Offer - ${template.data.jobTitle}`;
-    default:
-      return "Message from HR";
   }
 }
 
 function renderTemplate(template: EmailTemplate): string {
-  const companyLogoUrl = template.data.companyLogo;
-  const senderName = template.data.senderName;
+  const base = {
+    candidateEmail: "",
+    companyLogoUrl: template.data.companyLogo,
+  };
 
   switch (template.type) {
-    case "application-received":
-      return generateInitialAcknowledgementEmail({
-        candidateName: template.data.candidateName,
-        candidateEmail: "",
-        jobTitle: template.data.jobTitle,
-        companyName: template.data.companyName,
-        companyLogoUrl,
-        senderName,
-      });
-    case "interview-scheduled":
+    case "interview-scheduled": {
+      const d = escapeData(template.data);
       return generateInterviewConfirmedEmail({
-        candidateName: template.data.candidateName,
-        candidateEmail: "",
-        jobTitle: template.data.jobTitle,
-        interviewDate: template.data.interviewDate,
-        interviewTime: template.data.interviewTime,
-        interviewDuration: template.data.interviewDuration || "60 minutes",
-        interviewType: template.data.interviewType === "video" ? "Video Call" :
-                       template.data.interviewType === "phone" ? "Phone Call" : "In-Person",
-        interviewerName: template.data.interviewers?.join(", ") || "Hiring Team",
-        meetingUrl: template.data.meetingLink,
-        location: template.data.meetingLocation,
-        companyName: template.data.companyName,
-        companyLogoUrl,
-        senderName,
+        ...base,
+        ...d,
+        interviewDuration: d.interviewDuration || "60 minutes",
+        interviewType: INTERVIEW_MODE_LABEL[d.interviewType],
+        interviewerName: d.interviewers?.join(", ") || "Hiring Team",
+        meetingUrl: d.meetingLink,
+        location: d.meetingLocation,
       });
-    case "rejection":
-      return generateApplicationUpdateEmail({
-        candidateName: template.data.candidateName,
-        candidateEmail: "",
-        jobTitle: template.data.jobTitle,
-        rejectionMessage: template.data.feedbackMessage,
-        keepInTalentPool: template.data.encourageFutureApplications,
-        companyName: template.data.companyName,
-        companyLogoUrl,
-        senderName,
+    }
+    case "interview-rescheduled": {
+      const d = escapeData(template.data);
+      return generateInterviewRescheduledEmail({
+        ...base,
+        ...d,
+        interviewDuration: d.interviewDuration || "60 minutes",
+        interviewType: INTERVIEW_MODE_LABEL[d.interviewType],
+        interviewerName: d.interviewers?.join(", ") || "Hiring Team",
+        meetingUrl: d.meetingLink,
+        location: d.meetingLocation,
       });
-    case "offer-letter":
-      return generateGeneralEmail({
-        candidateName: template.data.candidateName,
-        candidateEmail: "",
-        jobTitle: template.data.jobTitle,
-        companyName: template.data.companyName,
-        companyLogoUrl,
-        senderName,
-        subject: `Job Offer - ${template.data.jobTitle}`,
-        messageBody: template.data.customMessage ||
-          `We are pleased to offer you the position of ${template.data.jobTitle}. ` +
-          (template.data.offerDetails.salary ? `\n\nSalary: ${template.data.offerDetails.salary}` : "") +
-          (template.data.offerDetails.startDate ? `\nStart Date: ${template.data.offerDetails.startDate}` : "") +
-          (template.data.offerDetails.benefits ? `\nBenefits: ${template.data.offerDetails.benefits}` : ""),
-      });
-    case "interview-cancelled":
+    }
+    case "interview-cancelled": {
+      const d = escapeData(template.data);
       return generateInterviewCancelledEmail({
-        candidateName: template.data.candidateName,
-        candidateEmail: "",
-        jobTitle: template.data.jobTitle,
-        interviewDate: template.data.interviewDate,
-        interviewTime: template.data.interviewTime,
-        interviewType: template.data.interviewType === "video" ? "Video Call" :
-                       template.data.interviewType === "phone" ? "Phone Call" : "In-Person",
-        reason: template.data.reason,
-        companyName: template.data.companyName,
-        companyLogoUrl,
-        senderName,
+        ...base,
+        ...d,
+        interviewType: INTERVIEW_MODE_LABEL[d.interviewType],
       });
-    default:
-      throw new Error("Unknown email template type");
+    }
+    case "rejection": {
+      const d = escapeData(template.data);
+      return generateApplicationUpdateEmail({
+        ...base,
+        ...d,
+        rejectionMessage: d.feedbackMessage,
+        keepInTalentPool: d.encourageFutureApplications,
+      });
+    }
   }
 }
 
@@ -216,13 +184,12 @@ function renderTemplate(template: EmailTemplate): string {
 // Email Sending
 // ============================================
 
-export async function sendTemplatedEmail(
+async function sendTemplatedEmail(
   params: SendEmailParams
 ): Promise<{ success: boolean; emailLogId?: string; error?: string }> {
   const { userId, to, cc, bcc, template, candidateId, applicationId, attachments } = params;
 
   try {
-    // Get the user's email address for logging
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { email: true },
@@ -232,16 +199,13 @@ export async function sendTemplatedEmail(
       return { success: false, error: "User not found" };
     }
 
-    // Render the email template to HTML
     const htmlBody = renderTemplate(template);
     const subject = getEmailSubject(template);
 
-    // Build recipient list
     const toEmails = Array.isArray(to) ? to.map((r) => r.email) : [to.email];
     const ccEmails = cc?.map((r) => r.email);
     const bccEmails = bcc?.map((r) => r.email);
 
-    // Send via Microsoft Graph
     const emailOptions: EmailOptions = {
       to: toEmails,
       subject,
@@ -251,20 +215,20 @@ export async function sendTemplatedEmail(
       attachments,
     };
 
+    // Candidate emails go out from the recruiter's own Microsoft 365 mailbox
     const result = await sendMicrosoftEmail(userId, emailOptions);
 
     if (!result.success) {
       return { success: false, error: result.error };
     }
 
-    // Log the email only if successfully sent
     const emailLog = await prisma.emailLog.create({
       data: {
         sentById: userId,
         senderEmail: user.email,
         candidateId: candidateId || null,
         applicationId: applicationId || null,
-        templateType: mapTemplateTypeToPrisma(template.type),
+        templateType: TEMPLATE_LOG_TYPE[template.type],
         subject,
         body: htmlBody,
         recipientEmail: toEmails[0],
@@ -277,7 +241,6 @@ export async function sendTemplatedEmail(
     return { success: true, emailLogId: emailLog.id };
   } catch (error) {
     console.error("Send templated email error:", error);
-
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to send email",
@@ -289,63 +252,50 @@ export async function sendTemplatedEmail(
 // Convenience Functions
 // ============================================
 
-export async function sendApplicationReceivedEmail(params: {
+interface CandidateEmailParams {
   userId: string;
   candidateEmail: string;
   candidateName: string;
   jobTitle: string;
-  jobLocation?: string;
   companyName?: string;
   companyLogo?: string;
   applicationId?: string;
   candidateId?: string;
-}): Promise<{ success: boolean; error?: string }> {
-  return sendTemplatedEmail({
-    userId: params.userId,
-    to: { email: params.candidateEmail, name: params.candidateName },
-    template: {
-      type: "application-received",
-      data: {
-        candidateName: params.candidateName,
-        jobTitle: params.jobTitle,
-        jobLocation: params.jobLocation,
-        companyName: params.companyName,
-        companyLogo: params.companyLogo,
-        applicationDate: new Date().toISOString(),
-      },
-    },
-    candidateId: params.candidateId,
-    applicationId: params.applicationId,
-  });
+  ccEmails?: string[];
+  bccEmails?: string[];
+  attachments?: EmailAttachment[];
 }
 
-export async function sendInterviewScheduledEmail(params: {
-  userId: string;
-  candidateEmail: string;
-  candidateName: string;
-  jobTitle: string;
-  interviewDate: string;
-  interviewTime: string;
-  interviewDuration?: string;
-  interviewType: "video" | "phone" | "in-person";
-  interviewers?: string[];
-  meetingLink?: string;
-  meetingLocation?: string;
-  additionalNotes?: string;
-  companyName?: string;
-  companyLogo?: string;
-  applicationId?: string;
-  candidateId?: string;
-  attachments?: EmailAttachment[];
-}): Promise<{ success: boolean; error?: string }> {
-  return sendTemplatedEmail({
+function envelope(params: CandidateEmailParams) {
+  return {
     userId: params.userId,
     to: { email: params.candidateEmail, name: params.candidateName },
+    cc: params.ccEmails?.map((email) => ({ email })),
+    bcc: params.bccEmails?.map((email) => ({ email })),
+    candidateId: params.candidateId,
+    applicationId: params.applicationId,
+    attachments: params.attachments,
+  };
+}
+
+function baseData(params: CandidateEmailParams): EmailTemplateBase {
+  return {
+    candidateName: params.candidateName,
+    jobTitle: params.jobTitle,
+    companyName: params.companyName,
+    companyLogo: params.companyLogo,
+  };
+}
+
+export async function sendInterviewScheduledEmail(
+  params: CandidateEmailParams & InterviewDetails
+): Promise<{ success: boolean; error?: string }> {
+  return sendTemplatedEmail({
+    ...envelope(params),
     template: {
       type: "interview-scheduled",
       data: {
-        candidateName: params.candidateName,
-        jobTitle: params.jobTitle,
+        ...baseData(params),
         interviewDate: params.interviewDate,
         interviewTime: params.interviewTime,
         interviewDuration: params.interviewDuration,
@@ -353,83 +303,76 @@ export async function sendInterviewScheduledEmail(params: {
         interviewers: params.interviewers,
         meetingLink: params.meetingLink,
         meetingLocation: params.meetingLocation,
-        additionalNotes: params.additionalNotes,
-        companyName: params.companyName,
-        companyLogo: params.companyLogo,
       },
     },
-    candidateId: params.candidateId,
-    applicationId: params.applicationId,
-    attachments: params.attachments,
   });
 }
 
-export async function sendRejectionEmail(params: {
-  userId: string;
-  senderName?: string;
-  candidateEmail: string;
-  candidateName: string;
-  jobTitle: string;
-  feedbackMessage?: string;
-  encourageFutureApplications?: boolean;
-  careerPageUrl?: string;
-  companyName?: string;
-  companyLogo?: string;
-  applicationId?: string;
-  candidateId?: string;
-}): Promise<{ success: boolean; error?: string }> {
+export async function sendInterviewRescheduledEmail(
+  params: CandidateEmailParams &
+    InterviewDetails & { previousDate: string; previousTime: string; reason?: string }
+): Promise<{ success: boolean; error?: string }> {
   return sendTemplatedEmail({
-    userId: params.userId,
-    to: { email: params.candidateEmail, name: params.candidateName },
+    ...envelope(params),
     template: {
-      type: "rejection",
+      type: "interview-rescheduled",
       data: {
-        candidateName: params.candidateName,
-        jobTitle: params.jobTitle,
-        senderName: params.senderName,
-        feedbackMessage: params.feedbackMessage,
-        encourageFutureApplications: params.encourageFutureApplications ?? true,
-        careerPageUrl: params.careerPageUrl,
-        companyName: params.companyName,
-        companyLogo: params.companyLogo,
+        ...baseData(params),
+        interviewDate: params.interviewDate,
+        interviewTime: params.interviewTime,
+        interviewDuration: params.interviewDuration,
+        interviewType: params.interviewType,
+        interviewers: params.interviewers,
+        meetingLink: params.meetingLink,
+        meetingLocation: params.meetingLocation,
+        previousDate: params.previousDate,
+        previousTime: params.previousTime,
+        reason: params.reason,
       },
     },
-    candidateId: params.candidateId,
-    applicationId: params.applicationId,
   });
 }
 
-export async function sendInterviewCancelledEmail(params: {
-  userId: string;
-  candidateEmail: string;
-  candidateName: string;
-  jobTitle: string;
-  interviewDate: string;
-  interviewTime: string;
-  interviewType: "video" | "phone" | "in-person";
-  reason?: string;
-  companyName?: string;
-  companyLogo?: string;
-  applicationId?: string;
-  candidateId?: string;
-}): Promise<{ success: boolean; error?: string }> {
+export async function sendInterviewCancelledEmail(
+  params: CandidateEmailParams & {
+    interviewDate: string;
+    interviewTime: string;
+    interviewType: InterviewMode;
+    reason?: string;
+  }
+): Promise<{ success: boolean; error?: string }> {
   return sendTemplatedEmail({
-    userId: params.userId,
-    to: { email: params.candidateEmail, name: params.candidateName },
+    ...envelope(params),
     template: {
       type: "interview-cancelled",
       data: {
-        candidateName: params.candidateName,
-        jobTitle: params.jobTitle,
+        ...baseData(params),
         interviewDate: params.interviewDate,
         interviewTime: params.interviewTime,
         interviewType: params.interviewType,
         reason: params.reason,
-        companyName: params.companyName,
-        companyLogo: params.companyLogo,
       },
     },
-    candidateId: params.candidateId,
-    applicationId: params.applicationId,
+  });
+}
+
+export async function sendRejectionEmail(
+  params: CandidateEmailParams & {
+    senderName?: string;
+    feedbackMessage?: string;
+    encourageFutureApplications?: boolean;
+  }
+): Promise<{ success: boolean; error?: string }> {
+  return sendTemplatedEmail({
+    ...envelope(params),
+    template: {
+      type: "rejection",
+      data: {
+        ...baseData(params),
+        senderName: params.senderName,
+        feedbackMessage: params.feedbackMessage,
+        encourageFutureApplications: params.encourageFutureApplications ?? true,
+      },
+    },
   });
 }

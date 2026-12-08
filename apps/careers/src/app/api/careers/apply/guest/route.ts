@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import {
   notifyNewApplication,
   getUsersToNotifyForJob,
 } from "@/lib/notifications";
 import { uploadApplicationFile, generateVisitorId } from "@/lib/onedrive";
+import { sendApplicationReceivedEmail } from "@/lib/smtp-email";
 import { DocumentType, ApplicationSource } from "@prisma/client";
 import {
   parseCVFromBuffer,
@@ -592,17 +593,33 @@ export async function POST(request: Request) {
     });
 
     // Send notifications to dashboard users (recruiters, hiring managers)
-    getUsersToNotifyForJob(jobId)
-      .then((userIds) => {
-        notifyNewApplication({
-          applicationId: application.id,
-          candidateName: applicantName,
-          jobTitle: job.title,
-          jobId: jobId,
-          notifyUserIds: userIds,
-        });
-      })
-      .catch((err) => console.error("Failed to send dashboard notifications:", err));
+    after(() =>
+      getUsersToNotifyForJob(jobId)
+        .then((userIds) =>
+          notifyNewApplication({
+            applicationId: application.id,
+            candidateName: applicantName,
+            jobTitle: job.title,
+            jobId: jobId,
+            notifyUserIds: userIds,
+          })
+        )
+        .catch((err) => console.error("Failed to send dashboard notifications:", err))
+    );
+
+    // Auto-reply to the applicant. after() runs it once the response is sent,
+    // so it never slows down or blocks the application.
+    after(() =>
+      sendApplicationReceivedEmail({
+        email,
+        name: applicantName,
+        jobTitle: job.title,
+        companyName: job.company.name,
+        hasPortalAccount: false,
+      }).catch((err) =>
+        console.error("[Guest Apply] Auto-reply email failed:", err)
+      )
+    );
 
     return NextResponse.json(
       {

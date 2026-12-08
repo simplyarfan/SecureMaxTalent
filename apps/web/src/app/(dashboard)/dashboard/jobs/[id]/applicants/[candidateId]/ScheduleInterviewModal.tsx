@@ -143,7 +143,13 @@ export default function ScheduleInterviewModal({
     }
   };
 
-  const today = new Date().toISOString().split("T")[0];
+  // Local date, so the earliest selectable day matches the user's calendar
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

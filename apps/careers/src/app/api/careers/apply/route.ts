@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getSession, getCurrentAccount } from "@/lib/portal-auth";
 import {
@@ -7,6 +7,7 @@ import {
   getUsersToNotifyForJob,
 } from "@/lib/notifications";
 import { uploadApplicationFile, generateVisitorId } from "@/lib/onedrive";
+import { sendApplicationReceivedEmail } from "@/lib/smtp-email";
 import { NotificationType, ApplicationSource, DocumentType } from "@prisma/client";
 import {
   parseCVFromBuffer,
@@ -778,17 +779,33 @@ export async function POST(request: Request) {
     }).catch((err) => console.error("Failed to send notification:", err));
 
     // Send notifications to dashboard users (recruiters, hiring managers)
-    getUsersToNotifyForJob(jobId)
-      .then((userIds) => {
-        notifyNewApplication({
-          applicationId: application.id,
-          candidateName: candidate.fullName,
-          jobTitle: job.title,
-          jobId: jobId,
-          notifyUserIds: userIds,
-        });
-      })
-      .catch((err) => console.error("Failed to send dashboard notifications:", err));
+    after(() =>
+      getUsersToNotifyForJob(jobId)
+        .then((userIds) =>
+          notifyNewApplication({
+            applicationId: application.id,
+            candidateName: candidate.fullName,
+            jobTitle: job.title,
+            jobId: jobId,
+            notifyUserIds: userIds,
+          })
+        )
+        .catch((err) => console.error("Failed to send dashboard notifications:", err))
+    );
+
+    // Auto-reply to the applicant. after() runs it once the response is sent,
+    // so it never slows down or blocks the application.
+    after(() =>
+      sendApplicationReceivedEmail({
+        email: candidate.email,
+        name: candidate.fullName,
+        jobTitle: job.title,
+        companyName: job.company.name,
+        hasPortalAccount: true,
+      }).catch((err) =>
+        console.error("[Portal Apply] Auto-reply email failed:", err)
+      )
+    );
 
     return NextResponse.json({
       success: true,

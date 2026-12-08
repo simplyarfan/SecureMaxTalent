@@ -2033,7 +2033,6 @@ export default function ApplicantDetailClient() {
       {/* Reschedule Interview Modal */}
       {showRescheduleModal && interviewToReschedule && (
         <RescheduleInterviewModal
-          applicationId={application.id}
           interview={interviewToReschedule}
           candidateName={candidate.fullName}
           jobTitle={job.title}

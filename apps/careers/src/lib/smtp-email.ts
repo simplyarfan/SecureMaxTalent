@@ -248,3 +248,73 @@ export async function sendPasswordResetConfirmationEmail(
     html,
   });
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Auto-reply sent the moment someone applies (portal or guest).
+ * @throws Error if email fails to send
+ */
+export async function sendApplicationReceivedEmail(params: {
+  email: string;
+  name: string;
+  jobTitle: string;
+  companyName: string;
+  hasPortalAccount: boolean;
+}): Promise<void> {
+  const appUrl = process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
+  const name = escapeHtml(params.name);
+  const jobTitle = escapeHtml(params.jobTitle);
+  const companyName = escapeHtml(params.companyName);
+
+  const trackingBox = params.hasPortalAccount
+    ? createActionBox(
+        "Track your application",
+        "You can follow every step of your application in your candidate portal.",
+        "Open my portal",
+        `${appUrl}/portal`,
+        "blue"
+      )
+    : createNoticeBox(
+        `Want to follow your application online? <a href="${appUrl}/portal/register" style="color: #c8161d;">Create a free candidate account</a> with this email address.`,
+        "info"
+      );
+
+  const content = `
+    <h2 style="margin: 0 0 24px 0; color: #111827; font-size: 20px; font-weight: 600;">We received your application</h2>
+
+    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+      Dear ${name},
+    </p>
+
+    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+      Thank you for applying for the <strong>${jobTitle}</strong> position at ${companyName}. Your application has reached our talent team.
+    </p>
+
+    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+      We review every application carefully. If your experience matches what we are looking for, a member of our team will contact you about next steps.
+    </p>
+
+    ${trackingBox}
+
+    ${createSignature()}
+  `;
+
+  const html = getEmailWrapper(content, `Application received - ${jobTitle}`, {
+    portalType: "candidate",
+    companyName: params.companyName,
+  });
+
+  await sendEmail({
+    to: params.email,
+    subject: `We received your application - ${params.jobTitle}`,
+    html,
+  });
+}

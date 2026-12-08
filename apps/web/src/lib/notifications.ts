@@ -1,5 +1,6 @@
-import prisma from "@/lib/db";
 import { NotificationType, Prisma } from "@prisma/client";
+import prisma from "@/lib/db";
+import { COMPANY_TIMEZONE } from "@/lib/interview-service";
 
 // Candidate portal notification types - mapped to Prisma NotificationType enum
 export type CandidateNotificationType =
@@ -106,6 +107,7 @@ export async function notifyInterviewScheduled({
   notifyUserIds: string[];
 }) {
   const formattedDate = scheduledAt.toLocaleDateString("en-US", {
+    timeZone: COMPANY_TIMEZONE,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -117,7 +119,7 @@ export async function notifyInterviewScheduled({
     type: "INTERVIEW_SCHEDULED",
     title: "Interview Scheduled",
     message: `Interview with ${candidateName} scheduled for ${formattedDate}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: { interviewId, applicationId, candidateName, jobTitle, jobId, scheduledAt: scheduledAt.toISOString(), interviewerName },
   });
 }
@@ -142,6 +144,7 @@ export async function notifyInterviewCancelled({
   notifyUserIds: string[];
 }) {
   const formattedDate = scheduledAt.toLocaleDateString("en-US", {
+    timeZone: COMPANY_TIMEZONE,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -151,7 +154,7 @@ export async function notifyInterviewCancelled({
     type: "INTERVIEW_CANCELLED",
     title: "Interview Cancelled",
     message: `Interview with ${candidateName} on ${formattedDate} was cancelled by ${cancelledBy}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: { interviewId, applicationId, candidateName, jobTitle, jobId, scheduledAt: scheduledAt.toISOString(), cancelledBy },
   });
 }
@@ -176,6 +179,7 @@ export async function notifyInterviewRescheduled({
   notifyUserIds: string[];
 }) {
   const formattedNewDate = newScheduledAt.toLocaleDateString("en-US", {
+    timeZone: COMPANY_TIMEZONE,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -187,7 +191,7 @@ export async function notifyInterviewRescheduled({
     type: "INTERVIEW_RESCHEDULED",
     title: "Interview Rescheduled",
     message: `Interview with ${candidateName} rescheduled to ${formattedNewDate}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: {
       interviewId,
       applicationId,
@@ -231,7 +235,7 @@ export async function notifyEmailReceived({
     title: "Email Reply Received",
     message: `${candidateName} replied: "${subject.substring(0, 50)}${subject.length > 50 ? "..." : ""}"`,
     actionUrl: applicationId && jobId
-      ? `/dashboard/jobs/${jobId}/applicants`
+      ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
       : `/dashboard/candidates/${candidateId}`,
     metadata: { candidateId, candidateName, subject, applicationId, jobId },
   });
@@ -416,23 +420,13 @@ export async function notifyApplicationStatusChange(
   let notification: CreateNotificationParams | null = null;
 
   switch (newStatus) {
-    case "REVIEWING":
+    case "SCREENING":
       notification = {
         candidateId: candidate.id,
         type: "APPLICATION_STATUS_UPDATE",
         title: "Application Under Review",
         message: `Your application for ${jobTitle} at ${companyName} is now being reviewed by the hiring team.`,
-        actionUrl: `/portal/applications/${applicationId}`,
-      };
-      break;
-
-    case "SHORTLISTED":
-      notification = {
-        candidateId: candidate.id,
-        type: "APPLICATION_STATUS_UPDATE",
-        title: "You've Been Shortlisted!",
-        message: `Great news! You've been shortlisted for the ${jobTitle} position at ${companyName}.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        actionUrl: "/portal",
       };
       break;
 
@@ -444,7 +438,7 @@ export async function notifyApplicationStatusChange(
         message: additionalInfo?.interviewDate
           ? `An interview has been scheduled for your ${jobTitle} application at ${companyName}.`
           : `You've been selected for an interview for the ${jobTitle} position at ${companyName}. You'll receive scheduling details soon.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        actionUrl: "/portal",
         metadata: additionalInfo?.interviewDate
           ? { interviewDate: additionalInfo.interviewDate.toISOString() }
           : undefined,
@@ -457,7 +451,7 @@ export async function notifyApplicationStatusChange(
         type: "OFFER_RECEIVED",
         title: "Offer Extended!",
         message: `Congratulations! ${companyName} has extended an offer for the ${jobTitle} position. Please review the offer details.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        actionUrl: "/portal",
       };
       break;
 
@@ -467,7 +461,7 @@ export async function notifyApplicationStatusChange(
         type: "APPLICATION_STATUS_UPDATE",
         title: "Welcome Aboard!",
         message: `Congratulations! You've been officially hired for the ${jobTitle} position at ${companyName}. Your onboarding process will begin soon.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        actionUrl: "/portal",
       };
       break;
 
@@ -477,14 +471,11 @@ export async function notifyApplicationStatusChange(
         type: "APPLICATION_REJECTED",
         title: "Application Update",
         message: `Thank you for your interest in the ${jobTitle} position at ${companyName}. Unfortunately, we've decided to move forward with other candidates.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        actionUrl: "/portal",
         metadata: additionalInfo?.notes ? { rejectionNote: additionalInfo.notes } : undefined,
       };
       break;
 
-    case "HIRED_ELSEWHERE":
-      // No notification needed - this is an internal status
-      break;
   }
 
   if (notification) {
