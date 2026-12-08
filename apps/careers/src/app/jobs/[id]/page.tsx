@@ -1,6 +1,7 @@
 import prisma from "@/lib/db";
 import type { Metadata } from "next";
 import type { ComponentProps } from "react";
+import { notFound } from "next/navigation";
 import JobDetailClient from "./JobDetailClient";
 
 // Revalidate every 5 minutes (ISR)
@@ -27,40 +28,36 @@ const EMPLOYMENT_TYPE_LABEL: Record<string, string> = {
 };
 
 async function getJob(id: string) {
-  try {
-    return await prisma.job.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        title: true,
-        department: true,
-        location: true,
-        employmentType: true,
-        salaryMin: true,
-        salaryMax: true,
-        salaryCurrency: true,
-        description: true,
-        requirements: true,
-        requiredSkills: true,
-        preferredSkills: true,
-        benefits: true,
-        status: true,
-        createdAt: true,
-        company: {
-          select: {
-            id: true,
-            name: true,
-            logoUrl: true,
-            website: true,
-            industry: true,
-          },
+  // Database errors are not caught here: they belong on the error page, not a 404
+  return prisma.job.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      title: true,
+      department: true,
+      location: true,
+      employmentType: true,
+      salaryMin: true,
+      salaryMax: true,
+      salaryCurrency: true,
+      description: true,
+      requirements: true,
+      requiredSkills: true,
+      preferredSkills: true,
+      benefits: true,
+      status: true,
+      createdAt: true,
+      company: {
+        select: {
+          id: true,
+          name: true,
+          logoUrl: true,
+          website: true,
+          industry: true,
         },
       },
-    });
-  } catch (error) {
-    console.error("Failed to fetch job:", error);
-    return null;
-  }
+    },
+  });
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -103,34 +100,33 @@ export default async function JobDetailPage({ params }: PageProps) {
   const { id } = await params;
   const job = await getJob(id);
 
-  let initialJob: JobDetailClientProps["initialJob"] = null;
+  // Unknown ids and unpublished drafts get a real 404
+  if (!job || job.status === "DRAFT") notFound();
 
-  if (job && job.status !== "DRAFT") {
-    initialJob = {
-      ...job,
-      department: job.department || "General",
-      location: job.location || "Remote",
-      employmentType: job.employmentType || "FULL_TIME",
-      createdAt: job.createdAt.toISOString(),
-      salaryMin: job.salaryMin ?? undefined,
-      salaryMax: job.salaryMax ?? undefined,
-      salaryCurrency: job.salaryCurrency ?? undefined,
-      description: job.description ?? undefined,
-      requirements: job.requirements ?? undefined,
-      requiredSkills: job.requiredSkills ?? undefined,
-      preferredSkills: job.preferredSkills ?? undefined,
-      benefits: job.benefits ?? undefined,
-      company: {
-        ...job.company,
-        logoUrl: job.company.logoUrl ?? undefined,
-        website: job.company.website ?? undefined,
-        industry: job.company.industry ?? undefined,
-      },
-    };
-  }
+  const initialJob: JobDetailClientProps["initialJob"] = {
+    ...job,
+    department: job.department || "General",
+    location: job.location || "Remote",
+    employmentType: job.employmentType || "FULL_TIME",
+    createdAt: job.createdAt.toISOString(),
+    salaryMin: job.salaryMin ?? undefined,
+    salaryMax: job.salaryMax ?? undefined,
+    salaryCurrency: job.salaryCurrency ?? undefined,
+    description: job.description ?? undefined,
+    requirements: job.requirements ?? undefined,
+    requiredSkills: job.requiredSkills ?? undefined,
+    preferredSkills: job.preferredSkills ?? undefined,
+    benefits: job.benefits ?? undefined,
+    company: {
+      ...job.company,
+      logoUrl: job.company.logoUrl ?? undefined,
+      website: job.company.website ?? undefined,
+      industry: job.company.industry ?? undefined,
+    },
+  };
 
   // Build JSON-LD structured data for Google for Jobs
-  const jsonLd = job && job.status !== "DRAFT" ? buildJobPostingJsonLd(job) : null;
+  const jsonLd = buildJobPostingJsonLd(job);
 
   return (
     <>
