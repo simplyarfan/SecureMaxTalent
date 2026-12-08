@@ -16,11 +16,14 @@ interface TaskCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  /** Prefill the form, e.g. when turning a suggested action into a task. */
+  defaults?: { title?: string; description?: string; relatedType?: string; relatedId?: string };
 }
 
-export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalProps) {
-  const { user, isAdmin, isHiringManager } = useUser();
-  const canAssignTasks = isAdmin || isHiringManager;
+export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCreateModalProps) {
+  const { user } = useUser();
+  // Everyone on the team can hand a task to a teammate.
+  const canAssignTasks = true;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -33,6 +36,17 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
     assigneeId: "",
   });
   const [error, setError] = useState<string | null>(null);
+
+  // Apply prefilled values each time the modal opens with new defaults.
+  useEffect(() => {
+    if (isOpen && defaults) {
+      setFormData((prev) => ({
+        ...prev,
+        title: defaults.title ?? prev.title,
+        description: defaults.description ?? prev.description,
+      }));
+    }
+  }, [isOpen, defaults]);
 
   // Fetch team members when modal opens (for admins and hiring managers)
   useEffect(() => {
@@ -89,6 +103,8 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
           flagged: formData.flagged,
           dueDate: formData.dueDate || null,
           assigneeId: formData.assigneeId || null,
+          relatedType: defaults?.relatedType || null,
+          relatedId: defaults?.relatedId || null,
         }),
       });
 

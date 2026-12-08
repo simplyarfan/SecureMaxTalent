@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { Suspense, useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
 import useSWR from "swr";
 import {
@@ -119,10 +119,15 @@ interface CommunitiesResponse {
   data: CommunityItem[];
 }
 
-export default function CandidatesClient() {
+function CandidatesContent() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeStage, setActiveStage] = useState("all");
+  // Dashboard shortcuts link here with ?stage=NEW, ?stage=INTERVIEW and so on.
+  const searchParams = useSearchParams();
+  const stageParam = searchParams.get("stage");
+  const [activeStage, setActiveStage] = useState(
+    stageParam && pipelineStages.some((stage) => stage.key === stageParam) ? stageParam : "all"
+  );
   const [selectedSource, setSelectedSource] = useState("All Sources");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedCommunities, setSelectedCommunities] = useState<string[]>([]);
@@ -860,5 +865,13 @@ export default function CandidatesClient() {
         onSuccess={handleCandidateCreated}
       />
     </div>
+  );
+}
+
+export default function CandidatesClient() {
+  return (
+    <Suspense>
+      <CandidatesContent />
+    </Suspense>
   );
 }

@@ -390,7 +390,6 @@ export default function ApplicantDetailClient() {
     }
   };
 
-  // Helper to check if candidate has sufficient profile data for AI match
   // Fetch communications when Communication tab is active
   const fetchCommunications = async () => {
     if (!application?.id) return;
@@ -525,6 +524,8 @@ export default function ApplicantDetailClient() {
   }
 
   const { candidate, job, notes, linkedApplications, activities } = application;
+  // A CV can be known by its stored document even when no URL was saved.
+  const hasResume = !!(candidate.resumeUrl || candidate.resumeDocumentId);
   const currentStageIndex = getStageIndex(application.status);
 
   return (
@@ -1172,7 +1173,7 @@ export default function ApplicantDetailClient() {
                         ? "bg-green-500 text-white"
                         : "bg-gray-200 text-gray-600"
                     }`}>
-                      {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5
+                      {(hasResume ? 1 : 0) + (application.attachments?.length || 0)}/5
                     </span>
                   </button>
                   {application.coverLetter && (
@@ -1329,9 +1330,9 @@ export default function ApplicantDetailClient() {
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <p className="text-sm text-gray-500">
-                        {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5 attachments used
+                        {(hasResume ? 1 : 0) + (application.attachments?.length || 0)}/5 attachments used
                       </p>
-                      {!isClosedStatus && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
+                      {!isClosedStatus && ((hasResume ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
                         <button
                           onClick={() => setShowAttachmentUploadModal(true)}
                           className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
@@ -1343,10 +1344,10 @@ export default function ApplicantDetailClient() {
                     </div>
 
                     {/* Collapsible attachment bars */}
-                    {(candidate.resumeUrl || (application.attachments && application.attachments.length > 0)) ? (
+                    {(hasResume || (application.attachments && application.attachments.length > 0)) ? (
                       <div className="space-y-2">
                         {/* Candidate's original resume - collapsible */}
-                        {candidate.resumeUrl && (
+                        {hasResume && (
                           <div className="border rounded-lg overflow-hidden">
                             <button
                               onClick={() => setExpandedAttachmentId(expandedAttachmentId === "resume" ? null : "resume")}
@@ -1811,10 +1812,10 @@ export default function ApplicantDetailClient() {
                 <div className="flex items-center gap-2">
                   <h4 className="font-medium text-gray-900">Attachments</h4>
                   <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                    {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5
+                    {(hasResume ? 1 : 0) + (application.attachments?.length || 0)}/5
                   </span>
                 </div>
-                {!isClosedStatus && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
+                {!isClosedStatus && ((hasResume ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
                   <button
                     onClick={() => setShowAttachmentUploadModal(true)}
                     className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
@@ -1824,10 +1825,10 @@ export default function ApplicantDetailClient() {
                   </button>
                 )}
               </div>
-              {(candidate.resumeUrl || (application.attachments && application.attachments.length > 0)) ? (
+              {(hasResume || (application.attachments && application.attachments.length > 0)) ? (
                 <div className="space-y-2">
                   {/* Show resume if available */}
-                  {candidate.resumeUrl && (
+                  {hasResume && (
                     <div className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />

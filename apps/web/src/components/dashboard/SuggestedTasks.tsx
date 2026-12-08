@@ -3,6 +3,7 @@
 import { useState, memo } from "react";
 import { clsx } from "clsx";
 import Link from "next/link";
+import { TaskCreateModal } from "@/components/modals/TaskCreateModal";
 import {
   Lightbulb,
   Users,
@@ -14,7 +15,8 @@ import {
   Megaphone,
   UserPlus,
   Clock,
-  Sparkles,
+  CheckCircle2,
+  ListPlus,
   ArrowRight,
 } from "lucide-react";
 
@@ -76,7 +78,13 @@ const priorityColors = {
   },
 };
 
-const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedTask }) {
+const ExpandableTask = memo(function ExpandableTask({
+  task,
+  onMakeTask,
+}: {
+  task: SuggestedTask;
+  onMakeTask: (task: SuggestedTask) => void;
+}) {
   const [isExpanded, setIsExpanded] = useState(false);
   const Icon = iconMap[task.type] || Lightbulb;
   const colors = priorityColors[task.priority];
@@ -200,12 +208,20 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
           </div>
 
           {/* Footer with view all action */}
-          <div className={clsx("px-3 py-2 border-t", colors.border)}>
+          <div className={clsx("flex items-center justify-between gap-3 px-3 py-2 border-t", colors.border)}>
+            <button
+              type="button"
+              onClick={() => onMakeTask(task)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink hover:underline"
+            >
+              <ListPlus className="w-3.5 h-3.5" />
+              Assign as a task
+            </button>
             <Link
               href={task.href}
-              className="flex items-center justify-between text-xs text-gray-500 hover:text-primary transition-colors"
+              className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-ink transition-colors"
             >
-              <span>View all in {isJobType ? "Jobs" : "Candidates"}</span>
+              View all in {isJobType ? "Jobs" : "Candidates"}
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
@@ -216,11 +232,13 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
 });
 
 export function SuggestedTasks({ tasks, className }: SuggestedTasksProps) {
+  const [taskDraft, setTaskDraft] = useState<{ title: string; description: string } | null>(null);
+
   if (!tasks || tasks.length === 0) {
     return (
       <div className={clsx("flex flex-col items-center justify-center py-8 text-center", className)}>
         <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
-          <Sparkles className="w-6 h-6 text-emerald-500" />
+          <CheckCircle2 className="w-6 h-6 text-emerald-500" />
         </div>
         <p className="text-sm font-medium text-gray-800">All caught up!</p>
         <p className="text-xs text-gray-500 mt-1">No pending tasks or suggestions right now</p>
@@ -242,9 +260,23 @@ export function SuggestedTasks({ tasks, className }: SuggestedTasksProps) {
 
       <div className="space-y-2">
         {tasks.slice(0, 5).map((task) => (
-          <ExpandableTask key={task.id} task={task} />
+          <ExpandableTask
+            key={task.id}
+            task={task}
+            onMakeTask={(t) =>
+              setTaskDraft({
+                title: t.title,
+                description: [
+                  t.description,
+                  ...(t.candidates || []).slice(0, 10).map((c) => `• ${c.name}${c.jobTitle ? ` (${c.jobTitle})` : ""}`),
+                ].join("\n"),
+              })
+            }
+          />
         ))}
       </div>
+
+      <TaskCreateModal isOpen={!!taskDraft} onClose={() => setTaskDraft(null)} defaults={taskDraft ?? undefined} />
     </div>
   );
 }

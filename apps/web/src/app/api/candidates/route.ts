@@ -7,58 +7,8 @@ import {
   createPaginatedResponse,
 } from "@/lib/pagination";
 import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { uploadFile } from "@/lib/onedrive";
 import type { ApplicationStatus } from "@prisma/client";
-
-// Helper function to parse date strings in various formats (MM/YYYY, YYYY-MM, Month YYYY, etc.)
-function parseDate(dateStr: string | undefined | null): Date | null {
-  if (!dateStr) return null;
-
-  // Try parsing various date formats
-  const formats = [
-    // MM/YYYY format (e.g., "09/2023")
-    /^(\d{1,2})\/(\d{4})$/,
-    // YYYY-MM format (e.g., "2023-09")
-    /^(\d{4})-(\d{1,2})$/,
-    // Month YYYY format (e.g., "September 2023" or "Sep 2023")
-    /^([A-Za-z]+)\s+(\d{4})$/,
-  ];
-
-  // Try MM/YYYY format
-  const mmYYYY = dateStr.match(/^(\d{1,2})\/(\d{4})$/);
-  if (mmYYYY) {
-    const month = parseInt(mmYYYY[1]) - 1; // 0-indexed
-    const year = parseInt(mmYYYY[2]);
-    return new Date(year, month, 1);
-  }
-
-  // Try YYYY-MM format
-  const yyyyMM = dateStr.match(/^(\d{4})-(\d{1,2})$/);
-  if (yyyyMM) {
-    const year = parseInt(yyyyMM[1]);
-    const month = parseInt(yyyyMM[2]) - 1;
-    return new Date(year, month, 1);
-  }
-
-  // Try Month YYYY format
-  const monthYear = dateStr.match(/^([A-Za-z]+)\s+(\d{4})$/);
-  if (monthYear) {
-    const monthNames = ['january', 'february', 'march', 'april', 'may', 'june',
-                        'july', 'august', 'september', 'october', 'november', 'december'];
-    const monthName = monthYear[1].toLowerCase();
-    const monthIndex = monthNames.findIndex(m => m.startsWith(monthName.slice(0, 3)));
-    if (monthIndex !== -1) {
-      return new Date(parseInt(monthYear[2]), monthIndex, 1);
-    }
-  }
-
-  // Try standard Date parsing as fallback
-  const parsed = new Date(dateStr);
-  if (!isNaN(parsed.getTime())) {
-    return parsed;
-  }
-
-  return null;
-}
 
 // GET /api/candidates - List all candidates with filters and pagination
 export async function GET(request: Request) {
@@ -314,173 +264,167 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/candidates - Create a new candidate (supports CV-parsed data)
+const MAX_CV_SIZE = 10 * 1024 * 1024; // 10MB
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CV_MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+function optionalText(formData: FormData, key: string, maxLength = 300): string | null {
+  const value = (formData.get(key) as string | null)?.trim();
+  return value ? value.slice(0, maxLength) : null;
+}
+
+/**
+ * POST /api/candidates - A recruiter adds a candidate by hand.
+ *
+ * The recruiter types the contact details and attaches the CV. The CV is stored
+ * as uploaded; nothing is read or extracted from it. With a jobId, the
+ * candidate is also added to that job's pipeline with the CV on the application.
+ *
+ * Body (FormData): fullName, email, phone?, location?, currentTitle?,
+ * linkedinUrl?, jobId?, cv?
+ */
 export async function POST(request: Request) {
   try {
-    // Get the authenticated user
     const authUser = await getCurrentUser();
     if (!authUser) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
     const companyId = authUser.companyId;
 
-    const body = await request.json();
+    const formData = await request.formData();
+    const fullName = optionalText(formData, "fullName", 120);
+    const email = optionalText(formData, "email", 200)?.toLowerCase() ?? null;
+    const jobId = optionalText(formData, "jobId", 64);
+    const cv = formData.get("cv");
 
-    // Use authenticated user as addedById for recruiter-added candidates
-    const addedById = body.source === "Recruiter" ? authUser.id : null;
+    if (!fullName || fullName.length < 2) return badRequest("Full name is required");
+    if (!email || !EMAIL_PATTERN.test(email)) return badRequest("A valid email is required");
 
-    // Check if candidate already exists
-    const existingCandidate = await prisma.candidate.findUnique({
-      where: {
-        email_companyId: {
-          email: body.email,
-          companyId,
-        },
-      },
+    let cvFile: { buffer: Buffer; fileName: string; mimeType: string } | null = null;
+    if (cv instanceof File && cv.size > 0) {
+      const ext = cv.name.split(".").pop()?.toLowerCase() || "";
+      const mimeType = CV_MIME_BY_EXTENSION[ext];
+      if (!mimeType) return badRequest("The CV must be a PDF, DOC or DOCX file");
+      if (cv.size > MAX_CV_SIZE) return badRequest("The CV must be 10MB or smaller");
+      cvFile = {
+        buffer: Buffer.from(await cv.arrayBuffer()),
+        fileName: cv.name.replace(/[\\/\x00-\x1f]/g, "_").slice(0, 200),
+        mimeType,
+      };
+    }
+
+    if (jobId) {
+      const job = await prisma.job.findFirst({ where: { id: jobId, companyId }, select: { id: true } });
+      if (!job) return NextResponse.json({ success: false, error: "Job not found" }, { status: 404 });
+    }
+
+    const existing = await prisma.candidate.findUnique({
+      where: { email_companyId: { email, companyId } },
+      select: { id: true },
     });
-
-    if (existingCandidate) {
+    if (existing) {
       return NextResponse.json(
-        { success: false, error: "A candidate with this email already exists" },
-        { status: 400 }
+        { success: false, error: "A candidate with this email already exists", data: { id: existing.id } },
+        { status: 409 }
       );
     }
 
-    // Create candidate with parsed CV data
-    const candidate = await prisma.candidate.create({
-      data: {
-        email: body.email,
-        fullName: body.fullName,
-        phone: body.phone,
-        location: body.location,
-        resumeUrl: body.resumeUrl,
-        resumeFileName: body.resumeFileName,
-        resumeStoragePath: body.resumeStoragePath,
-        linkedinUrl: body.linkedinUrl,
-        portfolioUrl: body.portfolioUrl,
-        skills: body.skills || [],
-        experienceYears: body.experienceYears,
-        currentTitle: body.currentTitle,
-        currentCompany: body.currentCompany,
-        summary: body.summary,
-        parsedData: body.parsedData || null, // Store full AI parse result
-        source: body.source || "Direct Add",
-        companyId,
-        addedById, // Track who added this candidate
-        // Create experience entries if provided (filter out entries without company)
-        experience: body.experience?.length
-          ? {
-              create: body.experience
-                .filter((exp: { company?: string | null }) => exp.company) // company is required
-                .map(
-                  (exp: {
-                    title: string;
-                    company: string;
-                    location?: string;
-                    startDate?: string;
-                    endDate?: string;
-                    isCurrent?: boolean;
-                    description?: string;
-                    achievements?: string[];
-                    skills?: string[];
-                  }) => ({
-                    title: exp.title,
-                    company: exp.company,
-                    location: exp.location,
-                    startDate: parseDate(exp.startDate),
-                    endDate: parseDate(exp.endDate),
-                    isCurrent: exp.isCurrent || false,
-                    description: exp.description,
-                    achievements: exp.achievements || [],
-                    skills: exp.skills || [],
-                  })
-                ),
-            }
-          : undefined,
-        // Create education entries if provided
-        education: body.education?.length
-          ? {
-              create: body.education.map(
-                (edu: {
-                  institution: string;
-                  degree?: string;
-                  field?: string;
-                  startDate?: string;
-                  endDate?: string;
-                  grade?: string;
-                  achievements?: string[];
-                }) => ({
-                  institution: edu.institution,
-                  degree: edu.degree,
-                  field: edu.field,
-                  startDate: parseDate(edu.startDate),
-                  endDate: parseDate(edu.endDate),
-                  grade: edu.grade,
-                  achievements: edu.achievements || [],
-                })
-              ),
-            }
-          : undefined,
-        // Create certification entries if provided
-        certifications: body.certifications?.length
-          ? {
-              create: body.certifications
-                .filter((cert: { name?: string | null }) => cert.name?.trim())
-                .map(
-                  (cert: {
-                    name: string;
-                    issuer?: string;
-                    issueDate?: string;
-                    expiryDate?: string;
-                    credentialId?: string;
-                    credentialUrl?: string;
-                  }) => ({
-                    name: cert.name.trim(),
-                    issuer: cert.issuer?.trim(),
-                    issueDate: parseDate(cert.issueDate),
-                    expiryDate: parseDate(cert.expiryDate),
-                    credentialId: cert.credentialId?.trim(),
-                    credentialUrl: cert.credentialUrl?.trim(),
-                  })
-                ),
-            }
-          : undefined,
-      },
-      include: {
-        experience: true,
-        education: true,
-        certifications: true,
-        addedBy: {
-          select: { id: true, fullName: true, role: true },
-        },
-      },
-    });
-
-    // If jobId is provided, create an application and calculate AI match score
-    if (body.jobId) {
-      const application = await prisma.application.create({
-        data: {
-          jobId: body.jobId,
-          candidateId: candidate.id,
-          status: "NEW",
-          source: body.source || "Direct Add",
-          addedById: addedById, // Track who added this application (for recruiter-added)
-        },
-      });
+    // Store the CV before creating records, so a candidate never points at a missing file.
+    let upload: Awaited<ReturnType<typeof uploadFile>> | null = null;
+    if (cvFile) {
+      try {
+        const folder = `/Candidates/added-${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID().slice(0, 8)}`;
+        const ext = cvFile.fileName.split(".").pop()?.toLowerCase() || "pdf";
+        upload = await uploadFile(cvFile.buffer, `cv.${ext}`, folder, cvFile.mimeType);
+      } catch (error) {
+        console.error("[Add Candidate] CV upload failed:", error instanceof Error ? error.message : error);
+        return NextResponse.json(
+          { success: false, error: "The CV couldn't be saved to storage. Nothing was created, please try again." },
+          { status: 503 }
+        );
+      }
     }
 
-    // Invalidate candidates cache (fire and forget)
-    cacheDelete(CACHE_KEYS.candidates(companyId)).catch(() => {});
+    const candidate = await prisma.$transaction(async (tx) => {
+      const document =
+        upload && cvFile
+          ? await tx.document.create({
+              data: {
+                oneDriveId: upload.fileId,
+                fileName: cvFile.fileName,
+                fileSize: upload.fileSize,
+                mimeType: cvFile.mimeType,
+                webUrl: upload.webUrl,
+                downloadUrl: upload.downloadUrl,
+                folderPath: upload.folderPath,
+                documentType: "CV",
+                uploadedById: authUser.id,
+              },
+            })
+          : null;
+      const resumeUrl = document ? `/api/files/${document.id}?view=true` : null;
+
+      const created = await tx.candidate.create({
+        data: {
+          email,
+          fullName,
+          phone: optionalText(formData, "phone", 40),
+          location: optionalText(formData, "location", 120),
+          currentTitle: optionalText(formData, "currentTitle", 120),
+          linkedinUrl: optionalText(formData, "linkedinUrl", 300),
+          resumeUrl,
+          resumeFileName: cvFile?.fileName ?? null,
+          resumeStoragePath: upload?.fileId ?? null,
+          source: "Added by recruiter",
+          companyId,
+          addedById: authUser.id,
+          ...(document ? { documents: { connect: { id: document.id } } } : {}),
+        },
+        include: { addedBy: { select: { id: true, fullName: true, role: true } } },
+      });
+
+      if (jobId) {
+        const application = await tx.application.create({
+          data: {
+            jobId,
+            candidateId: created.id,
+            status: "NEW",
+            source: "RECRUITER",
+            sourceDetail: `Added by ${authUser.fullName}`,
+            addedById: authUser.id,
+            resumeUrl,
+            resumeFileName: cvFile?.fileName ?? null,
+            ...(document ? { documents: { connect: { id: document.id } } } : {}),
+          },
+        });
+        await tx.activity.create({
+          data: {
+            application: { connect: { id: application.id } },
+            user: { connect: { id: authUser.id } },
+            action: "CANDIDATE_ADDED",
+            entityType: "APPLICATION",
+            entityId: application.id,
+            metadata: { applicantName: fullName, addedBy: authUser.fullName },
+          },
+        });
+      }
+
+      return created;
+    });
+
+    cacheDelete(CACHE_KEYS.candidates(companyId), `jobs:${companyId}:*`).catch(() => {});
 
     return NextResponse.json({ success: true, data: candidate });
   } catch (error) {
     console.error("Error creating candidate:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to create candidate" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Failed to create candidate" }, { status: 500 });
   }
+}
+
+function badRequest(error: string) {
+  return NextResponse.json({ success: false, error }, { status: 400 });
 }

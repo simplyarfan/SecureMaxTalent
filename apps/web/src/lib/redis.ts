@@ -15,6 +15,14 @@ import {
 
 import { memGet, memSet, memDelete } from "./memory-cache";
 
+/**
+ * Each server instance has its own memory cache, and a write only clears the
+ * memory of the instance that handled it. Keep memory entries short-lived so
+ * other instances (and other users) see changes within seconds; the shared
+ * cache behind it is invalidated properly on every write.
+ */
+const MEMORY_TTL_CAP_SECONDS = 10;
+
 // Re-export everything unchanged from shared package
 export {
   cacheGet,
@@ -59,7 +67,7 @@ export async function cacheAside<T>(
   try {
     const redisCached = await redisCacheGet<T>(key);
     if (redisCached !== null) {
-      memSet(key, redisCached, ttlSeconds);
+      memSet(key, redisCached, Math.min(ttlSeconds, MEMORY_TTL_CAP_SECONDS));
       return redisCached;
     }
   } catch {
@@ -70,7 +78,7 @@ export async function cacheAside<T>(
   const data = await fetcher();
 
   // Store in memory cache (always works)
-  memSet(key, data, ttlSeconds);
+  memSet(key, data, Math.min(ttlSeconds, MEMORY_TTL_CAP_SECONDS));
 
   // Store in Redis (fire and forget, may fail)
   redisCacheSet(key, data, ttlSeconds).catch(() => {});

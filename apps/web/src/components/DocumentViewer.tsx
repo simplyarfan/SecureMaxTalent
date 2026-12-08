@@ -1,372 +1,211 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import {
-  FileText,
-  Download,
-  ExternalLink,
-  Loader2,
-  AlertCircle,
-  Maximize2,
-} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertCircle, Download, FileText, Loader2, Maximize2 } from "lucide-react";
 
-// Global cache for blob URLs - persists across component unmounts
-const documentBlobCache = new Map<string, string>();
+type Preview =
+  | { kind: "pdf"; src: string }
+  | { kind: "image"; src: string }
+  | { kind: "html"; html: string }
+  | { kind: "none"; reason: string };
 
-// Helper to detect external OneDrive/SharePoint URLs that cannot be fetched due to CORS
-function isExternalStorageUrl(url: string | undefined): boolean {
-  if (!url) return false;
-  const urlLower = url.toLowerCase();
-  return (
-    urlLower.includes("sharepoint.com") ||
-    urlLower.includes("onedrive.") ||
-    urlLower.includes("graph.microsoft.com") ||
-    urlLower.includes("1drv.ms")
-  );
-}
+// Previews are kept for the session so reopening a CV is instant.
+const previewCache = new Map<string, Preview>();
 
 interface DocumentViewerProps {
-  url: string;
+  /** A stored file URL. `/api/files/...` URLs are previewed; anything else is offered as a link. */
+  url?: string | null;
   fileName?: string;
   className?: string;
-  /** Document ID for proxied viewing (avoids CORS issues with OneDrive) */
+  /** Document, attachment or storage id served by /api/files. Preferred over url. */
   documentId?: string;
+  /** Height of the preview area in pixels. */
+  height?: number;
+}
+
+/** Turn whatever we were given into the app's own file endpoints. */
+function resolveEndpoints(documentId?: string, url?: string | null) {
+  if (documentId) {
+    const base = `/api/files/${encodeURIComponent(documentId)}`;
+    return { viewUrl: `${base}?view=true`, downloadUrl: `${base}?download=true` };
+  }
+  if (url?.startsWith("/api/files/")) {
+    const base = url.split("?")[0];
+    return { viewUrl: `${base}?view=true`, downloadUrl: `${base}?download=true` };
+  }
+  return null;
 }
 
 /**
- * DocumentViewer component for inline viewing of documents with blob caching
- * - PDFs: Uses browser's native PDF viewer via object tag
- * - DOCX/DOC: Displays inline via iframe (server converts to HTML)
- * - Caches blob URLs globally for instant re-viewing
+ * Shows a stored CV or attachment inside the app.
+ * PDFs use the browser's viewer, Word files are shown as converted HTML in a
+ * sandboxed frame, images inline. Anything else gets a download button.
  */
-export function DocumentViewer({ url, fileName, className = "", documentId }: DocumentViewerProps) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export function DocumentViewer({ url, fileName, className = "", documentId, height = 640 }: DocumentViewerProps) {
+  const endpoints = resolveEndpoints(documentId, url);
+  const displayName = fileName || "Document";
+  const cacheKey = endpoints?.viewUrl ?? url ?? "";
+
+  const [preview, setPreview] = useState<Preview | null>(() => previewCache.get(cacheKey) ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(!previewCache.has(cacheKey) && !!endpoints);
 
-  // Safe display name with fallback
-  const safeFileName = fileName || "document";
-  const displayName = safeFileName || url?.split("/")?.pop()?.split("?")[0] || "Document";
-
-  // Determine file type from URL or filename
-  const getFileType = (): "pdf" | "docx" | "doc" | "unknown" => {
-    const urlLower = (url || "").toLowerCase();
-    const fileNameLower = safeFileName.toLowerCase();
-
-    if (urlLower.includes(".pdf") || fileNameLower.endsWith(".pdf")) {
-      return "pdf";
-    }
-    if (urlLower.includes(".docx") || fileNameLower.endsWith(".docx")) {
-      return "docx";
-    }
-    if (urlLower.includes(".doc") || fileNameLower.endsWith(".doc")) {
-      return "doc";
-    }
-    return "unknown";
-  };
-
-  const fileType = getFileType();
-  const isPdf = fileType === "pdf";
-  const isDocx = fileType === "docx" || fileType === "doc";
-
-  // Detect if URL is an external storage URL (OneDrive/SharePoint) without a documentId
-  // In this case, we cannot fetch due to CORS - only download is possible
-  const isExternalWithoutProxy = !documentId && isExternalStorageUrl(url);
-
-  // Generate cache key - prefer documentId for uniqueness
-  const cacheKey = documentId || url || "unknown";
-
-  // Use proxied URL if documentId is provided (avoids CORS issues with OneDrive)
-  const fetchUrl = documentId ? `/api/files/${documentId}?view=true` : url || "";
-  const downloadUrl = documentId ? `/api/files/${documentId}?download=true` : url || "";
-
-  // Fetch and cache the file
-  const fetchAndCache = useCallback(async () => {
-    // Check if we have a valid URL
-    if (!fetchUrl) {
-      setError("No file URL available");
-      setIsLoading(false);
-      return;
-    }
-
-    // Skip fetching for external URLs without proxy (CORS will block)
-    if (isExternalWithoutProxy) {
-      setIsLoading(false);
-      return;
-    }
-
-    // Check cache first
-    const cached = documentBlobCache.get(cacheKey);
+  const load = useCallback(async () => {
+    if (!endpoints) return;
+    const cached = previewCache.get(cacheKey);
     if (cached) {
-      setBlobUrl(cached);
+      setPreview(cached);
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
     setError(null);
-
     try {
-      const response = await fetch(fetchUrl, {
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to load file: ${response.status}`);
-      }
-
-      // Check if response is JSON (error response) instead of file content
+      const response = await fetch(endpoints.viewUrl, { credentials: "include" });
       const contentType = response.headers.get("Content-Type") || "";
-      if (contentType.includes("application/json")) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to load file content");
+
+      let next: Preview;
+      if (response.status === 415) {
+        next = { kind: "none", reason: "This file type can't be previewed. Download it to open it." };
+      } else if (!response.ok) {
+        const body = contentType.includes("application/json") ? await response.json().catch(() => null) : null;
+        throw new Error(body?.error || `The file couldn't be loaded (${response.status}).`);
+      } else if (contentType.includes("text/html")) {
+        next = { kind: "html", html: await response.text() };
+      } else if (contentType.includes("application/pdf")) {
+        next = { kind: "pdf", src: URL.createObjectURL(await response.blob()) };
+      } else if (contentType.startsWith("image/")) {
+        next = { kind: "image", src: URL.createObjectURL(await response.blob()) };
+      } else {
+        next = { kind: "none", reason: "This file type can't be previewed. Download it to open it." };
       }
 
-      const blob = await response.blob();
-      const blobUrlResult = URL.createObjectURL(blob);
-
-      // Store in cache
-      documentBlobCache.set(cacheKey, blobUrlResult);
-      setBlobUrl(blobUrlResult);
+      previewCache.set(cacheKey, next);
+      setPreview(next);
     } catch (err) {
-      console.error("Error fetching document:", err);
-      setError(err instanceof Error ? err.message : "Failed to load file");
+      setError(err instanceof Error ? err.message : "The file couldn't be loaded.");
     } finally {
       setIsLoading(false);
     }
-  }, [cacheKey, fetchUrl, isExternalWithoutProxy]);
+    // endpoints is derived from cacheKey's inputs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cacheKey]);
 
   useEffect(() => {
-    fetchAndCache();
-  }, [fetchAndCache]);
+    load();
+  }, [load]);
 
-  const openInNewTab = () => {
-    if (blobUrl) {
-      window.open(blobUrl, "_blank");
-    } else {
-      window.open(fetchUrl, "_blank");
-    }
-  };
+  const downloadHref = endpoints?.downloadUrl ?? url ?? undefined;
+  const openHref = preview?.kind === "pdf" || preview?.kind === "image" ? preview.src : endpoints?.viewUrl ?? url ?? undefined;
 
-  // External URL without proxy - download only (cannot fetch due to CORS)
-  if (isExternalWithoutProxy && !isLoading) {
-    return (
-      <div className={`flex flex-col ${className}`}>
-        <div className="flex items-center justify-between p-3 bg-gray-50 border-b rounded-t-lg">
-          <div className="flex items-center gap-2 min-w-0">
-            <FileText className={`h-5 w-5 flex-shrink-0 ${isPdf ? "text-red-500" : "text-blue-500"}`} />
-            <span className="text-sm font-medium text-gray-700 truncate" title={displayName}>
-              {displayName}
-            </span>
-            <span className="text-xs text-gray-400 uppercase flex-shrink-0">
-              {isPdf ? "PDF" : isDocx ? fileType.toUpperCase() : "DOC"}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-col items-center justify-center py-12 bg-blue-50 rounded-b-lg border-x border-b border-blue-200" style={{ minHeight: "300px" }}>
-          <FileText className="h-12 w-12 text-blue-400 mb-4" />
-          <p className="text-sm text-gray-700 mb-2 font-medium">Document Preview Not Available</p>
-          <p className="text-xs text-gray-500 mb-4 text-center max-w-xs">
-            This document is stored externally and cannot be previewed inline. You can download or open it in a new tab.
-          </p>
-          <div className="flex gap-3">
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-            >
-              <ExternalLink className="h-4 w-4" />
-              Open in New Tab
-            </a>
-            <a
-              href={url}
-              download={safeFileName}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-            >
-              <Download className="h-4 w-4" />
-              Download
-            </a>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Loading state
-  if (isLoading) {
-    return (
-      <div className={`flex flex-col ${className}`}>
-        <div className="flex items-center justify-between p-3 bg-gray-50 border-b rounded-t-lg">
-          <div className="flex items-center gap-2 min-w-0">
-            <FileText className={`h-5 w-5 flex-shrink-0 ${isPdf ? "text-red-500" : "text-blue-500"}`} />
-            <span className="text-sm font-medium text-gray-700 truncate" title={displayName}>
-              {displayName}
-            </span>
-            <span className="text-xs text-gray-400 uppercase flex-shrink-0">
-              {isPdf ? "PDF" : isDocx ? fileType.toUpperCase() : "DOC"}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-col items-center justify-center py-12 bg-gray-50 rounded-b-lg border-x border-b" style={{ minHeight: "600px" }}>
-          <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-3" />
-          <p className="text-sm text-gray-600">Loading {isPdf ? "PDF" : "document"}...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Error state
-  if (error) {
-    return (
-      <div className={`flex flex-col ${className}`}>
-        <div className="flex items-center justify-between p-3 bg-gray-50 border-b rounded-t-lg">
-          <div className="flex items-center gap-2 min-w-0">
-            <FileText className={`h-5 w-5 flex-shrink-0 ${isPdf ? "text-red-500" : "text-blue-500"}`} />
-            <span className="text-sm font-medium text-gray-700 truncate" title={displayName}>
-              {displayName}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-col items-center justify-center py-12 bg-red-50 rounded-b-lg border-x border-b border-red-200" style={{ minHeight: "300px" }}>
-          <AlertCircle className="h-8 w-8 text-red-500 mb-3" />
-          <p className="text-sm text-red-600 mb-2">Failed to load document</p>
-          <p className="text-xs text-red-500 mb-4">{error}</p>
-          <div className="flex gap-3">
-            <button
-              onClick={fetchAndCache}
-              className="px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors"
-            >
-              Try Again
-            </button>
-            <a
-              href={downloadUrl}
-              download={safeFileName}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
-            >
-              <Download className="h-4 w-4" />
-              Download
-            </a>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // For DOCX/DOC files, display inline using iframe with cached blob
-  if (isDocx) {
-    return (
-      <div className={`flex flex-col ${className}`}>
-        {/* Header with file info */}
-        <div className="flex items-center justify-between p-3 bg-gray-50 border-b rounded-t-lg">
-          <div className="flex items-center gap-2 min-w-0">
-            <FileText className="h-5 w-5 text-blue-500 flex-shrink-0" />
-            <span className="text-sm font-medium text-gray-700 truncate" title={displayName}>
-              {displayName}
-            </span>
-            <span className="text-xs text-gray-400 uppercase flex-shrink-0">
-              {fileType}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
-            <button
-              onClick={openInNewTab}
-              className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-colors"
-              title="Open in new tab"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </button>
-            <a
-              href={downloadUrl}
-              download={safeFileName}
-              className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-colors"
-              title="Download"
-            >
-              <Download className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-
-        {/* Document viewer using iframe with cached blob */}
-        <div className="relative bg-white rounded-b-lg overflow-hidden border-x border-b" style={{ minHeight: "600px" }}>
-          <iframe
-            src={blobUrl || fetchUrl}
-            className="w-full border-0"
-            style={{ height: "600px" }}
-            title={displayName}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  // PDF Viewer - using native browser support via object tag with cached blob
-  if (blobUrl) {
-    return (
-      <div className={`flex flex-col ${className}`}>
-        {/* Header with file info and controls */}
-        <div className="flex items-center justify-between p-3 bg-gray-50 border-b rounded-t-lg">
-          <div className="flex items-center gap-2 min-w-0">
-            <FileText className="h-5 w-5 text-red-500 flex-shrink-0" />
-            <span className="text-sm font-medium text-gray-700 truncate" title={displayName}>
-              {displayName}
-            </span>
-            <span className="text-xs text-gray-400 uppercase flex-shrink-0">PDF</span>
-          </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
-            <button
-              onClick={openInNewTab}
-              className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-colors"
-              title="Open in new tab"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </button>
-            <a
-              href={downloadUrl}
-              download={safeFileName}
-              className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-colors"
-              title="Download"
-            >
-              <Download className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-
-        {/* PDF Document viewer using iframe (more reliable than object tag) */}
-        <div className="relative bg-gray-200 rounded-b-lg overflow-hidden" style={{ minHeight: "600px" }}>
-          <iframe
-            src={blobUrl}
-            className="w-full border-0"
-            style={{ height: "600px" }}
-            title={displayName}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  // Fallback when nothing works
   return (
-    <div className={`flex flex-col ${className}`}>
-      <div className="flex items-center justify-between p-3 bg-gray-50 border-b rounded-t-lg">
-        <div className="flex items-center gap-2 min-w-0">
-          <FileText className="h-5 w-5 text-gray-500 flex-shrink-0" />
-          <span className="text-sm font-medium text-gray-700 truncate" title={displayName}>
+    <div className={`flex flex-col overflow-hidden rounded-xl border border-line bg-white ${className}`}>
+      <div className="flex items-center justify-between gap-3 border-b border-line bg-surface px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <FileText className="h-4 w-4 flex-shrink-0 text-n-500" />
+          <span className="truncate text-sm font-medium text-ink" title={displayName}>
             {displayName}
           </span>
         </div>
+        <div className="flex flex-shrink-0 items-center gap-1">
+          {openHref && preview && preview.kind !== "none" && (
+            <a
+              href={openHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md p-1.5 text-n-500 transition-colors hover:bg-white hover:text-ink"
+              title="Open in new tab"
+              aria-label="Open in new tab"
+            >
+              <Maximize2 className="h-4 w-4" />
+            </a>
+          )}
+          {downloadHref && (
+            <a
+              href={downloadHref}
+              download={displayName}
+              className="rounded-md p-1.5 text-n-500 transition-colors hover:bg-white hover:text-ink"
+              title="Download"
+              aria-label="Download"
+            >
+              <Download className="h-4 w-4" />
+            </a>
+          )}
+        </div>
       </div>
-      <div className="flex flex-col items-center justify-center py-12 bg-gray-50 rounded-b-lg border-x border-b">
-        <AlertCircle className="h-8 w-8 text-gray-400 mb-3" />
-        <p className="text-sm text-gray-600 mb-4">Cannot preview this file</p>
-        <a
-          href={downloadUrl}
-          download={safeFileName}
-          className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700"
-        >
-          Download File
-        </a>
+
+      {!endpoints ? (
+        <Message
+          height={height}
+          title="Preview not available"
+          body="This file is stored outside the app. Use the download button to open it."
+          downloadHref={downloadHref}
+        />
+      ) : isLoading ? (
+        <div className="flex flex-col items-center justify-center bg-surface/50" style={{ height }}>
+          <Loader2 className="mb-3 h-6 w-6 animate-spin text-n-500" />
+          <p className="text-sm text-n-600">Loading {displayName}…</p>
+        </div>
+      ) : error ? (
+        <Message height={height} title="Couldn't load this file" body={error} downloadHref={downloadHref} onRetry={load} tone="error" />
+      ) : preview?.kind === "pdf" ? (
+        <iframe src={preview.src} title={displayName} className="w-full border-0 bg-n-100" style={{ height }} />
+      ) : preview?.kind === "html" ? (
+        // sandbox="" blocks scripts, forms and navigation inside the converted document
+        <iframe srcDoc={preview.html} sandbox="" title={displayName} className="w-full border-0" style={{ height }} />
+      ) : preview?.kind === "image" ? (
+        <div className="flex items-center justify-center overflow-auto bg-surface/50 p-4" style={{ height }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview.src} alt={displayName} className="max-h-full max-w-full object-contain" />
+        </div>
+      ) : (
+        <Message
+          height={height}
+          title="Preview not available"
+          body={preview?.kind === "none" ? preview.reason : "This file can't be previewed."}
+          downloadHref={downloadHref}
+        />
+      )}
+    </div>
+  );
+}
+
+function Message({
+  height,
+  title,
+  body,
+  downloadHref,
+  onRetry,
+  tone = "neutral",
+}: {
+  height: number;
+  title: string;
+  body: string;
+  downloadHref?: string;
+  onRetry?: () => void;
+  tone?: "neutral" | "error";
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 text-center" style={{ minHeight: Math.min(height, 320) }}>
+      <AlertCircle className={tone === "error" ? "mb-3 h-7 w-7 text-red-500" : "mb-3 h-7 w-7 text-n-400"} />
+      <p className="text-sm font-medium text-ink">{title}</p>
+      <p className="mt-1 max-w-sm text-sm text-n-600">{body}</p>
+      <div className="mt-4 flex gap-2">
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="btn btn-secondary text-sm">
+            Try again
+          </button>
+        )}
+        {downloadHref && (
+          <a href={downloadHref} download className="btn btn-primary text-sm">
+            <Download className="h-4 w-4" />
+            Download
+          </a>
+        )}
       </div>
     </div>
   );
 }
+
+export default DocumentViewer;

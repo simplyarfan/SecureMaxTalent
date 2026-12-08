@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
 import {
   CheckSquare,
@@ -17,7 +18,6 @@ import {
   Send,
 } from "lucide-react";
 import { TaskCreateModal } from "@/components/modals/TaskCreateModal";
-import { useUser } from "@/contexts/UserContext";
 import { useTasks, type Task, type TasksResponse } from "@/hooks/useTasks";
 import { TaskSkeleton } from "@/components/ui/Skeleton";
 
@@ -143,10 +143,12 @@ function TaskCard({
   );
 }
 
-export default function TasksClient() {
-  const { isAdmin, isHiringManager } = useUser();
-  const canAssignTasks = isAdmin || isHiringManager;
-  const [activeTab, setActiveTab] = useState<TabType>("my");
+function TasksContent() {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState<TabType>(
+    initialTab === "assigned_to_me" || initialTab === "assigned_by_me" ? initialTab : "my"
+  );
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
@@ -171,8 +173,7 @@ export default function TasksClient() {
   const tabs = [
     { id: "my" as TabType, label: "My Tasks", icon: CheckSquare },
     { id: "assigned_to_me" as TabType, label: "Assigned to Me", icon: Inbox },
-    // Admins and hiring managers can assign tasks, so show this tab for them
-    ...(canAssignTasks ? [{ id: "assigned_by_me" as TabType, label: "Assigned by Me", icon: Send }] : []),
+    { id: "assigned_by_me" as TabType, label: "Assigned by Me", icon: Send },
   ];
 
   const statusFilters = [
@@ -341,5 +342,13 @@ export default function TasksClient() {
         onSuccess={() => mutate()}
       />
     </div>
+  );
+}
+
+export default function TasksClient() {
+  return (
+    <Suspense fallback={<TaskSkeleton />}>
+      <TasksContent />
+    </Suspense>
   );
 }

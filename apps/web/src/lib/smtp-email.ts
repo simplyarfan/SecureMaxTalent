@@ -239,8 +239,8 @@ export async function sendWelcomeEmail(
                 <span style="background-color: #c8161d; color: white; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">4</span>
               </td>
               <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
-                <strong style="color: #0b0b0f;">AI-Powered Matching</strong><br>
-                <span style="color: #5c5c66;">Get intelligent candidate recommendations</span>
+                <strong style="color: #0b0b0f;">Plan your day</strong><br>
+                <span style="color: #5c5c66;">See interviews, tasks and suggested next steps on your dashboard</span>
               </td>
             </tr>
           </table>

@@ -295,18 +295,9 @@ export function getAttachmentUrl(attachment: ApplicationAttachment, mode: 'view'
 // OneDrive URLs contain short-lived access tokens that expire.
 // Route those through our API which fetches a fresh token on demand.
 export function getResumeDownloadUrl(candidate: Candidate): string {
-  if (!candidate.resumeUrl) return "#";
-
-  // If we have a documentId and it's an OneDrive URL, route through API
   if (candidate.resumeDocumentId) {
-    const isOneDriveUrl =
-      candidate.resumeUrl.includes("sharepoint.com") ||
-      candidate.resumeUrl.includes("1drv.ms");
-    if (isOneDriveUrl) {
-      return `/api/files/${encodeURIComponent(candidate.resumeDocumentId)}?download=true`;
-    }
+    return `/api/files/${encodeURIComponent(candidate.resumeDocumentId)}?download=true`;
   }
-
-  // Permanent URLs (Vercel Blob, etc.) can be used directly
-  return candidate.resumeUrl;
+  if (candidate.resumeUrl?.startsWith("/api/files/")) return `${candidate.resumeUrl.split("?")[0]}?download=true`;
+  return candidate.resumeUrl || "#";
 }

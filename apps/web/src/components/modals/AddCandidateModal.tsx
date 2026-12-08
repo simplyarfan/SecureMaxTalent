@@ -1,552 +1,212 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
-import {
-  X,
-  Upload,
-  FileText,
-  Loader2,
-  CheckCircle,
-  AlertCircle,
-  FileQuestion,
-} from "lucide-react";
+import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import { AlertCircle, FileText, Loader2, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
-import mammoth from "mammoth";
-import { CVReviewPane } from "@apex-talent/ui";
-import type { CVParsedData } from "@apex-talent/ui";
-
-interface ParsedData {
-  fullName: string;
-  email: string;
-  phone?: string;
-  location?: string;
-  linkedinUrl?: string;
-  portfolioUrl?: string;
-  summary?: string;
-  currentTitle?: string;
-  currentCompany?: string;
-  experienceYears?: number;
-  skills: string[];
-  experience: Array<{
-    title: string;
-    company: string;
-    location?: string;
-    startDate?: string;
-    endDate?: string;
-    isCurrent: boolean;
-    description?: string;
-    achievements: string[];
-    skills: string[];
-  }>;
-  education: Array<{
-    institution: string;
-    degree?: string;
-    field?: string;
-    startDate?: string;
-    endDate?: string;
-    grade?: string;
-    achievements: string[];
-  }>;
-  certifications: Array<{
-    name: string;
-    issuer?: string;
-    issueDate?: string;
-    expiryDate?: string;
-    credentialId?: string;
-    credentialUrl?: string;
-  }>;
-  fileName?: string;
-  fileSize?: number;
-  fileType?: string;
-  resumeUrl?: string;
-  resumeStoragePath?: string;
-}
 
 interface AddCandidateModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (candidateId: string) => void;
+  /** When set, the candidate is also added to this job's pipeline. */
   jobId?: string;
 }
 
-type UploadStatus = "idle" | "uploading" | "parsing" | "parsed" | "error";
-type ExperienceEntry = ParsedData["experience"][number];
-type EducationEntry = ParsedData["education"][number];
-type CertificationEntry = ParsedData["certifications"][number];
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const ALLOWED_EXTENSIONS = ["pdf", "doc", "docx"];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const parseSkillsInput = (value: string): string[] => {
-  const seen = new Set<string>();
-  const skills: string[] = [];
+const EMPTY_FORM = { fullName: "", email: "", phone: "", location: "", currentTitle: "", linkedinUrl: "" };
 
-  for (const raw of value.split(/[,\n]/)) {
-    const trimmed = raw.trim();
-    if (!trimmed) continue;
-    const key = trimmed.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    skills.push(trimmed);
-  }
-
-  return skills;
-};
-
-const sanitizeOptional = (value: string | undefined): string | undefined => {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
-};
-
-const normalizeName = (name: string): string => {
-  const trimmed = name.trim().replace(/\s+/g, " ");
-  if (!trimmed) return "";
-
-  const tokens = trimmed.split(" ").filter(Boolean);
-  const upperTokenCount = tokens.filter((token) => token === token.toUpperCase()).length;
-  const shouldNormalize = upperTokenCount >= Math.ceil(tokens.length * 0.6);
-  if (!shouldNormalize) return trimmed;
-
-  return tokens
-    .map((token) =>
-      token
-        .split("-")
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-        .join("-")
-    )
-    .join(" ");
-};
-
-const sanitizeExperience = (experience: ExperienceEntry[]): ExperienceEntry[] =>
-  experience
-    .map((exp) => ({
-      ...exp,
-      title: exp.title.trim(),
-      company: exp.company.trim(),
-      location: sanitizeOptional(exp.location),
-      startDate: sanitizeOptional(exp.startDate),
-      endDate: sanitizeOptional(exp.endDate),
-      description: sanitizeOptional(exp.description),
-      isCurrent: Boolean(exp.isCurrent),
-      achievements: (exp.achievements || []).map((item) => item.trim()).filter(Boolean),
-      skills: (exp.skills || []).map((item) => item.trim()).filter(Boolean),
-    }))
-    .filter((exp) => exp.title || exp.company || exp.description || exp.location);
-
-const sanitizeEducation = (education: EducationEntry[]): EducationEntry[] =>
-  education
-    .map((edu) => ({
-      ...edu,
-      institution: edu.institution.trim(),
-      degree: sanitizeOptional(edu.degree),
-      field: sanitizeOptional(edu.field),
-      startDate: sanitizeOptional(edu.startDate),
-      endDate: sanitizeOptional(edu.endDate),
-      grade: sanitizeOptional(edu.grade),
-      achievements: (edu.achievements || []).map((item) => item.trim()).filter(Boolean),
-    }))
-    .filter((edu) => edu.institution || edu.degree || edu.field);
-
-const sanitizeCertifications = (certifications: CertificationEntry[]): CertificationEntry[] =>
-  certifications
-    .map((cert) => ({
-      name: cert.name.trim(),
-      issuer: sanitizeOptional(cert.issuer),
-      issueDate: sanitizeOptional(cert.issueDate),
-      expiryDate: sanitizeOptional(cert.expiryDate),
-      credentialId: sanitizeOptional(cert.credentialId),
-      credentialUrl: sanitizeOptional(cert.credentialUrl),
-    }))
-    .filter((cert) => cert.name);
-
-const sanitizeParsedData = (data: ParsedData): ParsedData => ({
-  ...data,
-  fullName: normalizeName(data.fullName),
-  email: data.email.trim(),
-  phone: sanitizeOptional(data.phone),
-  location: sanitizeOptional(data.location),
-  linkedinUrl: sanitizeOptional(data.linkedinUrl),
-  portfolioUrl: sanitizeOptional(data.portfolioUrl),
-  summary: sanitizeOptional(data.summary),
-  currentTitle: sanitizeOptional(data.currentTitle),
-  currentCompany: sanitizeOptional(data.currentCompany),
-  skills: parseSkillsInput((data.skills || []).join(", ")),
-  experience: sanitizeExperience(data.experience || []),
-  education: sanitizeEducation(data.education || []),
-  certifications: sanitizeCertifications(data.certifications || []),
-  experienceYears:
-    typeof data.experienceYears === "number" && Number.isFinite(data.experienceYears)
-      ? data.experienceYears
-      : undefined,
-});
-
-export default function AddCandidateModal({
-  isOpen,
-  onClose,
-  onSuccess,
-  jobId,
-}: AddCandidateModalProps) {
-  const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
-  const [parsedData, setParsedData] = useState<ParsedData | null>(null);
-  const [editedData, setEditedData] = useState<ParsedData | null>(null);
+/**
+ * Add a candidate by hand: contact details plus the CV file.
+ * The CV is stored as uploaded and opened from the candidate's page. Nothing is extracted from it.
+ */
+export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }: AddCandidateModalProps) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [cvFile, setCvFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [dragActive, setDragActive] = useState(false);
-  const [cvFile, setCvFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewType, setPreviewType] = useState<"pdf" | "html" | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Cleanup object URL on unmount or when previewUrl changes
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  if (!isOpen) return null;
 
-  const resetModal = () => {
-    setUploadStatus("idle");
-    setParsedData(null);
-    setEditedData(null);
+  const update = (key: keyof typeof EMPTY_FORM) => (e: ChangeEvent<HTMLInputElement>) =>
+    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const selectFile = (file: File | undefined) => {
+    if (!file) return;
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    if (!ALLOWED_EXTENSIONS.includes(ext)) return setError("The CV must be a PDF, DOC or DOCX file.");
+    if (file.size > MAX_FILE_SIZE) return setError("The CV must be 10MB or smaller.");
     setError(null);
-    setSubmitting(false);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setCvFile(null);
-    setPreviewUrl(null);
+    setCvFile(file);
   };
 
   const handleClose = () => {
-    resetModal();
+    setForm(EMPTY_FORM);
+    setCvFile(null);
+    setError(null);
     onClose();
   };
 
-  const handleDrag = useCallback((e: React.DragEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
-  }, []);
+    if (form.fullName.trim().length < 2) return setError("Full name is required.");
+    if (!EMAIL_PATTERN.test(form.email.trim())) return setError("A valid email is required.");
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFile(e.dataTransfer.files[0]);
-    }
-  }, []);
-
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      handleFile(e.target.files[0]);
-    }
-  };
-
-  const handleFile = async (file: File) => {
-    setError(null);
-    setUploadStatus("uploading");
-
-    // Store file reference and create preview URL
-    setCvFile(file);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-
-    if (file.type === "application/pdf") {
-      setPreviewUrl(URL.createObjectURL(file));
-      setPreviewType("pdf");
-    } else if (
-      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-      file.type === "application/msword"
-    ) {
-      // Convert DOCX to HTML for preview using mammoth
-      setPreviewType(null);
-      try {
-        const arrayBuffer = await file.arrayBuffer();
-        const result = await mammoth.convertToHtml({ arrayBuffer });
-        const html = `<!DOCTYPE html><html><head><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:24px;line-height:1.6;color:#1f2937;max-width:100%;font-size:14px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #d1d5db;padding:6px 10px}h1,h2,h3{margin-top:1em}ul,ol{padding-left:1.5em}p{margin:0.5em 0}</style></head><body>${result.value}</body></html>`;
-        const blob = new Blob([html], { type: "text/html" });
-        setPreviewUrl(URL.createObjectURL(blob));
-        setPreviewType("html");
-      } catch {
-        setPreviewUrl(null);
-        setPreviewType(null);
-      }
-    } else {
-      setPreviewUrl(null);
-      setPreviewType(null);
-    }
-
-    const allowedTypes = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "text/plain",
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-      setError("Please upload a PDF, DOC, DOCX, or TXT file.");
-      setUploadStatus("error");
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setError("File size must be less than 10MB.");
-      setUploadStatus("error");
-      return;
-    }
-
-    try {
-      setUploadStatus("parsing");
-
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const response = await fetch("/api/candidates/parse-cv", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || "Failed to parse CV");
-      }
-
-      const nextData = data.data as ParsedData;
-      const hydratedData: ParsedData = {
-        ...nextData,
-        fullName: normalizeName(nextData.fullName || ""),
-        skills: nextData.skills || [],
-        experience: nextData.experience || [],
-        education: nextData.education || [],
-        certifications: nextData.certifications || [],
-      };
-      setParsedData(nextData);
-      setEditedData(hydratedData);
-      setUploadStatus("parsed");
-    } catch (err) {
-      console.error("Error parsing CV:", err);
-      setError(err instanceof Error ? err.message : "Failed to parse CV. Please try again.");
-      setUploadStatus("error");
-    }
-  };
-
-
-  const handleSubmit = async () => {
-    if (!editedData) return;
-
-    const sanitized = sanitizeParsedData(editedData);
-
-    if (!sanitized.fullName) {
-      setError("Candidate full name is required.");
-      return;
-    }
-
-    if (!sanitized.email) {
-      setError("Candidate email is required.");
-      return;
-    }
-
-    setEditedData(sanitized);
     setSubmitting(true);
     setError(null);
-
     try {
-      const response = await fetch("/api/candidates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...sanitized,
-          resumeFileName: sanitized.fileName,
-          resumeUrl: sanitized.resumeUrl,
-          resumeStoragePath: sanitized.resumeStoragePath,
-          source: "Recruiter",
-          jobId,
-          parsedData: sanitized,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || "Failed to create candidate");
+      const body = new FormData();
+      for (const [key, value] of Object.entries(form)) {
+        if (value.trim()) body.append(key, value.trim());
       }
+      if (jobId) body.append("jobId", jobId);
+      if (cvFile) body.append("cv", cvFile);
+
+      const response = await fetch("/api/candidates", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Failed to add candidate");
 
       onSuccess(data.data.id);
       handleClose();
     } catch (err) {
-      console.error("Error creating candidate:", err);
-      setError(err instanceof Error ? err.message : "Failed to create candidate");
+      setError(err instanceof Error ? err.message : "Failed to add candidate");
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={handleClose} />
-      <div className={clsx(
-        "relative bg-white rounded-xl shadow-xl w-full max-h-[90vh]",
-        uploadStatus === "parsed" && previewUrl ? "max-w-7xl overflow-hidden" : "max-w-4xl overflow-y-auto"
-      )}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-800">Add New Candidate</h2>
-          <button
-            onClick={handleClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-          >
-            <X className="w-5 h-5 text-gray-500" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={handleClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-candidate-title"
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+      >
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <div>
+            <h2 id="add-candidate-title" className="text-lg font-semibold text-ink">
+              Add candidate
+            </h2>
+            <p className="text-sm text-n-500">
+              {jobId ? "They'll be added to this job as a new applicant." : "They'll be added to your talent pool."}
+            </p>
+          </div>
+          <button onClick={handleClose} aria-label="Close" className="rounded-lg p-2 transition-colors hover:bg-surface">
+            <X className="h-5 w-5 text-n-500" />
           </button>
         </div>
 
-        <div className="p-6">
-          {(uploadStatus === "idle" || uploadStatus === "error") && (
-            <div
-              onDragEnter={handleDrag}
-              onDragLeave={handleDrag}
-              onDragOver={handleDrag}
-              onDrop={handleDrop}
-              className={clsx(
-                "border-2 border-dashed rounded-xl p-12 text-center transition-all",
-                dragActive
-                  ? "border-primary bg-primary/5"
-                  : "border-gray-200 hover:border-primary/50 hover:bg-gray-50"
-              )}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.doc,.docx,.txt"
-                onChange={handleFileInput}
-                className="hidden"
-              />
-              <div className="flex flex-col items-center">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                  <Upload className="w-8 h-8 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">Upload CV/Resume</h3>
-                <p className="text-sm text-gray-500 mb-4">Drop your file here or click to browse</p>
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors"
-                >
-                  Select File
-                </button>
-                <p className="text-xs text-gray-400 mt-4">
-                  Supported formats: PDF, DOC, DOCX, TXT (max 10MB)
-                </p>
-              </div>
-            </div>
-          )}
-
-          {(uploadStatus === "uploading" || uploadStatus === "parsing") && (
-            <div className="flex flex-col items-center py-12">
-              <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" />
-              <p className="text-lg font-medium text-gray-800 mb-2">
-                {uploadStatus === "uploading" ? "Uploading CV..." : "Processing CV..."}
-              </p>
-              <p className="text-sm text-gray-500">
-                {uploadStatus === "parsing" &&
-                  "Extracting candidate information, this may take a moment..."}
-              </p>
-            </div>
-          )}
-
+        <form onSubmit={handleSubmit} noValidate className="space-y-5 p-6">
           {error && (
-            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-red-800">Error</p>
-                <p className="text-sm text-red-600">{error}</p>
-              </div>
+            <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+              {error}
             </div>
           )}
 
-          {uploadStatus === "parsed" && editedData && (
-            <div className="space-y-4">
-              <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
-                <CheckCircle className="w-5 h-5 text-green-600" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-green-800">CV Parsed Successfully</p>
-                  <p className="text-xs text-green-600">
-                    Review and edit extracted information before adding the candidate.
-                  </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField id="cand-name" label="Full name" required value={form.fullName} onChange={update("fullName")} autoComplete="off" />
+            <TextField id="cand-email" label="Email" required type="email" value={form.email} onChange={update("email")} autoComplete="off" />
+            <TextField id="cand-phone" label="Phone" type="tel" value={form.phone} onChange={update("phone")} />
+            <TextField id="cand-location" label="Location" value={form.location} onChange={update("location")} />
+            <TextField id="cand-title" label="Current title" value={form.currentTitle} onChange={update("currentTitle")} />
+            <TextField id="cand-linkedin" label="LinkedIn URL" type="url" value={form.linkedinUrl} onChange={update("linkedinUrl")} />
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-ink">CV</p>
+            {cvFile ? (
+              <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5">
+                <FileText className="h-5 w-5 flex-shrink-0 text-ink" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">{cvFile.name}</p>
+                  <p className="text-xs text-n-500">{(cvFile.size / 1024 / 1024).toFixed(1)} MB</p>
                 </div>
-                <button onClick={resetModal} className="text-xs text-primary hover:underline flex-shrink-0">
-                  Upload Different File
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCvFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
+                  aria-label="Remove CV"
+                  className="rounded-lg p-1.5 text-n-500 hover:bg-white hover:text-ink"
+                >
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-
-              <div className={clsx(
-                "flex gap-6",
-                previewUrl ? "flex-col md:flex-row" : "flex-col"
-              )} style={{ height: previewUrl ? "calc(90vh - 220px)" : "auto" }}>
-                {/* Left pane: CV Preview */}
-                {previewUrl ? (
-                  <div className="w-full md:w-1/2 flex-shrink-0 border border-gray-200 rounded-lg overflow-hidden bg-gray-50 relative">
-                    {previewType === "pdf" ? (
-                      <div className="absolute inset-0 overflow-hidden">
-                        <iframe
-                          src={`${previewUrl}#navpanes=0&scrollbar=1&view=FitH`}
-                          title="CV Preview"
-                          className="w-full border-0"
-                          style={{ height: "calc(100% + 40px)", marginTop: "-40px" }}
-                        />
-                      </div>
-                    ) : (
-                      <iframe
-                        src={previewUrl}
-                        title="CV Preview"
-                        className="absolute inset-0 w-full h-full border-0"
-                        sandbox="allow-same-origin"
-                      />
-                    )}
-                  </div>
-                ) : cvFile && !previewUrl ? (
-                  <div className="flex items-center gap-3 p-4 bg-gray-50 border border-gray-200 rounded-lg">
-                    <FileQuestion className="w-8 h-8 text-gray-400" />
-                    <div>
-                      <p className="text-sm font-medium text-gray-700">{cvFile.name}</p>
-                      <p className="text-xs text-gray-400">
-                        Preview not available for this file format.
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {/* Right pane: Editable fields */}
-                <div className={clsx(
-                  "flex-1 min-w-0",
-                  previewUrl && "overflow-hidden"
-                )}>
-                  <CVReviewPane
-                    parsedData={editedData as CVParsedData}
-                    onDataChange={(updated) => setEditedData(updated as unknown as ParsedData)}
-                    onConfirm={handleSubmit}
-                    onReparse={resetModal}
-                    isSubmitting={submitting}
-                    confirmLabel="Add Candidate"
-                  />
-                </div>
+            ) : (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e: DragEvent<HTMLDivElement>) => {
+                  e.preventDefault();
+                  setIsDragging(false);
+                  selectFile(e.dataTransfer.files?.[0]);
+                }}
+                className={clsx(
+                  "flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-7 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink",
+                  isDragging ? "border-ink bg-surface" : "border-line bg-surface/60 hover:border-n-400"
+                )}
+              >
+                <Upload className="mb-2 h-6 w-6 text-n-500" />
+                <p className="text-sm font-medium text-ink">Drop the CV here or click to choose</p>
+                <p className="mt-1 text-xs text-n-500">PDF, DOC or DOCX, up to 10MB</p>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.doc,.docx"
+              onChange={(e) => selectFile(e.target.files?.[0])}
+              className="hidden"
+            />
+          </div>
 
-        {uploadStatus !== "parsed" && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors"
-            >
+          <div className="flex justify-end gap-3 border-t border-line pt-5">
+            <button type="button" onClick={handleClose} className="btn btn-secondary">
               Cancel
             </button>
+            <button type="submit" disabled={submitting} className="btn btn-primary">
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitting ? "Adding…" : "Add candidate"}
+            </button>
           </div>
-        )}
+        </form>
       </div>
+    </div>
+  );
+}
+
+function TextField({
+  id,
+  label,
+  required,
+  ...inputProps
+}: { id: string; label: string; required?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
+        {label} {required && <span className="text-primary-600">*</span>}
+      </label>
+      <input id={id} className="input" {...inputProps} />
     </div>
   );
 }

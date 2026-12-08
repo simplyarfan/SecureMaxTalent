@@ -74,7 +74,7 @@ export default function Image() {
             marginTop: "48px",
           }}
         >
-          {["Candidate Tracking", "AI Matching", "Automated Emails", "Analytics"].map((item) => (
+          {["Candidate Tracking", "Interview Scheduling", "Automated Emails", "Analytics"].map((item) => (
             <div
               key={item}
               style={{

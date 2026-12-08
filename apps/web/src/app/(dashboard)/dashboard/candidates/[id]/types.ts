@@ -171,19 +171,11 @@ export const isGitHubUrl = (url: string | null): boolean => {
 // OneDrive download URLs contain short-lived access tokens that expire.
 // Route those through our API which fetches a fresh token on demand.
 export const getFileDownloadUrl = (
-  fileUrl: string,
+  fileUrl: string | null | undefined,
   storagePath?: string | null
 ): string => {
-  if (!fileUrl) return "#";
-
-  // If the URL is from OneDrive/SharePoint (has expiring tokens), route through our API
-  const isOneDriveUrl =
-    fileUrl.includes("sharepoint.com") || fileUrl.includes("1drv.ms");
-
-  if (storagePath && isOneDriveUrl) {
-    return `/api/files/${encodeURIComponent(storagePath)}?download=true`;
-  }
-
-  // Permanent URLs (Vercel Blob, etc.) can be used directly
-  return fileUrl;
+  // Stored files always go through the app's file endpoint: OneDrive links expire after an hour.
+  if (fileUrl?.startsWith("/api/files/")) return `${fileUrl.split("?")[0]}?download=true`;
+  if (storagePath) return `/api/files/${encodeURIComponent(storagePath)}?download=true`;
+  return fileUrl || "#";
 };
