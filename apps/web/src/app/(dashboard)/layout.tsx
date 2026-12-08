@@ -7,6 +7,7 @@ import { PageErrorBoundary } from "@/components/error-boundary";
 import { PresenceProvider } from "@/components/PresenceProvider";
 import { DataGate } from "@/components/DataGate";
 import { NavigationProgress } from "@/components/NavigationProgress";
+import { ToastProvider } from "@/contexts/ToastContext";
 
 export default function DashboardLayout({
   children,
@@ -17,6 +18,7 @@ export default function DashboardLayout({
     <SWRProvider>
       <UserProvider>
         <PresenceProvider>
+          <ToastProvider>
           <DataGate>
             <NavigationProgress />
             <div className="min-h-screen bg-surface/60">
@@ -28,6 +30,7 @@ export default function DashboardLayout({
               </main>
             </div>
           </DataGate>
+          </ToastProvider>
         </PresenceProvider>
       </UserProvider>
     </SWRProvider>

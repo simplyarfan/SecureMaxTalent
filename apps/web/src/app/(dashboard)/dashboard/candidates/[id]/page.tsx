@@ -35,6 +35,9 @@ import {
 import { DynamicEditCandidateModal } from "@/components/modals";
 import { CandidateDetailSkeleton } from "@/components/ui/Skeleton";
 import { getAvatarColor, getInitials } from "@/lib/shared-utils";
+import { formatSource } from "@/lib/source-label";
+import { useToast } from "@/contexts/ToastContext";
+import { ATTACHMENT_ACCEPT, attachmentError } from "@/lib/attachment-types";
 import TimelineTab from "./TimelineTab";
 import type {
   Application,
@@ -55,6 +58,7 @@ interface CandidateDetailClientProps {
 }
 
 export default function CandidateDetailClient() {
+  const toast = useToast();
   const params = useParams();
   const candidateId = params.id as string;
 
@@ -131,11 +135,11 @@ export default function CandidateDetailClient() {
         await mutate();
         setShowCommunityDropdown(false);
       } else {
-        alert(data.error || "Failed to add to community");
+        toast.error(data.error || "Failed to add to community");
       }
     } catch (err) {
       console.error("Error adding to community:", err);
-      alert("Failed to add to community");
+      toast.error("Failed to add to community");
     } finally {
       setAddingToCommunity(null);
     }
@@ -164,9 +168,16 @@ export default function CandidateDetailClient() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const problem = attachmentError(file);
+    if (problem) {
+      toast.error(problem);
+      e.target.value = "";
+      return;
+    }
+
     const totalAttachments = (candidate?.attachments.length || 0) + (candidate?.resumeUrl ? 1 : 0);
     if (totalAttachments >= 5) {
-      alert("Maximum 5 attachments allowed per candidate");
+      toast.error("Maximum 5 attachments allowed per candidate");
       return;
     }
 
@@ -183,12 +194,13 @@ export default function CandidateDetailClient() {
       const data = await response.json();
       if (data.success) {
         await mutate();
+        toast.success("Attachment uploaded");
       } else {
-        alert(data.error || "Failed to upload attachment");
+        toast.error(data.error || "Failed to upload attachment");
       }
     } catch (err) {
       console.error("Error uploading attachment:", err);
-      alert("Failed to upload attachment");
+      toast.error("Failed to upload attachment");
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -196,7 +208,7 @@ export default function CandidateDetailClient() {
   };
 
   const handleDeleteAttachment = async (attachmentId: string) => {
-    if (!confirm("Are you sure you want to delete this attachment?")) return;
+    if (!(await toast.confirm({ title: "Delete this attachment?", message: "The file will be removed for everyone on the team.", confirmLabel: "Delete", danger: true }))) return;
 
     try {
       const response = await fetch(
@@ -226,7 +238,7 @@ export default function CandidateDetailClient() {
         await mutate();
         setShowTagDropdown(false);
       } else {
-        alert(data.error || "Failed to add tag");
+        toast.error(data.error || "Failed to add tag");
       }
     } catch (err) {
       console.error("Error adding tag:", err);
@@ -285,7 +297,7 @@ export default function CandidateDetailClient() {
     try {
       const primaryApp = getPrimaryApplication();
       if (!primaryApp) {
-        alert("No application found to add note to");
+        toast.error("No application found to add note to");
         return;
       }
 
@@ -300,11 +312,11 @@ export default function CandidateDetailClient() {
         setNewNote("");
         mutate(); // Refresh to show the new note
       } else {
-        alert(data.error || "Failed to add note");
+        toast.error(data.error || "Failed to add note");
       }
     } catch (err) {
       console.error("Error adding note:", err);
-      alert("Failed to add note");
+      toast.error("Failed to add note");
     } finally {
       setAddingNote(false);
     }
@@ -572,7 +584,7 @@ export default function CandidateDetailClient() {
                       key={app.id}
                       className="bg-white border border-gray-200 rounded-lg p-4"
                     >
-                      {/* Single row: Job info + Pipeline + Match Score */}
+                      {/* Single row: Job info + Pipeline */}
                       <div className="flex items-center justify-between gap-4">
                         {/* Left: Job info */}
                         <div className="min-w-0 flex-shrink">
@@ -587,7 +599,7 @@ export default function CandidateDetailClient() {
                           </p>
                         </div>
 
-                        {/* Right: Pipeline + Match Score */}
+                        {/* Right: Pipeline */}
                         <div className="flex items-center gap-4 flex-shrink-0">
                           {/* Pipeline Progress Bar or Rejected Badge */}
                           {isRejected ? (
@@ -755,7 +767,7 @@ export default function CandidateDetailClient() {
               <div className="flex-1">
                 <h3 className="text-base font-semibold text-gray-800">{candidate.fullName}</h3>
                 <p className="text-xs text-gray-500">
-                  {candidate.source ? `Source: ${candidate.source}` : "Direct application"}
+                  {`Source: ${formatSource(candidate.source)}`}
                 </p>
               </div>
             </div>
@@ -951,6 +963,7 @@ export default function CandidateDetailClient() {
                     <input
                       type="file"
                       className="hidden"
+                      accept={ATTACHMENT_ACCEPT}
                       onChange={handleAttachmentUpload}
                       disabled={uploadingAttachment}
                     />

@@ -15,6 +15,9 @@
  * @module @apex-talent/utils/storage
  */
 
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ClientSecretCredential } from "@azure/identity";
 import { Client } from "@microsoft/microsoft-graph-client";
 import { TokenCredentialAuthenticationProvider } from "@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials";
@@ -30,6 +33,67 @@ const ONEDRIVE_USER_ID = process.env.ONEDRIVE_USER_ID || "";
 const ONEDRIVE_ROOT_FOLDER = process.env.ONEDRIVE_ROOT_FOLDER || "/TalentPool";
 
 const GRAPH_SCOPES = ["https://graph.microsoft.com/.default"];
+
+// ============================================
+// Local development storage
+// ============================================
+//
+// For local development without Microsoft credentials, files can be kept on
+// disk by setting LOCAL_FILE_STORAGE_DIR. It is ignored in production and
+// whenever OneDrive is configured, so it can never replace real storage.
+
+const LOCAL_ID_PREFIX = "local_";
+
+function localStorageDir(): string | null {
+  const dir = process.env.LOCAL_FILE_STORAGE_DIR;
+  if (!dir || process.env.NODE_ENV === "production" || isOneDriveConfigured()) {
+    return null;
+  }
+  return dir;
+}
+
+function isLocalFileId(fileId: string): boolean {
+  return fileId.startsWith(LOCAL_ID_PREFIX) && /^local_[0-9a-f-]{36}$/.test(fileId);
+}
+
+interface LocalFileMeta {
+  name: string;
+  mimeType: string;
+  folderPath: string;
+  createdAt: string;
+}
+
+function localPaths(dir: string, fileId: string) {
+  return { data: join(dir, `${fileId}.bin`), meta: join(dir, `${fileId}.json`) };
+}
+
+async function localUpload(
+  dir: string,
+  buffer: Buffer,
+  fileName: string,
+  folderPath: string,
+  mimeType: string
+): Promise<UploadResult> {
+  await mkdir(dir, { recursive: true });
+  const fileId = `${LOCAL_ID_PREFIX}${randomUUID()}`;
+  const paths = localPaths(dir, fileId);
+  const meta: LocalFileMeta = { name: fileName, mimeType, folderPath, createdAt: new Date().toISOString() };
+  await writeFile(paths.data, buffer);
+  await writeFile(paths.meta, JSON.stringify(meta));
+  return {
+    fileId,
+    fileName,
+    fileSize: buffer.length,
+    mimeType,
+    webUrl: "",
+    downloadUrl: "",
+    folderPath,
+  };
+}
+
+async function localMeta(dir: string, fileId: string): Promise<LocalFileMeta> {
+  return JSON.parse(await readFile(localPaths(dir, fileId).meta, "utf8")) as LocalFileMeta;
+}
 
 // ============================================
 // Types
@@ -172,6 +236,9 @@ export async function uploadFile(
   folderPath: string,
   mimeType: string = "application/octet-stream"
 ): Promise<UploadResult> {
+  const localDir = localStorageDir();
+  if (localDir) return localUpload(localDir, buffer, fileName, folderPath, mimeType);
+
   const client = getGraphClient();
 
   await ensureFolder(folderPath);
@@ -299,6 +366,9 @@ export async function uploadApplicationFile(
  * Get a temporary download URL for a file (valid ~1 hour)
  */
 export async function getDownloadUrl(fileId: string): Promise<string> {
+  if (isLocalFileId(fileId) && localStorageDir()) {
+    throw new Error("Local development files have no download URL; use downloadFile");
+  }
   const client = getGraphClient();
 
   const response = await client
@@ -313,6 +383,21 @@ export async function getDownloadUrl(fileId: string): Promise<string> {
  * Get file metadata by ID
  */
 export async function getFileInfo(fileId: string): Promise<FileInfo> {
+  const localDir = localStorageDir();
+  if (localDir && isLocalFileId(fileId)) {
+    const meta = await localMeta(localDir, fileId);
+    const info = await stat(localPaths(localDir, fileId).data);
+    return {
+      id: fileId,
+      name: meta.name,
+      size: info.size,
+      mimeType: meta.mimeType,
+      webUrl: "",
+      createdDateTime: meta.createdAt,
+      lastModifiedDateTime: meta.createdAt,
+    };
+  }
+
   const client = getGraphClient();
 
   const response = await client
@@ -334,6 +419,11 @@ export async function getFileInfo(fileId: string): Promise<FileInfo> {
  * Get file content as Buffer
  */
 export async function downloadFile(fileId: string): Promise<Buffer> {
+  const localDir = localStorageDir();
+  if (localDir && isLocalFileId(fileId)) {
+    return readFile(localPaths(localDir, fileId).data);
+  }
+
   const downloadUrl = await getDownloadUrl(fileId);
 
   const response = await fetch(downloadUrl);
@@ -388,6 +478,14 @@ export async function listFiles(folderPath: string): Promise<FileInfo[]> {
  * Delete a file by ID
  */
 export async function deleteFile(fileId: string): Promise<void> {
+  const localDir = localStorageDir();
+  if (localDir && isLocalFileId(fileId)) {
+    const paths = localPaths(localDir, fileId);
+    await rm(paths.data, { force: true });
+    await rm(paths.meta, { force: true });
+    return;
+  }
+
   const client = getGraphClient();
   await client.api(`/users/${ONEDRIVE_USER_ID}/drive/items/${fileId}`).delete();
 }
@@ -466,6 +564,13 @@ export function getRootFolder(): string {
  */
 export function generateVisitorId(): string {
   return `v_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
+
+/**
+ * Check if file storage is available: OneDrive, or local disk in development
+ */
+export function isStorageConfigured(): boolean {
+  return isOneDriveConfigured() || localStorageDir() !== null;
 }
 
 /**

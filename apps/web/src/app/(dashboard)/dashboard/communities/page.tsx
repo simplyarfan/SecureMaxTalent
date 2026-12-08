@@ -18,6 +18,7 @@ import {
   UserMinus,
 } from "lucide-react";
 import { CommunityCardSkeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/contexts/ToastContext";
 
 interface Candidate {
   id: string;
@@ -52,6 +53,7 @@ interface CommunitiesClientProps {
 }
 
 export default function CommunitiesClient() {
+  const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedCommunity, setSelectedCommunity] = useState<Community | null>(null);
@@ -108,11 +110,11 @@ export default function CommunitiesClient() {
         }
         setCandidateSearchQuery("");
       } else {
-        alert(data.error || "Failed to add member");
+        toast.error(data.error || "Failed to add member");
       }
     } catch (error) {
       console.error("Error adding member:", error);
-      alert("Failed to add member");
+      toast.error("Failed to add member");
     } finally {
       setAddingMember(false);
     }

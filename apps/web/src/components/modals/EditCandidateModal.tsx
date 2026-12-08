@@ -455,7 +455,7 @@ export default function EditCandidateModal({
                           value={location}
                           onChange={(e) => setLocation(e.target.value)}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                          placeholder="e.g., New York, NY"
+                          placeholder="e.g., Riyadh, Saudi Arabia"
                         />
                       </div>
                     </div>

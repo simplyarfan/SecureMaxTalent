@@ -20,7 +20,8 @@ interface DocumentViewerProps {
   /** Document, attachment or storage id served by /api/files. Preferred over url. */
   documentId?: string;
   /** Height of the preview area in pixels. */
-  height?: number;
+  /** Pixels, or any CSS length such as "80vh". */
+  height?: number | string;
 }
 
 /** Turn whatever we were given into the app's own file endpoints. */
@@ -179,7 +180,7 @@ function Message({
   onRetry,
   tone = "neutral",
 }: {
-  height: number;
+  height: number | string;
   title: string;
   body: string;
   downloadHref?: string;
@@ -187,7 +188,7 @@ function Message({
   tone?: "neutral" | "error";
 }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 text-center" style={{ minHeight: Math.min(height, 320) }}>
+    <div className="flex flex-col items-center justify-center px-6 text-center" style={{ minHeight: typeof height === "number" ? Math.min(height, 320) : 320 }}>
       <AlertCircle className={tone === "error" ? "mb-3 h-7 w-7 text-red-500" : "mb-3 h-7 w-7 text-n-400"} />
       <p className="text-sm font-medium text-ink">{title}</p>
       <p className="mt-1 max-w-sm text-sm text-n-600">{body}</p>

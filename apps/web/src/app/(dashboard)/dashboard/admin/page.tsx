@@ -107,7 +107,7 @@ export default function AdminClient() {
 
   // Real-time online presence tracking (via Pusher, provided by PresenceProvider)
   const isAdmin = user?.role === "ADMIN";
-  const { onlineUserIds } = usePresence();
+  const { onlineUserIds, presenceEnabled } = usePresence();
 
   const [activeTab, setActiveTab] = useState<TabType>("team");
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -431,9 +431,11 @@ export default function AdminClient() {
                     <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                       Role
                     </th>
-                    <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                      Online
-                    </th>
+                    {presenceEnabled && (
+                      <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        Online
+                      </th>
+                    )}
                     <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                       Actions
                     </th>
@@ -473,7 +475,7 @@ export default function AdminClient() {
                           {formatRoleName(member.role)}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      {presenceEnabled && <td className="px-6 py-4">
                         {(() => {
                           const isOnline = onlineUserIds.includes(member.id);
                           return (
@@ -494,7 +496,7 @@ export default function AdminClient() {
                             </span>
                           );
                         })()}
-                      </td>
+                      </td>}
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
@@ -989,7 +991,7 @@ export default function AdminClient() {
               </div>
 
               {/* Online status indicator (read-only) */}
-              <div>
+              {presenceEnabled && <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">Online Status</label>
                 <div className="flex items-center gap-2">
                   {onlineUserIds.includes(editingMember.id) ? (
@@ -1005,7 +1007,7 @@ export default function AdminClient() {
                   )}
                 </div>
                 <p className="text-xs text-gray-400 mt-1">Online status is updated in real-time based on user activity</p>
-              </div>
+              </div>}
             </div>
 
             <div className="flex justify-end gap-3 pt-6">
