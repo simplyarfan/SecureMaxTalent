@@ -226,7 +226,7 @@ export default function DashboardClient() {
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-gray-50">
-      <div className="max-w-7xl mx-auto px-6 py-6">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {/* Greeting */}
         {isLoading ? (
           <DashboardGreetingSkeleton />
@@ -243,9 +243,9 @@ export default function DashboardClient() {
 
         {/* Tasks Section - Right after Quick Actions as requested */}
         <div className="bg-white border border-gray-200 rounded-xl p-5 mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+              <div className="flex items-center gap-2 whitespace-nowrap">
                 <h3 className="text-sm font-semibold text-gray-800">My Tasks</h3>
                 <span className="text-xs text-gray-500" suppressHydrationWarning>· {todayFormatted}</span>
               </div>
@@ -304,7 +304,7 @@ export default function DashboardClient() {
             </div>
             <button
               onClick={() => setIsTaskModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
             >
               <Plus className="w-4 h-4" />
               Add Task

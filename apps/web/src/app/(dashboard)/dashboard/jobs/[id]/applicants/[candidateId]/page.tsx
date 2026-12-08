@@ -79,7 +79,7 @@ import {
 function SkeletonHeader() {
   return (
     <div className="bg-white border-b">
-      <div className="max-w-[1400px] mx-auto px-6 py-5">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-5">
         <div className="flex items-center gap-2 mb-4">
           <div className="h-4 w-4 bg-gray-200 rounded animate-pulse" />
           <div className="h-4 w-32 bg-gray-200 rounded animate-pulse" />
@@ -104,8 +104,8 @@ function SkeletonHeader() {
 function SkeletonTabs() {
   return (
     <div className="bg-white border-b">
-      <div className="max-w-[1400px] mx-auto px-6">
-        <div className="flex gap-6 py-3">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
+        <div className="flex gap-6 overflow-hidden py-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="h-5 w-24 bg-gray-200 rounded animate-pulse" />
           ))}
@@ -117,7 +117,7 @@ function SkeletonTabs() {
 
 function SkeletonContent() {
   return (
-    <div className="flex gap-6">
+    <div className="flex flex-col gap-6 lg:flex-row">
       <div className="flex-1 space-y-6">
         <div className="bg-white rounded-lg border p-6">
           <div className="h-6 w-32 bg-gray-200 rounded animate-pulse mb-4" />
@@ -141,7 +141,7 @@ function SkeletonContent() {
           </div>
         </div>
       </div>
-      <div className="w-[340px] space-y-4">
+      <div className="order-first w-full space-y-4 lg:order-none lg:w-[340px]">
         <div className="bg-white rounded-2xl border border-line p-5">
           <div className="h-5 w-32 bg-gray-200 rounded animate-pulse mb-3" />
           <div className="h-4 w-full bg-gray-200 rounded animate-pulse mb-2" />
@@ -506,7 +506,7 @@ export default function ApplicantDetailClient() {
       <div className="min-h-screen bg-[#F8F9FA]">
         <SkeletonHeader />
         <SkeletonTabs />
-        <div className="max-w-[1400px] mx-auto px-6 py-6">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
           <SkeletonContent />
         </div>
       </div>
@@ -539,7 +539,7 @@ export default function ApplicantDetailClient() {
     <div className="min-h-screen bg-[#F8F9FA]">
       {/* Header */}
       <div className="bg-white border-b">
-        <div className="max-w-[1400px] mx-auto px-6 py-5">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-5">
           {/* Back Link */}
           <button
             onClick={() => router.push(`/dashboard/jobs/${jobId}`)}
@@ -555,8 +555,8 @@ export default function ApplicantDetailClient() {
               {candidate.fullName.split(" ").map((n) => n[0]).join("").slice(0, 2)}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-semibold text-gray-900">{candidate.fullName}</h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="text-xl font-semibold text-gray-900 sm:text-2xl">{candidate.fullName}</h1>
                 {!application.isRegistered ? (
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
                     Unregistered
@@ -603,8 +603,8 @@ export default function ApplicantDetailClient() {
 
       {/* Tabs */}
       <div className="bg-white border-b">
-        <div className="max-w-[1400px] mx-auto px-6">
-          <div className="flex gap-1">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
+          <div className="-mx-1 flex gap-1 overflow-x-auto">
             {[
               { key: "overview", label: "Overview" },
               { key: "communication", label: "Communication", count: emailLogs.length },
@@ -615,7 +615,7 @@ export default function ApplicantDetailClient() {
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key as typeof activeTab)}
-                className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                className={`-mb-px whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition-colors sm:px-4 ${
                   activeTab === tab.key
                     ? "border-gray-900 text-gray-900"
                     : "border-transparent text-gray-500 hover:text-gray-700"
@@ -632,8 +632,8 @@ export default function ApplicantDetailClient() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
-        <div className="flex gap-6">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
+        <div className="flex flex-col gap-6 lg:flex-row">
           {/* Left Column - Main Content */}
           <div className="flex-1 min-w-0 space-y-6">
             {/* Tab-specific content */}
@@ -1478,7 +1478,7 @@ export default function ApplicantDetailClient() {
           </div>
 
           {/* Right Column - Sidebar */}
-          <div className="w-[340px] flex-shrink-0 space-y-4">
+          <div className="order-first w-full flex-shrink-0 space-y-4 lg:order-none lg:w-[340px]">
             {/* Applicant Profile Card */}
             <div className="bg-white rounded-2xl border border-line p-5">
               <div className="flex items-center justify-between mb-3">

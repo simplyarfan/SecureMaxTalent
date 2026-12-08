@@ -8,6 +8,8 @@ import {
   ChevronDown,
   LogOut,
   Settings,
+  Menu,
+  X,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { NotificationsDropdown } from "./NotificationsDropdown";
@@ -28,6 +30,7 @@ export function Header() {
   const pathname = usePathname();
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const userDropdownRef = useRef<HTMLDivElement>(null);
   const { isHiringManager, isAdmin, user, logout } = useUser();
 
@@ -42,6 +45,11 @@ export function Header() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  // Close the mobile menu whenever the route changes
+  useEffect(() => {
+    setIsMobileNavOpen(false);
+  }, [pathname]);
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
@@ -86,15 +94,27 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 flex h-16 items-center border-b border-line bg-white/90 px-4 backdrop-blur-md backdrop-saturate-150 lg:px-6">
+    <header className="sticky top-0 z-50 flex h-16 items-center border-b border-line bg-white/90 px-3 backdrop-blur-md backdrop-saturate-150 sm:px-4 lg:px-6">
+      {/* Mobile menu toggle */}
+      <button
+        type="button"
+        onClick={() => setIsMobileNavOpen((open) => !open)}
+        className="mr-1 grid h-10 w-10 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface hover:text-ink md:hidden"
+        aria-label={isMobileNavOpen ? "Close menu" : "Open menu"}
+        aria-expanded={isMobileNavOpen}
+        aria-controls="mobile-nav"
+      >
+        {isMobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+      </button>
+
       {/* Logo */}
-      <Link href="/dashboard" className="mr-8 flex items-center gap-3" aria-label="SecureMax Talent home">
-        <img src="/brand/securemax-logo.svg" alt="SecureMax" width={150} height={29} className="h-auto w-[140px]" />
+      <Link href="/dashboard" className="mr-4 flex shrink-0 items-center gap-3 md:mr-8" aria-label="SecureMax Talent home">
+        <img src="/brand/securemax-logo.svg" alt="SecureMax" width={150} height={29} className="h-auto w-[112px] sm:w-[140px]" />
         <span className="hidden border-l border-line pl-3 font-mono text-eyebrow text-ink-muted xl:inline">Talent</span>
       </Link>
 
       {/* Main Navigation */}
-      <nav aria-label="Main" className="flex items-center gap-1">
+      <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
         {filteredNavigation.map((item) => {
           const isActive = isActiveLink(item.href);
           return (
@@ -115,7 +135,7 @@ export function Header() {
       </nav>
 
       {/* Right Section */}
-      <div className="flex items-center gap-3 ml-auto">
+      <div className="ml-auto flex items-center gap-1 sm:gap-3">
         <NotificationsDropdown />
 
         <button
@@ -200,6 +220,32 @@ export function Header() {
           )}
         </div>
       </div>
+
+      {/* Mobile navigation panel */}
+      {isMobileNavOpen && (
+        <nav
+          id="mobile-nav"
+          aria-label="Main"
+          className="absolute inset-x-0 top-full border-b border-line bg-white px-3 py-2 shadow-lg md:hidden"
+        >
+          {filteredNavigation.map((item) => {
+            const isActive = isActiveLink(item.href);
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={clsx(
+                  "flex h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors",
+                  isActive ? "bg-surface text-ink" : "text-ink-muted hover:bg-surface hover:text-ink"
+                )}
+              >
+                {item.name}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
       {/* Task Create Modal */}
       <TaskCreateModal

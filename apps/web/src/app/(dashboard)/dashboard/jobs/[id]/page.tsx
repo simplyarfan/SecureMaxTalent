@@ -418,7 +418,7 @@ export default function JobDetailClient() {
       )}
 
       {/* Header */}
-      <div className="border-b border-gray-200 px-6 py-4">
+      <div className="border-b border-gray-200 px-4 py-4 sm:px-6">
         {/* Back Link */}
         <Link
           href="/dashboard/jobs"
@@ -429,7 +429,7 @@ export default function JobDetailClient() {
         </Link>
 
         {/* Title Row */}
-        <div className="flex items-start justify-between mb-3">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold text-gray-800 mb-1">{job.title}</h1>
             <div className="flex items-center gap-3">
@@ -519,7 +519,7 @@ export default function JobDetailClient() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowAddCandidateModal(true)}
-                className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-800 border border-gray-200 rounded-md hover:bg-gray-100 transition-colors"
+                className="flex items-center gap-2 whitespace-nowrap px-3 py-1.5 text-sm font-medium text-gray-800 border border-gray-200 rounded-md hover:bg-gray-100 transition-colors"
               >
                 <UserPlus className="w-4 h-4" />
                 Add candidate
@@ -527,7 +527,7 @@ export default function JobDetailClient() {
               <button
                 onClick={handleShare}
                 className={clsx(
-                  "flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-colors",
+                  "flex items-center gap-2 whitespace-nowrap px-3 py-1.5 text-sm font-medium rounded-md transition-colors",
                   copied
                     ? "text-emerald-600 bg-emerald-50 border border-emerald-200"
                     : "text-gray-800 border border-gray-200 hover:bg-gray-100"
@@ -550,7 +550,7 @@ export default function JobDetailClient() {
         </div>
 
         {/* Job Meta Info */}
-        <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
+        <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-500">
           {job.location && (
             <>
               <span>{job.location}</span>
@@ -559,11 +559,11 @@ export default function JobDetailClient() {
           )}
           {formatSalary(job.salaryMin, job.salaryMax) && (
             <>
-              <span className="font-medium text-emerald-600">{formatSalary(job.salaryMin, job.salaryMax)}</span>
+              <span className="whitespace-nowrap font-medium text-emerald-600">{formatSalary(job.salaryMin, job.salaryMax)}</span>
               <span>•</span>
             </>
           )}
-          <span>Created: {formatDate(job.createdAt)}</span>
+          <span className="whitespace-nowrap">Created: {formatDate(job.createdAt)}</span>
           {/* Only show Careers Page Link for ACTIVE jobs that are visible */}
           {job.status === "ACTIVE" && (
             <>
@@ -572,9 +572,9 @@ export default function JobDetailClient() {
                 href={jobPageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+                className="inline-flex items-center gap-1 whitespace-nowrap text-blue-600 hover:underline"
               >
-                Job Page Link
+                View on careers site
                 <ExternalLink className="w-3 h-3" />
               </a>
             </>
@@ -592,7 +592,7 @@ export default function JobDetailClient() {
                 )
               }
               className={clsx(
-                "flex flex-col items-center px-6 py-3 min-w-[90px] rounded-lg border transition-all",
+                "flex min-w-[90px] shrink-0 flex-col items-center whitespace-nowrap rounded-lg border px-5 py-3 transition-all sm:px-6",
                 statusFilter === metric.status
                   ? "border-gray-800 bg-gray-50"
                   : "border-gray-200 hover:bg-gray-50"
@@ -608,14 +608,14 @@ export default function JobDetailClient() {
       </div>
 
       {/* Tabs - SmartRecruiters Style with Green Underline */}
-      <div className="border-b border-gray-200 px-6">
-        <div className="flex items-center gap-8">
+      <div className="border-b border-gray-200 px-4 sm:px-6">
+        <div className="flex items-center gap-6 overflow-x-auto sm:gap-8">
           {tabs.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
               className={clsx(
-                "py-3 text-sm font-medium border-b-2 transition-colors -mb-[1px]",
+                "-mb-[1px] whitespace-nowrap border-b-2 py-3 text-sm font-medium transition-colors",
                 activeTab === tab.key
                   ? "border-emerald-500 text-gray-800"
                   : "border-transparent text-gray-500 hover:text-gray-800"
@@ -628,7 +628,7 @@ export default function JobDetailClient() {
       </div>
 
       {/* Content */}
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {activeTab === "applicants" && (
           <>
             {/* Search Bar - Full Width */}
@@ -673,20 +673,20 @@ export default function JobDetailClient() {
                 )}
               </div>
             ) : (
-              <div className="border border-gray-200 rounded-lg overflow-visible">
+              <div className="overflow-x-auto rounded-lg border border-gray-200">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-gray-200 bg-white">
                       <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
                         Applicant
                       </th>
-                      <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
+                      <th className="hidden px-4 py-3 text-left text-xs font-medium text-gray-500 md:table-cell">
                         Source
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
                         Stage
                       </th>
-                      <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
+                      <th className="hidden px-4 py-3 text-left text-xs font-medium text-gray-500 lg:table-cell">
                         Location
                       </th>
                     </tr>
@@ -745,7 +745,7 @@ export default function JobDetailClient() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="hidden px-4 py-4 md:table-cell">
                           <span className="text-sm text-gray-800">
                             {getSourceDisplay(application.source)}
                           </span>
@@ -858,7 +858,7 @@ export default function JobDetailClient() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="hidden px-4 py-4 lg:table-cell">
                           <div>
                             <div className="text-sm text-gray-800">
                               {application.candidate.location?.split(",")[0] || "Unknown"}

@@ -140,6 +140,8 @@ function CandidatesContent() {
   const [showCommunitiesSection, setShowCommunitiesSection] = useState(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
+  // Filters are collapsed behind a toggle on small screens
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_LIMIT = 20;
 
@@ -335,13 +337,28 @@ function CandidatesContent() {
 
 
   return (
-    <div className="flex min-h-[calc(100vh-56px)]">
-      {/* Left Sidebar - Filters */}
-      <aside className="w-64 border-r border-gray-200 bg-gray-50 flex-shrink-0 overflow-y-auto">
+    <div className="flex min-h-[calc(100vh-56px)] flex-col md:flex-row">
+      {/* Left Sidebar - Filters (collapsible on small screens) */}
+      <aside className="w-full flex-shrink-0 border-b border-gray-200 bg-gray-50 md:w-64 md:overflow-y-auto md:border-b-0 md:border-r">
         <div className="p-4">
           {/* Sidebar Header */}
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-gray-800">Filters</h2>
+          <div className={clsx("flex items-center justify-between", showMobileFilters ? "mb-4" : "mb-0 md:mb-4")}>
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((open) => !open)}
+              className="flex items-center gap-2 text-sm font-semibold text-gray-800 md:pointer-events-none"
+              aria-expanded={showMobileFilters}
+              aria-controls="candidate-filters"
+            >
+              <Filter className="h-4 w-4 text-gray-500 md:hidden" />
+              Filters
+              {hasActiveFilters && (
+                <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-white md:hidden">On</span>
+              )}
+              <ChevronDown
+                className={clsx("h-4 w-4 text-gray-500 transition-transform md:hidden", showMobileFilters && "rotate-180")}
+              />
+            </button>
             {hasActiveFilters && (
               <button
                 onClick={clearAllFilters}
@@ -352,6 +369,7 @@ function CandidatesContent() {
             )}
           </div>
 
+          <div id="candidate-filters" className={clsx(showMobileFilters ? "block" : "hidden", "md:block")}>
           {/* Pipeline Section */}
           <div className="mb-4">
             <button
@@ -549,13 +567,14 @@ function CandidatesContent() {
               </div>
             )}
           </div>
+          </div>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 bg-white overflow-y-auto">
+      <main className="min-w-0 flex-1 overflow-y-auto bg-white p-4 sm:p-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold text-gray-800">All Candidates</h1>
             <p className="text-sm text-gray-500 mt-1">
@@ -649,7 +668,7 @@ function CandidatesContent() {
         )}
 
         {/* Candidates Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50">
@@ -667,16 +686,16 @@ function CandidatesContent() {
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Candidate
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="hidden lg:table-cell text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Email
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="hidden md:table-cell text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Applied To
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="hidden lg:table-cell text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Source
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="hidden xl:table-cell text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Tags
                 </th>
                 <th className="w-12 px-4 py-3"></th>
@@ -754,12 +773,12 @@ function CandidatesContent() {
                           </div>
                         </Link>
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="hidden px-4 py-4 lg:table-cell">
                         <span className="text-sm text-gray-500">
                           {candidate.email}
                         </span>
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="hidden px-4 py-4 md:table-cell">
                         {candidate.applications.length > 0 ? (
                           <div className="flex flex-col gap-1">
                             {candidate.applications.slice(0, 2).map((app) => (
@@ -781,7 +800,7 @@ function CandidatesContent() {
                           <span className="text-sm text-gray-400">No application</span>
                         )}
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="hidden px-4 py-4 lg:table-cell">
                         <div className="flex flex-col gap-1">
                           {/* Source: Careers Portal or Recruiter: [name] */}
                           <span className="text-sm text-gray-500">
@@ -801,7 +820,7 @@ function CandidatesContent() {
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="hidden px-4 py-4 xl:table-cell">
                         <div className="flex items-center gap-1 flex-wrap">
                           {candidate.tags.slice(0, 2).map((tag) => (
                             <span
