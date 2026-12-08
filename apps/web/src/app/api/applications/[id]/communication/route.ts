@@ -48,7 +48,21 @@ export async function GET(
     const emailLogs = await prisma.emailLog.findMany({
       where: { applicationId: id },
       orderBy: { sentAt: "desc" },
+      include: {
+        sentBy: { select: { id: true, fullName: true, avatarUrl: true } },
+      },
     });
+
+    // Shape each log the way the communication tab reads it
+    const communications = emailLogs.map((log) => ({
+      ...log,
+      type: "sent" as const,
+      isFromCandidate: false,
+      sentFromApp: true,
+      from: log.senderEmail,
+      fromName: log.sentBy?.fullName ?? log.senderEmail,
+      to: log.recipientEmail,
+    }));
 
     // Check if Microsoft Graph is connected for the current user
     const microsoftConnected = user.microsoftConnected ?? false;
@@ -56,7 +70,7 @@ export async function GET(
     return NextResponse.json({
       success: true,
       data: {
-        communications: emailLogs,
+        communications,
         microsoftConnected,
       },
     });

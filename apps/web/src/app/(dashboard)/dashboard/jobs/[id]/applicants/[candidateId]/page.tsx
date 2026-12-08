@@ -43,6 +43,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { EmailBodyFrame } from "@/components/ui/EmailBodyFrame";
 import { DocumentViewer } from "@/components/DocumentViewer";
 import { CachedAttachmentViewer } from "@/components/CachedAttachmentViewer";
 import { formatSource } from "@/lib/source-label";
@@ -747,10 +748,9 @@ export default function ApplicantDetailClient() {
                         {selectedEmail?.id === comm.id && (
                           <div className="mt-4 pt-4 border-t" onClick={(e) => e.stopPropagation()}>
                             {comm.body ? (
-                              <div
-                                className="text-sm text-gray-700 mb-4 prose prose-sm max-w-none"
-                                dangerouslySetInnerHTML={{ __html: comm.body }}
-                              />
+                              <div className="mb-4">
+                                <EmailBodyFrame html={comm.body} title={comm.subject || "Email content"} />
+                              </div>
                             ) : comm.bodyPreview ? (
                               <div className="text-sm text-gray-700 mb-4">
                                 <p className="whitespace-pre-wrap">{comm.bodyPreview}</p>
