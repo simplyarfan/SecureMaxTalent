@@ -14,6 +14,8 @@ jobs:
   pr-size:
     name: PR Size Check
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     steps:
       - name: Check PR size
         uses: codelytv/pr-size-labeler@v1
@@ -101,10 +103,15 @@ jobs:
       - name: Lint Web
         run: npm run lint --workspace=web
 
+      # Turbo builds the shared packages (@apex-talent/utils, auth, ...) first
       - name: Build Web
-        run: npm run build --workspace=web
+        run: npx turbo run build --filter=web
         env:
           SKIP_ENV_VALIDATION: true
+          # Placeholders so modules that read these at import time can load during the build
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          JWT_SECRET: ci-build-placeholder-secret-0123456789abcdef
+          PORTAL_JWT_SECRET: ci-build-placeholder-portal-0123456789abcdef
 
   # ============================================
   # Careers Checks (only if Careers changed)
@@ -133,7 +140,12 @@ jobs:
       - name: Lint Careers
         run: npm run lint --workspace=careers
 
+      # Turbo builds the shared packages (@apex-talent/utils, auth, ...) first
       - name: Build Careers
-        run: npm run build --workspace=careers
+        run: npx turbo run build --filter=careers
         env:
           SKIP_ENV_VALIDATION: true
+          # Placeholders so modules that read these at import time can load during the build
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          JWT_SECRET: ci-build-placeholder-secret-0123456789abcdef
+          PORTAL_JWT_SECRET: ci-build-placeholder-portal-0123456789abcdef

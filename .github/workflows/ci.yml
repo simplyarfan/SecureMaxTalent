@@ -138,8 +138,9 @@ jobs:
       - name: Generate Prisma client
         run: npm run db:generate
 
+      # Unit tests only; the Playwright suite runs in the E2E job against running apps
       - name: Run tests
-        run: npm run test
+        run: npx turbo run test --filter=!e2e
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
@@ -182,6 +183,10 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
           NEXT_PUBLIC_CAREERS_URL: http://localhost:3001
           SKIP_ENV_VALIDATION: true
+          # Placeholders so modules that read these at import time can load during the build
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          JWT_SECRET: ci-build-placeholder-secret-0123456789abcdef
+          PORTAL_JWT_SECRET: ci-build-placeholder-portal-0123456789abcdef
 
   # ============================================
   # E2E Tests (Playwright)
