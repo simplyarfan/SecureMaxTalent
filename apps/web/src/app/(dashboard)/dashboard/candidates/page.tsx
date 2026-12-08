@@ -834,8 +834,8 @@ function CandidatesContent() {
                           {/* Source: Careers Portal or Recruiter: [name] */}
                           <span className="text-sm text-gray-500">
                             {candidate.addedBy
-                              ? `Recruiter: ${candidate.addedBy.fullName}`
-                              : "Careers Portal"}
+                              ? `Added by ${candidate.addedBy.fullName}`
+                              : "Careers site"}
                           </span>
                           {/* Registration status: based on accountId */}
                           {candidate.accountId ? (

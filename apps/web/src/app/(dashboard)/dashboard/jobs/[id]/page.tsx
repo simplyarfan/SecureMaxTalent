@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { JobDetailSkeleton } from "@/components/ui/Skeleton";
 import AddExistingCandidateModal from "@/components/modals/AddExistingCandidateModal";
+import { formatSource } from "@/lib/source-label";
 
 // Types
 interface Candidate {
@@ -332,11 +333,6 @@ export default function JobDetailClient() {
   };
 
   // Get source display text
-  const getSourceDisplay = (source?: string) => {
-    if (!source || source === "DIRECT") return "Direct Apply";
-    if (source === "RECRUITER") return "Recruiter";
-    return "Direct Apply"; // Default fallback
-  };
 
   // Show skeleton while loading
   if (!jobData) {
@@ -747,7 +743,7 @@ export default function JobDetailClient() {
                         </td>
                         <td className="hidden px-4 py-4 md:table-cell">
                           <span className="text-sm text-gray-800">
-                            {getSourceDisplay(application.source)}
+                            {formatSource(application.source)}
                           </span>
                         </td>
                         <td className="px-4 py-4">
