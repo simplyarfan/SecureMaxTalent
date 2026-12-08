@@ -1,9 +1,8 @@
-import { getAppliedJobIds } from "@/lib/portal-auth";
-import JobDetailClient from "./JobDetailClient";
+import { redirect } from "next/navigation";
 
-export default async function PortalJobDetailPage() {
-  // Fetch applied job IDs server-side to avoid flash of "Apply Now" button
-  const appliedJobIds = await getAppliedJobIds();
-
-  return <JobDetailClient initialAppliedJobIds={appliedJobIds} />;
+// There is one job page and one apply flow for everyone: /jobs/[id].
+// Signed-in candidates see "Apply Now" there; this path stays for old links.
+export default async function PortalJobDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  redirect(`/jobs/${encodeURIComponent(id)}`);
 }

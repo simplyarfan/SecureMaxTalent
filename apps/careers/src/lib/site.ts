@@ -12,3 +12,6 @@ export const companyLinks = {
   linkedin: "https://www.linkedin.com/company/securemax",
   x: "https://twitter.com/SecureMax_KSA",
 };
+
+// The staff (HR) app. Its sign-in is separate from the candidate portal.
+export const STAFF_APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");

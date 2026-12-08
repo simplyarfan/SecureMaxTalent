@@ -80,8 +80,8 @@ function RegisterContent() {
         throw new Error(result.error || "Failed to create account");
       }
 
-      // Redirect to onboarding for new users
-      router.push("/portal/onboarding");
+      // New users add their CV next, then continue where they came from
+      router.push(`/portal/onboarding${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ""}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create account");

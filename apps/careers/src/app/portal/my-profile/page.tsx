@@ -29,52 +29,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { clsx } from "clsx";
-import mammoth from "mammoth";
-import { CVReviewPane } from "@apex-talent/ui";
-import type { CVParsedData } from "@apex-talent/ui";
 import { PortalLayout } from "@/components/PortalLayout";
-
-interface ParsedCVDataType {
-  fullName: string;
-  email: string;
-  phone?: string;
-  location?: string;
-  linkedinUrl?: string;
-  portfolioUrl?: string;
-  summary?: string;
-  currentTitle?: string;
-  currentCompany?: string;
-  experienceYears?: number;
-  skills: string[];
-  experience: {
-    title: string;
-    company: string;
-    location?: string;
-    startDate?: string;
-    endDate?: string;
-    isCurrent: boolean;
-    description?: string;
-    achievements: string[];
-    skills: string[];
-  }[];
-  education: {
-    institution: string;
-    degree?: string;
-    field?: string;
-    startDate?: string;
-    endDate?: string;
-    grade?: string;
-    achievements: string[];
-  }[];
-  certifications: {
-    name: string;
-    issuer?: string;
-    issueDate?: string;
-    expiryDate?: string;
-    credentialId?: string;
-    credentialUrl?: string;
-  }[];
-}
 
 interface Education {
   id: string;
@@ -169,10 +124,6 @@ export default function MyProfileClient() {
   const [cvValidationError, setCvValidationError] = useState<string | null>(null);
   const [cvFileName, setCvFileName] = useState<string | null>(null);
 
-  // CV Review states - for showing parsed data before saving
-  const [showCVReviewModal, setShowCVReviewModal] = useState(false);
-  const [parsedCVData, setParsedCVData] = useState<ParsedCVDataType | null>(null);
-  const [pendingCVFile, setPendingCVFile] = useState<File | null>(null);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -269,17 +220,13 @@ export default function MyProfileClient() {
     }
   };
 
+  // Save the CV exactly as uploaded. Nothing is read or extracted from it.
   const handleCVUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type and size
-    const allowedTypes = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
-    if (!allowedTypes.includes(file.type)) {
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    if (!["pdf", "doc", "docx"].includes(ext)) {
       setSaveMessage({ type: "error", text: "Please upload a PDF, DOC, or DOCX file." });
       return;
     }
@@ -288,114 +235,36 @@ export default function MyProfileClient() {
       return;
     }
 
-    // Set file name and start validation
     setCvFileName(file.name);
-    setCvValidationStatus('validating');
+    setCvValidationStatus("valid");
     setCvValidationError(null);
-    setSaveMessage(null);
-
-    try {
-      // Step 1: Parse CV with parseOnly=true (validates and extracts data without saving)
-      const formDataUpload = new FormData();
-      formDataUpload.append("file", file);
-      formDataUpload.append("parseOnly", "true");
-
-      const response = await fetch("/api/portal/my-profile/cv", {
-        method: "POST",
-        body: formDataUpload,
-      });
-
-      const result = await safeJsonParse(response) as { success: boolean; data?: { parsed: ParsedCVDataType }; error?: string };
-
-      if (!response.ok || !result.success) {
-        setCvValidationStatus('invalid');
-        setCvValidationError(result.error || "This doesn't appear to be a valid CV/resume.");
-        if (fileInputRef.current) {
-          fileInputRef.current.value = "";
-        }
-        return;
-      }
-
-      // Validation passed - show review modal with parsed data
-      setCvValidationStatus('valid');
-      setParsedCVData(result.data?.parsed || null);
-      setPendingCVFile(file);
-      setShowCVReviewModal(true);
-    } catch (err) {
-      setCvValidationStatus('idle');
-      setCvFileName(null);
-      setSaveMessage({
-        type: "error",
-        text: err instanceof Error ? err.message : "Failed to parse CV",
-      });
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    }
-  };
-
-  // Handle saving the CV after user reviews the parsed data
-  const handleConfirmCVSave = async (editedData: ParsedCVDataType) => {
-    if (!pendingCVFile) return;
-
     setIsUploadingCV(true);
     setSaveMessage(null);
 
     try {
-      const formDataUpload = new FormData();
-      formDataUpload.append("file", pendingCVFile);
-      formDataUpload.append("parsedData", JSON.stringify(editedData));
-
-      const response = await fetch("/api/portal/my-profile/cv", {
-        method: "POST",
-        body: formDataUpload,
-      });
-
-      const result = await safeJsonParse(response) as { success: boolean; warnings?: string[]; error?: string };
+      const body = new FormData();
+      body.append("cv", file);
+      const response = await fetch("/api/portal/my-profile/cv", { method: "POST", body });
+      const result = (await safeJsonParse(response)) as { success: boolean; error?: string };
 
       if (!response.ok || !result.success) {
-        throw new Error(result.error || "Failed to upload CV");
+        setCvValidationStatus("invalid");
+        setCvValidationError(result.error || "We couldn't save this file.");
+        return;
       }
 
-      // Check if there were any warnings (partial failures)
-      if (result.warnings && result.warnings.length > 0) {
-        setSaveMessage({
-          type: "warning",
-          text: `CV uploaded successfully! ${result.warnings.join(" ")}`,
-        });
-      } else {
-        setSaveMessage({ type: "success", text: "CV uploaded and profile updated!" });
-      }
-
-      // Reset states
-      setShowCVReviewModal(false);
-      setParsedCVData(null);
-      setPendingCVFile(null);
-      setCvValidationStatus('idle');
+      setSaveMessage({ type: "success", text: "CV saved. It will be used when you apply." });
+      setCvValidationStatus("idle");
       setCvFileName(null);
       mutate();
     } catch (err) {
-      setSaveMessage({
-        type: "error",
-        text: err instanceof Error ? err.message : "Failed to upload CV",
-      });
+      setCvValidationStatus("invalid");
+      setCvValidationError(err instanceof Error ? err.message : "Failed to upload CV");
     } finally {
       setIsUploadingCV(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
-    }
-  };
-
-  // Cancel CV review
-  const handleCancelCVReview = () => {
-    setShowCVReviewModal(false);
-    setParsedCVData(null);
-    setPendingCVFile(null);
-    setCvValidationStatus('idle');
-    setCvFileName(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
     }
   };
 
@@ -720,9 +589,9 @@ export default function MyProfileClient() {
                         cvValidationStatus === 'valid' ? "text-green-600" :
                         "text-red-600"
                       )}>
-                        {cvValidationStatus === 'validating' && "Checking document..."}
-                        {cvValidationStatus === 'valid' && isUploadingCV && "Parsing CV and updating profile..."}
-                        {cvValidationStatus === 'valid' && !isUploadingCV && "Valid CV detected"}
+                        {cvValidationStatus === 'validating' && "Uploading..."}
+                        {cvValidationStatus === 'valid' && isUploadingCV && "Uploading your CV..."}
+                        {cvValidationStatus === 'valid' && !isUploadingCV && "Saving..."}
                         {cvValidationStatus === 'invalid' && "Invalid document"}
                       </p>
                     </div>
@@ -777,9 +646,9 @@ export default function MyProfileClient() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {profile.resumeUrl && (
+                    {profile.resumeFileName && (
                       <a
-                        href={profile.resumeUrl}
+                        href="/api/portal/my-profile/cv/file"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5 rounded-lg transition-colors"
@@ -1296,17 +1165,6 @@ export default function MyProfileClient() {
           />
         )}
 
-        {/* CV Review Modal */}
-        {showCVReviewModal && parsedCVData && (
-          <CVReviewModal
-            parsedData={parsedCVData}
-            fileName={cvFileName || "CV"}
-            file={pendingCVFile}
-            isUploading={isUploadingCV}
-            onConfirm={handleConfirmCVSave}
-            onCancel={handleCancelCVReview}
-          />
-        )}
       </div>
     </PortalLayout>
   );
@@ -1660,137 +1518,6 @@ function CertificationFormModal({
           >
             {certification ? "Update" : "Add"} Certification
           </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// CV Review Modal Component - Dual-pane: CV preview on left, editable fields on right
-function CVReviewModal({
-  parsedData,
-  fileName,
-  file,
-  isUploading,
-  onConfirm,
-  onCancel,
-}: {
-  parsedData: ParsedCVDataType;
-  fileName: string;
-  file: File | null;
-  isUploading: boolean;
-  onConfirm: (data: ParsedCVDataType) => void;
-  onCancel: () => void;
-}) {
-  const [editedData, setEditedData] = useState<ParsedCVDataType>(parsedData);
-  const [cvPreviewUrl, setCvPreviewUrl] = useState<string | null>(null);
-  const [previewType, setPreviewType] = useState<"pdf" | "html" | null>(null);
-
-  useEffect(() => {
-    if (!file) {
-      setCvPreviewUrl(null);
-      setPreviewType(null);
-      return;
-    }
-
-    if (file.type === "application/pdf") {
-      const url = URL.createObjectURL(file);
-      setCvPreviewUrl(url);
-      setPreviewType("pdf");
-      return () => URL.revokeObjectURL(url);
-    }
-
-    if (
-      file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-      file.type === "application/msword"
-    ) {
-      let revoke: (() => void) | undefined;
-      file.arrayBuffer().then((arrayBuffer) => {
-        return mammoth.convertToHtml({ arrayBuffer });
-      }).then((result) => {
-        const html = `<!DOCTYPE html><html><head><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:24px;line-height:1.6;color:#1f2937;max-width:100%;font-size:14px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #d1d5db;padding:6px 10px}h1,h2,h3{margin-top:1em}ul,ol{padding-left:1.5em}p{margin:0.5em 0}</style></head><body>${result.value}</body></html>`;
-        const blob = new Blob([html], { type: "text/html" });
-        const url = URL.createObjectURL(blob);
-        setCvPreviewUrl(url);
-        setPreviewType("html");
-        revoke = () => URL.revokeObjectURL(url);
-      }).catch(() => {
-        setCvPreviewUrl(null);
-        setPreviewType(null);
-      });
-      return () => { revoke?.(); };
-    }
-
-    setCvPreviewUrl(null);
-    setPreviewType(null);
-  }, [file]);
-
-  const hasPreview = !!cvPreviewUrl;
-
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className={clsx(
-        "bg-white rounded-xl w-full max-h-[90vh] overflow-hidden flex flex-col",
-        hasPreview ? "max-w-7xl" : "max-w-3xl"
-      )}>
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 flex-shrink-0">
-          <div>
-            <h3 className="text-lg font-semibold text-slate-900">Review Parsed CV Data</h3>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Verify and edit the information extracted from <span className="font-medium">{fileName}</span>
-            </p>
-          </div>
-          <button
-            onClick={onCancel}
-            disabled={isUploading}
-            className="p-2 text-slate-400 hover:text-slate-600 rounded disabled:opacity-50"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Body — dual pane */}
-        <div className={clsx(
-          "flex-1 overflow-hidden p-6",
-          hasPreview ? "flex flex-col md:flex-row gap-6" : "flex flex-col"
-        )}>
-          {/* Left pane: Document preview */}
-          {hasPreview && cvPreviewUrl ? (
-            <div className="w-full md:w-1/2 flex-shrink-0 border border-slate-200 rounded-lg overflow-hidden bg-slate-100 min-h-[400px] relative">
-              {previewType === "pdf" ? (
-                <div className="absolute inset-0 overflow-hidden">
-                  <iframe
-                    src={`${cvPreviewUrl}#navpanes=0&scrollbar=1&view=FitH`}
-                    title="CV Preview"
-                    className="w-full border-0"
-                    style={{ height: "calc(100% + 40px)", marginTop: "-40px" }}
-                  />
-                </div>
-              ) : (
-                <iframe
-                  src={cvPreviewUrl}
-                  title="CV Preview"
-                  className="absolute inset-0 w-full h-full border-0"
-                  sandbox="allow-same-origin"
-                />
-              )}
-            </div>
-          ) : null}
-
-          {/* Right pane: CVReviewPane */}
-          <div className={clsx(
-            "flex-1 min-w-0 min-h-0",
-            hasPreview && "overflow-hidden"
-          )}>
-            <CVReviewPane
-              parsedData={editedData as CVParsedData}
-              onDataChange={(updated) => setEditedData(updated as unknown as ParsedCVDataType)}
-              onConfirm={() => onConfirm(editedData)}
-              isSubmitting={isUploading}
-              confirmLabel="Save to Profile"
-            />
-          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { companyLinks } from "@/lib/site";
+import { companyLinks, STAFF_APP_URL } from "@/lib/site";
 
 /** Dark footer, as on the company website. */
 export function SiteFooter() {
@@ -52,6 +52,9 @@ export function SiteFooter() {
           <ul className="flex gap-5">
             <li><Link href="/legal/privacy" className="transition-colors hover:text-white">Privacy policy</Link></li>
             <li><Link href="/legal/terms" className="transition-colors hover:text-white">Terms of use</Link></li>
+            {STAFF_APP_URL && (
+              <li><a href={`${STAFF_APP_URL}/login`} className="transition-colors hover:text-white">Staff sign in</a></li>
+            )}
           </ul>
           <div className="flex gap-2">
             <a

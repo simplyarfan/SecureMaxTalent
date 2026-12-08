@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Globe,
-  Users,
   ChevronRight,
   Shield,
   Send,
@@ -170,7 +169,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
     isLoggedIn ? "/api/portal/my-profile" : null
   );
 
-  const hasProfile = profileData?.success && profileData?.data;
+  const savedCvName = profileData?.data?.resumeFileName || null;
 
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [showGuestModal, setShowGuestModal] = useState(false);
@@ -193,17 +192,15 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       return;
     }
 
-    if (!hasProfile) {
-      const returnUrl = encodeURIComponent(jobPageUrl);
-      router.push(`/portal/my-profile?returnUrl=${returnUrl}`);
-      return;
-    }
-
     setShowApplyModal(true);
   };
 
   const handleSubmitApplication = async () => {
     if (!job || !profileData?.data) return;
+    if (!cvFile && !savedCvName) {
+      setApplyError("Please attach your CV");
+      return;
+    }
 
     setIsSubmitting(true);
     setApplyError("");
@@ -752,17 +749,10 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                     Loading...
                   </>
                 ) : isLoggedIn ? (
-                  hasProfile ? (
-                    <>
-                      <Send className="w-5 h-5" />
-                      Apply Now
-                    </>
-                  ) : (
-                    <>
-                      <Users className="w-5 h-5" />
-                      Create Profile & Apply
-                    </>
-                  )
+                  <>
+                    <Send className="w-5 h-5" />
+                    Apply Now
+                  </>
                 ) : (
                   <>
                     <Shield className="w-5 h-5" />
@@ -798,11 +788,6 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 </div>
               )}
 
-              {isLoggedIn && !hasProfile && !profileLoading && (
-                <p className="mt-4 text-sm text-slate-500 text-center">
-                  Complete your profile to apply
-                </p>
-              )}
 
               {/* Share Action */}
               <div className="flex items-center justify-center mt-6 pt-6 border-t border-slate-100">
@@ -895,15 +880,10 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 <Loader2 className="w-5 h-5 animate-spin" />
                 Loading...
               </>
-            ) : hasProfile ? (
+            ) : (
               <>
                 <Send className="w-5 h-5" />
                 Apply Now
-              </>
-            ) : (
-              <>
-                <Users className="w-5 h-5" />
-                Create Profile & Apply
               </>
             )}
           </button>
@@ -968,19 +948,17 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               {/* CV Upload Section */}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  CV / Resume <span className="text-slate-400 font-normal">(Recommended)</span>
+                  CV {savedCvName ? <span className="text-slate-400 font-normal">(saved CV is used unless you upload another)</span> : <span className="text-primary-600">*</span>}
                 </label>
 
                 {/* Show existing profile resume if no new file selected */}
-                {!cvFile && profileData.data.attachments && profileData.data.attachments.length > 0 && (
+                {!cvFile && savedCvName && (
                   <div className="bg-green-50 rounded-lg p-4 flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
                       <FileText className="w-5 h-5 text-green-600" />
                       <div>
-                        <p className="text-xs text-green-600 uppercase tracking-wide">Profile resume</p>
-                        <p className="text-sm font-medium text-green-900">
-                          {profileData.data.attachments[0].fileName}
-                        </p>
+                        <p className="text-xs text-green-600 uppercase tracking-wide">Your saved CV</p>
+                        <p className="text-sm font-medium text-green-900">{savedCvName}</p>
                       </div>
                     </div>
                   </div>
@@ -1027,8 +1005,8 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                     <div>
                       <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
                       <p className="text-sm text-slate-600">
-                        {profileData.data.attachments?.length
-                          ? "Upload a different CV to use for this application"
+                        {savedCvName
+                          ? "Upload a different CV for this application"
                           : "Upload your CV (PDF, DOC, DOCX)"}
                       </p>
                       <p className="text-xs text-slate-400 mt-1">Max 10MB</p>
@@ -1036,12 +1014,8 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   )}
                 </div>
 
-                {/* Hint about CV parsing */}
-                <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
-                  <Zap className="w-3 h-3" />
-                  {profileData.data.attachments?.length
-                    ? "Upload a tailored CV or use your profile resume above"
-                    : "We'll extract your experience and skills from your CV"}
+                <p className="text-xs text-slate-500 mt-2">
+                  The hiring team sees your CV exactly as you upload it.
                 </p>
               </div>
 
@@ -1094,7 +1068,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       {/* Guest Application Modal */}
       {showGuestModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 pb-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">

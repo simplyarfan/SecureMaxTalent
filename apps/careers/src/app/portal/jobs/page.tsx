@@ -321,7 +321,7 @@ export default function PortalJobsClient() {
                 {jobs.map((job) => (
                   <Link
                     key={job.id}
-                    href={`/portal/jobs/${job.id}`}
+                    href={`/jobs/${job.id}`}
                     className="group block bg-white rounded-2xl border border-slate-200 p-6 hover:border-primary hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
                   >
                     <div className="flex items-start gap-4">

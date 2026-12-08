@@ -8,7 +8,6 @@
  * - cache: PostgreSQL-backed distributed caching with in-memory L1
  * - rate-limit: In-memory rate limiting
  * - storage: OneDrive file storage
- * - parsers: Document parsing (PDF, DOCX)
  * - email: SMTP email helpers
  * - oauth: Candidate portal OAuth helpers
  *
@@ -18,7 +17,6 @@
  * import { cacheGet, CACHE_KEYS } from '@apex-talent/utils/cache';
  * import { checkRateLimit } from '@apex-talent/utils/rate-limit';
  * import { uploadFile } from '@apex-talent/utils/storage';
- * import { parseDocument } from '@apex-talent/utils/parsers';
  */
 
 // ============================================

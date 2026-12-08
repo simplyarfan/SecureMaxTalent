@@ -31,11 +31,6 @@
       "require": "./dist/storage/index.js",
       "types": "./dist/storage/index.d.ts"
     },
-    "./parsers": {
-      "import": "./dist/parsers/index.mjs",
-      "require": "./dist/parsers/index.js",
-      "types": "./dist/parsers/index.d.ts"
-    },
     "./email": {
       "import": "./dist/email/index.mjs",
       "require": "./dist/email/index.js",
@@ -59,10 +54,7 @@
     "@neondatabase/serverless": "^1.0.2",
     "@prisma/adapter-neon": "^7.4.0",
     "bufferutil": "^4.1.0",
-    "mammoth": "^1.11.0",
     "nodemailer": "^6.9.16",
-    "pdfjs-dist": "^5.4.624",
-    "unpdf": "^1.4.0",
     "utf-8-validate": "^6.0.6",
     "ws": "^8.19.0"
   },
