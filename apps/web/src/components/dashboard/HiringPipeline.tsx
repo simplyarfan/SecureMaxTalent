@@ -21,7 +21,7 @@ const defaultStages: PipelineStage[] = [
   { name: "Screening", count: 0, color: "text-blue-600", bgColor: "bg-blue-100" },
   { name: "Interview", count: 0, color: "text-purple-600", bgColor: "bg-purple-100" },
   { name: "Offer", count: 0, color: "text-amber-600", bgColor: "bg-amber-100" },
-  { name: "Hired", count: 0, color: "text-emerald-600", bgColor: "bg-emerald-100" },
+  { name: "Hired", count: 0, color: "text-emerald-700", bgColor: "bg-emerald-100" },
 ];
 
 export function HiringPipeline({ stages = defaultStages, isLoading = false }: HiringPipelineProps) {

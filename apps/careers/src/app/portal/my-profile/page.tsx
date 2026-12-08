@@ -598,6 +598,8 @@ export default function MyProfileClient() {
                     {cvValidationStatus !== 'validating' && !isUploadingCV && (
                       <button
                         onClick={handleRemoveCV}
+                        aria-label="Remove CV"
+                        type="button"
                         className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                       >
                         <X className="w-4 h-4" />
@@ -888,6 +890,8 @@ export default function MyProfileClient() {
                     {skill}
                     <button
                       onClick={() => handleRemoveSkill(skill)}
+                      aria-label={`Remove ${skill}`}
+                      type="button"
                       className="text-slate-400 hover:text-red-500"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -940,11 +944,14 @@ export default function MyProfileClient() {
                               setShowExperienceForm(true);
                             }}
                             className="p-1.5 text-slate-400 hover:text-primary rounded"
+                            aria-label="Edit experience"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteExperience(exp.id)}
+                            aria-label="Delete experience"
+                            type="button"
                             className="p-1.5 text-slate-400 hover:text-red-500 rounded"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1001,11 +1008,14 @@ export default function MyProfileClient() {
                               setShowEducationForm(true);
                             }}
                             className="p-1.5 text-slate-400 hover:text-primary rounded"
+                            aria-label="Edit education"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteEducation(edu.id)}
+                            aria-label="Delete education"
+                            type="button"
                             className="p-1.5 text-slate-400 hover:text-red-500 rounded"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1084,11 +1094,14 @@ export default function MyProfileClient() {
                               setShowCertificationForm(true);
                             }}
                             className="p-1.5 text-slate-400 hover:text-primary rounded"
+                            aria-label="Edit certification"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteCertification(cert.id)}
+                            aria-label="Delete certification"
+                            type="button"
                             className="p-1.5 text-slate-400 hover:text-red-500 rounded"
                           >
                             <Trash2 className="w-4 h-4" />

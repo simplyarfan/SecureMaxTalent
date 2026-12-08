@@ -37,7 +37,7 @@ export default function SuccessModal({
     success: {
       Icon: CheckCircle,
       bgColor: "bg-emerald-50",
-      iconColor: "text-emerald-600",
+      iconColor: "text-emerald-700",
       ringColor: "ring-emerald-600/20",
     },
     error: {

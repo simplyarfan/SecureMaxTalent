@@ -7,14 +7,15 @@
  * Used in candidates, jobs, and modal components
  */
 export const avatarColors = [
-  "bg-primary-600",
-  "bg-indigo-500",
-  "bg-amber-500",
-  "bg-red-500",
-  "bg-violet-500",
-  "bg-[#EC4899]",
-  "bg-emerald-500",
-  "bg-blue-500",
+  // Darker shades so white initials meet WCAG AA contrast
+  "bg-primary-700",
+  "bg-indigo-600",
+  "bg-amber-700",
+  "bg-red-700",
+  "bg-violet-600",
+  "bg-pink-600",
+  "bg-emerald-700",
+  "bg-blue-600",
 ];
 
 /**

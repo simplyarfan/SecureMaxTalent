@@ -525,7 +525,7 @@ export default function JobDetailClient() {
                 className={clsx(
                   "flex items-center gap-2 whitespace-nowrap px-3 py-1.5 text-sm font-medium rounded-md transition-colors",
                   copied
-                    ? "text-emerald-600 bg-emerald-50 border border-emerald-200"
+                    ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
                     : "text-gray-800 border border-gray-200 hover:bg-gray-100"
                 )}
               >
@@ -555,7 +555,7 @@ export default function JobDetailClient() {
           )}
           {formatSalary(job.salaryMin, job.salaryMax) && (
             <>
-              <span className="whitespace-nowrap font-medium text-emerald-600">{formatSalary(job.salaryMin, job.salaryMax)}</span>
+              <span className="whitespace-nowrap font-medium text-emerald-700">{formatSalary(job.salaryMin, job.salaryMax)}</span>
               <span>•</span>
             </>
           )}
@@ -723,7 +723,7 @@ export default function JobDetailClient() {
                                     Unregistered
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-600 border border-emerald-100">
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
                                     Registered
                                   </span>
                                 )}
@@ -907,7 +907,7 @@ export default function JobDetailClient() {
                 {(job.salaryMin || job.salaryMax) && (
                   <div className="bg-white rounded-lg p-4 border border-slate-100 shadow-sm">
                     <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Salary</p>
-                    <p className="text-sm font-semibold text-emerald-600">
+                    <p className="text-sm font-semibold text-emerald-700">
                       {formatSalary(job.salaryMin, job.salaryMax)}
                     </p>
                   </div>

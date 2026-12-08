@@ -563,7 +563,7 @@ export default function ApplicantDetailClient() {
                     Unregistered
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-100">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
                     Registered
                   </span>
                 )}
@@ -1861,7 +1861,7 @@ export default function ApplicantDetailClient() {
                   {hasResume && (
                     <div className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                        <FileText className="h-4 w-4 text-blue-600 flex-shrink-0" />
                         <span className="text-sm text-gray-700 truncate">
                           {candidate.resumeFileName || "Resume"}
                         </span>

@@ -200,6 +200,7 @@ function RegisterContent() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -247,6 +248,7 @@ function RegisterContent() {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition-colors"
                 >
                   {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -263,11 +265,11 @@ function RegisterContent() {
             {/* Terms Agreement */}
             <p className="text-xs text-slate-500 mt-4">
               By creating an account, you agree to our{" "}
-              <Link href="/legal/terms" className="text-primary hover:underline">
+              <Link href="/legal/terms" className="text-primary underline underline-offset-2">
                 Terms of Service
               </Link>{" "}
               and{" "}
-              <Link href="/legal/privacy" className="text-primary hover:underline">
+              <Link href="/legal/privacy" className="text-primary underline underline-offset-2">
                 Privacy Policy
               </Link>
               .

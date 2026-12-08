@@ -56,7 +56,7 @@ const colorMap = {
   review: {
     bg: "bg-blue-50",
     text: "text-blue-600",
-    icon: "text-blue-500",
+    icon: "text-blue-600",
     border: "border-blue-100",
   },
   approval: {

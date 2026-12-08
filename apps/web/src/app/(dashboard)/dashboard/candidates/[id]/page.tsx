@@ -351,8 +351,7 @@ export default function CandidateDetailClient() {
         <div className="mb-4 flex flex-wrap items-center gap-3 sm:gap-4">
           <Link
             href="/dashboard/candidates"
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-          >
+            className="p-2 hover:bg-gray-100 rounded-lg transition-colors" aria-label="Back to candidates">
             <ArrowLeft className="w-5 h-5 text-gray-500" />
           </Link>
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
@@ -485,7 +484,7 @@ export default function CandidateDetailClient() {
                             <p className="text-sm text-gray-500">{exp.company}</p>
                           </div>
                           {exp.isCurrent && (
-                            <span className="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-600 rounded-full">
+                            <span className="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-700 rounded-full">
                               Current
                             </span>
                           )}
@@ -684,7 +683,7 @@ export default function CandidateDetailClient() {
                         <span
                           className={clsx(
                             "px-2.5 py-1 text-xs font-medium rounded-full",
-                            interview.status === "COMPLETED" && "bg-emerald-100 text-emerald-600",
+                            interview.status === "COMPLETED" && "bg-emerald-100 text-emerald-700",
                             interview.status === "SCHEDULED" && "bg-blue-100 text-blue-600",
                             interview.status === "CANCELLED" && "bg-primary-100 text-primary-600"
                           )}
@@ -798,7 +797,7 @@ export default function CandidateDetailClient() {
             <div className="space-y-2 mb-4">
               <a
                 href={`mailto:${candidate.email}`}
-                className="flex items-center gap-2 text-sm text-blue-500 hover:underline"
+                className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
               >
                 <Mail className="w-4 h-4" />
                 {candidate.email}
@@ -806,7 +805,7 @@ export default function CandidateDetailClient() {
               {candidate.phone && (
                 <a
                   href={`tel:${candidate.phone}`}
-                  className="flex items-center gap-2 text-sm text-blue-500 hover:underline"
+                  className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
                 >
                   <Phone className="w-4 h-4" />
                   {candidate.phone}
@@ -823,7 +822,7 @@ export default function CandidateDetailClient() {
                   href={ensureAbsoluteUrl(candidate.linkedinUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-sm text-blue-500 hover:underline"
+                  className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
                 >
                   <Linkedin className="w-4 h-4" />
                   LinkedIn Profile
@@ -834,7 +833,7 @@ export default function CandidateDetailClient() {
                   href={ensureAbsoluteUrl(candidate.portfolioUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-sm text-blue-500 hover:underline"
+                  className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
                 >
                   {isGitHubUrl(candidate.portfolioUrl) ? (
                     <>

@@ -58,7 +58,7 @@ const getNotificationIcon = (type: string) => {
     case "INTERVIEW_CANCELLED":
       return <XCircle className={`${iconClass} text-red-500`} />;
     case "APPLICATION_RECEIVED":
-      return <FileText className={`${iconClass} text-blue-500`} />;
+      return <FileText className={`${iconClass} text-blue-600`} />;
     case "CANDIDATE_STATUS_CHANGED":
       return <RefreshCw className={`${iconClass} text-cyan-500`} />;
     case "CANDIDATE_REJECTED":
@@ -77,7 +77,7 @@ const getNotificationIcon = (type: string) => {
     case "OFFER_DECLINED":
       return <XCircle className={`${iconClass} text-red-500`} />;
     case "NEW_MESSAGE":
-      return <MessageSquare className={`${iconClass} text-blue-500`} />;
+      return <MessageSquare className={`${iconClass} text-blue-600`} />;
     case "EMAIL_SENT":
       return <Send className={`${iconClass} text-sky-500`} />;
     case "JOB_PUBLISHED":

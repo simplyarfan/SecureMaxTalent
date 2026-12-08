@@ -307,7 +307,7 @@ export default function JobsClient() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return "text-emerald-600";
+        return "text-emerald-700";
       case "DRAFT":
         return "text-gray-500";
       case "CLOSED":
@@ -351,7 +351,7 @@ export default function JobsClient() {
   const getVisibilityStyle = (visibility: string) => {
     switch (visibility) {
       case "PUBLIC":
-        return { bg: "bg-emerald-50", text: "text-emerald-600", label: "Public" };
+        return { bg: "bg-emerald-50", text: "text-emerald-700", label: "Public" };
       case "PRIVATE":
         return { bg: "bg-gray-100", text: "text-gray-500", label: "Private" };
       case "INTERNAL":
@@ -564,7 +564,7 @@ export default function JobsClient() {
         {hasActiveFilters && (
           <button
             onClick={clearAllFilters}
-            className="px-3 py-1.5 text-sm text-blue-500 hover:underline"
+            className="px-3 py-1.5 text-sm text-blue-600 hover:underline"
           >
             Clear all
           </button>

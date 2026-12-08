@@ -700,6 +700,7 @@ function CandidatesContent() {
                       filteredCandidates.length > 0
                     }
                     onChange={toggleSelectAll}
+                    aria-label="Select all candidates"
                     className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
                   />
                 </th>
@@ -762,6 +763,7 @@ function CandidatesContent() {
                           type="checkbox"
                           checked={selectedCandidates.includes(candidate.id)}
                           onChange={() => toggleSelect(candidate.id)}
+                          aria-label={`Select ${candidate.fullName}`}
                           className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
                         />
                       </td>
@@ -777,7 +779,7 @@ function CandidatesContent() {
                           <div
                             className={clsx(
                               "w-10 h-10 rounded-full text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
-                              !candidate.accountId ? "bg-amber-500" : getAvatarColor(candidate.id)
+                              !candidate.accountId ? "bg-amber-700" : getAvatarColor(candidate.id)
                             )}
                           >
                             {getInitials(candidate.fullName)}
@@ -812,7 +814,7 @@ function CandidatesContent() {
                               <div key={app.id} className="flex items-center gap-2">
                                 <Link
                                   href={`/dashboard/jobs/${app.job.id}`}
-                                  className="truncate text-sm text-blue-500 hover:underline"
+                                  className="truncate text-sm text-blue-600 hover:underline"
                                 >
                                   {app.job.title}
                                 </Link>

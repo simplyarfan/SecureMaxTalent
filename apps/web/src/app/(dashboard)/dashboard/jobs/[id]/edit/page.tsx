@@ -487,8 +487,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
             <div className="flex items-center gap-4">
               <Link
                 href="/dashboard/jobs"
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-              >
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors" aria-label="Back to jobs">
                 <ArrowLeft className="w-5 h-5 text-gray-500" />
               </Link>
               <div>
@@ -609,7 +608,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
                 {/* Response textarea */}
                 <div className="bg-white/50 rounded-lg p-4 border border-amber-500/30">
-                  <label className="block text-sm font-medium text-amber-800 mb-2">
+                  <label htmlFor="job-title" className="block text-sm font-medium text-amber-800 mb-2">
                     Your Response (optional)
                   </label>
                   <textarea
@@ -643,6 +642,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   </label>
                   <input
                     type="text"
+                    id="job-title"
                     name="title"
                     value={formData.title}
                     onChange={handleInputChange}
@@ -658,10 +658,11 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="job-department" className="block text-sm font-medium text-gray-700 mb-1">
                     Department <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="job-department"
                     name="department"
                     value={formData.department}
                     onChange={handleInputChange}
@@ -683,10 +684,11 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="job-employmentType" className="block text-sm font-medium text-gray-700 mb-1">
                     Employment Type <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="job-employmentType"
                     name="employmentType"
                     value={formData.employmentType}
                     onChange={handleInputChange}
@@ -738,10 +740,11 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="job-salaryCurrency" className="block text-sm font-medium text-gray-700 mb-1">
                     Currency
                   </label>
                   <select
+                    id="job-salaryCurrency"
                     name="salaryCurrency"
                     value={formData.salaryCurrency}
                     onChange={handleInputChange}
@@ -755,11 +758,12 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="job-salaryMin" className="block text-sm font-medium text-gray-700 mb-1">
                     Minimum Salary
                   </label>
                   <input
                     type="number"
+                    id="job-salaryMin"
                     name="salaryMin"
                     value={formData.salaryMin}
                     onChange={handleInputChange}
@@ -768,11 +772,12 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="job-salaryMax" className="block text-sm font-medium text-gray-700 mb-1">
                     Maximum Salary
                   </label>
                   <input
                     type="number"
+                    id="job-salaryMax"
                     name="salaryMax"
                     value={formData.salaryMax}
                     onChange={handleInputChange}

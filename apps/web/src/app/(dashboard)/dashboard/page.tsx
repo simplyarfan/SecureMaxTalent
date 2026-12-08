@@ -182,7 +182,7 @@ export default function DashboardClient() {
         { name: "Screening", count: dashboard.pipeline.screening, color: "text-blue-600", bgColor: "bg-blue-100" },
         { name: "Interview", count: dashboard.pipeline.interview, color: "text-purple-600", bgColor: "bg-purple-100" },
         { name: "Offer", count: dashboard.pipeline.offer, color: "text-amber-600", bgColor: "bg-amber-100" },
-        { name: "Hired", count: dashboard.pipeline.hired, color: "text-emerald-600", bgColor: "bg-emerald-100" },
+        { name: "Hired", count: dashboard.pipeline.hired, color: "text-emerald-700", bgColor: "bg-emerald-100" },
         { name: "Rejected", count: dashboard.pipeline.rejected || 0, color: "text-red-600", bgColor: "bg-red-100" },
       ]
     : [], [dashboard]);
@@ -219,7 +219,7 @@ export default function DashboardClient() {
           value: dashboard.weeklyPerformance.hiresMade?.current ?? 0,
           change: dashboard.weeklyPerformance.hiresMade?.change ?? 0,
           icon: UserCheck,
-          color: "bg-emerald-50 text-emerald-600",
+          color: "bg-emerald-50 text-emerald-700",
         },
       ]
     : [], [dashboard]);

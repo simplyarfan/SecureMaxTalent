@@ -72,7 +72,7 @@ const priorityColors = {
   low: {
     bg: "bg-blue-50",
     border: "border-blue-100",
-    icon: "text-blue-500",
+    icon: "text-blue-600",
     badge: "bg-blue-100 text-blue-600",
     expandedBg: "bg-blue-50/50",
   },

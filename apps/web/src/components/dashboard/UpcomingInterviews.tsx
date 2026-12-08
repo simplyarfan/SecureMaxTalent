@@ -136,6 +136,9 @@ const InterviewCard = memo(function InterviewCard({ interview }: { interview: In
           <button
             onClick={() => setShowMenu(!showMenu)}
             className="p-1.5 rounded-lg hover:bg-gray-200 transition-colors"
+            aria-label="Interview actions"
+            aria-haspopup="menu"
+            aria-expanded={showMenu}
           >
             <MoreHorizontal className="w-4 h-4 text-gray-500" />
           </button>

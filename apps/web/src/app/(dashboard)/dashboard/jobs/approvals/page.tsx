@@ -235,7 +235,7 @@ export default function ApprovalsClient() {
       {approvals.length === 0 ? (
         <div className="text-center py-16 border border-gray-200 rounded-lg bg-gray-50">
           <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-8 h-8 text-emerald-600" />
+            <CheckCircle className="w-8 h-8 text-emerald-700" />
           </div>
           <h3 className="text-lg font-semibold text-gray-800 mb-2">All caught up!</h3>
           <p className="text-gray-500">There are no pending job approvals at this time.</p>
@@ -320,7 +320,7 @@ export default function ApprovalsClient() {
                             {formatSalary(approval.job.salaryMin, approval.job.salaryMax) && (
                               <div className="col-span-2">
                                 <span className="text-gray-500">Salary Range</span>
-                                <p className="font-medium text-emerald-600 flex items-center gap-1">
+                                <p className="font-medium text-emerald-700 flex items-center gap-1">
                                   <DollarSign className="w-4 h-4" />
                                   {formatSalary(approval.job.salaryMin, approval.job.salaryMax)}
                                 </p>
@@ -445,7 +445,7 @@ export default function ApprovalsClient() {
                                   className={clsx(
                                     "flex-1 flex items-center justify-center gap-2 h-10 rounded-lg font-medium text-sm transition-colors",
                                     actionInProgress === `${approval.job.id}-approve`
-                                      ? "bg-emerald-100 text-emerald-600"
+                                      ? "bg-emerald-100 text-emerald-700"
                                       : "bg-emerald-600 text-white hover:bg-[#047857]",
                                     actionInProgress !== null && actionInProgress !== `${approval.job.id}-approve` && "opacity-50 cursor-not-allowed"
                                   )}
@@ -466,7 +466,7 @@ export default function ApprovalsClient() {
                                   "flex-1 flex items-center justify-center gap-2 h-10 rounded-lg font-medium text-sm transition-colors border",
                                   actionInProgress === `${approval.job.id}-request_info`
                                     ? "bg-blue-100 border-blue-500 text-blue-800"
-                                    : "border-blue-500 text-blue-500 hover:bg-blue-50",
+                                    : "border-blue-500 text-blue-600 hover:bg-blue-50",
                                   (actionInProgress !== null && actionInProgress !== `${approval.job.id}-request_info`) || !commentText[approval.job.id]?.trim()
                                     ? "opacity-50 cursor-not-allowed"
                                     : ""
