@@ -76,56 +76,6 @@ export interface Job {
   status: string;
 }
 
-export interface AIMatchScore {
-  id: string;
-  overallScore: number;
-  overallLabel: string;
-  skillsScore: number;
-  skillsLabel: string;
-  experienceScore: number;
-  experienceLabel: string;
-  educationScore: number;
-  educationLabel: string;
-  certificationsScore?: number;
-  projectsScore?: number;
-  projectsLabel?: string;
-  narrative: string;
-  technicalSkills: Array<{
-    skill: string;
-    candidateHas: boolean;
-    verifiedBy: string;
-    matchConfidence: string;
-  }>;
-  technicalSkillsCount: number;
-  technicalSkillsTotal: number;
-  transferableSkills: Array<{
-    skill: string;
-    candidateHas: boolean;
-    verifiedBy: string;
-    matchConfidence: string;
-  }>;
-  transferableCount: number;
-  transferableTotal: number;
-  educationDetails: {
-    candidateHighest: string;
-    jobRequirement: string;
-    meetsRequirement: boolean;
-  };
-  scoringBreakdown?: {
-    weights: { skills: number; experience: number; education: number; projects: number; certs: number };
-    components: {
-      skills: { deterministicRate: number; inferredBonus: number; preferredBonus: number; final: number };
-      experience: { yearsScore: number; relevanceScore: number; final: number };
-      education: { final: number };
-      projects: { final: number };
-      certs: { final: number };
-    };
-  };
-  percentile?: number | null;
-  updatedAt?: string;
-  createdAt?: string;
-}
-
 export interface Interview {
   id: string;
   type: string;
@@ -248,7 +198,6 @@ export interface Message {
 export interface ApplicationData {
   id: string;
   status: string;
-  matchScore: number | null;
   source: string | null;
   appliedAt: string;
   createdAt: string;
@@ -264,7 +213,6 @@ export interface ApplicationData {
   isGuest: boolean;
   job: Job;
   candidate: Candidate;
-  aiMatchScore: AIMatchScore | null;
   interviews: Interview[];
   notes: Note[];
   activities: Activity[];
@@ -333,65 +281,6 @@ export function calculateDuration(startDate: string | null, endDate: string | nu
   } else {
     return `${remainingMonths} month${remainingMonths > 1 ? "s" : ""}`;
   }
-}
-
-export function getMatchColor(label: string) {
-  const lowerLabel = label.toLowerCase();
-  if (lowerLabel.includes("excellent") || lowerLabel.includes("very high")) {
-    return "bg-[#059669]";
-  }
-  if (lowerLabel.includes("good") || lowerLabel.includes("high")) {
-    return "bg-[#10B981]";
-  }
-  if (lowerLabel.includes("fair") || lowerLabel.includes("medium")) {
-    return "bg-[#F59E0B]";
-  }
-  if (lowerLabel.includes("poor") || lowerLabel.includes("low")) {
-    return "bg-[#F97316]";
-  }
-  if (lowerLabel.includes("weak") || lowerLabel.includes("very low")) {
-    return "bg-[#EF4444]";
-  }
-  if (lowerLabel.includes("not required")) {
-    return "bg-gray-400";
-  }
-  return "bg-gray-400";
-}
-
-export function getLabelDotColor(label: string): string {
-  const lowerLabel = label.toLowerCase();
-  if (lowerLabel.includes("excellent") || lowerLabel.includes("very high")) {
-    return "bg-[#059669]";
-  } else if (lowerLabel.includes("good") || lowerLabel.includes("high")) {
-    return "bg-[#10B981]";
-  } else if (lowerLabel.includes("fair") || lowerLabel.includes("medium")) {
-    return "bg-[#F59E0B]";
-  } else if (lowerLabel.includes("poor") || lowerLabel.includes("low")) {
-    return "bg-[#F97316]";
-  } else if (lowerLabel.includes("weak") || lowerLabel.includes("very low")) {
-    return "bg-[#EF4444]";
-  } else if (lowerLabel.includes("not required")) {
-    return "bg-gray-400";
-  }
-  return "bg-gray-400";
-}
-
-export function getLabelTextColor(label: string): string {
-  const lowerLabel = label.toLowerCase();
-  if (lowerLabel.includes("excellent") || lowerLabel.includes("very high")) {
-    return "text-[#059669]";
-  } else if (lowerLabel.includes("good") || lowerLabel.includes("high")) {
-    return "text-[#10B981]";
-  } else if (lowerLabel.includes("fair") || lowerLabel.includes("medium")) {
-    return "text-[#F59E0B]";
-  } else if (lowerLabel.includes("poor") || lowerLabel.includes("low")) {
-    return "text-[#F97316]";
-  } else if (lowerLabel.includes("weak") || lowerLabel.includes("very low")) {
-    return "text-[#EF4444]";
-  } else if (lowerLabel.includes("not required")) {
-    return "text-gray-400";
-  }
-  return "text-gray-400";
 }
 
 export function getAttachmentUrl(attachment: ApplicationAttachment, mode: 'view' | 'download' = 'view'): string {

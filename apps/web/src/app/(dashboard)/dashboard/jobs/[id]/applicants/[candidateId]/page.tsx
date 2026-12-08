@@ -47,7 +47,6 @@ import { DocumentViewer } from "@/components/DocumentViewer";
 import { CachedAttachmentViewer } from "@/components/CachedAttachmentViewer";
 
 // Extracted modal components
-import AIMatchReportModal from "./AIMatchReportModal";
 import EditCandidateModal from "./EditCandidateModal";
 import RejectConfirmationModal from "./RejectConfirmationModal";
 import SendEmailModal from "./SendEmailModal";
@@ -70,7 +69,6 @@ import {
   formatFullDate,
   formatFullDateTime,
   calculateDuration,
-  getMatchColor,
   getAttachmentUrl,
   getResumeDownloadUrl,
 } from "./types";
@@ -170,8 +168,6 @@ export default function ApplicantDetailClient() {
   const [activeTab, setActiveTab] = useState<"overview" | "communication" | "interviews" | "activity" | "notes">("overview");
   const [showMicrosoftWarning, setShowMicrosoftWarning] = useState(false);
   const [activeProfileTab, setActiveProfileTab] = useState<"profile" | "attachments" | "coverLetter">("profile");
-  const [showAIMatchReport, setShowAIMatchReport] = useState(false);
-  const [isMatchExpanded, setIsMatchExpanded] = useState(true);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [showMoveConfirmation, setShowMoveConfirmation] = useState(false);
   const [showEditCandidateModal, setShowEditCandidateModal] = useState(false);
@@ -183,8 +179,6 @@ export default function ApplicantDetailClient() {
   const [expandedAttachmentId, setExpandedAttachmentId] = useState<string | null>(null);
   const [isSendingRejectionEmail, setIsSendingRejectionEmail] = useState(false);
   const [showRejectionEmailConfirm, setShowRejectionEmailConfirm] = useState(false);
-  const [isRunningAIMatch, setIsRunningAIMatch] = useState(false);
-  const [aiMatchError, setAiMatchError] = useState<string | null>(null);
   const [showSendEmailModal, setShowSendEmailModal] = useState(false);
   const [showScheduleInterviewModal, setShowScheduleInterviewModal] = useState(false);
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
@@ -397,41 +391,6 @@ export default function ApplicantDetailClient() {
   };
 
   // Helper to check if candidate has sufficient profile data for AI match
-  const hasSufficientProfileData = (c: Candidate) => {
-    const hasSkills = c.skills && c.skills.length > 0;
-    const hasExperience = c.experience && c.experience.length > 0;
-    const hasEducation = c.education && c.education.length > 0;
-    const hasSummary = c.summary && c.summary.trim().length > 0;
-    const hasCurrentTitle = c.currentTitle && c.currentTitle.trim().length > 0;
-    return hasSkills || hasExperience || hasEducation || (hasSummary && hasCurrentTitle);
-  };
-
-  const handleRunAIMatch = async () => {
-    if (!application || isRunningAIMatch) return;
-    setIsRunningAIMatch(true);
-    setAiMatchError(null);
-
-    try {
-      const res = await fetch(`/api/applications/${application.id}/ai-match`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        mutate(); // Refresh to show the new AI match score
-      } else {
-        setAiMatchError(data.error || "Failed to calculate AI match score");
-      }
-    } catch (err) {
-      console.error("Failed to run AI match:", err);
-      setAiMatchError("An error occurred. Please try again.");
-    } finally {
-      setIsRunningAIMatch(false);
-    }
-  };
-
   // Fetch communications when Communication tab is active
   const fetchCommunications = async () => {
     if (!application?.id) return;
@@ -464,23 +423,6 @@ export default function ApplicantDetailClient() {
       fetchCommunications();
     }
   }, [activeTab, application?.id]);
-
-  // AUTO-TRIGGER AI Match Analysis when page loads if:
-  // 1. We have an application with no AI match score
-  // 2. We haven't already tried running it (to avoid infinite loops)
-  // Note: For guest applicants, the backend uses parsedData from the careers app
-  const hasAutoTriggeredAIMatch = useRef(false);
-  useEffect(() => {
-    if (
-      application?.id &&
-      !application?.aiMatchScore &&
-      !isRunningAIMatch &&
-      !hasAutoTriggeredAIMatch.current
-    ) {
-      hasAutoTriggeredAIMatch.current = true;
-      handleRunAIMatch();
-    }
-  }, [application?.id, application?.aiMatchScore, isRunningAIMatch]);
 
   // Send reply to an email
   const handleSendReply = async (replyToMessageId: string) => {
@@ -582,7 +524,7 @@ export default function ApplicantDetailClient() {
     );
   }
 
-  const { candidate, job, aiMatchScore, notes, linkedApplications, activities } = application;
+  const { candidate, job, notes, linkedApplications, activities } = application;
   const currentStageIndex = getStageIndex(application.status);
 
   return (
@@ -687,112 +629,6 @@ export default function ApplicantDetailClient() {
           {/* Left Column - Main Content */}
           <div className="flex-1 min-w-0 space-y-6">
             {/* Tab-specific content */}
-            {activeTab === "overview" && (
-              <div className="bg-white rounded-lg border">
-                <button
-                  onClick={() => setIsMatchExpanded(!isMatchExpanded)}
-                  className="w-full px-6 py-4 flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-green-600 font-medium">+</span>
-                    <span className="font-medium text-gray-900">Match (AI)</span>
-                  </div>
-                  <ChevronDown className={`h-5 w-5 text-gray-400 transition-transform ${isMatchExpanded ? "" : "-rotate-90"}`} />
-                </button>
-
-                {isMatchExpanded && aiMatchScore && (
-                  <div className="px-6 pb-6 border-t">
-                    <div className="flex items-center justify-between pt-4 mb-4">
-                      <h3 className="font-medium text-gray-900">Summary</h3>
-                      <button
-                        onClick={() => setShowAIMatchReport(true)}
-                        className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-1"
-                      >
-                        Applicant Match report (AI) <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    {/* Score Summary */}
-                    <div className="flex items-center gap-4 mb-4">
-                      <span className={`px-2.5 py-1 rounded text-white text-sm font-semibold ${getMatchColor(aiMatchScore.overallLabel)}`}>
-                        {aiMatchScore.overallScore}
-                      </span>
-                      <span className="font-medium text-gray-700">{aiMatchScore.overallLabel}</span>
-                      <div className="flex items-center gap-4 text-sm">
-                        <span className="flex items-center gap-1.5">
-                          <span className={`w-2 h-2 rounded-full ${getMatchColor(aiMatchScore.skillsLabel)}`} />
-                          Skills: {aiMatchScore.skillsLabel}
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className={`w-2 h-2 rounded-full ${getMatchColor(aiMatchScore.experienceLabel)}`} />
-                          Work Experience: {aiMatchScore.experienceLabel}
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className={`w-2 h-2 rounded-full ${getMatchColor(aiMatchScore.educationLabel)}`} />
-                          Education: {aiMatchScore.educationLabel}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Narrative */}
-                    <p className="text-gray-600 text-sm leading-relaxed">{aiMatchScore.narrative}</p>
-                  </div>
-                )}
-
-                {isMatchExpanded && !aiMatchScore && (
-                  <div className="px-6 pb-6 border-t">
-                    <div className="text-center py-8">
-                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <RotateCcw className="w-6 h-6 text-gray-400" />
-                      </div>
-
-                      {hasSufficientProfileData(candidate) ? (
-                        <>
-                          <p className="text-gray-600 text-sm mb-4 max-w-sm mx-auto">
-                            AI match analysis is available based on the candidate&apos;s profile data.
-                          </p>
-                          {aiMatchError && (
-                            <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm max-w-sm mx-auto">
-                              {aiMatchError}
-                            </div>
-                          )}
-                          <button
-                            onClick={handleRunAIMatch}
-                            disabled={isRunningAIMatch}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {isRunningAIMatch ? (
-                              <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                Analyzing...
-                              </>
-                            ) : (
-                              <>
-                                <RotateCcw className="w-4 h-4" />
-                                Run AI Match Analysis
-                              </>
-                            )}
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-gray-500 text-sm max-w-sm mx-auto">
-                            AI match analysis requires profile data. Please add skills, experience, or education to the candidate&apos;s profile to enable this feature.
-                          </p>
-                          <button
-                            onClick={() => setShowEditCandidateModal(true)}
-                            className="mt-3 text-sm text-blue-600 hover:text-blue-700"
-                          >
-                            Edit candidate profile
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
             {activeTab === "communication" && (
               <div className="bg-white rounded-lg border p-6">
                 <div className="flex items-center justify-between mb-6">
@@ -2123,17 +1959,6 @@ export default function ApplicantDetailClient() {
           </div>
         </div>
       </div>
-
-      {/* AI Match Report Modal */}
-      {showAIMatchReport && aiMatchScore && (
-        <AIMatchReportModal
-          aiMatchScore={aiMatchScore}
-          candidate={candidate}
-          onClose={() => setShowAIMatchReport(false)}
-          onRerun={handleRunAIMatch}
-          isRerunning={isRunningAIMatch}
-        />
-      )}
 
       {/* Edit Candidate Modal */}
       {showEditCandidateModal && (

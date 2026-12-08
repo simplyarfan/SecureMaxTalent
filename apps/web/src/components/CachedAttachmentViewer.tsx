@@ -240,9 +240,3 @@ export function CachedAttachmentViewer({
     </div>
   );
 }
-
-// Utility to clear the cache (can be called on logout or when needed)
-export function clearAttachmentCache() {
-  blobCache.forEach((url) => URL.revokeObjectURL(url));
-  blobCache.clear();
-}

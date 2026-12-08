@@ -16,19 +16,13 @@
         "MICROSOFT_CLIENT_SECRET",
         "ONEDRIVE_USER_ID",
         "ONEDRIVE_ROOT_FOLDER",
-        "HF_API_TOKEN",
-        "HF_MODEL_ID",
         "EMAIL_HOST",
         "EMAIL_PORT",
         "EMAIL_USER",
         "EMAIL_PASS",
         "EMAIL_FROM",
         "GOOGLE_CLIENT_ID",
-        "GOOGLE_CLIENT_SECRET",
-        "UPSTASH_REDIS_REST_URL",
-        "UPSTASH_REDIS_REST_TOKEN",
-        "GROQ_API_KEY",
-        "RESEND_API_KEY"
+        "GOOGLE_CLIENT_SECRET"
       ],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },

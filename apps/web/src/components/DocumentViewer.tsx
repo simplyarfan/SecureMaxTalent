@@ -370,9 +370,3 @@ export function DocumentViewer({ url, fileName, className = "", documentId }: Do
     </div>
   );
 }
-
-// Utility to clear the document cache (can be called on logout or when needed)
-export function clearDocumentCache() {
-  documentBlobCache.forEach((url) => URL.revokeObjectURL(url));
-  documentBlobCache.clear();
-}

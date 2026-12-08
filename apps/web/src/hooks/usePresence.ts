@@ -66,30 +66,6 @@ export function usePresenceChannel(
 }
 
 /**
- * Hook to get online users for admin/manager views.
- * Wraps usePresenceChannel with a simpler API.
- */
-export function useOnlineUsers(
-  companyId: string | undefined,
-  userId: string | undefined,
-  enabled: boolean = true
-) {
-  const { onlineUserIds } = usePresenceChannel(companyId, userId, enabled);
-
-  return {
-    onlineUserIds,
-    isLoading: false, // Pusher is always "loaded" once connected
-  };
-}
-
-/**
- * Check if a specific user is online
- */
-export function useIsUserOnline(userId: string, onlineUserIds: string[]) {
-  return onlineUserIds.includes(userId);
-}
-
-/**
  * Disconnect Pusher entirely (call on logout)
  */
 export function cleanupPresence() {

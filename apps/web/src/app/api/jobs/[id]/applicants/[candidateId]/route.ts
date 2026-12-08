@@ -53,7 +53,6 @@ const applicationInclude = {
       createdAt: true,
     },
   },
-  aiMatchScore: true,
   interviews: {
     include: {
       interviewer: {
@@ -286,7 +285,6 @@ export async function GET(
       data: {
         id: application.id,
         status: application.status,
-        matchScore: application.aiMatchScore?.overallScore || null,
         source: application.source,
         appliedAt: application.createdAt,
         createdAt: application.createdAt,
@@ -305,7 +303,6 @@ export async function GET(
         guestApplicant: application.guestApplicant,
         attachments: application.attachments,
         documents: application.documents,
-        aiMatchScore: application.aiMatchScore,
         interviews: application.interviews,
         notes: application.notes,
         messages: application.messages,

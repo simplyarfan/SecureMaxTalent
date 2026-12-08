@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { queueAIMatchScore } from "@/lib/background-jobs";
 import {
   parsePaginationParams,
   calculateSkip,
@@ -67,7 +66,6 @@ export async function GET(
             select: {
               id: true,
               status: true,
-              matchScore: true,
               source: true,
               createdAt: true,
               updatedAt: true,
@@ -98,16 +96,6 @@ export async function GET(
                   linkedinUrl: true,
                   portfolioUrl: true,
                   parsedData: true,
-                },
-              },
-              aiMatchScore: {
-                select: {
-                  overallScore: true,
-                  overallLabel: true,
-                  skillsScore: true,
-                  experienceScore: true,
-                  educationScore: true,
-                  narrative: true,
                 },
               },
               documents: {
@@ -354,11 +342,6 @@ export async function POST(
         },
       },
     });
-
-    // Queue AI match score calculation for background processing
-    queueAIMatchScore(application.id).catch((err) =>
-      console.error("[AI Match] Failed to queue:", err)
-    );
 
     // Invalidate applicants cache for this job
     cacheDelete(CACHE_KEYS.jobApplicants(jobId)).catch(() => {});

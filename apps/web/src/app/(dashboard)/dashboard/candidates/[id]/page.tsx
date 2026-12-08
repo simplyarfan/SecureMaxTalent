@@ -547,17 +547,6 @@ export default function CandidateDetailClient() {
                     if (step === currentStep) return "active";
                     return "pending";
                   };
-                  const score = app.matchScore || 0;
-                  const getBlockColor = (block: number) => {
-                    if (block > score) return "bg-[#E5E7EB]";
-                    if (score === 1) return "bg-[#DC2626]";
-                    if (score === 2) return "bg-[#F97316]";
-                    if (score === 3) return "bg-[#EAB308]";
-                    if (score === 4) return "bg-[#22C55E]";
-                    if (score === 5) return "bg-[#15803D]";
-                    return "bg-[#E5E7EB]";
-                  };
-
                   // Determine source display - check if recruiter added
                   const sourceUpper = (app.source || "").toUpperCase();
                   const isDirectApply = sourceUpper === "DIRECT_APPLY" || sourceUpper === "CAREER_PAGE" || sourceUpper === "DIRECT";
@@ -624,27 +613,6 @@ export default function CandidateDetailClient() {
                                   </div>
                                 );
                               })}
-                            </div>
-                          )}
-
-                          {/* Match Score */}
-                          {app.matchScore && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-medium text-[#6B7280]">Match</span>
-                              <div className="flex gap-0.5 w-[80px]">
-                                {[1, 2, 3, 4, 5].map((block) => (
-                                  <div
-                                    key={block}
-                                    className={clsx(
-                                      "flex-1 h-2 rounded-sm",
-                                      getBlockColor(block)
-                                    )}
-                                  />
-                                ))}
-                              </div>
-                              <span className="text-xs font-semibold text-[#1F2937]">
-                                {app.matchScore}/5
-                              </span>
                             </div>
                           )}
                         </div>

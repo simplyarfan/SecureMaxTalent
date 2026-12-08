@@ -48,7 +48,6 @@ interface Candidate {
     id: string;
     jobId?: string;
     status: string;
-    matchScore: number | null;
     job: {
       id: string;
       title: string;

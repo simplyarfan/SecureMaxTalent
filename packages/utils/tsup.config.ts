@@ -3,10 +3,6 @@ import { defineConfig } from "tsup";
 export default defineConfig({
   entry: [
     "src/index.ts",
-    "src/errors/index.ts",
-    "src/logger/index.ts",
-    "src/security/index.ts",
-    "src/validation/index.ts",
     "src/db/index.ts",
     "src/cache/index.ts",
     "src/rate-limit/index.ts",

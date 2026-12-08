@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { calculatePercentile } from "@/lib/ai-match-scorer";
 import type { ApplicationStatus } from "@prisma/client";
 
 // GET /api/applications/[id] - Get application by ID (supports both guest and registered candidates)
@@ -92,7 +91,6 @@ export async function GET(
             createdAt: true,
           },
         },
-        aiMatchScore: true,
         interviews: {
           orderBy: { scheduledAt: "desc" },
           include: {
@@ -253,22 +251,11 @@ export async function GET(
       ? cvDocument?.downloadUrl || cvDocument?.webUrl || application.guestApplicant?.cvFileUrl || null
       : application.candidate?.resumeUrl || null;
 
-    // Calculate percentile ranking if we have a score
-    let percentile: number | null = null;
-    if (application.aiMatchScore?.overallScore) {
-      percentile = await calculatePercentile(
-        prisma,
-        application.job.id,
-        application.aiMatchScore.overallScore
-      );
-    }
-
     return NextResponse.json({
       success: true,
       data: {
         id: application.id,
         status: application.status,
-        matchScore: application.aiMatchScore?.overallScore || null,
         source: application.source,
         appliedAt: application.createdAt,
         createdAt: application.createdAt,
@@ -292,9 +279,6 @@ export async function GET(
         guestApplicant: application.guestApplicant,
         attachments: application.attachments,
         documents: application.documents,
-        aiMatchScore: application.aiMatchScore
-          ? { ...application.aiMatchScore, percentile }
-          : null,
         interviews: application.interviews,
         notes: application.notes,
         emailLogs: application.emailLogs,

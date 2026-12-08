@@ -71,25 +71,6 @@ export function CandidateRowSkeleton() {
   );
 }
 
-// Job card skeleton
-export function JobCardSkeleton() {
-  return (
-    <div className="flex items-center gap-4 p-4 bg-white border border-[#E5E7EB] rounded-lg hover:shadow-sm">
-      <Skeleton className="w-10 h-10 rounded-lg" />
-      <div className="flex-1 min-w-0">
-        <Skeleton className="h-4 w-48 mb-2" />
-        <Skeleton className="h-3 w-32" />
-      </div>
-      <div className="flex items-center gap-6">
-        {[...Array(6)].map((_, i) => (
-          <Skeleton key={i} className="w-8 h-8" />
-        ))}
-      </div>
-      <Skeleton className="w-20 h-6 rounded-full" />
-    </div>
-  );
-}
-
 // Activity skeleton
 export function ActivitySkeleton() {
   return (
@@ -371,47 +352,6 @@ export function CommunityCardSkeleton() {
   );
 }
 
-// Pipeline board skeleton (Kanban style)
-export function PipelineBoardSkeleton() {
-  return (
-    <div className="flex gap-4 overflow-x-auto pb-4">
-      {[...Array(6)].map((_, columnIndex) => (
-        <div
-          key={columnIndex}
-          className="w-72 flex-shrink-0 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB]"
-        >
-          {/* Column Header */}
-          <div className="flex items-center justify-between p-3 border-b border-[#E5E7EB]">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-5 w-5 rounded-full" />
-          </div>
-          {/* Cards */}
-          <div className="p-2 space-y-2">
-            {[...Array(3)].map((_, cardIndex) => (
-              <div
-                key={cardIndex}
-                className="rounded-lg bg-white p-3 shadow-sm border border-[#E5E7EB]"
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <Skeleton className="w-8 h-8 rounded-full" />
-                  <div className="flex-1">
-                    <Skeleton className="h-4 w-28 mb-1" />
-                    <Skeleton className="h-3 w-20" />
-                  </div>
-                </div>
-                <div className="flex gap-1 mt-2">
-                  <Skeleton className="h-5 w-14 rounded" />
-                  <Skeleton className="h-5 w-12 rounded" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // Dashboard stats cards skeleton
 export function DashboardStatsCardsSkeleton() {
   return (
@@ -467,11 +407,4 @@ interface LoadingWrapperProps {
   isLoading: boolean;
   skeleton: React.ReactNode;
   children: React.ReactNode;
-}
-
-export function LoadingWrapper({ isLoading, skeleton, children }: LoadingWrapperProps) {
-  if (isLoading) {
-    return <>{skeleton}</>;
-  }
-  return <>{children}</>;
 }

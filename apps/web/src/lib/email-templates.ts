@@ -115,99 +115,6 @@ const getEmailWrapper = (content: string, companyName: string = "SecureMax", com
 `;
 }
 
-// Interview Opportunity / Interview Invitation Template
-export function generateInterviewOpportunityEmail(data: InterviewTemplateData): string {
-  const content = `
-    <h2 style="margin: 0 0 24px 0; color: #111827; font-size: 20px; font-weight: 600;">Interview Invitation</h2>
-
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-      Dear ${data.candidateName},
-    </p>
-
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-      We are pleased to invite you for an interview for the <strong>${data.jobTitle}</strong> position at ${data.companyName || "SecureMax"}.
-      Your application has been reviewed and we believe your qualifications make you a strong candidate for this role.
-    </p>
-
-    <!-- Interview Details Box -->
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; margin: 24px 0;">
-      <tr>
-        <td style="padding: 24px;">
-          <p style="margin: 0 0 16px 0; color: #111827; font-size: 15px; font-weight: 600;">Interview Details</p>
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
-            <tr>
-              <td style="padding: 8px 0; color: #6b7280; font-size: 14px; width: 100px;">Date</td>
-              <td style="padding: 8px 0; color: #111827; font-size: 14px;">${data.interviewDate}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Time</td>
-              <td style="padding: 8px 0; color: #111827; font-size: 14px;">${data.interviewTime}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Duration</td>
-              <td style="padding: 8px 0; color: #111827; font-size: 14px;">${data.interviewDuration}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Format</td>
-              <td style="padding: 8px 0; color: #111827; font-size: 14px;">${data.interviewType}</td>
-            </tr>
-            ${data.location ? `
-            <tr>
-              <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Location</td>
-              <td style="padding: 8px 0; color: #111827; font-size: 14px;">${data.location}</td>
-            </tr>
-            ` : ""}
-          </table>
-          ${data.meetingUrl ? `
-          <div style="margin-top: 20px;">
-            <a href="${data.meetingUrl}" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: 500; font-size: 14px;">
-              Join Interview
-            </a>
-          </div>
-          ` : ""}
-        </td>
-      </tr>
-    </table>
-
-    ${data.preInterviewFormUrl ? `
-    <!-- Action Required Box -->
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; margin: 24px 0;">
-      <tr>
-        <td style="padding: 20px;">
-          <p style="margin: 0 0 12px 0; color: #92400e; font-size: 14px; font-weight: 600;">Action Required</p>
-          <p style="margin: 0 0 16px 0; color: #78350f; font-size: 14px; line-height: 1.5;">
-            Please complete our pre-interview form before your scheduled interview.
-          </p>
-          <a href="${data.preInterviewFormUrl}" style="display: inline-block; background-color: #d97706; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-weight: 500; font-size: 14px;">
-            Complete Form
-          </a>
-        </td>
-      </tr>
-    </table>
-    ` : ""}
-
-    <!-- What to Expect Section -->
-    <p style="margin: 24px 0 12px 0; color: #111827; font-size: 15px; font-weight: 600;">What to Expect</p>
-    <ul style="margin: 0; padding-left: 20px; color: #374151; font-size: 14px; line-height: 1.8;">
-      <li>Discussion about your experience and qualifications</li>
-      <li>Overview of the role and team structure</li>
-      <li>Opportunity to ask questions about the position</li>
-      <li>Next steps in the hiring process</li>
-    </ul>
-
-    <p style="margin: 24px 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-      Please confirm your attendance by replying to this email. If you need to reschedule, let us know as soon as possible.
-    </p>
-
-    <p style="margin: 24px 0 0 0; color: #374151; font-size: 15px; line-height: 1.6;">
-      Best regards,<br>
-      <strong style="color: #111827;">${data.senderName || "The Hiring Team"}</strong>
-    </p>
-  `;
-
-  return getEmailWrapper(content, data.companyName, data.companyEmail, data.companyPhone, data.companyWebsite, data.companyLogoUrl);
-}
-
 // Interview Confirmed / Scheduled Template
 export function generateInterviewConfirmedEmail(data: InterviewTemplateData): string {
   const content = `
@@ -653,5 +560,3 @@ export const EMAIL_TEMPLATE_TYPES = {
   APPLICATION_UPDATE: "Application Update",
   REJECTION: "Application Update (Not Selected)",
 } as const;
-
-export type EmailTemplateType = keyof typeof EMAIL_TEMPLATE_TYPES;

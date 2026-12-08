@@ -267,23 +267,8 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       orderBy: { updatedAt: "asc" },
     }),
 
-    // [6] Strong candidates (high match score)
-    prisma.application.findMany({
-      where: {
-        job: { companyId },
-        status: "INTERVIEW",
-        matchScore: { gte: 80 },
-      },
-      include: {
-        candidate: { select: { id: true, fullName: true } },
-        guestApplicant: { select: { id: true, fullName: true } },
-        job: { select: { title: true } },
-      },
-      take: 10,
-      orderBy: { matchScore: "desc" },
-    }),
 
-    // [7] Stale offer applications
+    // [6] Stale offer applications
     prisma.application.findMany({
       where: {
         job: { companyId },
@@ -299,7 +284,7 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       orderBy: { updatedAt: "asc" },
     }),
 
-    // [8] New applications (for suggested tasks)
+    // [7] New applications (for suggested tasks)
     prisma.application.findMany({
       where: { job: { companyId }, status: "NEW" },
       include: {
@@ -311,7 +296,7 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       orderBy: { createdAt: "desc" },
     }),
 
-    // [9] Jobs needing sourcing (active, no applications, older than 1 week)
+    // [8] Jobs needing sourcing (active, no applications, older than 1 week)
     prisma.job.findMany({
       where: {
         companyId,
@@ -338,7 +323,6 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
     pendingOfferApps,
     screeningCandidates,
     applicationsNeedingInterview,
-    strongCandidateApplications,
     staleOfferApplications,
     newApplications,
     jobsNeedingSourcingList,
@@ -505,18 +489,6 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       href: "/dashboard/candidates?stage=INTERVIEW",
       priority: "high",
       candidates: applicationsNeedingInterview.map(mapAppToCandidate),
-    });
-  }
-
-  if (strongCandidateApplications.length > 0) {
-    suggestedTasks.push({
-      id: "strong-candidates",
-      type: "review_candidates",
-      title: "Consider strong candidates",
-      description: `${strongCandidateApplications.length} high-match candidate${strongCandidateApplications.length > 1 ? "s" : ""} ready for decision`,
-      href: "/dashboard/candidates?stage=INTERVIEW&sort=matchScore",
-      priority: "medium",
-      candidates: strongCandidateApplications.map(mapAppToCandidate),
     });
   }
 

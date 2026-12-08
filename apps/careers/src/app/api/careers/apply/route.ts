@@ -7,7 +7,6 @@ import {
   getUsersToNotifyForJob,
 } from "@/lib/notifications";
 import { uploadApplicationFile, generateVisitorId } from "@/lib/onedrive";
-import { queueAIMatchScore } from "@/lib/background-jobs";
 import { NotificationType, ApplicationSource, DocumentType } from "@prisma/client";
 import {
   parseCVFromBuffer,
@@ -790,12 +789,6 @@ export async function POST(request: Request) {
         });
       })
       .catch((err) => console.error("Failed to send dashboard notifications:", err));
-
-    // Queue AI match score calculation for background processing
-    // The web app's cron job will process this from the shared BackgroundJob table
-    queueAIMatchScore(application.id).catch((err) =>
-      console.error("[Portal Apply] Failed to queue AI match:", err)
-    );
 
     return NextResponse.json({
       success: true,

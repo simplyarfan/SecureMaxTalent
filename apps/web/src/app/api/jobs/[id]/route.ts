@@ -40,7 +40,6 @@ export async function GET(
                 candidateId: true,
                 guestApplicantId: true,
                 status: true,
-                matchScore: true,
                 source: true,
                 createdAt: true,
                 updatedAt: true,

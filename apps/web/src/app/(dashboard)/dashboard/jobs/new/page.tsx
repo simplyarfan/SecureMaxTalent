@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -16,10 +16,6 @@ import {
   FileText,
   Gift,
   Loader2,
-  Upload,
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
   Target,
   Star,
   Rocket,
@@ -50,33 +46,12 @@ const departments = [
 
 const currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "SAR"];
 
-interface ParsedJobData {
-  title: string;
-  enhancedDescription: string;
-  requirements: string[];
-  requiredSkills: string[];
-  preferredSkills: string[];
-  benefits: string[];
-  department: string;
-  employmentType: string;
-  location?: string;
-  salaryMin?: number;
-  salaryMax?: number;
-  fileName?: string;
-}
 
 export default function NewJobPage() {
   const router = useRouter();
   const { isHiringManager } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitAction, setSubmitAction] = useState<"draft" | "approval" | "publish" | null>(null);
-
-  // File upload states
-  const [isParsingFile, setIsParsingFile] = useState(false);
-  const [parseStatus, setParseStatus] = useState<"idle" | "success" | "error">("idle");
-  const [parseMessage, setParseMessage] = useState("");
-  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -98,85 +73,6 @@ export default function NewJobPage() {
   const [newPreferredSkill, setNewPreferredSkill] = useState("");
   const [newBenefit, setNewBenefit] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  // Handle file upload and parsing
-  const handleFileUpload = useCallback(async (file: File) => {
-    setIsParsingFile(true);
-    setParseStatus("idle");
-    setParseMessage("");
-    setUploadedFileName(file.name);
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      const response = await fetch("/api/jobs/parse-description", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        const parsed: ParsedJobData = data.data;
-
-        // Auto-fill form fields with parsed data
-        setFormData((prev) => ({
-          ...prev,
-          title: parsed.title || prev.title,
-          description: parsed.enhancedDescription || prev.description,
-          location: parsed.location || prev.location,
-          employmentType: parsed.employmentType || prev.employmentType,
-          department: parsed.department || prev.department,
-          salaryMin: parsed.salaryMin ? String(parsed.salaryMin) : prev.salaryMin,
-          salaryMax: parsed.salaryMax ? String(parsed.salaryMax) : prev.salaryMax,
-          requirements: parsed.requirements.length > 0 ? parsed.requirements : prev.requirements,
-          requiredSkills: parsed.requiredSkills.length > 0 ? parsed.requiredSkills : prev.requiredSkills,
-          preferredSkills: parsed.preferredSkills.length > 0 ? parsed.preferredSkills : prev.preferredSkills,
-          benefits: parsed.benefits.length > 0 ? parsed.benefits : prev.benefits,
-        }));
-
-        setParseStatus("success");
-        setParseMessage("Job description parsed and form fields populated!");
-      } else {
-        setParseStatus("error");
-        setParseMessage(data.error || "Failed to parse file");
-      }
-    } catch (error) {
-      console.error("Error uploading file:", error);
-      setParseStatus("error");
-      setParseMessage("An error occurred while parsing the file");
-    } finally {
-      setIsParsingFile(false);
-    }
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-
-    const file = e.dataTransfer.files[0];
-    if (file) {
-      handleFileUpload(file);
-    }
-  }, [handleFileUpload]);
-
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  }, []);
-
-  const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      handleFileUpload(file);
-    }
-  }, [handleFileUpload]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -356,86 +252,6 @@ export default function NewJobPage() {
 
       {/* Form */}
       <div className="max-w-4xl mx-auto p-6">
-        {/* AI Import Section */}
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 mb-6">
-          <div className="flex items-start gap-4">
-            <div className="p-3 bg-[#F3F4F6] rounded-lg">
-              <Sparkles className="w-6 h-6 text-[#6366F1]" />
-            </div>
-            <div className="flex-1">
-              <h3 className="text-base font-semibold text-[#1F2937] mb-1">
-                Import Job Description with AI
-              </h3>
-              <p className="text-sm text-[#6B7280] mb-4">
-                Upload a job description file and our AI will automatically extract and enhance the content,
-                including required skills, preferred skills, and other details.
-              </p>
-
-              {/* Drop Zone */}
-              <div
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                className={clsx(
-                  "relative border-2 border-dashed rounded-lg p-6 transition-all cursor-pointer bg-white",
-                  isDragOver
-                    ? "border-[#6366F1] bg-[#EEF2FF]"
-                    : "border-[#D1D5DB] hover:border-[#9CA3AF]",
-                  isParsingFile && "pointer-events-none opacity-60"
-                )}
-              >
-                <input
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt"
-                  onChange={handleFileInputChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  disabled={isParsingFile}
-                />
-
-                <div className="flex flex-col items-center text-center">
-                  {isParsingFile ? (
-                    <>
-                      <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin mb-2" />
-                      <p className="text-sm font-medium text-[#1F2937]">
-                        Parsing {uploadedFileName}...
-                      </p>
-                      <p className="text-xs text-[#6B7280] mt-1">
-                        AI is analyzing and enhancing your job description
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-8 h-8 text-[#9CA3AF] mb-2" />
-                      <p className="text-sm font-medium text-[#1F2937]">
-                        Drop your job description file here or{" "}
-                        <span className="text-[#6366F1]">browse</span>
-                      </p>
-                      <p className="text-xs text-[#6B7280] mt-1">
-                        Supports PDF, DOC, DOCX, or TXT files up to 10MB
-                      </p>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Status Messages */}
-              {parseStatus === "success" && (
-                <div className="flex items-center gap-2 mt-3 p-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg">
-                  <CheckCircle2 className="w-5 h-5 text-[#059669]" />
-                  <span className="text-sm text-[#065F46]">{parseMessage}</span>
-                </div>
-              )}
-
-              {parseStatus === "error" && (
-                <div className="flex items-center gap-2 mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-lg">
-                  <AlertCircle className="w-5 h-5 text-[#DC2626]" />
-                  <span className="text-sm text-[#991B1B]">{parseMessage}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
         <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-sm">
           <div className="p-6 space-y-6">
             {/* Basic Info Section */}

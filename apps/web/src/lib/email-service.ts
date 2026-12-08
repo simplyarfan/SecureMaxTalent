@@ -399,53 +399,6 @@ export async function sendRejectionEmail(params: {
   });
 }
 
-export async function sendOfferLetterEmail(params: {
-  userId: string;
-  candidateEmail: string;
-  candidateName: string;
-  jobTitle: string;
-  offerDetails: {
-    salary?: string;
-    startDate?: string;
-    responseDeadline?: string;
-    benefits?: string;
-    probationPeriod?: string;
-    workingHours?: string;
-    location?: string;
-    reportingTo?: string;
-    department?: string;
-  };
-  customMessage?: string;
-  acceptOfferUrl?: string;
-  declineOfferUrl?: string;
-  companyName?: string;
-  companyLogo?: string;
-  offerId?: string;
-  applicationId?: string;
-  candidateId?: string;
-}): Promise<{ success: boolean; error?: string }> {
-  return sendTemplatedEmail({
-    userId: params.userId,
-    to: { email: params.candidateEmail, name: params.candidateName },
-    template: {
-      type: "offer-letter",
-      data: {
-        candidateName: params.candidateName,
-        jobTitle: params.jobTitle,
-        offerDetails: params.offerDetails,
-        customMessage: params.customMessage,
-        acceptOfferUrl: params.acceptOfferUrl,
-        declineOfferUrl: params.declineOfferUrl,
-        companyName: params.companyName,
-        companyLogo: params.companyLogo,
-      },
-    },
-    candidateId: params.candidateId,
-    applicationId: params.applicationId,
-    offerId: params.offerId,
-  });
-}
-
 export async function sendInterviewCancelledEmail(params: {
   userId: string;
   candidateEmail: string;

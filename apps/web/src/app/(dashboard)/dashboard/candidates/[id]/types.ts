@@ -8,7 +8,6 @@ export interface Application {
   id: string;
   jobId: string;
   status: string;
-  matchScore: number | null;
   source: string | null;
   createdAt: string;
   job: {
@@ -132,12 +131,6 @@ export interface TimelineEvent {
     avatarUrl: string | null;
   };
   metadata?: Record<string, unknown>;
-}
-
-export interface TimelineResponse {
-  success: boolean;
-  data: TimelineEvent[];
-  error?: string;
 }
 
 // Pipeline stages

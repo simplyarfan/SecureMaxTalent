@@ -10,9 +10,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=next.js" alt="Next.js" />
-  <img src="https://img.shields.io/badge/NestJS-10-E0234E?style=flat-square&logo=nestjs&logoColor=white" alt="NestJS" />
   <img src="https://img.shields.io/badge/TypeScript-5-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/TailwindCSS-4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind" />
+  <img src="https://img.shields.io/badge/TailwindCSS-3-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind" />
   <img src="https://img.shields.io/badge/Neon-PostgreSQL-00e599?style=flat-square&logo=postgresql&logoColor=white" alt="Neon" />
   <img src="https://img.shields.io/badge/Prisma-ORM-2D3748?style=flat-square&logo=prisma&logoColor=white" alt="Prisma" />
   <img src="https://img.shields.io/badge/Turborepo-Monorepo-EF4444?style=flat-square&logo=turborepo&logoColor=white" alt="Turborepo" />
@@ -22,7 +21,7 @@
 
 ## Overview
 
-**SecureMaxTalent** is an enterprise-grade Applicant Tracking System (ATS) built with modern technologies. It streamlines the entire recruitment process from job posting to candidate onboarding, featuring AI-powered resume parsing, Microsoft OneDrive integration, and a beautiful candidate careers portal.
+**SecureMaxTalent** is an enterprise-grade Applicant Tracking System (ATS) built with modern technologies. It streamlines the entire recruitment process from job posting to candidate onboarding, featuring CV parsing for quick profile entry, Microsoft 365 email and calendar integration, OneDrive document storage, and a beautiful candidate careers portal.
 
 ---
 
@@ -43,12 +42,10 @@ Beautiful public-facing careers page for candidates:
 - **Mobile Responsive** - Apply from any device
 - **Company Branding** - Customizable to match your brand
 
-### 🤖 AI-Powered Features
-Intelligent automation to speed up hiring:
-- **Resume Parsing** - Automatic extraction of candidate information
-- **Smart Screening** - AI-assisted candidate matching and scoring
-- **Skills Extraction** - Automatic skill identification from resumes
-- **Job Description Generation** - AI-assisted job post creation
+### 📄 CV Parsing
+Fast, rule-based extraction (no AI services or keys needed):
+- **Profile prefill** - Name, contact details, experience and education read from PDF and DOCX CVs
+- **Skills Extraction** - Skills picked out of the CV text for the candidate profile
 
 ### 📁 Document Management
 Seamless file handling with cloud integration:
@@ -72,15 +69,15 @@ Built-in tools for candidate engagement:
 |----------|------------|
 | Monorepo | Turborepo |
 | Frontend | Next.js 15 (App Router), TypeScript 5 |
-| Backend | NestJS 10, Express |
-| Styling | Tailwind CSS 4, Framer Motion |
+| Backend | Next.js Route Handlers (in each app) |
+| Styling | Tailwind CSS 3 |
 | Database | PostgreSQL (Neon Serverless) |
 | ORM | Prisma |
 | Cache | PostgreSQL-backed distributed cache + in-memory L1 |
-| Auth | JWT, NextAuth.js |
+| Auth | JWT (jose) in httpOnly cookies, Google/Microsoft sign-in for candidates |
 | Storage | Microsoft OneDrive (Graph API) |
-| AI | Custom ML Models |
-| Deployment | Vercel (Web), Railway (API) |
+| Email & Calendar | Microsoft 365 (Graph API) for candidate emails and Teams interviews, SMTP for account emails |
+| Deployment | Vercel |
 
 ---
 
@@ -89,22 +86,15 @@ Built-in tools for candidate engagement:
 ```
 securemaxtalent/
 ├── apps/
-│   ├── web/                # Next.js 15 HR Dashboard
-│   │   ├── app/           # App Router pages
-│   │   ├── components/    # React components
-│   │   └── lib/           # Utilities
-│   ├── api/               # NestJS Backend
-│   │   ├── src/
-│   │   │   ├── modules/   # Feature modules
-│   │   │   ├── common/    # Shared utilities
-│   │   │   └── prisma/    # Database schema
-│   │   └── test/          # API tests
-│   └── careers/           # Public careers portal
+│   ├── web/                # HR dashboard (Next.js 15, API in src/app/api)
+│   └── careers/            # Public careers site + candidate portal (Next.js 15)
 ├── packages/
-│   ├── ui/                # Shared UI components
-│   ├── config/            # Shared configurations
-│   └── types/             # TypeScript type definitions
-├── turbo.json             # Turborepo configuration
+│   ├── auth/               # JWT and password helpers
+│   ├── database/           # Prisma schema and client
+│   ├── ui/                 # Shared React components
+│   └── utils/              # DB, cache, rate limit, storage, parsers, email, OAuth
+├── e2e/                    # Playwright tests
+├── turbo.json              # Turborepo configuration
 └── README.md
 ```
 
@@ -173,7 +163,7 @@ Create and manage job postings with rich text descriptions.
 Visual Kanban board for tracking candidates through hiring stages.
 
 ### Resume Viewer
-In-app document preview with AI-extracted candidate information.
+In-app document preview alongside the parsed candidate profile.
 
 ### Careers Portal
 Public-facing careers page with job listings and application form.
@@ -184,7 +174,7 @@ Public-facing careers page with job listings and application form.
 
 ## API Documentation
 
-The NestJS backend exposes a RESTful API with Swagger documentation available at `/api/docs` when running in development mode.
+Each app serves its own API from Next.js route handlers under `src/app/api`.
 
 ### Key Endpoints
 
@@ -194,8 +184,9 @@ The NestJS backend exposes a RESTful API with Swagger documentation available at
 | POST | `/api/jobs` | Create new job posting |
 | GET | `/api/candidates` | List candidates |
 | POST | `/api/candidates` | Create candidate application |
-| GET | `/api/applications` | List applications |
-| PATCH | `/api/applications/:id/stage` | Update application stage |
+| GET | `/api/applications/:id` | Application details |
+| PATCH | `/api/applications/:id` | Update application stage |
+| POST | `/api/applications/:id/interviews` | Schedule an interview |
 
 ---
 
@@ -205,7 +196,7 @@ The NestJS backend exposes a RESTful API with Swagger documentation available at
 - Initial release
 - HR Dashboard with job and candidate management
 - Public careers portal
-- AI-powered resume parsing
+- CV parsing
 - Microsoft OneDrive integration
 - Email communication features
 - Real-time notifications

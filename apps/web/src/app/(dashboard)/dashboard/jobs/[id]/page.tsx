@@ -32,22 +32,14 @@ interface Candidate {
   currentCompany?: string;
 }
 
-interface AIMatchScore {
-  id: string;
-  overallScore: number;
-  overallLabel: string;
-}
-
 interface Application {
   id: string;
   status: string;
   source?: string;
-  matchScore?: number;
   rejectedAtStage?: string;
   withdrawnAtStage?: string;
   createdAt: string;
   candidate: Candidate;
-  aiMatchScore?: AIMatchScore;
   isGuest?: boolean;
   otherApplicationsCount?: number;
 }
@@ -97,23 +89,6 @@ const tabs = [
 ];
 
 import { getAvatarColor, getInitials } from "@/lib/shared-utils";
-
-// AI Match score pill color (0-100 range)
-const getMatchScorePillColor = (score: number) => {
-  // Handle legacy 1-5 scores
-  if (score >= 1 && score <= 5) {
-    if (score >= 4) return "bg-[#059669] text-white";
-    if (score >= 3) return "bg-[#10B981] text-white";
-    if (score >= 2) return "bg-[#F59E0B] text-white";
-    return "bg-[#EF4444] text-white";
-  }
-  // New 0-100 range
-  if (score >= 85) return "bg-[#059669] text-white"; // Excellent
-  if (score >= 70) return "bg-[#10B981] text-white"; // Good
-  if (score >= 50) return "bg-[#F59E0B] text-white"; // Fair
-  if (score >= 30) return "bg-[#F97316] text-white"; // Poor
-  return "bg-[#EF4444] text-white"; // Weak
-};
 
 interface JobResponse {
   success: boolean;
@@ -705,13 +680,6 @@ export default function JobDetailClient() {
                         Applicant
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280]">
-                        <div className="flex items-center gap-1">
-                          <span className="text-[#10B981]">+</span>
-                          Match (AI)
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        </div>
-                      </th>
-                      <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280]">
                         Source
                       </th>
                       <th className="text-left px-4 py-3 text-xs font-medium text-[#6B7280]">
@@ -775,21 +743,6 @@ export default function JobDetailClient() {
                               </div>
                             </div>
                           </div>
-                        </td>
-                        <td className="px-4 py-4">
-                          {/* AI Match Score Pill - SmartRecruiters Style */}
-                          {application.matchScore ? (
-                            <span
-                              className={clsx(
-                                "inline-flex items-center justify-center w-7 h-7 rounded text-sm font-semibold",
-                                getMatchScorePillColor(application.matchScore)
-                              )}
-                            >
-                              {application.matchScore}
-                            </span>
-                          ) : (
-                            <span className="text-sm text-[#9CA3AF]">-</span>
-                          )}
                         </td>
                         <td className="px-4 py-4">
                           <span className="text-sm text-[#1F2937]">

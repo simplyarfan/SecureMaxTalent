@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { calculateAndSaveAIMatchScore } from "@/lib/ai-match";
 import { getCurrentUser } from "@/lib/auth";
 import {
   parsePaginationParams,
@@ -59,17 +58,6 @@ function parseDate(dateStr: string | undefined | null): Date | null {
   }
 
   return null;
-}
-
-// Helper function to calculate AI match score for an application
-// Delegates to the centralized hybrid scoring pipeline
-async function calculateMatchScoreForApplication(applicationId: string) {
-  const result = await calculateAndSaveAIMatchScore(applicationId);
-  if (!result.success) {
-    console.error("Error calculating AI match score:", result.error);
-    return null;
-  }
-  return prisma.aIMatchScore.findUnique({ where: { applicationId } });
 }
 
 // GET /api/candidates - List all candidates with filters and pagination
@@ -156,7 +144,6 @@ export async function GET(request: Request) {
                 select: {
                   id: true,
                   status: true,
-                  matchScore: true,
                   createdAt: true,
                   job: {
                     select: { id: true, title: true, department: true },
@@ -199,7 +186,6 @@ export async function GET(request: Request) {
                 select: {
                   id: true,
                   status: true,
-                  matchScore: true,
                   createdAt: true,
                   job: {
                     select: { id: true, title: true, department: true },
@@ -278,7 +264,6 @@ export async function GET(request: Request) {
             applications: guest.application ? [{
               id: guest.application.id,
               status: guest.application.status,
-              matchScore: guest.application.matchScore,
               createdAt: guest.application.createdAt,
               job: guest.application.job,
             }] : [],
@@ -484,14 +469,6 @@ export async function POST(request: Request) {
           source: body.source || "Direct Add",
           addedById: addedById, // Track who added this application (for recruiter-added)
         },
-      });
-
-      // Calculate AI match score automatically (non-blocking)
-      // We use Promise.resolve().then() to not block the response
-      Promise.resolve().then(() => {
-        calculateMatchScoreForApplication(application.id).catch((err) => {
-          console.error("Failed to calculate AI match score:", err);
-        });
       });
     }
 
