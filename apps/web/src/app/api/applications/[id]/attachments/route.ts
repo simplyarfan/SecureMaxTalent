@@ -1,90 +1,59 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { uploadFile, deleteFile as deleteOneDriveFile } from "@/lib/onedrive";
+import { uploadFile, deleteFile } from "@/lib/onedrive";
 import { getCurrentUser } from "@/lib/auth";
+import { MAX_ATTACHMENTS, readAttachment, storedFileUrl } from "@/lib/attachments";
 
-const MAX_ATTACHMENTS = 5;
+type RouteParams = { params: Promise<{ id: string }> };
 
-// GET /api/applications/[id]/attachments - Get all attachments for an application
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+const MAX_DISPLAY_NAME_LENGTH = 120;
+
+function unauthorized() {
+  return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+}
+
+function applicationNotFound() {
+  return NextResponse.json({ success: false, error: "Application not found" }, { status: 404 });
+}
+
+// GET /api/applications/[id]/attachments - Attachments for an application
+export async function GET(_request: Request, { params }: RouteParams) {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+    if (!user) return unauthorized();
 
     const { id } = await params;
-
-    // Verify application exists
-    const application = await prisma.application.findUnique({
-      where: { id },
+    const application = await prisma.application.findFirst({
+      where: { id, job: { companyId: user.companyId } },
       select: { id: true },
     });
+    if (!application) return applicationNotFound();
 
-    if (!application) {
-      return NextResponse.json(
-        { success: false, error: "Application not found" },
-        { status: 404 }
-      );
-    }
-
-    // Get all attachments for this application
     const attachments = await prisma.applicationAttachment.findMany({
       where: { applicationId: id },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: attachments,
-    });
+    return NextResponse.json({ success: true, data: attachments });
   } catch (error) {
     console.error("Error fetching attachments:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch attachments" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Failed to fetch attachments" }, { status: 500 });
   }
 }
 
-// POST /api/applications/[id]/attachments - Upload attachment for an application
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+// POST /api/applications/[id]/attachments - Upload an attachment for an application
+export async function POST(request: Request, { params }: RouteParams) {
   try {
     const user = await getCurrentUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+    if (!user) return unauthorized();
 
     const { id: applicationId } = await params;
-
-    // Verify application exists
-    const application = await prisma.application.findUnique({
-      where: { id: applicationId },
-      include: { attachments: true },
+    const application = await prisma.application.findFirst({
+      where: { id: applicationId, job: { companyId: user.companyId } },
+      select: { id: true, _count: { select: { attachments: true } } },
     });
-
-    if (!application) {
-      return NextResponse.json(
-        { success: false, error: "Application not found" },
-        { status: 404 }
-      );
-    }
-
-    // Check attachment limit
-    if (application.attachments.length >= MAX_ATTACHMENTS) {
+    if (!application) return applicationNotFound();
+    if (application._count.attachments >= MAX_ATTACHMENTS) {
       return NextResponse.json(
         { success: false, error: `Maximum ${MAX_ATTACHMENTS} attachments allowed per application` },
         { status: 400 }
@@ -92,152 +61,104 @@ export async function POST(
     }
 
     const formData = await request.formData();
-    const file = formData.get("file") as File | null;
-    const displayName = formData.get("displayName") as string | null;
+    const result = await readAttachment(formData.get("file") as File | null);
+    if (!result.ok) {
+      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+    }
+    const file = result.file;
+    const rawDisplayName = formData.get("displayName");
+    const displayName =
+      (typeof rawDisplayName === "string" ? rawDisplayName.trim().slice(0, MAX_DISPLAY_NAME_LENGTH) : "") ||
+      file.originalName;
 
-    if (!file) {
+    let upload;
+    try {
+      upload = await uploadFile(file.buffer, file.storageName, `/Attachments/${applicationId}`, file.mimeType);
+    } catch (error) {
+      console.error("Attachment storage failed:", error);
       return NextResponse.json(
-        { success: false, error: "No file provided" },
-        { status: 400 }
+        { success: false, error: "File storage is unavailable right now. Please try again shortly." },
+        { status: 503 }
       );
     }
 
-    // Check file size (max 10MB)
-    if (file.size > 10 * 1024 * 1024) {
-      return NextResponse.json(
-        { success: false, error: "File size must be less than 10MB" },
-        { status: 400 }
-      );
-    }
-
-    // Upload to OneDrive
-    const timestamp = Date.now();
-    const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const storagePath = `/Attachments/${applicationId}`;
-    const fileName = `${timestamp}-${sanitizedName}`;
-
-    // Convert file to Buffer
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const uploadResult = await uploadFile(buffer, fileName, storagePath, file.type);
-
-    // Create attachment record
-    // Store the OneDrive file ID in storagePath for later deletion
-    const attachment = await prisma.applicationAttachment.create({
-      data: {
-        applicationId,
-        displayName: displayName || file.name,
-        fileName: file.name,
-        fileType: file.type,
-        fileSize: file.size,
-        fileUrl: uploadResult.downloadUrl,
-        storagePath: uploadResult.fileId, // Store OneDrive file ID for deletion
-        uploadedById: user.id,
-      },
+    const attachment = await prisma.$transaction(async (tx) => {
+      const created = await tx.applicationAttachment.create({
+        data: {
+          applicationId,
+          displayName,
+          fileName: file.originalName,
+          fileType: file.mimeType,
+          fileSize: file.size,
+          fileUrl: storedFileUrl(upload.fileId),
+          storagePath: upload.fileId,
+          uploadedById: user.id,
+        },
+      });
+      await tx.activity.create({
+        data: {
+          application: { connect: { id: applicationId } },
+          user: { connect: { id: user.id } },
+          action: "ATTACHMENT_ADDED",
+          metadata: { description: `Attachment "${displayName}" added by ${user.fullName}` },
+          entityType: "APPLICATION",
+          entityId: applicationId,
+        },
+      });
+      return created;
     });
 
-    // Create activity record
-    await prisma.activity.create({
-      data: {
-        application: { connect: { id: applicationId } },
-        user: { connect: { id: user.id } },
-        action: "ATTACHMENT_ADDED",
-        metadata: { description: `Attachment "${displayName || file.name}" added by ${user.fullName}` },
-        entityType: "APPLICATION",
-        entityId: applicationId,
-      },
-    });
-
-    return NextResponse.json({
-      success: true,
-      data: attachment,
-    });
+    return NextResponse.json({ success: true, data: attachment });
   } catch (error) {
-    console.error("[Attachments POST] Error uploading attachment:", error);
-    // Return more detailed error message in development
-    const errorMessage = error instanceof Error ? error.message : "Failed to upload attachment";
-    return NextResponse.json(
-      { success: false, error: errorMessage, details: String(error) },
-      { status: 500 }
-    );
+    console.error("Error uploading attachment:", error);
+    return NextResponse.json({ success: false, error: "Failed to upload attachment" }, { status: 500 });
   }
 }
 
-// DELETE /api/applications/[id]/attachments?attachmentId=xxx - Delete attachment
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+// DELETE /api/applications/[id]/attachments?attachmentId=xxx - Delete an attachment
+export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+    if (!user) return unauthorized();
 
     const { id: applicationId } = await params;
-    const { searchParams } = new URL(request.url);
-    const attachmentId = searchParams.get("attachmentId");
-
+    const attachmentId = new URL(request.url).searchParams.get("attachmentId");
     if (!attachmentId) {
-      return NextResponse.json(
-        { success: false, error: "Attachment ID required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: "Attachment ID required" }, { status: 400 });
     }
 
-    // Verify the attachment belongs to this application
     const attachment = await prisma.applicationAttachment.findFirst({
-      where: {
-        id: attachmentId,
-        applicationId,
-      },
+      where: { id: attachmentId, applicationId, application: { job: { companyId: user.companyId } } },
     });
-
     if (!attachment) {
-      return NextResponse.json(
-        { success: false, error: "Attachment not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ success: false, error: "Attachment not found" }, { status: 404 });
     }
 
-    // Delete from OneDrive if storagePath contains a OneDrive file ID
+    await prisma.$transaction([
+      prisma.applicationAttachment.delete({ where: { id: attachmentId } }),
+      prisma.activity.create({
+        data: {
+          application: { connect: { id: applicationId } },
+          user: { connect: { id: user.id } },
+          action: "ATTACHMENT_REMOVED",
+          metadata: { description: `Attachment "${attachment.displayName}" removed by ${user.fullName}` },
+          entityType: "APPLICATION",
+          entityId: applicationId,
+        },
+      }),
+    ]);
+
     if (attachment.storagePath) {
       try {
-        await deleteOneDriveFile(attachment.storagePath);
+        await deleteFile(attachment.storagePath);
       } catch (error) {
-        console.error("Failed to delete file from OneDrive:", error);
-        // Continue to delete from database even if OneDrive delete fails
+        console.error("Failed to delete attachment file from storage:", error);
       }
     }
-
-    // Delete from database
-    await prisma.applicationAttachment.delete({
-      where: { id: attachmentId },
-    });
-
-    // Create activity record
-    await prisma.activity.create({
-      data: {
-        application: { connect: { id: applicationId } },
-        user: { connect: { id: user.id } },
-        action: "ATTACHMENT_REMOVED",
-        metadata: { description: `Attachment "${attachment.displayName}" removed by ${user.fullName}` },
-        entityType: "APPLICATION",
-        entityId: applicationId,
-      },
-    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error deleting attachment:", error);
-    const errorMessage = error instanceof Error ? error.message : "Failed to delete attachment";
-    return NextResponse.json(
-      { success: false, error: errorMessage },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Failed to delete attachment" }, { status: 500 });
   }
 }

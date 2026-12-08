@@ -32,8 +32,8 @@ export async function GET(
     const { id } = await params;
 
     // Verify application exists
-    const application = await prisma.application.findUnique({
-      where: { id },
+    const application = await prisma.application.findFirst({
+      where: { id, job: { companyId: user.companyId } },
       select: { id: true },
     });
 
@@ -102,8 +102,8 @@ export async function POST(
     }
 
     // Get application with both candidate and guestApplicant data
-    const application = await prisma.application.findUnique({
-      where: { id: applicationId },
+    const application = await prisma.application.findFirst({
+      where: { id: applicationId, job: { companyId: user.companyId } },
       include: {
         candidate: true,
         guestApplicant: true,

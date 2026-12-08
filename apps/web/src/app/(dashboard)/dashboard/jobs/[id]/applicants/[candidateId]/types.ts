@@ -211,6 +211,7 @@ export interface ApplicationData {
   withdrawnReason: string | null;
   coverLetter: string | null;
   isGuest: boolean;
+  isRegistered?: boolean;
   job: Job;
   candidate: Candidate;
   interviews: Interview[];

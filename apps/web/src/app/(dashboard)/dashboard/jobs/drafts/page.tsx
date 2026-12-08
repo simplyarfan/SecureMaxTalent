@@ -62,7 +62,7 @@ interface DraftsClientProps {
 
 export default function DraftsClient() {
   const { mutate } = useSWRConfig();
-  const { user, isHiringManager } = useUser();
+  const { user, canApproveJobs } = useUser();
   const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
   const [submittingJobId, setSubmittingJobId] = useState<string | null>(null);
   const [modalState, setModalState] = useState<{
@@ -189,7 +189,7 @@ export default function DraftsClient() {
     setSubmittingJobId(jobId);
     try {
       // Hiring managers publish directly, others submit for approval
-      const action = isHiringManager ? "publish" : "submit";
+      const action = canApproveJobs ? "publish" : "submit";
 
       const response = await fetch(`/api/jobs/${jobId}/approval`, {
         method: "POST",
@@ -203,7 +203,7 @@ export default function DraftsClient() {
         mutate("/api/jobs");
         mutate("/api/jobs/approvals");
 
-        if (isHiringManager) {
+        if (canApproveJobs) {
           showModal(
             "Job Published",
             "Your job has been published and is now live.",
@@ -218,16 +218,16 @@ export default function DraftsClient() {
         }
       } else {
         showModal(
-          isHiringManager ? "Publish Failed" : "Submission Failed",
-          result.error || `Failed to ${isHiringManager ? "publish" : "submit for approval"}. Please try again.`,
+          canApproveJobs ? "Publish Failed" : "Submission Failed",
+          result.error || `Failed to ${canApproveJobs ? "publish" : "submit for approval"}. Please try again.`,
           "error"
         );
       }
     } catch (error) {
       console.error("Error:", error);
       showModal(
-        isHiringManager ? "Publish Failed" : "Submission Failed",
-        `Failed to ${isHiringManager ? "publish" : "submit for approval"}. Please try again.`,
+        canApproveJobs ? "Publish Failed" : "Submission Failed",
+        `Failed to ${canApproveJobs ? "publish" : "submit for approval"}. Please try again.`,
         "error"
       );
     } finally {
@@ -371,7 +371,7 @@ export default function DraftsClient() {
                           : "bg-gray-200 text-gray-400 cursor-not-allowed"
                       )}
                       title={isComplete
-                        ? (isHiringManager ? "Publish this job" : "Submit for approval")
+                        ? (canApproveJobs ? "Publish this job" : "Submit for approval")
                         : "Complete all required fields to submit"}
                     >
                       {submittingJobId === job.id ? (
@@ -379,7 +379,7 @@ export default function DraftsClient() {
                       ) : (
                         <Send className="w-3.5 h-3.5" />
                       )}
-                      {isHiringManager ? "Publish" : "Submit"}
+                      {canApproveJobs ? "Publish" : "Submit"}
                     </button>
                     <button
                       onClick={() => openDeleteModal(job.id, job.title)}

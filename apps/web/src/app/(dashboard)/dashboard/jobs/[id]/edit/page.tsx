@@ -48,7 +48,7 @@ const departments = [
   "Legal",
 ];
 
-const currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "SAR"];
+const currencies = ["SAR", "USD", "EUR", "GBP", "AED", "CAD", "AUD"];
 
 interface JobData {
   id: string;
@@ -90,7 +90,7 @@ interface ApprovalRequest {
 export default function EditJobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const { isHiringManager } = useUser();
+  const { canApproveJobs } = useUser();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -111,7 +111,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
     department: "",
     salaryMin: "",
     salaryMax: "",
-    salaryCurrency: "USD",
+    salaryCurrency: "SAR",
     requirements: [] as string[],
     requiredSkills: [] as string[],
     preferredSkills: [] as string[],
@@ -143,7 +143,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
           // If not a draft, redirect to the job details page
           // Exception: Hiring managers can edit any job
-          if (job.status !== "DRAFT" && !isHiringManager) {
+          if (job.status !== "DRAFT" && !canApproveJobs) {
             router.push(`/dashboard/jobs/${id}`);
             return;
           }
@@ -151,7 +151,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
           // Check if job is awaiting approval (PENDING or REVISION_SUBMITTED)
           // In these states, recruiters should not be able to edit
           // But hiring managers CAN edit jobs awaiting their approval
-          if (approvalData.success && approvalData.data && !isHiringManager) {
+          if (approvalData.success && approvalData.data && !canApproveJobs) {
             const approvalStatus = approvalData.data.status;
             if (approvalStatus === "PENDING" || approvalStatus === "REVISION_SUBMITTED") {
               // Redirect to job details - editing is locked while awaiting approval
@@ -168,7 +168,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
             department: job.department || "",
             salaryMin: job.salaryMin ? String(job.salaryMin) : "",
             salaryMax: job.salaryMax ? String(job.salaryMax) : "",
-            salaryCurrency: job.salaryCurrency || "USD",
+            salaryCurrency: job.salaryCurrency || "SAR",
             requirements: job.requirements || [],
             requiredSkills: job.requiredSkills || [],
             preferredSkills: job.preferredSkills || [],
@@ -191,7 +191,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
     };
 
     fetchJob();
-  }, [id, router, isHiringManager]);
+  }, [id, router, canApproveJobs]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -291,9 +291,6 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
     }
     if (formData.requirements.length === 0) {
       newErrors.requirements = "At least one requirement is required";
-    }
-    if (formData.benefits.length === 0) {
-      newErrors.benefits = "At least one benefit is required";
     }
 
     setErrors(newErrors);
@@ -722,7 +719,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 name="location"
                 value={formData.location}
                 onChange={handleInputChange}
-                placeholder="e.g., New York, NY or Remote"
+                placeholder="e.g., Riyadh, Saudi Arabia or Remote"
                 className={clsx(
                   "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all",
                   errors.location ? "border-red-500" : "border-gray-200"
@@ -952,7 +949,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
             <div>
               <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Gift className="w-4 h-4" />
-                Benefits <span className="text-red-500">*</span>
+                Benefits
               </h2>
               <div className="flex gap-2 mb-3">
                 <input
@@ -1026,7 +1023,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 )}
                 Save Draft
               </button>
-              {isHiringManager ? (
+              {canApproveJobs ? (
                 /* Hiring Managers can publish jobs directly */
                 <button
                   type="button"

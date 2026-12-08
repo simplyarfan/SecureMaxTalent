@@ -310,6 +310,7 @@ export async function GET(
         withdrawnReason: application.withdrawnReason,
         coverLetter: application.coverLetter,
         isGuest,
+        isRegistered: !isGuest && !!application.candidate?.accountId,
         job: application.job,
         candidate: candidateData,
         guestApplicant: application.guestApplicant,

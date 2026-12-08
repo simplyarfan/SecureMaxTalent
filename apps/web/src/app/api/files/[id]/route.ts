@@ -97,6 +97,27 @@ async function resolveFile(id: string): Promise<ResolvedFile | null> {
     };
   }
 
+  const candidateAttachment = await prisma.attachment.findFirst({
+    where: { OR: [{ id }, { storagePath: id }] },
+    select: {
+      storagePath: true,
+      fileName: true,
+      fileType: true,
+      fileSize: true,
+      candidate: { select: { companyId: true } },
+    },
+  });
+  // Older candidate attachments stored a folder path instead of a file id.
+  if (candidateAttachment?.storagePath && !candidateAttachment.storagePath.startsWith("/")) {
+    return {
+      oneDriveId: candidateAttachment.storagePath,
+      fileName: candidateAttachment.fileName,
+      mimeType: mimeFor(candidateAttachment.fileName, candidateAttachment.fileType),
+      fileSize: candidateAttachment.fileSize,
+      companyIds: [candidateAttachment.candidate.companyId],
+    };
+  }
+
   // Older records keep a bare OneDrive id on the candidate or their portal account.
   const candidates = await prisma.candidate.findMany({
     where: { OR: [{ resumeStoragePath: id }, { account: { resumeStoragePath: id } }] },

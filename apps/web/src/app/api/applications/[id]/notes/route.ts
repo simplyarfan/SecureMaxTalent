@@ -19,8 +19,8 @@ export async function GET(
     const { id } = await params;
 
     // Verify application exists
-    const application = await prisma.application.findUnique({
-      where: { id },
+    const application = await prisma.application.findFirst({
+      where: { id, job: { companyId: user.companyId } },
       select: { id: true },
     });
 
@@ -85,8 +85,8 @@ export async function POST(
     }
 
     // Verify application exists
-    const application = await prisma.application.findUnique({
-      where: { id },
+    const application = await prisma.application.findFirst({
+      where: { id, job: { companyId: user.companyId } },
       select: { id: true },
     });
 

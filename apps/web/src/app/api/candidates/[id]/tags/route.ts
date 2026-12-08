@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 
 // Preset tags that are always available
 const PRESET_TAGS = [
@@ -19,11 +20,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     const { id: candidateId } = await params;
 
-    // Get company from candidate
-    const candidate = await prisma.candidate.findUnique({
-      where: { id: candidateId },
+    const candidate = await prisma.candidate.findFirst({
+      where: { id: candidateId, companyId: user.companyId },
       select: { companyId: true },
     });
 
@@ -75,15 +79,28 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     const { id: candidateId } = await params;
-    const body = await request.json();
-    const { tagId } = body;
+    const body = (await request.json().catch(() => ({}))) as { tagId?: unknown };
+    const tagId = typeof body.tagId === "string" ? body.tagId : "";
 
     if (!tagId) {
       return NextResponse.json(
         { success: false, error: "Tag ID required" },
         { status: 400 }
       );
+    }
+
+    // The candidate and the tag must both belong to the user's company.
+    const [candidate, tag] = await Promise.all([
+      prisma.candidate.findFirst({ where: { id: candidateId, companyId: user.companyId }, select: { id: true } }),
+      prisma.tag.findFirst({ where: { id: tagId, companyId: user.companyId }, select: { id: true } }),
+    ]);
+    if (!candidate || !tag) {
+      return NextResponse.json({ success: false, error: "Candidate or tag not found" }, { status: 404 });
     }
 
     // Check if already tagged
@@ -102,7 +119,7 @@ export async function POST(
 
     // Create candidate tag
     await prisma.candidateTag.create({
-      data: { candidateId, tagId },
+      data: { candidateId, tagId, addedById: user.id },
     });
 
     return NextResponse.json({ success: true });
@@ -121,6 +138,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     const { id: candidateId } = await params;
     const { searchParams } = new URL(request.url);
     const tagId = searchParams.get("tagId");
@@ -132,11 +153,18 @@ export async function DELETE(
       );
     }
 
-    await prisma.candidateTag.delete({
-      where: {
-        candidateId_tagId: { candidateId, tagId },
-      },
+    const candidate = await prisma.candidate.findFirst({
+      where: { id: candidateId, companyId: user.companyId },
+      select: { id: true },
     });
+    if (!candidate) {
+      return NextResponse.json({ success: false, error: "Candidate not found" }, { status: 404 });
+    }
+
+    const { count } = await prisma.candidateTag.deleteMany({ where: { candidateId, tagId } });
+    if (count === 0) {
+      return NextResponse.json({ success: false, error: "Tag not found on this candidate" }, { status: 404 });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

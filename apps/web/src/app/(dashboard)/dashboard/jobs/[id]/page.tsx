@@ -41,6 +41,7 @@ interface Application {
   createdAt: string;
   candidate: Candidate;
   isGuest?: boolean;
+  isRegistered?: boolean;
   otherApplicationsCount?: number;
 }
 
@@ -386,7 +387,7 @@ export default function JobDetailClient() {
                 Awaiting Approval
               </h3>
               <p className="text-sm text-[#1E3A8A]">
-                This job is pending approval from the hiring manager. Editing is locked until approval is granted or changes are requested.
+                This job is pending approval. Editing is locked until approval is granted or changes are requested.
               </p>
               {approvalRequest && (
                 <div className="flex items-center gap-4 mt-2 text-sm text-[#1E3A8A]">
@@ -721,7 +722,7 @@ export default function JobDetailClient() {
                                 <span className="font-medium text-sm text-gray-800">
                                   {application.candidate.fullName}
                                 </span>
-                                {application.isGuest ? (
+                                {!application.isRegistered ? (
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
                                     Unregistered
                                   </span>

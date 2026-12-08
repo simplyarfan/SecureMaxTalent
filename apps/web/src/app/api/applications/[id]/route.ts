@@ -249,7 +249,7 @@ export async function GET(
       (doc) => doc.documentType === "CV"
     );
     const resumeUrl = isLegacyGuest
-      ? cvDocument?.downloadUrl || cvDocument?.webUrl || application.guestApplicant?.cvFileUrl || null
+      ? (cvDocument ? `/api/files/${cvDocument.id}?view=true` : application.guestApplicant?.cvFileUrl || null)
       : application.candidate?.resumeUrl || null;
 
     return NextResponse.json({

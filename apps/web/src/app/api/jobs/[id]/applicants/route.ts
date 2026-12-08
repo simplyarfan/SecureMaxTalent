@@ -226,7 +226,7 @@ export async function GET(
                 : (app.candidate?.currentCompany || null),
               linkedinUrl: applicantData.linkedinUrl || null,
               resumeUrl: isLegacyGuest
-                ? (app.documents?.[0]?.downloadUrl || app.documents?.[0]?.webUrl || null)
+                ? (app.documents?.[0] ? `/api/files/${app.documents[0].id}?view=true` : null)
                 : (app.candidate?.resumeUrl || null),
             } : null,
           };

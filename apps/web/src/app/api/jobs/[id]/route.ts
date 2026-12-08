@@ -54,6 +54,7 @@ export async function GET(
                     currentCompany: true,
                     linkedinUrl: true,
                     resumeUrl: true,
+                    accountId: true,
                   },
                 },
                 guestApplicant: {
@@ -103,6 +104,8 @@ export async function GET(
           return {
             ...app,
             isGuest,
+            // Registered means the applicant has a careers portal account.
+            isRegistered: !isGuest && !!app.candidate?.accountId,
             // Keep candidate for backwards compatibility but also add unified applicant
             candidate: isGuest
               ? {

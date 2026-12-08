@@ -121,7 +121,7 @@ interface ApprovalsResponse {
 export default function JobsClient() {
   const router = useRouter();
   const { mutate } = useSWRConfig();
-  const { user, isHiringManager } = useUser();
+  const { user, canApproveJobs } = useUser();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilters, setActiveFilters] = useState<Record<FilterKey, string[]>>({
     status: [],
@@ -767,7 +767,7 @@ export default function JobsClient() {
                       </>
                     )}
                     {/* Delete button - only for hiring managers on deletable jobs */}
-                    {isHiringManager && canDeleteJob(job) && (
+                    {canApproveJobs && canDeleteJob(job) && (
                       <button
                         onClick={() => openDeleteModal(job)}
                         className="p-1.5 hover:bg-primary-100 rounded text-gray-400 hover:text-primary-600"

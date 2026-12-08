@@ -45,6 +45,8 @@ import {
 import { clsx } from "clsx";
 import { DocumentViewer } from "@/components/DocumentViewer";
 import { CachedAttachmentViewer } from "@/components/CachedAttachmentViewer";
+import { formatSource } from "@/lib/source-label";
+import { useToast } from "@/contexts/ToastContext";
 
 // Extracted modal components
 import EditCandidateModal from "./EditCandidateModal";
@@ -155,6 +157,7 @@ function SkeletonContent() {
 }
 
 export default function ApplicantDetailClient() {
+  const toast = useToast();
   const params = useParams();
   const router = useRouter();
   const { user } = useUser();
@@ -167,7 +170,10 @@ export default function ApplicantDetailClient() {
 
   const [activeTab, setActiveTab] = useState<"overview" | "communication" | "interviews" | "activity" | "notes">("overview");
   const [showMicrosoftWarning, setShowMicrosoftWarning] = useState(false);
-  const [activeProfileTab, setActiveProfileTab] = useState<"profile" | "attachments" | "coverLetter">("profile");
+  // null until the user picks a tab: the CV opens first when there is one.
+  const [activeProfileTab, setActiveProfileTab] = useState<
+    "cv" | "profile" | "attachments" | "coverLetter" | null
+  >(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [showMoveConfirmation, setShowMoveConfirmation] = useState(false);
   const [showEditCandidateModal, setShowEditCandidateModal] = useState(false);
@@ -275,7 +281,7 @@ export default function ApplicantDetailClient() {
           const errorData = await emailRes.json().catch(() => ({}));
           const errorMessage = errorData.error || "Failed to send notification email";
           console.error("Failed to send stage change email:", errorMessage);
-          alert(`Could not move to next stage: ${errorMessage}\n\nPlease ensure Microsoft account is connected.`);
+          toast.error(`Could not move to next stage: ${errorMessage}\n\nPlease ensure Microsoft account is connected.`);
           setIsUpdatingStatus(false);
           return; // Don't update status if email failed
         }
@@ -297,11 +303,11 @@ export default function ApplicantDetailClient() {
         }
       } else {
         console.error("Failed to update application status");
-        alert("Failed to update application status. Please try again.");
+        toast.error("Failed to update application status. Please try again.");
       }
     } catch (err) {
       console.error("Failed to update status:", err);
-      alert("An error occurred while updating the application status.");
+      toast.error("An error occurred while updating the application status.");
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -353,11 +359,11 @@ export default function ApplicantDetailClient() {
       } else {
         // Show error - email couldn't be sent, status not changed
         console.error("Failed to reject application:", data.error);
-        alert(data.error || "Failed to send rejection email. Please try again.");
+        toast.error(data.error || "Failed to send rejection email. Please try again.");
       }
     } catch (err) {
       console.error("Failed to reject:", err);
-      alert("Failed to reject application. Please try again.");
+      toast.error("Failed to reject application. Please try again.");
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -381,7 +387,7 @@ export default function ApplicantDetailClient() {
         // which hides the button entirely, so no need to re-enable it
       } else {
         const data = await res.json().catch(() => ({}));
-        alert(data.error || "Failed to send rejection email");
+        toast.error(data.error || "Failed to send rejection email");
         setIsSendingRejectionEmail(false);
       }
     } catch (err) {
@@ -526,6 +532,7 @@ export default function ApplicantDetailClient() {
   const { candidate, job, notes, linkedApplications, activities } = application;
   // A CV can be known by its stored document even when no URL was saved.
   const hasResume = !!(candidate.resumeUrl || candidate.resumeDocumentId);
+  const profileTab = activeProfileTab ?? (hasResume ? "cv" : "profile");
   const currentStageIndex = getStageIndex(application.status);
 
   return (
@@ -550,7 +557,7 @@ export default function ApplicantDetailClient() {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3">
                 <h1 className="text-2xl font-semibold text-gray-900">{candidate.fullName}</h1>
-                {application.isGuest ? (
+                {!application.isRegistered ? (
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
                     Unregistered
                   </span>
@@ -1146,11 +1153,24 @@ export default function ApplicantDetailClient() {
             {/* Profile/Resume Card - Shows in ALL tabs */}
             <div className="bg-white rounded-lg border">
               <div className="px-6 py-4 flex items-center justify-between border-b">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {hasResume && (
+                    <button
+                      onClick={() => setActiveProfileTab("cv")}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
+                        profileTab === "cv"
+                          ? "bg-ink text-white"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      }`}
+                    >
+                      <FileText className="h-4 w-4" />
+                      CV
+                    </button>
+                  )}
                   <button
                     onClick={() => setActiveProfileTab("profile")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
-                      activeProfileTab === "profile"
+                      profileTab === "profile"
                         ? "bg-ink text-white"
                         : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                     }`}
@@ -1161,15 +1181,15 @@ export default function ApplicantDetailClient() {
                   <button
                     onClick={() => setActiveProfileTab("attachments")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
-                      activeProfileTab === "attachments"
+                      profileTab === "attachments"
                         ? "bg-ink text-white"
                         : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                     }`}
                   >
                     <Paperclip className="h-4 w-4" />
-                    View Attachments
+                    Attachments
                     <span className={`text-xs px-1.5 py-0.5 rounded ${
-                      activeProfileTab === "attachments"
+                      profileTab === "attachments"
                         ? "bg-green-500 text-white"
                         : "bg-gray-200 text-gray-600"
                     }`}>
@@ -1180,13 +1200,13 @@ export default function ApplicantDetailClient() {
                     <button
                       onClick={() => setActiveProfileTab("coverLetter")}
                       className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
-                        activeProfileTab === "coverLetter"
+                        profileTab === "coverLetter"
                           ? "bg-ink text-white"
                           : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                       }`}
                     >
                       <FileText className="h-4 w-4" />
-                      Cover Letter
+                      Candidate note
                     </button>
                   )}
                 </div>
@@ -1206,7 +1226,17 @@ export default function ApplicantDetailClient() {
               </div>
 
               <div className="p-6">
-                {activeProfileTab === "profile" && (
+                {profileTab === "cv" && hasResume && (
+                  <DocumentViewer
+                    url={candidate.resumeUrl}
+                    fileName={candidate.resumeFileName || undefined}
+                    documentId={candidate.resumeDocumentId || undefined}
+                    className="rounded-lg border"
+                    height="80vh"
+                  />
+                )}
+
+                {profileTab === "profile" && (
                   <div className="space-y-8">
                     {/* Experience */}
                     <div>
@@ -1326,7 +1356,7 @@ export default function ApplicantDetailClient() {
                   </div>
                 )}
 
-                {activeProfileTab === "attachments" && (
+                {profileTab === "attachments" && (
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <p className="text-sm text-gray-500">
@@ -1431,10 +1461,10 @@ export default function ApplicantDetailClient() {
                   </div>
                 )}
 
-                {activeProfileTab === "coverLetter" && application.coverLetter && (
+                {profileTab === "coverLetter" && application.coverLetter && (
                   <div>
                     <div className="prose prose-sm max-w-none">
-                      <h3 className="font-medium text-gray-900 mb-4">Cover Letter</h3>
+                      <h3 className="font-medium text-gray-900 mb-4">Note from the candidate</h3>
                       <div className="bg-gray-50 rounded-lg p-4 border">
                         <p className="whitespace-pre-wrap text-gray-700 leading-relaxed">
                           {application.coverLetter}
@@ -1476,7 +1506,7 @@ export default function ApplicantDetailClient() {
                   <span className="text-blue-600">
                     {candidate.addedBy
                       ? `Added by ${candidate.addedBy.fullName}`
-                      : application.source || "Direct Application"}
+                      : formatSource(application.source)}
                   </span>
                   {" "}• {formatFullDate(application.appliedAt)}
                 </p>

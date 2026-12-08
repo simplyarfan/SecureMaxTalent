@@ -79,7 +79,7 @@ interface ApprovalsResponse {
 
 export default function ApprovalsClient() {
   const { mutate } = useSWRConfig();
-  const { isHiringManager } = useUser();
+  const { canApproveJobs } = useUser();
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
   const [commentText, setCommentText] = useState<Record<string, string>>({});
@@ -222,10 +222,10 @@ export default function ApprovalsClient() {
           Back to Jobs
         </Link>
         <h1 className="text-2xl font-bold text-gray-800">
-          {isHiringManager ? "Pending Approvals" : "My Submissions"}
+          {canApproveJobs ? "Pending Approvals" : "My Submissions"}
         </h1>
         <p className="text-gray-500 mt-1">
-          {isHiringManager
+          {canApproveJobs
             ? "Review and approve job postings submitted by recruiters"
             : "Track the status of your job submissions awaiting approval"}
         </p>
@@ -418,7 +418,7 @@ export default function ApprovalsClient() {
                           </div>
                         )}
 
-                        {isHiringManager ? (
+                        {canApproveJobs ? (
                           <>
                             {/* Add Comment - Only for Hiring Managers */}
                             <div>

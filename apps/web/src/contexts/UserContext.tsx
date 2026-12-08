@@ -23,6 +23,8 @@ interface UserContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   isHiringManager: boolean;
+  /** Admins and hiring managers approve and publish jobs. */
+  canApproveJobs: boolean;
   isRecruiter: boolean;
   isAdmin: boolean;
   logout: () => Promise<void>;
@@ -35,6 +37,7 @@ const UserContext = createContext<UserContextType>({
   isLoading: true,
   isAuthenticated: false,
   isHiringManager: false,
+  canApproveJobs: false,
   isRecruiter: false,
   isAdmin: false,
   logout: async () => {},
@@ -119,6 +122,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     isLoading,
     isAuthenticated: !!user,
     isHiringManager: user?.role === "HIRING_MANAGER",
+    canApproveJobs: user?.role === "HIRING_MANAGER" || user?.role === "ADMIN",
     isRecruiter: user?.role === "RECRUITER",
     isAdmin: user?.role === "ADMIN",
     logout,

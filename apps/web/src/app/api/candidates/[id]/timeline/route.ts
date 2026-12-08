@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { formatSource } from "@/lib/source-label";
 
 interface TimelineEvent {
   id: string;
@@ -24,11 +26,16 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
     const { id: candidateId } = await params;
 
-    // Get candidate with creation date and addedBy
-    const candidate = await prisma.candidate.findUnique({
-      where: { id: candidateId },
+    // Get candidate with creation date and addedBy (own company only)
+    const candidate = await prisma.candidate.findFirst({
+      where: { id: candidateId, companyId: user.companyId },
       select: {
         id: true,
         fullName: true,
@@ -55,8 +62,8 @@ export async function GET(
       type: "CANDIDATE_CREATED",
       title: "Candidate Added",
       description: candidate.addedBy
-        ? `Added by ${candidate.addedBy.fullName} via ${candidate.source || "Direct Add"}`
-        : `Added via ${candidate.source || "Direct Add"}`,
+        ? `Added by ${candidate.addedBy.fullName}`
+        : `Source: ${formatSource(candidate.source)}`,
       timestamp: candidate.createdAt.toISOString(),
       icon: "UserPlus",
       iconBg: "bg-blue-100",

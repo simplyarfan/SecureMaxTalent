@@ -7,6 +7,7 @@ import {
   createPaginatedResponse,
 } from "@/lib/pagination";
 import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
 import type { JobStatus } from "@prisma/client";
 
 // GET /api/jobs - List all jobs with filters and pagination
@@ -183,12 +184,10 @@ export async function POST(request: Request) {
     const companyId = authUser.companyId;
     const createdById = authUser.id;
 
-    // Determine job status based on user role and requested action
-    // - Hiring Managers can publish directly (status: "ACTIVE")
-    // - Others must go through draft/approval workflow
-    const isHiringManager = authUser.role === "HIRING_MANAGER";
+    // Admins and hiring managers can publish directly (status: "ACTIVE");
+    // everyone else goes through the draft and approval workflow.
     const wantsToPublish = body.status === "ACTIVE";
-    const canPublishDirectly = isHiringManager && wantsToPublish;
+    const canPublishDirectly = canApproveJobs(authUser.role) && wantsToPublish;
 
     const jobStatus = canPublishDirectly ? "ACTIVE" : "DRAFT";
 
@@ -200,7 +199,7 @@ export async function POST(request: Request) {
         employmentType: body.employmentType || "FULL_TIME",
         salaryMin: body.salaryMin,
         salaryMax: body.salaryMax,
-        salaryCurrency: body.salaryCurrency || "USD",
+        salaryCurrency: body.salaryCurrency || "SAR",
         requirements: body.requirements || [],
         requiredSkills: body.requiredSkills || [],
         preferredSkills: body.preferredSkills || [],
@@ -241,7 +240,7 @@ export async function POST(request: Request) {
           status: "APPROVED",
           channels: ["WEBSITE"],
           jobSnapshot,
-          approvalNotes: "Published directly by hiring manager",
+          approvalNotes: `Published directly by ${authUser.fullName}`,
         },
       });
     }
@@ -257,24 +256,13 @@ export async function POST(request: Request) {
         },
       });
 
-      // Find a hiring manager to notify
-      const hiringManager = await prisma.user.findFirst({
-        where: { companyId, role: "HIRING_MANAGER" },
+      await notifyJobApprovers(prisma, {
+        companyId,
+        excludeUserId: authUser.id,
+        jobId: job.id,
+        title: "New job pending approval",
+        message: `"${job.title}" was submitted for approval by ${authUser.fullName}.`,
       });
-
-      if (hiringManager) {
-        // Create notification for hiring manager
-        await prisma.notification.create({
-          data: {
-            userId: hiringManager.id,
-            type: "SYSTEM",
-            title: "New Job Pending Approval",
-            message: `"${job.title}" has been submitted for your approval by ${authUser.fullName}.`,
-            actionUrl: `/dashboard/jobs/${job.id}`,
-            metadata: { jobId: job.id, requestedBy: authUser.fullName },
-          },
-        });
-      }
     }
 
     // Invalidate jobs cache

@@ -1,74 +1,64 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 
-// GET /api/tags - List all tags
+const MAX_TAG_NAME_LENGTH = 40;
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const DEFAULT_TAG_COLOR = "#6B7280";
+
+// GET /api/tags - Tags for the user's company, with how many candidates carry each
 export async function GET() {
   try {
-    // Get the first company (for demo purposes)
-    const company = await prisma.company.findFirst();
-    if (!company) {
-      return NextResponse.json({ success: true, data: [] });
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
-    const companyId = company.id;
 
     const tags = await prisma.tag.findMany({
-      where: { companyId },
-      include: {
-        candidateTags: true,
-      },
+      where: { companyId: user.companyId },
+      include: { _count: { select: { candidateTags: true } } },
       orderBy: { name: "asc" },
     });
 
-    const tagsWithCounts = tags.map((tag) => ({
-      ...tag,
-      candidateCount: tag.candidateTags.length,
-    }));
-
-    return NextResponse.json({ success: true, data: tagsWithCounts });
+    return NextResponse.json({
+      success: true,
+      data: tags.map(({ _count, ...tag }) => ({ ...tag, candidateCount: _count.candidateTags })),
+    });
   } catch (error) {
     console.error("Error fetching tags:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch tags" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Failed to fetch tags" }, { status: 500 });
   }
 }
 
-// POST /api/tags - Create a new tag
+// POST /api/tags - Create a tag for the user's company
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
 
-    // Get the first company (for demo purposes)
-    const company = await prisma.company.findFirst();
-    if (!company) {
+    const body = (await request.json().catch(() => ({}))) as { name?: unknown; color?: unknown };
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name || name.length > MAX_TAG_NAME_LENGTH) {
       return NextResponse.json(
-        { success: false, error: "No company found" },
+        { success: false, error: `Tag name must be 1 to ${MAX_TAG_NAME_LENGTH} characters` },
         { status: 400 }
       );
     }
-    const companyId = company.id;
+    const color = typeof body.color === "string" && HEX_COLOR.test(body.color) ? body.color : DEFAULT_TAG_COLOR;
 
     const tag = await prisma.tag.create({
-      data: {
-        name: body.name,
-        color: body.color || "#6B7280",
-        companyId,
-      },
+      data: { name, color, companyId: user.companyId },
     });
 
     return NextResponse.json({ success: true, data: tag });
-  } catch (error: any) {
-    if (error.code === "P2002") {
-      return NextResponse.json(
-        { success: false, error: "Tag already exists" },
-        { status: 400 }
-      );
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json({ success: false, error: "Tag already exists" }, { status: 409 });
     }
     console.error("Error creating tag:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to create tag" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "Failed to create tag" }, { status: 500 });
   }
 }

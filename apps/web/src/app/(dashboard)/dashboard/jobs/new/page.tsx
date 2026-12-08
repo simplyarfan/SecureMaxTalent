@@ -44,12 +44,12 @@ const departments = [
   "Legal",
 ];
 
-const currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "SAR"];
+const currencies = ["SAR", "USD", "EUR", "GBP", "AED", "CAD", "AUD"];
 
 
 export default function NewJobPage() {
   const router = useRouter();
-  const { isHiringManager } = useUser();
+  const { canApproveJobs } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitAction, setSubmitAction] = useState<"draft" | "approval" | "publish" | null>(null);
 
@@ -61,7 +61,7 @@ export default function NewJobPage() {
     department: "",
     salaryMin: "",
     salaryMax: "",
-    salaryCurrency: "USD",
+    salaryCurrency: "SAR",
     requirements: [] as string[],
     requiredSkills: [] as string[],
     preferredSkills: [] as string[],
@@ -175,12 +175,6 @@ export default function NewJobPage() {
     }
     if (formData.requiredSkills.length === 0) {
       newErrors.requiredSkills = "At least one required skill is required";
-    }
-    if (formData.preferredSkills.length === 0) {
-      newErrors.preferredSkills = "At least one preferred skill is required";
-    }
-    if (formData.benefits.length === 0) {
-      newErrors.benefits = "At least one benefit is required";
     }
 
     setErrors(newErrors);
@@ -343,7 +337,7 @@ export default function NewJobPage() {
                 name="location"
                 value={formData.location}
                 onChange={handleInputChange}
-                placeholder="e.g., New York, NY or Remote"
+                placeholder="e.g., Riyadh, Saudi Arabia or Remote"
                 className={clsx(
                   "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all",
                   errors.location ? "border-red-500" : "border-gray-200"
@@ -530,7 +524,7 @@ export default function NewJobPage() {
             <div>
               <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Star className="w-4 h-4" />
-                Preferred Skills <span className="text-red-500">*</span>
+                Preferred Skills
                 <span className="text-xs font-normal text-gray-500">(Nice-to-have)</span>
               </h2>
               <div className="flex gap-2 mb-3">
@@ -579,7 +573,7 @@ export default function NewJobPage() {
             <div>
               <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Gift className="w-4 h-4" />
-                Benefits <span className="text-red-500">*</span>
+                Benefits
               </h2>
               <div className="flex gap-2 mb-3">
                 <input
@@ -653,7 +647,7 @@ export default function NewJobPage() {
                 )}
                 Save as Draft
               </button>
-              {isHiringManager ? (
+              {canApproveJobs ? (
                 /* Hiring Managers can publish jobs directly */
                 <button
                   type="button"
