@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import useSWR from "swr";
-import { Building2, Loader2, Search, Mail, X, Video, MapPin, Phone, ArrowUpRight, Check } from "lucide-react";
+import { Building2, Loader2, Search, Mail, X, Video, MapPin, Phone, ArrowUpRight, Check, CalendarPlus } from "lucide-react";
 import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
 import { PickTimeCards } from "@/components/portal/PickTimeCard";
@@ -374,12 +374,23 @@ export default function PortalDashboardClient() {
                 {nextInterview.durationMinutes} min · {INTERVIEW_TYPES[nextInterview.type] ?? nextInterview.type}
               </p>
             </div>
-            {nextInterview.meetingUrl && (
-              <a href={nextInterview.meetingUrl} target="_blank" rel="noopener noreferrer" className="btn-glass btn-sm">
-                Join call
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <a
+                href={`/api/portal/interviews/${nextInterview.id}/calendar`}
+                download
+                className="btn-glass btn-sm"
+                aria-label="Add this interview to your calendar"
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                Add to calendar
               </a>
-            )}
+              {nextInterview.meetingUrl && (
+                <a href={nextInterview.meetingUrl} target="_blank" rel="noopener noreferrer" className="btn-glass btn-sm">
+                  Join call
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+            </div>
           </div>
         )}
 
@@ -442,11 +453,22 @@ export default function PortalDashboardClient() {
                             {iv.location ? ` · ${iv.location}` : ""}
                           </p>
                         </div>
-                        {iv.meetingUrl && (
-                          <a href={iv.meetingUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-sm">
-                            Join call
+                        <div className="flex gap-2">
+                          <a
+                            href={`/api/portal/interviews/${iv.id}/calendar`}
+                            download
+                            className="btn-ghost btn-sm"
+                            aria-label={`Add the ${iv.app.job.title} interview to your calendar`}
+                          >
+                            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                            Add to calendar
                           </a>
-                        )}
+                          {iv.meetingUrl && (
+                            <a href={iv.meetingUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-sm">
+                              Join call
+                            </a>
+                          )}
+                        </div>
                       </li>
                     ))}
                   </ul>
