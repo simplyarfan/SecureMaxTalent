@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
 import {
@@ -11,7 +10,6 @@ import {
   Calendar,
   Check,
   Clock,
-  ChevronLeft,
   User,
   ArrowRight,
   Inbox,
@@ -173,19 +171,13 @@ function TasksContent() {
   const completedTasks = tasks.filter((t) => t.status === "COMPLETED");
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-gray-50">
-      <div className="max-w-4xl mx-auto px-6 py-6">
+    <div className="min-h-[calc(100vh-64px)]">
+      <div className="mx-auto max-w-4xl px-4 py-7 sm:px-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
-            <Link
-              href="/dashboard"
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5 text-gray-500" />
-            </Link>
             <div>
-              <h1 className="text-xl font-semibold text-gray-800">Tasks</h1>
+              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">Tasks</h1>
               <p className="text-sm text-gray-500">
                 Manage your tasks and assignments
               </p>
@@ -213,7 +205,7 @@ function TasksContent() {
                   className={clsx(
                     "flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors",
                     activeTab === tab.id
-                      ? "text-primary border-b-2 border-primary bg-primary/5"
+                      ? "text-ink border-b-2 border-ink"
                       : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"
                   )}
                 >

@@ -7,16 +7,11 @@
  * Used in candidates, jobs, and modal components
  */
 export const avatarColors = [
-  // Darker shades so white initials meet WCAG AA contrast
-  "bg-primary-700",
-  "bg-indigo-600",
-  "bg-amber-700",
-  "bg-red-700",
-  "bg-violet-600",
-  "bg-pink-600",
-  "bg-emerald-700",
-  "bg-blue-600",
-];
+  // Calm neutrals that match the brand; white initials stay readable on all of them
+  "bg-ink",
+  "bg-[#3a3a42]",
+  "bg-[#5c5c66]",
+]
 
 /**
  * Get a consistent avatar color based on an entity ID

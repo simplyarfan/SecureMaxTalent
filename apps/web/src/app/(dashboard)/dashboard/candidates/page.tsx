@@ -296,7 +296,7 @@ function CandidatesContent() {
       "Experience Years",
       "Skills",
       "Tags",
-      "Communities",
+      "Talent pools",
       "Applications",
       "Created At",
     ];

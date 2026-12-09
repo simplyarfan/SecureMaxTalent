@@ -479,7 +479,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
   }
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-gray-50">
+    <div className="min-h-[calc(100vh-64px)]">
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="max-w-4xl mx-auto">
@@ -491,7 +491,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 <ArrowLeft className="w-5 h-5 text-gray-500" />
               </Link>
               <div>
-                <h1 className="text-xl font-semibold text-gray-800">Edit Draft Job</h1>
+                <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">Edit Draft Job</h1>
                 <p className="text-sm text-gray-500">
                   Update the details and submit for approval
                 </p>

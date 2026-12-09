@@ -136,11 +136,11 @@ export default function CandidateDetailClient() {
         await mutate();
         setShowCommunityDropdown(false);
       } else {
-        toast.error(data.error || "Failed to add to community");
+        toast.error(data.error || "Couldn't add to the talent pool");
       }
     } catch (err) {
       console.error("Error adding to community:", err);
-      toast.error("Failed to add to community");
+      toast.error("Couldn't add to the talent pool");
     } finally {
       setAddingToCommunity(null);
     }
@@ -1112,7 +1112,7 @@ export default function CandidateDetailClient() {
             >
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-800">Communities</span>
+                <span className="text-sm font-medium text-gray-800">Talent pools</span>
               </div>
               <ChevronDown
                 className={clsx(
@@ -1125,7 +1125,7 @@ export default function CandidateDetailClient() {
               <div className="mt-2">
                 <div className="flex flex-wrap gap-2 mb-2">
                   {candidate.communities.length === 0 ? (
-                    <p className="text-sm text-gray-400">Not in any community</p>
+                    <p className="text-sm text-gray-400">Not in any talent pool</p>
                   ) : (
                     candidate.communities.map((community) => (
                       <span
@@ -1146,7 +1146,7 @@ export default function CandidateDetailClient() {
                           }}
                           disabled={removingFromCommunity === community.id}
                           className="ml-1 hover:bg-white/20 rounded-full p-0.5"
-                          title="Remove from community"
+                          title="Remove from talent pool"
                         >
                           {removingFromCommunity === community.id ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
@@ -1183,8 +1183,8 @@ export default function CandidateDetailClient() {
                             return (
                               <p className="px-3 py-2 text-sm text-gray-500 text-center">
                                 {allCommunities.length === 0
-                                  ? "No communities yet"
-                                  : "Already in all communities"}
+                                  ? "No talent pools yet"
+                                  : "Already in every talent pool"}
                               </p>
                             );
                           }

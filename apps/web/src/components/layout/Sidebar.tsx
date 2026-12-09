@@ -114,14 +114,15 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
         {items.map((item) => {
           const active = isActivePath(pathname, item.href);
           const Icon = item.icon;
+          const name = item.href === "/dashboard/admin" && isAdmin ? "Admin" : item.name;
           return (
             <Link
               key={item.name}
               href={item.href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              title={compact ? item.name : undefined}
-              aria-label={compact ? item.name : undefined}
+              title={compact ? name : undefined}
+              aria-label={compact ? name : undefined}
               className={clsx(
                 "relative flex items-center rounded-lg text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                 compact ? "mx-auto h-11 w-12 justify-center" : "h-10 gap-2.5 px-3",
@@ -129,7 +130,7 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
               )}
             >
               <Icon className={compact ? "h-5 w-5" : "h-[18px] w-[18px]"} strokeWidth={1.8} aria-hidden="true" />
-              {!compact && item.name}
+              {!compact && name}
               {active && (
                 <span
                   aria-hidden="true"

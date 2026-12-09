@@ -317,7 +317,7 @@ export default function AdminClient() {
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">
+      <h1 className="mb-6 text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">
         {isAdmin ? "Admin Panel" : "Performance Metrics"}
       </h1>
 

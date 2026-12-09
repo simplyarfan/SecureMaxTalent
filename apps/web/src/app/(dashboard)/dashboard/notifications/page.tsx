@@ -23,7 +23,6 @@ import {
   AlertCircle,
   MessageSquare,
   Send,
-  ChevronLeft,
 } from "lucide-react";
 import { NotificationSkeleton } from "@/components/ui/Skeleton";
 import { safeInternalHref } from "@/lib/shared-utils";
@@ -209,19 +208,13 @@ export default function NotificationsClient() {
   const groupOrder = ["Today", "Yesterday", "This Week", "Earlier"];
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-gray-50">
-      <div className="max-w-4xl mx-auto px-6 py-6">
+    <div className="min-h-[calc(100vh-64px)]">
+      <div className="mx-auto max-w-4xl px-4 py-7 sm:px-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
-            <Link
-              href="/dashboard"
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5 text-gray-500" />
-            </Link>
             <div>
-              <h1 className="text-xl font-semibold text-gray-800">Notifications</h1>
+              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">Notifications</h1>
               <p className="text-sm text-gray-500">
                 {unreadCount > 0 ? `${unreadCount} unread` : "All caught up!"}
               </p>
