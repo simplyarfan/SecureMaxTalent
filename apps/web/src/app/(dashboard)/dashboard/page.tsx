@@ -39,6 +39,7 @@ import {
   UpcomingInterviewsSkeleton,
   SuggestedTasks,
 } from "@/components/dashboard";
+import { describeDueDate } from "@/lib/shared-utils";
 
 interface DashboardResponse {
   success: boolean;
@@ -162,18 +163,8 @@ export default function DashboardClient() {
     handleToggleTask(taskId, currentStatus);
   };
 
-  const formatDueDate = (dateString: string | null) => {
-    if (!dateString) return null;
-    const date = new Date(dateString);
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+  const formatDueDate = (dateString: string | null) => describeDueDate(dateString)?.label ?? null;
 
-    if (date.toDateString() === today.toDateString()) return "Today";
-    if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
-
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  };
 
   // Transform data for widgets
   const pipelineStages = useMemo(() => dashboard
@@ -336,7 +327,7 @@ export default function DashboardClient() {
                     <div className="space-y-2">
                       {tasksAssignedByMe.filter((t) => t.status !== "COMPLETED").map((task) => {
                         const dueDate = formatDueDate(task.dueDate);
-                        const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
+                        const isOverdue = !!describeDueDate(task.dueDate)?.isOverdue;
                         return (
                           <div
                             key={task.id}
@@ -436,7 +427,7 @@ export default function DashboardClient() {
                 ) : (
                   filteredTasks.slice(0, 5).map((task) => {
                     const dueDate = formatDueDate(task.dueDate);
-                    const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && task.status !== "COMPLETED";
+                    const isOverdue = !!describeDueDate(task.dueDate)?.isOverdue && task.status !== "COMPLETED";
                     const isCompleted = task.status === "COMPLETED";
                     const canToggle = canUserToggleTask(task, user?.id || "");
 

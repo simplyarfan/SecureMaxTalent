@@ -7,7 +7,7 @@ import { formatSource } from "../lib/source-label";
 import { attachmentError, ATTACHMENT_ACCEPT } from "../lib/attachment-types";
 import { readAttachment, storedFileUrl } from "../lib/attachments";
 import { canApproveJobs } from "../lib/job-approvals";
-import { safeInternalHref } from "../lib/shared-utils";
+import { safeInternalHref, describeDueDate } from "../lib/shared-utils";
 
 function file(name: string, content: string | Uint8Array = "hello"): File {
   return new File([content], name);
@@ -99,5 +99,33 @@ describe("safeInternalHref", () => {
     for (const url of ["https://evil.test", "//evil.test", "/\\evil.test", "javascript:alert(1)", "", null, undefined]) {
       expect(safeInternalHref(url)).toBeNull();
     }
+  });
+});
+
+describe("describeDueDate", () => {
+  // Wednesday 9 December 2026, mid-morning local time
+  const now = new Date(2026, 11, 9, 10, 30);
+
+  it("treats the stored date as a calendar day", () => {
+    expect(describeDueDate("2026-12-09T00:00:00.000Z", now)).toMatchObject({ label: "Today", isOverdue: false });
+    expect(describeDueDate("2026-12-10T00:00:00.000Z", now)).toMatchObject({ label: "Tomorrow", isOverdue: false });
+  });
+
+  it("counts whole days overdue", () => {
+    expect(describeDueDate("2026-12-07T00:00:00.000Z", now)).toMatchObject({
+      label: "2d overdue",
+      isOverdue: true,
+      daysFromToday: -2,
+    });
+  });
+
+  it("uses the weekday this week and the date after that", () => {
+    expect(describeDueDate("2026-12-12T00:00:00.000Z", now)?.label).toBe("Sat");
+    expect(describeDueDate("2026-12-25T00:00:00.000Z", now)?.label).toBe("Dec 25");
+  });
+
+  it("returns null when there is no usable date", () => {
+    expect(describeDueDate(null, now)).toBeNull();
+    expect(describeDueDate("not a date", now)).toBeNull();
   });
 });

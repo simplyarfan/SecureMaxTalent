@@ -20,6 +20,7 @@ import {
 import { TaskCreateModal } from "@/components/modals/TaskCreateModal";
 import { useTasks, type Task, type TasksResponse } from "@/hooks/useTasks";
 import { TaskSkeleton } from "@/components/ui/Skeleton";
+import { describeDueDate } from "@/lib/shared-utils";
 
 type TabType = "my" | "assigned_to_me" | "assigned_by_me";
 type StatusFilter = "all" | "pending" | "completed";
@@ -29,23 +30,8 @@ interface TasksClientProps {
 }
 
 const formatDate = (dateString: string) => {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffDays = Math.floor((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-  if (diffDays < 0) {
-    return { text: `${Math.abs(diffDays)}d overdue`, isOverdue: true };
-  } else if (diffDays === 0) {
-    return { text: "Today", isOverdue: false };
-  } else if (diffDays === 1) {
-    return { text: "Tomorrow", isOverdue: false };
-  } else if (diffDays < 7) {
-    return { text: `${diffDays}d`, isOverdue: false };
-  }
-  return {
-    text: date.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-    isOverdue: false,
-  };
+  const info = describeDueDate(dateString);
+  return { text: info?.label ?? "", isOverdue: info?.isOverdue ?? false };
 };
 
 function TaskCard({

@@ -141,6 +141,9 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const endOfToday = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
+  // Task due dates are calendar days stored at midnight UTC: a task due today
+  // is not overdue until the day is over
+  const startOfTodayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
   const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
@@ -182,8 +185,8 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       (SELECT COUNT(*) FROM interviews i JOIN applications a ON i.application_id = a.id JOIN jobs j ON a.job_id = j.id WHERE j.company_id = ${companyId} AND i.created_at >= ${twoWeeksAgo} AND i.created_at < ${oneWeekAgo})::bigint as interviews_last_week,
 
       -- Task stats
-      (SELECT COUNT(*) FROM tasks WHERE company_id = ${companyId} AND status IN ('PENDING', 'IN_PROGRESS') AND due_date < ${now})::bigint as overdue_tasks,
-      (SELECT COUNT(*) FROM tasks WHERE company_id = ${companyId} AND assignee_id = ${effectiveUserId} AND status IN ('PENDING', 'IN_PROGRESS') AND due_date < ${now})::bigint as user_overdue_tasks,
+      (SELECT COUNT(*) FROM tasks WHERE company_id = ${companyId} AND status IN ('PENDING', 'IN_PROGRESS') AND due_date < ${startOfTodayUtc})::bigint as overdue_tasks,
+      (SELECT COUNT(*) FROM tasks WHERE company_id = ${companyId} AND assignee_id = ${effectiveUserId} AND status IN ('PENDING', 'IN_PROGRESS') AND due_date < ${startOfTodayUtc})::bigint as user_overdue_tasks,
 
       -- Approval stats
       (SELECT COUNT(*) FROM job_publish_requests jpr JOIN jobs j ON jpr.job_id = j.id WHERE j.company_id = ${companyId} AND jpr.status = 'PENDING')::bigint as pending_approvals,
