@@ -39,7 +39,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
   };
 
   const navItems = [
-    { href: "/portal", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/portal", label: "Applications", icon: LayoutDashboard },
     { href: "/portal/my-profile", label: "My profile", icon: User },
     { href: "/portal/jobs", label: "Browse jobs", icon: Briefcase },
   ];
