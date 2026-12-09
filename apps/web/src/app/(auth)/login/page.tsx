@@ -3,17 +3,25 @@
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock, AlertCircle, CheckCircle, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, CheckCircle, RefreshCw } from "lucide-react";
+
+// Messages for errors the Microsoft sign-in sends back in ?error=
+const MICROSOFT_ERRORS: Record<string, string> = {
+  account_inactive: "This account has been deactivated. Ask your admin to turn it back on.",
+  microsoft_not_configured: "Microsoft sign-in isn't set up yet. Use your email and password for now.",
+  microsoft_login_failed: "Microsoft sign-in failed. Please try again.",
+};
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const verified = searchParams.get("verified") === "true";
+  const errorParam = searchParams.get("error");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(errorParam ? (MICROSOFT_ERRORS[errorParam] ?? "Microsoft sign-in failed. Please try again.") : "");
   const [loading, setLoading] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
@@ -94,185 +102,131 @@ function LoginForm() {
     }
   };
 
+  const inputClass =
+    "h-[46px] w-full rounded-[10px] border border-[#c6c6cd] px-3.5 text-[15px] text-ink transition-colors placeholder:text-ink-soft focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10";
+
   return (
-    <div className="bg-white">
-      <div className="text-center mb-8">
-        <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Welcome back</h2>
-        <p className="text-gray-600 mt-2">Sign in to your account</p>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <h2 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">Sign in</h2>
+        <p className="text-[15px] text-ink-muted">Use your SecureMax work account.</p>
       </div>
 
       {verified && (
-        <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
-          <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
-          <p className="text-green-800 text-sm">
-            Email verified successfully! You can now sign in.
-          </p>
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3.5">
+          <CheckCircle className="h-5 w-5 flex-shrink-0 text-green-600" />
+          <p className="text-sm text-green-800">Email verified. You can sign in now.</p>
         </div>
       )}
 
       {resendSuccess && (
-        <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
-          <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
-          <p className="text-green-800 text-sm">
-            Verification email sent! Please check your inbox and spam folder.
-          </p>
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3.5">
+          <CheckCircle className="h-5 w-5 flex-shrink-0 text-green-600" />
+          <p className="text-sm text-green-800">Verification email sent. Check your inbox and spam folder.</p>
         </div>
       )}
 
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3.5">
           <div className="flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
-            <p className="text-red-800 text-sm">{error}</p>
+            <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-600" />
+            <p className="text-sm text-red-800">{error}</p>
           </div>
           {needsVerification && (
             <button
               type="button"
               onClick={handleResendVerification}
               disabled={resendLoading}
-              className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-primary bg-white border border-primary rounded-lg hover:bg-primary/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-primary bg-white px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {resendLoading ? (
-                <>
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                  Sending...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="h-4 w-4" />
-                  Resend Verification Email
-                </>
-              )}
+              <RefreshCw className={resendLoading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+              {resendLoading ? "Sending…" : "Resend verification email"}
             </button>
           )}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-            Email address
+      <button
+        type="button"
+        onClick={() => (window.location.href = "/api/auth/microsoft/login")}
+        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] border border-[#c6c6cd] text-[15px] font-medium text-ink transition-colors hover:bg-surface"
+      >
+        <svg className="h-[18px] w-[18px]" viewBox="0 0 21 21" aria-hidden="true">
+          <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+          <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+          <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+          <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+        </svg>
+        Continue with Microsoft
+      </button>
+
+      <div className="flex items-center gap-3 text-[13px] text-[#6b6b74]">
+        <div className="h-px flex-1 bg-line" />
+        or with email
+        <div className="h-px flex-1 bg-line" />
+      </div>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="email" className="text-[14px] font-medium text-ink">
+            Work email
           </label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
-              placeholder="you@company.com"
-              required
-            />
-          </div>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputClass}
+            placeholder="name@securemaxtech.com"
+            required
+          />
         </div>
 
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-            Password
-          </label>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="password" className="text-[14px] font-medium text-ink">
+              Password
+            </label>
+            <Link href="/forgot-password" className="text-[14px] font-medium text-primary hover:text-primary-hover">
+              Forgot password?
+            </Link>
+          </div>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
             <input
               id="password"
               type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
-              placeholder="Enter your password"
+              className={`${inputClass} pr-12`}
               required
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft hover:text-ink"
             >
               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
-          <label className="flex items-center">
-            <input
-              type="checkbox"
-              className="h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary"
-            />
-            <span className="ml-2 text-sm text-gray-600">Remember me</span>
-          </label>
-          <Link
-            href="/forgot-password"
-            className="text-sm text-primary hover:text-primary-hover font-medium"
-          >
-            Forgot password?
-          </Link>
-        </div>
-
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 px-4 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-[15px] font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {loading ? (
-            <>
-              <svg
-                className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                />
-              </svg>
-              Signing in...
-            </>
-          ) : (
-            "Sign in"
-          )}
+          {loading && <RefreshCw className="h-4 w-4 animate-spin" />}
+          {loading ? "Signing in…" : "Sign in"}
         </button>
       </form>
 
-      <div className="mt-8">
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-300" />
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-2 bg-white text-gray-500">Or continue with</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => window.location.href = "/api/auth/microsoft/connect"}
-          className="mt-4 w-full py-3 px-4 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center gap-3 text-gray-700 font-medium"
-        >
-          <svg className="h-5 w-5" viewBox="0 0 21 21">
-            <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
-            <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
-            <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
-            <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
-          </svg>
-          Sign in with Microsoft
-        </button>
-      </div>
-
-      <p className="mt-8 text-center text-sm text-gray-600">
-        Don&apos;t have an account?{" "}
-        <Link href="/register" className="text-primary hover:text-primary-hover font-medium">
-          Create account
+      <p className="text-center text-[14px] text-ink-muted">
+        New to SecureMax Talent?{" "}
+        <Link href="/register" className="font-medium text-primary hover:text-primary-hover">
+          Create an account
         </Link>
       </p>
     </div>

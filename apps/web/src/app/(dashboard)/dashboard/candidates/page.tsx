@@ -159,11 +159,17 @@ interface CommunitiesResponse {
 
 function CandidatesContent() {
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [sortBy, setSortBy] = useState<SortOption>("newest");
-  // Dashboard shortcuts link here with ?stage=NEW, ?stage=INTERVIEW and so on.
+  // Dashboard shortcuts link here with ?stage=NEW, ?stage=INTERVIEW and so on,
+  // and the top-bar search links here with ?q=name
   const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q")?.trim() ?? "";
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
+  // A new top-bar search while already on this page
+  useEffect(() => {
+    setSearchQuery(initialQuery);
+  }, [initialQuery]);
   const stageParam = searchParams.get("stage");
   const [activeStage, setActiveStage] = useState(
     stageParam && pipelineStages.some((stage) => stage.key === stageParam) ? stageParam : "all"
