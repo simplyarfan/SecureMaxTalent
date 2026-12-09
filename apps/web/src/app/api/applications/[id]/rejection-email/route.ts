@@ -1,8 +1,42 @@
 import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { sendRejectionEmail } from "@/lib/email-service";
+import { previewRejectionEmail, sendRejectionEmail } from "@/lib/email-service";
 import { notifyApplicationStatusChange } from "@/lib/notifications";
+
+// GET /api/applications/[id]/rejection-email - Preview the rejection email before sending
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  const { id: applicationId } = await params;
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+    select: {
+      candidate: { select: { fullName: true, email: true } },
+      guestApplicant: { select: { fullName: true, email: true } },
+      job: { select: { title: true, companyId: true, company: { select: { name: true, logoUrl: true } } } },
+    },
+  });
+  if (!application || application.job.companyId !== user.companyId) {
+    return NextResponse.json({ success: false, error: "Application not found" }, { status: 404 });
+  }
+  const person = application.candidate ?? application.guestApplicant;
+  const preview = previewRejectionEmail({
+    candidateName: person?.fullName || "Candidate",
+    jobTitle: application.job.title,
+    companyName: application.job.company?.name || undefined,
+    companyLogo: application.job.company?.logoUrl || undefined,
+  });
+  return NextResponse.json({
+    success: true,
+    data: { to: person?.email ?? null, from: user.email, subject: preview.subject, html: preview.html },
+  });
+}
 
 // POST /api/applications/[id]/rejection-email - Send rejection email to applicant
 export async function POST(

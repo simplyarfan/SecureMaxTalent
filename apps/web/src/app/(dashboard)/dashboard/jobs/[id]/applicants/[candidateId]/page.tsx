@@ -249,7 +249,9 @@ export default function ApplicantPage() {
   const status = application.status;
   const isOpen = OPEN_STATUSES.includes(status);
   const stageIndex = getStageIndex(status);
+  // One stage at a time: forward with the main button, or one step back to undo
   const next = isOpen ? PIPELINE_STAGES[stageIndex + 1] : undefined;
+  const prev = isOpen && stageIndex > 0 ? PIPELINE_STAGES[stageIndex - 1] : undefined;
   const hasResume = !!(candidate.resumeUrl || candidate.resumeDocumentId);
   const fileCount = (hasResume ? 1 : 0) + (application.attachments?.length ?? 0);
   const firstName = firstNameOf(application);
@@ -376,23 +378,20 @@ export default function ApplicantPage() {
               </button>
               {moreOpen && (
                 <div role="menu" className="absolute right-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-line bg-white p-1 shadow-card">
-                  <p className="px-3 pb-1 pt-2 text-[12px] font-medium text-ink-soft">Move to</p>
-                  {PIPELINE_STAGES.filter((s) => s.key !== status).map((s) => (
+                  {prev && (
                     <button
-                      key={s.key}
                       role="menuitem"
                       type="button"
                       onClick={() => {
                         setMoreOpen(false);
-                        if (s.key === "HIRED") setConfirmStage("HIRED");
-                        else moveTo(s.key);
+                        moveTo(prev.key);
                       }}
-                      className="flex w-full rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface"
                     >
-                      {s.label}
+                      <RotateCcw className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Back to {prev.label}
                     </button>
-                  ))}
-                  <div className="my-1 border-t border-line" />
+                  )}
+                  {prev && <div className="my-1 border-t border-line" />}
                   <button
                     role="menuitem"
                     type="button"

@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { Banknote, Briefcase, Building2, CalendarDays, ExternalLink, Gift, ListChecks, MapPin, Sparkles, UserRound, Users } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { employmentLabel, formatJobDate, formatSalary } from "./job-types";
 import type { JobData } from "./job-types";
 
@@ -10,128 +11,229 @@ interface JobDetailsTabProps {
   careersUrl: string | null;
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+const STAGES = [
+  { status: "NEW", label: "New" },
+  { status: "SCREENING", label: "Screening" },
+  { status: "INTERVIEW", label: "Interview" },
+  { status: "OFFER", label: "Offer" },
+  { status: "HIRED", label: "Hired" },
+] as const;
+
+interface DescriptionBlock {
+  heading: string | null;
+  paragraphs: string[];
+  bullets: string[];
+}
+
+const BULLET = /^\s*(?:[-*•]|\d+[.)])\s+/;
+
+/**
+ * Splits a free-text description into blocks. A short line followed by a
+ * bullet list ("What you will do" + "- ...") becomes its own titled block.
+ */
+export function splitDescription(text: string): DescriptionBlock[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((chunk) => chunk.split("\n").map((l) => l.trim()).filter(Boolean))
+    .filter((lines) => lines.length > 0)
+    .map((lines) => {
+      const bullets = lines.filter((l) => BULLET.test(l)).map((l) => l.replace(BULLET, ""));
+      const plain = lines.filter((l) => !BULLET.test(l));
+      const hasHeading = bullets.length > 0 && plain.length === 1 && plain[0].length <= 60 && lines[0] === plain[0];
+      return {
+        heading: hasHeading ? plain[0].replace(/:$/, "") : null,
+        paragraphs: hasHeading ? [] : plain,
+        bullets,
+      };
+    });
+}
+
+function Card({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-line pt-6 first:border-t-0 first:pt-0">
-      <h2 className="mb-3 text-[15px] font-semibold text-ink">{title}</h2>
+    <section className="rounded-2xl border border-line bg-white p-6">
+      <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-semibold text-ink">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-surface">
+          <Icon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+        </span>
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
 
-function Fact({ label, value }: { label: string; value: React.ReactNode }) {
+function Bullets({ items }: { items: string[] }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="text-right text-sm font-medium text-ink">{value}</dd>
-    </div>
-  );
-}
-
-function Chips({ items, tone }: { items: string[]; tone: "strong" | "soft" }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {items.map((item) => (
-        <span
-          key={item}
-          className={
-            tone === "strong"
-              ? "rounded-full bg-ink px-3 py-1 text-[13px] font-medium text-white"
-              : "rounded-full border border-line bg-white px-3 py-1 text-[13px] text-ink"
-          }
-        >
+    <ul className="space-y-2.5">
+      {items.map((item, i) => (
+        <li key={`${item}-${i}`} className="flex gap-3 text-[14.5px] leading-6 text-ink">
+          <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
           {item}
-        </span>
+        </li>
       ))}
+    </ul>
+  );
+}
+
+function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-line bg-white p-4">
+      <p className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
+        <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+      </p>
+      <p className="mt-1.5 truncate text-[15px] font-semibold text-ink" title={typeof value === "string" ? value : undefined}>
+        {value}
+      </p>
     </div>
   );
 }
 
-/** Everything about the role on one page: the ad on the left, the key facts on the right. */
+/** The job as a set of cards: key facts on top, then each part of the ad, with the hiring picture on the side. */
 export function JobDetailsTab({ job, careersUrl }: JobDetailsTabProps) {
   const salary = formatSalary(job.salaryMin, job.salaryMax);
   const requirements = job.requirements?.filter(Boolean) ?? [];
   const required = job.requiredSkills?.filter(Boolean) ?? [];
   const preferred = job.preferredSkills?.filter(Boolean) ?? [];
   const benefits = job.benefits?.filter(Boolean) ?? [];
+  const blocks = splitDescription(job.description ?? "");
+  const intro = blocks.filter((b) => !b.heading);
+  const titled = blocks.filter((b) => b.heading);
+  const counts = STAGES.map((s) => ({ ...s, count: job.applications.filter((a) => a.status === s.status).length }));
+  const closed = job.applications.filter((a) => !STAGES.some((s) => s.status === a.status)).length;
+  const maxCount = Math.max(1, ...counts.map((c) => c.count));
 
   return (
-    <div className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <article className="space-y-6 rounded-2xl border border-line bg-white p-6 sm:p-8">
-        <Section title="About the role">
-          <p className="whitespace-pre-wrap text-[15px] leading-7 text-ink/85">
-            {job.description?.trim() || "No description yet. Use Edit job to add one."}
-          </p>
-        </Section>
+    <div className="flex flex-col gap-6">
+      {/* Key facts */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <Fact icon={Building2} label="Department" value={job.department || "Not set"} />
+        <Fact icon={Briefcase} label="Type" value={employmentLabel(job.employmentType) || "Not set"} />
+        <Fact icon={MapPin} label="Location" value={job.location || "Not set"} />
+        <Fact icon={Banknote} label="Salary" value={salary || "Not shown"} />
+        <Fact icon={CalendarDays} label="Posted" value={formatJobDate(job.publishedAt || job.createdAt)} />
+        <Fact icon={UserRound} label="Owner" value={job.createdBy?.fullName || "Not set"} />
+      </div>
 
-        {requirements.length > 0 && (
-          <Section title="What we're looking for">
-            <ul className="space-y-2">
-              {requirements.map((r) => (
-                <li key={r} className="flex gap-3 text-[15px] leading-6 text-ink/85">
-                  <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                  {r}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card icon={Briefcase} title="About the role">
+            {intro.length > 0 ? (
+              <div className="space-y-3">
+                {intro.map((b, i) => (
+                  <div key={i} className="space-y-3">
+                    {b.paragraphs.map((p, j) => (
+                      <p key={j} className="text-[14.5px] leading-7 text-ink">
+                        {p}
+                      </p>
+                    ))}
+                    {b.bullets.length > 0 && <Bullets items={b.bullets} />}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[14.5px] text-ink-muted">No description yet. Use Edit job to add one.</p>
+            )}
+          </Card>
+
+          {titled.map((b) => (
+            <Card key={b.heading} icon={ListChecks} title={b.heading as string}>
+              <Bullets items={b.bullets} />
+            </Card>
+          ))}
+
+          {requirements.length > 0 && (
+            <Card icon={ListChecks} title="What we're looking for">
+              <Bullets items={requirements} />
+            </Card>
+          )}
+
+          {(required.length > 0 || preferred.length > 0) && (
+            <Card icon={Sparkles} title="Skills">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <p className="mb-2 text-[12.5px] font-medium text-ink-muted">Must have</p>
+                  {required.length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {required.map((s) => (
+                        <span key={s} className="rounded-full bg-ink px-3 py-1 text-[13px] font-medium text-white">
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[13.5px] text-ink-soft">None listed</p>
+                  )}
+                </div>
+                <div>
+                  <p className="mb-2 text-[12.5px] font-medium text-ink-muted">Nice to have</p>
+                  {preferred.length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {preferred.map((s) => (
+                        <span key={s} className="rounded-full border border-line px-3 py-1 text-[13px] text-ink">
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[13.5px] text-ink-soft">None listed</p>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {benefits.length > 0 && (
+            <Card icon={Gift} title="Benefits">
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {benefits.map((b) => (
+                  <li key={b} className="rounded-xl bg-surface px-3.5 py-2.5 text-[14px] text-ink">
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+
+        <aside className="flex h-fit flex-col gap-4 lg:sticky lg:top-24">
+          <section className="rounded-2xl border border-line bg-white p-5">
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+              <Users className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Applicants
+              <span className="ml-auto text-[22px] font-semibold tabular-nums">{job.totalApplications ?? job.applications.length}</span>
+            </h2>
+            <ul className="mt-4 space-y-2.5">
+              {counts.map((c) => (
+                <li key={c.status} className="grid grid-cols-[76px_1fr_24px] items-center gap-2 text-[13px]">
+                  <span className="text-ink-muted">{c.label}</span>
+                  <span className="h-1.5 overflow-hidden rounded-full bg-surface">
+                    <span
+                      className={c.status === "HIRED" ? "block h-full rounded-full bg-emerald-500" : "block h-full rounded-full bg-ink"}
+                      style={{ width: `${(c.count / maxCount) * 100}%` }}
+                    />
+                  </span>
+                  <span className="text-right tabular-nums text-ink">{c.count}</span>
                 </li>
               ))}
             </ul>
-          </Section>
-        )}
+            {closed > 0 && <p className="mt-3 text-[12.5px] text-ink-soft">{closed} no longer moving forward</p>}
+          </section>
 
-        {(required.length > 0 || preferred.length > 0) && (
-          <Section title="Skills">
-            <div className="space-y-4">
-              {required.length > 0 && (
-                <div>
-                  <p className="mb-2 text-xs font-medium text-ink-muted">Must have</p>
-                  <Chips items={required} tone="strong" />
-                </div>
-              )}
-              {preferred.length > 0 && (
-                <div>
-                  <p className="mb-2 text-xs font-medium text-ink-muted">Nice to have</p>
-                  <Chips items={preferred} tone="soft" />
-                </div>
-              )}
-            </div>
-          </Section>
-        )}
-
-        {benefits.length > 0 && (
-          <Section title="Benefits">
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {benefits.map((b) => (
-                <li key={b} className="rounded-lg bg-surface px-3 py-2 text-sm text-ink">
-                  {b}
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-      </article>
-
-      <aside className="h-fit rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-24">
-        <h2 className="mb-1 text-[15px] font-semibold text-ink">At a glance</h2>
-        <dl className="divide-y divide-line">
-          {job.department && <Fact label="Department" value={job.department} />}
-          {employmentLabel(job.employmentType) && <Fact label="Type" value={employmentLabel(job.employmentType)} />}
-          {job.location && <Fact label="Location" value={job.location} />}
-          {salary && <Fact label="Salary" value={salary} />}
-          <Fact label="Posted" value={formatJobDate(job.publishedAt || job.createdAt)} />
-          {job.createdBy?.fullName && <Fact label="Owner" value={job.createdBy.fullName} />}
-          <Fact label="Applicants" value={job.totalApplications ?? job.applications.length} />
-        </dl>
-        {careersUrl && (
-          <a
-            href={careersUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 flex items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface"
-          >
-            View the public job page
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        )}
-      </aside>
+          {careersUrl && (
+            <section className="rounded-2xl border border-line bg-white p-5">
+              <h2 className="text-[15px] font-semibold text-ink">Public job page</h2>
+              <p className="mt-1 text-[13px] text-ink-muted">What candidates see on the careers site.</p>
+              <a
+                href={careersUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-[14px] font-medium text-ink transition-colors hover:bg-surface"
+              >
+                Open it <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

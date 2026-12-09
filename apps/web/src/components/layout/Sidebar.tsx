@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import {
@@ -15,6 +15,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  ChevronsUpDown,
 } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import type { LucideIcon } from "lucide-react";
@@ -34,7 +35,6 @@ export const NAV_ITEMS: NavItem[] = [
   { name: "Candidates", href: "/dashboard/candidates", icon: Users },
   { name: "Talent pools", href: "/dashboard/communities", icon: Target },
   { name: "Tasks", href: "/dashboard/tasks", icon: CheckSquare },
-  { name: "Settings", href: "/dashboard/settings", icon: Settings },
   {
     name: "Reports",
     href: "/dashboard/admin",
@@ -106,19 +106,11 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
         "flex h-full flex-col text-white transition-[width] duration-200 ease-out",
         variant === "desktop"
           ? // Dark glass: translucent, blurred, with a soft top highlight
-            "relative isolate overflow-hidden rounded-[22px] border border-white/[0.08] bg-[rgba(13,13,17,0.9)] shadow-[0_24px_60px_-24px_rgba(11,11,15,0.6),inset_0_1px_0_rgba(255,255,255,0.09)] backdrop-blur-2xl backdrop-saturate-150"
+            "relative rounded-[22px] border border-white/[0.08] bg-[rgba(13,13,17,0.9)] shadow-[0_24px_60px_-24px_rgba(11,11,15,0.6),inset_0_1px_0_rgba(255,255,255,0.09)] backdrop-blur-2xl backdrop-saturate-150"
           : "bg-ink",
-        compact ? "w-[72px] px-0 py-5" : "w-[232px] px-3 py-5"
+        compact ? "w-[72px] px-0 py-5" : "w-[232px] overflow-x-clip px-3 py-5"
       )}
     >
-      {/* Glass sheen: a soft red glow from the top and a faint cool glow from below */}
-      {variant === "desktop" && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(140%_45%_at_0%_0%,rgba(227,27,35,0.22),transparent_62%),radial-gradient(120%_40%_at_100%_100%,rgba(120,130,255,0.10),transparent_60%)]"
-        />
-      )}
-
       {/* Brand */}
       <Link
         href="/dashboard"
@@ -202,45 +194,98 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
         </button>
       )}
 
-      {/* Signed-in user */}
-      <div
+      {/* Signed-in user: opens the account menu */}
+      <AccountMenu compact={compact} pushDown={variant !== "desktop"} onNavigate={onNavigate} />
+    </nav>
+  );
+}
+
+function AccountMenu({ compact, pushDown, onNavigate }: { compact: boolean; pushDown: boolean; onNavigate?: () => void }) {
+  const { user, logout } = useUser();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const avatar = (
+    <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#3a3a42] text-xs font-semibold text-white">
+      {user?.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(user?.fullName)}
+    </span>
+  );
+
+  return (
+    <div ref={ref} className={clsx("relative", pushDown && "mt-auto", !compact && "border-t border-white/10 pt-3")}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Account menu"
+        title={compact && user ? `${user.fullName}, ${formatRole(user.role)}` : undefined}
         className={clsx(
-          variant === "desktop" ? "" : "mt-auto",
-          compact ? "flex justify-center" : "border-t border-white/10 pt-3"
+          "flex w-full items-center rounded-lg text-left transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+          compact ? "mx-auto w-auto justify-center p-1" : "gap-2.5 px-2 py-1.5",
+          open && "bg-white/[0.06]"
         )}
       >
-        {compact ? (
-          <div
-            title={user ? `${user.fullName}, ${formatRole(user.role)}` : undefined}
-            className="grid h-9 w-9 place-items-center rounded-full bg-[#3a3a42] text-xs font-semibold"
-          >
-            {initials(user?.fullName)}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2.5 px-2">
-            <div className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#3a3a42] text-xs font-semibold">
-              {user?.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                initials(user?.fullName)
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-medium text-white">{user?.fullName ?? "Loading…"}</p>
-              <p className="truncate text-[12px] text-[#9a9aa3]">{formatRole(user?.role)}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => logout()}
-              title="Sign out"
-              aria-label="Sign out"
-              className="grid h-8 w-8 place-items-center rounded-md text-[#9a9aa3] transition-colors hover:bg-white/5 hover:text-white"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
+        {avatar}
+        {!compact && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-medium text-white">{user?.fullName ?? "Loading…"}</span>
+              <span className="block truncate text-[12px] text-[#9a9aa3]">{formatRole(user?.role)}</span>
+            </span>
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-[#9a9aa3]" aria-hidden="true" />
+          </>
         )}
-      </div>
-    </nav>
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className={clsx(
+            "absolute bottom-full z-50 mb-2 w-[220px] rounded-xl border border-line bg-white p-1 text-ink shadow-card",
+            compact ? "left-0" : "left-0 right-0 w-auto"
+          )}
+        >
+          <div className="px-3 pb-2 pt-2.5">
+            <p className="truncate text-[13.5px] font-medium text-ink">{user?.fullName}</p>
+            <p className="truncate text-[12.5px] text-ink-muted">{user?.email}</p>
+          </div>
+          <div className="my-1 border-t border-line" />
+          <Link
+            role="menuitem"
+            href="/dashboard/settings"
+            onClick={() => {
+              setOpen(false);
+              onNavigate?.();
+            }}
+            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[14px] text-ink hover:bg-surface"
+          >
+            <Settings className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Settings
+          </Link>
+          <button
+            role="menuitem"
+            type="button"
+            onClick={() => logout()}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface"
+          >
+            <LogOut className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Log out
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

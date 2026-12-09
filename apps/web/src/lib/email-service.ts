@@ -376,3 +376,17 @@ export async function sendRejectionEmail(
     },
   });
 }
+
+/** The exact rejection email a candidate would get, for showing before it is sent. */
+export function previewRejectionEmail(params: {
+  candidateName: string;
+  jobTitle: string;
+  companyName?: string;
+  companyLogo?: string;
+}): { subject: string; html: string } {
+  const template: EmailTemplate = {
+    type: "rejection",
+    data: { ...params, encourageFutureApplications: true },
+  };
+  return { subject: getEmailSubject(template), html: renderTemplate(template) };
+}

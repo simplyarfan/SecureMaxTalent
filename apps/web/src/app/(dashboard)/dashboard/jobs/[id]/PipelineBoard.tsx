@@ -39,7 +39,7 @@ const CLOSED_LABELS: Record<string, string> = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STALE_DAYS = 5;
 const STRONG_MATCH = 70;
-const MENU_WIDTH = 248;
+const MENU_WIDTH = 220;
 const MENU_GAP = 4;
 
 function stageAge(days: number, status: string): string {
@@ -154,6 +154,18 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
     const i = COLUMNS.findIndex((c) => c.status === status);
     return i >= 0 && i < COLUMNS.length - 1 ? COLUMNS[i + 1] : null;
   };
+  // Only one step back, to undo a mistake. Hired is final.
+  const prevStage = (status: string) => {
+    const i = COLUMNS.findIndex((c) => c.status === status);
+    return i > 0 && status !== "HIRED" ? COLUMNS[i - 1] : null;
+  };
+  /** People move one stage at a time, so nobody skips screening or interviews. */
+  const canDropOn = (app: BoardApplication, status: string) => {
+    const next = nextStage(app.status);
+    const prev = prevStage(app.status);
+    return next?.status === status || prev?.status === status;
+  };
+  const dragged = dragId ? visible.find((a) => a.id === dragId) ?? null : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -169,7 +181,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
             className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[14px] focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
           />
         </div>
-        <p className="text-[13px] text-ink-muted">Drag a card between columns, or use the button on it to move someone on.</p>
+        <p className="text-[13px] text-ink-muted">People move one stage at a time. Use the button on a card, or drag it to the next column.</p>
       </div>
 
       <div className="grid gap-4 overflow-x-auto pb-2 lg:grid-cols-[repeat(4,minmax(220px,1fr))_minmax(200px,0.85fr)]">
@@ -180,7 +192,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
               key={col.status}
               aria-label={`${col.label}, ${cards.length}`}
               onDragOver={(e) => {
-                if (!dragId) return;
+                if (!dragged || !canDropOn(dragged, col.status)) return;
                 e.preventDefault();
                 setDropTarget(col.status);
               }}
@@ -190,12 +202,13 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                 const app = visible.find((a) => a.id === dragId);
                 setDragId(null);
                 setDropTarget(null);
-                if (app) move(app, col.status);
+                if (app && canDropOn(app, col.status)) move(app, col.status);
               }}
               className={clsx(
                 "flex min-h-[320px] flex-col gap-2.5 rounded-2xl p-3 transition-colors",
                 col.status === "HIRED" ? "bg-emerald-50/50" : "bg-surface",
-                dropTarget === col.status && "ring-2 ring-ink/20"
+                dropTarget === col.status && "ring-2 ring-ink/20",
+                dragged && dragged.status !== col.status && !canDropOn(dragged, col.status) && "opacity-40"
               )}
             >
               <div className="flex items-center justify-between px-1 pb-1">
@@ -362,23 +375,25 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
             style={{ top: menuFor.top, left: menuFor.left, width: MENU_WIDTH }}
             className="fixed z-40 rounded-xl border border-line bg-white p-1 shadow-card"
           >
-            <p className="px-3 pb-1 pt-2 text-[12px] font-medium text-ink-soft">Move {app.candidate.fullName.split(" ")[0]} to</p>
-            {COLUMNS.filter((c) => c.status !== app.status).map((c) => (
-              <button
-                key={c.status}
-                role="menuitem"
-                type="button"
-                onClick={() => {
-                  setMenuFor(null);
-                  move(app, c.status);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface"
-              >
-                <span className={clsx("h-2 w-2 rounded-full", c.dot)} aria-hidden="true" />
-                <span className="flex-1">{c.label}</span>
-                <span className="whitespace-nowrap text-[12px] text-ink-soft">{c.hint}</span>
-              </button>
-            ))}
+            {(() => {
+              const next = nextStage(app.status);
+              const prev = prevStage(app.status);
+              const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface";
+              return (
+                <>
+                  {next && (
+                    <button role="menuitem" type="button" className={item} onClick={() => { setMenuFor(null); move(app, next.status); }}>
+                      <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" /> {next.action}
+                    </button>
+                  )}
+                  {prev && (
+                    <button role="menuitem" type="button" className={item} onClick={() => { setMenuFor(null); move(app, prev.status); }}>
+                      <RotateCcw className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Back to {prev.label}
+                    </button>
+                  )}
+                </>
+              );
+            })()}
             <div className="my-1 border-t border-line" />
             <Link
               role="menuitem"
