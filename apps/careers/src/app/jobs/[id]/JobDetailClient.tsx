@@ -27,7 +27,8 @@ import {
   UserCheck,
   Wrench,
   Gift,
-  Users,
+  Timer,
+  Route,
   type LucideIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -35,6 +36,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { clsx } from "clsx";
 import { GuestApplicationForm } from "@/components/GuestApplicationForm";
 import { parseJobDescription, type DescriptionBlock } from "@/lib/job-format";
+import { HIRING_STEPS } from "@/lib/hiring-steps";
 
 
 interface Job {
@@ -587,14 +589,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
     );
   }
 
-  // Short facts shown as cards at the top of the page
   const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
-  const facts: { label: string; value: string; icon: LucideIcon }[] = [
-    job.department ? { label: "Team", value: job.department, icon: Users } : null,
-    job.location ? { label: "Location", value: job.location, icon: MapPin } : null,
-    job.employmentType ? { label: "Type", value: formatEmploymentType(job.employmentType), icon: Briefcase } : null,
-    salary ? { label: "Salary per month", value: salary, icon: Banknote } : null,
-  ].filter((f): f is { label: string; value: string; icon: LucideIcon } => f !== null);
 
   // Turn the free-text description into clear, fixed sections. Recruiters often repeat
   // perks or requirements inside the description, so matching sections are merged
@@ -697,18 +692,59 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Job Details */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Key facts */}
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              {facts.map((f) => (
-                <div key={f.label} className="rounded-2xl border border-line bg-white p-4">
-                  <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-black/[0.045] text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-                    <f.icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <p className="mt-3 text-[12.5px] text-ink-muted">{f.label}</p>
-                  <p className="mt-0.5 text-[15px] font-medium leading-snug text-ink">{f.value}</p>
-                </div>
-              ))}
-            </div>
+            {/* At a glance: the things people want to know before reading further */}
+            <section className="grid overflow-hidden rounded-2xl border border-line bg-white sm:grid-cols-3">
+              <Glance icon={Banknote} label="Pay">
+                {salary ? (
+                  <>
+                    <p className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">{salary}</p>
+                    <p className="mt-1 text-[13px] text-ink-muted">Per month{offers.length > 0 ? `, plus ${offers.length} ${offers.length === 1 ? "perk" : "perks"}` : ""}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[17px] font-semibold leading-snug text-ink">Not listed</p>
+                    <p className="mt-1 text-[13px] text-ink-muted">{offers.length > 0 ? `${offers.length} ${offers.length === 1 ? "perk" : "perks"} listed below` : "Ask the recruiter when they reach out"}</p>
+                  </>
+                )}
+              </Glance>
+              <Glance icon={MapPin} label="Where you'll work">
+                <p className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">{job.location || "To be confirmed"}</p>
+                <p className="mt-1 text-[13px] text-ink-muted">
+                  {[job.employmentType && formatEmploymentType(job.employmentType), job.department && `${job.department} team`]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </Glance>
+              <Glance icon={Timer} label="Applying">
+                <p className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">A few minutes</p>
+                <p className="mt-1 text-[13px] text-ink-muted">Just your CV (PDF or Word). No account needed.</p>
+              </Glance>
+            </section>
+
+            {/* What happens next */}
+            <SectionCard icon={Route} title="What happens after you apply" hint="Four steps, start to finish">
+              <ol className="grid gap-4 sm:grid-cols-4 sm:gap-3">
+                {HIRING_STEPS.map((step, i) => (
+                  <li key={step.title} className="relative flex gap-3 sm:block">
+                    <div className="flex items-center gap-2 sm:mb-3">
+                      <span
+                        className={clsx(
+                          "grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12.5px] font-semibold tabular-nums",
+                          i === 0 ? "bg-primary text-white" : "bg-black/[0.06] text-ink"
+                        )}
+                      >
+                        {i + 1}
+                      </span>
+                      {i < HIRING_STEPS.length - 1 && <span className="hidden h-px flex-1 bg-line sm:block" aria-hidden="true" />}
+                    </div>
+                    <div>
+                      <p className="text-[14.5px] font-semibold text-ink">{step.title}</p>
+                      <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{step.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </SectionCard>
 
             {intro.length > 0 && (
               <SectionCard icon={FileText} title="About the role" hint="The short version">
@@ -1188,6 +1224,18 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 }
 
 /** Shown instead of the apply button when the signed-in candidate already applied. */
+function Glance({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
+  return (
+    <div className="border-line p-5 [&:not(:last-child)]:border-b sm:[&:not(:last-child)]:border-b-0 sm:[&:not(:last-child)]:border-r">
+      <p className="mb-2.5 flex items-center gap-2 text-[12.5px] font-medium text-ink-muted">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
 function SectionCard({
   icon: Icon,
   title,

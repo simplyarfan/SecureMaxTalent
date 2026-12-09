@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { companyLinks } from "@/lib/site";
 import { formatEmploymentType, formatPostedAgo, formatSalary } from "@/lib/job-format";
+import { HIRING_STEPS } from "@/lib/hiring-steps";
 
 interface Job {
   id: string;
@@ -51,13 +52,7 @@ const PILLARS = [
   { title: "Community", text: "Not just a word. It's the cornerstone of a culture of support and growth." },
 ];
 
-// What happens after someone applies; matches the stages in the hiring pipeline
-const STEPS = [
-  { title: "Apply", text: "Send your CV for a role in a few minutes. You'll get an email to confirm we have it." },
-  { title: "Review", text: "Our recruiters read every application against what the role needs." },
-  { title: "Interviews", text: "Meet the team on Teams or in our Riyadh office. Invites land in your calendar." },
-  { title: "Offer", text: "If it's a match, we'll walk you through the offer and your first days." },
-];
+const STEPS = HIRING_STEPS;
 
 interface FilterSelectProps {
   label: string;
