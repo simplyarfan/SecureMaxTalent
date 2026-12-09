@@ -74,7 +74,10 @@ export function renderOfferEmail(d: OfferEmailDetails): string {
     ${createSignature(escapeHtml(d.senderName), escapeHtml(d.companyName))}
   `;
 
-  return getEmailWrapper(content, offerSubject(d), { portalType: "candidate", companyName: d.companyName });
+  return getEmailWrapper(content, escapeHtml(offerSubject(d)), {
+    portalType: "candidate",
+    companyName: escapeHtml(d.companyName),
+  });
 }
 
 /** Sends the offer. Returns how it was sent so the caller can log it. */

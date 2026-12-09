@@ -1,8 +1,11 @@
 // Job alerts: when a job goes live on the careers site, tell candidates whose saved search matches.
 
-import type { EmploymentType } from "@prisma/client";
+import { createActionBox, createSignature, getEmailWrapper, sendEmail as sendSystemEmail } from "@apex-talent/utils/email";
 
 import prisma from "@/lib/db";
+import { escapeHtml } from "@/lib/email-templates";
+
+import type { EmploymentType } from "@prisma/client";
 
 export interface AlertCriteria {
   department: string | null;
@@ -18,7 +21,75 @@ export interface AlertJob {
   employmentType: EmploymentType;
 }
 
+export interface AlertEmailJob {
+  id: string;
+  title: string;
+  department: string | null;
+  location: string;
+  employmentType: EmploymentType;
+  companyName: string;
+}
+
 const norm = (v: string) => v.trim().toLowerCase();
+
+const EMPLOYMENT_LABELS: Record<EmploymentType, string> = {
+  FULL_TIME: "Full time",
+  PART_TIME: "Part time",
+  CONTRACT: "Contract",
+  INTERNSHIP: "Internship",
+  TEMPORARY: "Temporary",
+};
+
+function careersUrl(): string {
+  return process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
+}
+
+export function jobAlertSubject(job: Pick<AlertEmailJob, "title" | "companyName">): string {
+  return `New role at ${job.companyName}: ${job.title}`;
+}
+
+/** The email a candidate gets when a new job matches one of their saved alerts. */
+export function renderJobAlertEmail(job: AlertEmailJob, candidateName: string): string {
+  const base = careersUrl();
+  const facts = [job.department, job.location, EMPLOYMENT_LABELS[job.employmentType] ?? job.employmentType]
+    .filter((v): v is string => Boolean(v))
+    .map(escapeHtml)
+    .join(" · ");
+  const firstName = candidateName.trim().split(/\s+/)[0] || "there";
+
+  const content = `
+    <p style="margin: 0 0 16px; color: #0b0b0f; font-size: 16px;">Hi ${escapeHtml(firstName)},</p>
+    <p style="margin: 0 0 8px; color: #3a3a42; font-size: 15px; line-height: 1.6;">
+      A new role at ${escapeHtml(job.companyName)} matches one of your job alerts.
+    </p>
+    ${createActionBox(escapeHtml(job.title), facts, "View the role", `${base}/jobs/${encodeURIComponent(job.id)}`, "brand")}
+    <p style="margin: 0; color: #5c5c66; font-size: 13px; line-height: 1.6;">
+      You get this because you saved a job alert. You can change or remove your alerts any time on
+      <a href="${base}/portal/jobs" style="color: #0b0b0f;">your jobs page</a>.
+    </p>
+    ${createSignature("The SecureMax Team", escapeHtml(job.companyName))}
+  `;
+  return getEmailWrapper(content, escapeHtml(jobAlertSubject(job)), {
+    portalType: "candidate",
+    companyName: escapeHtml(job.companyName),
+  });
+}
+
+/** Best effort: a failed email never stops the in-app notification. */
+async function emailAlertedCandidates(job: AlertEmailJob, accountIds: string[]): Promise<void> {
+  const accounts = await prisma.candidateAccount.findMany({
+    where: { id: { in: accountIds }, isEmailVerified: true },
+    select: { email: true, fullName: true },
+  });
+  const subject = jobAlertSubject(job);
+  for (const account of accounts) {
+    try {
+      await sendSystemEmail({ to: account.email, subject, html: renderJobAlertEmail(job, account.fullName) });
+    } catch (err) {
+      console.error("Job alert email failed:", err instanceof Error ? err.message : err);
+    }
+  }
+}
 
 /** Every set field on the alert must match; empty fields match anything. */
 export function jobMatchesAlert(job: AlertJob, alert: AlertCriteria): boolean {
@@ -40,7 +111,16 @@ export function jobMatchesAlert(job: AlertJob, alert: AlertCriteria): boolean {
 export async function notifyJobAlerts(jobId: string): Promise<number> {
   const job = await prisma.job.findUnique({
     where: { id: jobId },
-    select: { id: true, title: true, department: true, location: true, employmentType: true, status: true, visibility: true },
+    select: {
+      id: true,
+      title: true,
+      department: true,
+      location: true,
+      employmentType: true,
+      status: true,
+      visibility: true,
+      company: { select: { name: true } },
+    },
   });
   if (!job || job.status !== "ACTIVE" || job.visibility !== "PUBLIC") return 0;
 
@@ -68,5 +148,6 @@ export async function notifyJobAlerts(jobId: string): Promise<number> {
       metadata: { jobId: job.id },
     })),
   });
+  await emailAlertedCandidates({ ...job, companyName: job.company.name }, toNotify);
   return toNotify.length;
 }
