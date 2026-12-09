@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X, Calendar, Flag, UserPlus, ChevronDown, Check } from "lucide-react";
 import { clsx } from "clsx";
 import { useUser } from "@/contexts/UserContext";
@@ -78,7 +79,9 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  if (!isOpen) return null;
+  // Render into <body>: the header that opens this modal uses backdrop-blur,
+  // which would otherwise trap a fixed-position overlay inside the header.
+  if (!isOpen || typeof document === "undefined") return null;
 
   const selectedAssignee = teamMembers.find((m) => m.id === formData.assigneeId);
 
@@ -144,8 +147,8 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/50"
@@ -153,7 +156,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
       />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg mx-4">
+      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-800">Create Task</h2>
@@ -329,6 +332,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
