@@ -53,6 +53,7 @@ import { useToast } from "@/contexts/ToastContext";
 import EditCandidateModal from "./EditCandidateModal";
 import RejectConfirmationModal from "./RejectConfirmationModal";
 import { OfferCard } from "./OfferCard";
+import { AiMatchCard } from "./AiMatchCard";
 import SendEmailModal from "./SendEmailModal";
 import ScheduleInterviewModal from "./ScheduleInterviewModal";
 import RescheduleInterviewModal from "./RescheduleInterviewModal";
@@ -1771,6 +1772,8 @@ export default function ApplicantDetailClient() {
                   )}
                 </div>
               )}
+
+              {application && <AiMatchCard applicationId={application.id} />}
 
               {application && (
                 <OfferCard
