@@ -155,10 +155,7 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
               {active && (
                 <span
                   aria-hidden="true"
-                  className={clsx(
-                    "h-1.5 w-1.5 rounded-full bg-primary",
-                    compact ? "absolute right-2 top-2" : "ml-auto"
-                  )}
+                  className="absolute -left-3 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_12px_rgba(227,27,35,0.6)]"
                 />
               )}
             </Link>

@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import {
   Loader2,
-  Save,
   AlertCircle,
   CheckCircle2,
-  Key,
   Trash2,
   X,
   AlertTriangle,
@@ -261,202 +259,126 @@ export default function ProfileSettingsClient() {
 
   const user = data.data;
 
+  const initialsText = user.fullName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
+  const inputClass =
+    "h-11 w-full rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10";
+
   return (
     <PortalLayout>
-      <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12 [&>*]:max-w-3xl">
-        {/* Page Header */}
-        <div className="mb-8">
+      <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12">
+        <div className="max-w-4xl">
           <p className="eyebrow mb-3">Account</p>
           <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tightest text-ink sm:text-[40px]">Account settings</h1>
-          <p className="mt-2 text-[15px] text-ink-muted">Your sign-in details and account options.</p>
-        </div>
+          <p className="mt-2 text-[15px] text-ink-muted">How you sign in, and how we reach you.</p>
 
-        {/* Profile Form */}
-        <div className="bg-white rounded-2xl border border-line overflow-hidden mb-6">
-          <div className="px-6 pt-5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[16px] font-semibold text-ink">Personal information</h2>
+          {/* Identity */}
+          <div className="mt-8 flex flex-wrap items-center gap-4 rounded-2xl bg-ink p-5 text-white sm:p-6">
+            <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-white/10 text-[17px] font-semibold">
+              {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : initialsText}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[18px] font-semibold">{user.fullName}</p>
+              <p className="truncate text-[14px] text-[#c6c6cd]">{user.email}</p>
             </div>
+            <span
+              className={clsx(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium",
+                user.isEmailVerified ? "bg-white/10 text-white" : "bg-amber-400/15 text-amber-200"
+              )}
+            >
+              {user.isEmailVerified ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+              {user.isEmailVerified ? "Email verified" : "Email not verified"}
+            </span>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
-            {saveError && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3 text-sm text-red-600">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                {saveError}
+          <div className="mt-6 divide-y divide-line rounded-2xl border border-line bg-white">
+            {/* Personal details */}
+            <form onSubmit={handleSubmit} className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:gap-10">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">Personal details</h2>
+                <p className="mt-1 text-[13.5px] text-ink-muted">Shown to the hiring team on every application.</p>
               </div>
-            )}
-
-            {saveSuccess && (
-              <div className="p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3 text-sm text-green-600">
-                <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-                Profile updated successfully
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">
-                Full name
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleInputChange}
-                  className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
-                  placeholder="Your full name"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">
-                Email
-              </label>
-              <div className="relative">
-                <input
-                  type="email"
-                  value={user.email}
-                  disabled
-                  className="w-full h-11 rounded-[10px] border border-line bg-surface px-3.5 text-[14px] text-ink-muted"
-                />
-              </div>
-              <p className="mt-1.5 text-xs text-ink-soft">Email address cannot be changed</p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">
-                Phone
-              </label>
-              <div className="relative">
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleInputChange}
-                  placeholder="+966 XX XXX XXXX"
-                  className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
-                />
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isSaving}
-                className={clsx(
-                  "btn-primary",
-                  isSaving ? "opacity-50 cursor-not-allowed" : ""
-                )}
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4" />
-                    Save changes
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Email Verification */}
-        <div className="bg-white rounded-2xl border border-line overflow-hidden mb-6">
-          <div className="px-6 pt-5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[16px] font-semibold text-ink">Email verification</h2>
-            </div>
-          </div>
-
-          <div className="p-6">
-            {user.isEmailVerified ? (
-              <p className="flex items-center gap-2 text-[14px] text-ink">
-                <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-600" aria-hidden="true" />
-                Verified. Status updates and interview invites go to {user.email}.
-              </p>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                  <AlertCircle className="w-6 h-6 text-amber-600 flex-shrink-0" />
-                  <div className="flex-1">
-                    <p className="font-medium text-amber-800">Email not verified</p>
-                    <p className="text-sm text-amber-600">Please verify your email to receive application updates.</p>
+              <div className="flex flex-col gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="fullName" className="text-[14px] font-medium text-ink">Full name</label>
+                    <input id="fullName" type="text" name="fullName" value={formData.fullName} onChange={handleInputChange} required className={inputClass} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="phone" className="text-[14px] font-medium text-ink">
+                      Phone <span className="font-normal text-ink-soft">(optional)</span>
+                    </label>
+                    <input id="phone" type="tel" name="phone" value={formData.phone} onChange={handleInputChange} className={inputClass} placeholder="+966 5X XXX XXXX" />
                   </div>
                 </div>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  {saveError && <p role="alert" className="mr-auto text-[13px] text-red-700">{saveError}</p>}
+                  {saveSuccess && (
+                    <p role="status" className="mr-auto flex items-center gap-1.5 text-[13px] text-ink-muted">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Saved
+                    </p>
+                  )}
+                  <button type="submit" disabled={isSaving} className="btn-primary btn-sm">
+                    {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {isSaving ? "Saving…" : "Save changes"}
+                  </button>
+                </div>
+              </div>
+            </form>
 
-                {emailResendMessage && (
-                  <div className={clsx(
-                    "p-4 rounded-lg flex items-center gap-3 text-sm",
-                    emailResendMessage.type === "success"
-                      ? "bg-green-50 border border-green-200 text-green-600"
-                      : "bg-red-50 border border-red-200 text-red-600"
-                  )}>
-                    {emailResendMessage.type === "success" ? (
-                      <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-                    ) : (
-                      <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                    )}
-                    {emailResendMessage.text}
+            {/* Email */}
+            <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:gap-10">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">Email</h2>
+                <p className="mt-1 text-[13.5px] text-ink-muted">Where status updates and interview invites go. It can&apos;t be changed.</p>
+              </div>
+              <div className="flex flex-col gap-3">
+                <input type="email" value={user.email} disabled aria-label="Email" className={clsx(inputClass, "bg-surface text-ink-muted")} />
+                {!user.isEmailVerified && (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-[13.5px] text-ink-muted">Verify your email so you don&apos;t miss updates.</p>
+                    <button onClick={handleResendVerification} disabled={resendingEmail} className="btn-secondary btn-sm">
+                      {resendingEmail && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {resendingEmail ? "Sending…" : "Resend verification email"}
+                    </button>
                   </div>
                 )}
-
-                <button
-                  onClick={handleResendVerification}
-                  disabled={resendingEmail}
-                  className={clsx(
-                    "inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors",
-                    resendingEmail
-                      ? "bg-black/[0.04] text-ink-soft cursor-not-allowed"
-                      : "bg-amber-100 text-amber-700 hover:bg-amber-200"
-                  )}
-                >
-                  {resendingEmail && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {resendingEmail ? "Sending..." : "Resend Verification Email"}
-                </button>
+                {emailResendMessage && (
+                  <p role="status" className={clsx("text-[13px]", emailResendMessage.type === "success" ? "text-emerald-700" : "text-red-700")}>
+                    {emailResendMessage.text}
+                  </p>
+                )}
               </div>
-            )}
-          </div>
-        </div>
+            </div>
 
-        {/* Password */}
-        <div className="bg-white rounded-2xl border border-line overflow-hidden">
-          <div className="px-6 pt-5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[16px] font-semibold text-ink">Password</h2>
+            {/* Password */}
+            <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:gap-10">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">Password</h2>
+                <p className="mt-1 text-[13.5px] text-ink-muted">We&apos;ll email you a link to set a new one.</p>
+              </div>
+              <div className="flex md:justify-end">
+                <a href="/portal/forgot-password" className="btn-secondary btn-sm">Send reset link</a>
+              </div>
+            </div>
+
+            {/* Delete account */}
+            <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:gap-10">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">Delete account</h2>
+                <p className="mt-1 text-[13.5px] text-ink-muted">Removes your profile for good. You can withdraw open applications at the same time.</p>
+              </div>
+              <div className="flex md:justify-end">
+                <button onClick={() => setShowDeleteModal(true)} className="btn-danger btn-sm">Delete account</button>
+              </div>
             </div>
           </div>
-
-          <div className="p-6">
-            <p className="text-sm text-ink-muted mb-4">
-              Want to change your password? Request a password reset link.
-            </p>
-            <a
-              href="/portal/forgot-password"
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-black/[0.04] text-ink rounded-lg hover:bg-line transition-colors"
-            >
-              <Key className="w-4 h-4" />
-              Send reset link
-            </a>
-          </div>
-        </div>
-
-        {/* Delete account */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-white p-6">
-          <div className="max-w-md">
-            <h2 className="text-[16px] font-semibold text-ink">Delete account</h2>
-            <p className="mt-1 text-[14px] text-ink-muted">
-              Removes your profile for good. You can withdraw your open applications as part of this.
-            </p>
-          </div>
-          <button onClick={() => setShowDeleteModal(true)} className="btn-danger btn-sm">
-            Delete account
-          </button>
         </div>
       </div>
 
