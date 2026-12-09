@@ -424,6 +424,51 @@ export function generateInterviewCancelledEmail(data: CancellationTemplateData):
   return getEmailWrapper(content, data.companyName, data.companyEmail, data.companyPhone, data.companyWebsite, data.companyLogoUrl);
 }
 
+// Plain letter: a message the recruiter wrote or edited, in the branded frame
+export interface PlainLetterData {
+  message: string;
+  companyName?: string;
+  companyLogoUrl?: string;
+}
+
+/** Turns plain text into email paragraphs: blank lines split paragraphs, single line breaks stay. */
+export function letterParagraphsHtml(message: string): string {
+  return message
+    .trim()
+    .split(/\n\s*\n/)
+    .map((para) => escapeHtml(para.trim()).replace(/\n/g, "<br>"))
+    .filter(Boolean)
+    .map((para) => `<p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">${para}</p>`)
+    .join("\n");
+}
+
+export function generatePlainLetterEmail(data: PlainLetterData): string {
+  const companyName = data.companyName ? escapeHtml(data.companyName) : undefined;
+  const logo = data.companyLogoUrl ? escapeTemplateData({ companyLogoUrl: data.companyLogoUrl }).companyLogoUrl : undefined;
+  return getEmailWrapper(letterParagraphsHtml(data.message), companyName, undefined, undefined, undefined, logo);
+}
+
+/** The starting text of a rejection email. The recruiter can change all of it before sending. */
+export function defaultRejectionLetter(params: {
+  candidateName: string;
+  jobTitle: string;
+  companyName?: string;
+  senderName?: string;
+}): { subject: string; message: string } {
+  const company = params.companyName || "SecureMax";
+  return {
+    subject: `Your application for ${params.jobTitle}`,
+    message: [
+      `Dear ${params.candidateName},`,
+      `Thank you for applying for the ${params.jobTitle} role at ${company}, and for the time you gave to the process.`,
+      `After careful thought, we've decided to move forward with other candidates whose experience more closely matches what this role needs right now.`,
+      `This wasn't an easy decision. We'd be glad to hear from you again for future roles that fit your skills, so please keep an eye on our careers page.`,
+      `We wish you all the best in your search.`,
+      `Best regards,\n${params.senderName || "The Hiring Team"}\nTalent Acquisition, ${company}`,
+    ].join("\n\n"),
+  };
+}
+
 // Application Update / Rejection Template
 export function generateApplicationUpdateEmail(data: RejectionTemplateData): string {
   data = escapeTemplateData(data);
