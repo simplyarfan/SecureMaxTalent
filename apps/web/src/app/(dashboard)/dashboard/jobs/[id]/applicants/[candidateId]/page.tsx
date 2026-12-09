@@ -52,6 +52,7 @@ import { useToast } from "@/contexts/ToastContext";
 // Extracted modal components
 import EditCandidateModal from "./EditCandidateModal";
 import RejectConfirmationModal from "./RejectConfirmationModal";
+import { OfferCard } from "./OfferCard";
 import SendEmailModal from "./SendEmailModal";
 import ScheduleInterviewModal from "./ScheduleInterviewModal";
 import RescheduleInterviewModal from "./RescheduleInterviewModal";
@@ -505,7 +506,7 @@ export default function ApplicantDetailClient() {
   const isHired = application?.status === "HIRED";
   const isInScreeningStage = application?.status === "SCREENING";
   const isInInterviewStage = application?.status === "INTERVIEW";
-  const isInOfferedStage = application?.status === "OFFERED";
+  const isInOfferedStage = application?.status === "OFFER";
   const isAtOrPastInterview = application
     ? getStageIndex(application.status) >= getStageIndex("INTERVIEW") || isRejected
     : false;
@@ -1769,6 +1770,16 @@ export default function ApplicantDetailClient() {
                     </button>
                   )}
                 </div>
+              )}
+
+              {application && (
+                <OfferCard
+                  applicationId={application.id}
+                  applicationStatus={application.status}
+                  candidateName={candidate.fullName}
+                  canEdit={user?.role !== "HIRING_MANAGER"}
+                  onStageChanged={() => mutate()}
+                />
               )}
 
               {/* Linked Job Applications */}
