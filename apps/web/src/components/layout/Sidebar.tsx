@@ -121,12 +121,7 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
         {compact ? (
           <img src="/brand/securemax-logomark.svg" alt="SecureMax" width={34} height={35} className="h-[35px] w-[34px]" />
         ) : (
-          <>
-            <img src="/brand/securemax-logo-white.svg" alt="SecureMax" width={128} height={25} className="h-auto w-[128px]" />
-            <span className="border-l border-white/15 pl-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#9a9aa3]">
-              Talent
-            </span>
-          </>
+          <img src="/brand/securemax-logo-white.svg" alt="SecureMax" width={128} height={25} className="h-auto w-[128px]" />
         )}
       </Link>
 
