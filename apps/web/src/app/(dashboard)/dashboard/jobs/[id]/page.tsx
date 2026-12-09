@@ -147,7 +147,19 @@ export default function JobPage() {
   const jobId = params?.id as string;
   const toast = useToast();
 
-  const [tab, setTab] = useState<Tab>("pipeline");
+  const [tab, setTabState] = useState<Tab>("pipeline");
+  // Keep the open tab in the URL (?tab=details) so it survives refresh and can be shared
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    if (fromUrl === "details" || fromUrl === "interviews") setTabState(fromUrl);
+  }, []);
+  const setTab = (next: Tab) => {
+    setTabState(next);
+    const url = new URL(window.location.href);
+    if (next === "pipeline") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url.toString());
+  };
   const [showAddCandidate, setShowAddCandidate] = useState(false);
   const [copied, setCopied] = useState(false);
 

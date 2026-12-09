@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { ArrowRight, MoreHorizontal, Search, ChevronDown, Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Clock, Loader2, MoreHorizontal, RotateCcw, Search, Sparkles, UserX } from "lucide-react";
 import { getInitials } from "@/lib/shared-utils";
 import { useToast } from "@/contexts/ToastContext";
+import { RejectDialog } from "@/components/applications/RejectDialog";
 
 export interface BoardApplication {
   id: string;
@@ -18,13 +19,16 @@ export interface BoardApplication {
 }
 
 // Columns, in order. Hired sits at the end, narrower.
+// `action` is the label of the button that moves someone INTO this stage.
 const COLUMNS = [
-  { status: "NEW", label: "New", dot: "bg-[#c6c6cd]" },
-  { status: "SCREENING", label: "Screening", dot: "bg-[#9a9aa3]" },
-  { status: "INTERVIEW", label: "Interview", dot: "bg-[#3a3a42]" },
-  { status: "OFFER", label: "Offer", dot: "bg-primary" },
-  { status: "HIRED", label: "Hired", dot: "bg-emerald-500" },
+  { status: "NEW", label: "New", hint: "Just applied", action: "Move to New", dot: "bg-[#c6c6cd]" },
+  { status: "SCREENING", label: "Screening", hint: "Checking their CV", action: "Start screening", dot: "bg-[#9a9aa3]" },
+  { status: "INTERVIEW", label: "Interview", hint: "Talking to them", action: "Move to interview", dot: "bg-[#3a3a42]" },
+  { status: "OFFER", label: "Offer", hint: "Making an offer", action: "Move to offer", dot: "bg-primary" },
+  { status: "HIRED", label: "Hired", hint: "Said yes", action: "Mark as hired", dot: "bg-emerald-500" },
 ] as const;
+
+const OPEN_STATUSES: readonly string[] = ["NEW", "SCREENING", "INTERVIEW", "OFFER"];
 
 const CLOSED_LABELS: Record<string, string> = {
   REJECTED: "Rejected",
@@ -34,6 +38,16 @@ const CLOSED_LABELS: Record<string, string> = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STALE_DAYS = 5;
+const STRONG_MATCH = 70;
+const MENU_WIDTH = 248;
+const MENU_GAP = 4;
+
+function stageAge(days: number, status: string): string {
+  const span = `${days} ${days === 1 ? "day" : "days"}`;
+  if (status === "NEW") return days === 0 ? "Applied today" : `Applied ${span} ago`;
+  if (status === "HIRED") return days === 0 ? "Hired today" : `Hired ${span} ago`;
+  return days === 0 ? "Moved here today" : `Here for ${span}`;
+}
 
 function daysSince(value?: string): number {
   if (!value) return 0;
@@ -60,18 +74,42 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
   const [pending, setPending] = useState<Record<string, string>>({});
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
-  const [menuFor, setMenuFor] = useState<string | null>(null);
+  // The menu is fixed-positioned so the scrolling board can't clip it
+  const [menuFor, setMenuFor] = useState<{ id: string; top: number; left: number } | null>(null);
   const [confirmHire, setConfirmHire] = useState<BoardApplication | null>(null);
+  const [rejecting, setRejecting] = useState<BoardApplication | null>(null);
   const [showClosed, setShowClosed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuFor(null);
+      const target = e.target as HTMLElement;
+      if (target.closest("[data-menu-trigger]")) return;
+      if (menuRef.current && !menuRef.current.contains(target)) setMenuFor(null);
     };
+    const close = () => setMenuFor(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
   }, []);
+
+  const openMenu = (id: string, button: HTMLElement) => {
+    if (menuFor?.id === id) {
+      setMenuFor(null);
+      return;
+    }
+    const rect = button.getBoundingClientRect();
+    const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
+    setMenuFor({ id, top: rect.bottom + MENU_GAP, left });
+  };
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -131,7 +169,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
             className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[14px] focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
           />
         </div>
-        <p className="text-[13px] text-ink-muted">Drag a card, or use the arrow to move someone to the next stage.</p>
+        <p className="text-[13px] text-ink-muted">Drag a card between columns, or use the button on it to move someone on.</p>
       </div>
 
       <div className="grid gap-4 overflow-x-auto pb-2 lg:grid-cols-[repeat(4,minmax(220px,1fr))_minmax(200px,0.85fr)]">
@@ -161,7 +199,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
               )}
             >
               <div className="flex items-center justify-between px-1 pb-1">
-                <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+                <h2 className="flex items-center gap-2 text-[14px] font-semibold text-ink" title={col.hint}>
                   <span className={clsx("h-2 w-2 rounded-full", col.dot)} aria-hidden="true" />
                   {col.label}
                 </h2>
@@ -172,7 +210,9 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                 const days = daysSince(app.updatedAt ?? app.createdAt);
                 const next = nextStage(app.status);
                 const saving = !!pending[app.id];
+                const stale = days >= STALE_DAYS && app.status !== "HIRED";
                 const subtitle = [app.candidate.currentTitle, app.candidate.currentCompany].filter(Boolean).join(" at ");
+                const score = app.aiMatchScore?.overallScore;
                 return (
                   <article
                     key={app.id}
@@ -186,97 +226,71 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                       setDropTarget(null);
                     }}
                     className={clsx(
-                      "group rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow hover:shadow-subtle",
+                      "group cursor-grab rounded-xl border border-line bg-white p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow hover:shadow-subtle active:cursor-grabbing",
                       dragId === app.id && "opacity-50",
                       saving && "opacity-70"
                     )}
                   >
                     <div className="flex items-start gap-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-[11.5px] font-semibold text-white">
                         {getInitials(app.candidate.fullName)}
                       </span>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <Link href={profileHref(jobId, app)} className="truncate text-[14.5px] font-medium text-ink hover:underline">
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <Link href={profileHref(jobId, app)} className="line-clamp-2 break-words text-[14.5px] font-medium leading-snug text-ink hover:underline">
                           {app.candidate.fullName}
                         </Link>
                         <span className="truncate text-[12.5px] text-ink-muted">{subtitle || app.candidate.email}</span>
                       </span>
+                      <button
+                        type="button"
+                        data-menu-trigger
+                        onClick={(e) => openMenu(app.id, e.currentTarget)}
+                        aria-label={`More actions for ${app.candidate.fullName}`}
+                        aria-haspopup="menu"
+                        aria-expanded={menuFor?.id === app.id}
+                        className="-mr-2 -mt-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-surface hover:text-ink"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          title="Days since this application last changed"
-                          className={clsx(
-                            "rounded-full px-2 py-0.5 font-mono text-[11.5px]",
-                            days >= STALE_DAYS && app.status !== "HIRED" ? "bg-amber-50 text-amber-700" : "bg-surface text-ink-muted"
-                          )}
-                        >
-                          {days === 0 ? "today" : `${days}d`}
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+                      <span
+                        className={clsx("inline-flex items-center gap-1 whitespace-nowrap", stale ? "text-amber-700" : "text-ink-muted")}
+                        title={stale ? "No change for a while. Worth a look." : undefined}
+                      >
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        {stageAge(days, app.status)}
+                      </span>
+                      {score !== undefined && (
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap text-ink-muted" title="How well their CV fits this job, scored by AI">
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className={clsx("font-medium", score >= STRONG_MATCH ? "text-emerald-700" : "text-ink")}>{score}%</span> fit
                         </span>
-                        {app.aiMatchScore && (
-                          <span
-                            title="AI match with the job"
-                            className="rounded-full bg-surface px-2 py-0.5 text-[11.5px] font-medium text-ink"
-                          >
-                            {app.aiMatchScore.overallScore}% match
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {saving && <Loader2 className="h-4 w-4 animate-spin text-ink-muted" />}
-                        <div className="relative" ref={menuFor === app.id ? menuRef : undefined}>
-                          <button
-                            type="button"
-                            onClick={() => setMenuFor((m) => (m === app.id ? null : app.id))}
-                            aria-label={`More actions for ${app.candidate.fullName}`}
-                            aria-haspopup="menu"
-                            aria-expanded={menuFor === app.id}
-                            className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </button>
-                          {menuFor === app.id && (
-                            <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-line bg-white p-1 shadow-card">
-                              <p className="px-3 pb-1 pt-2 text-[11.5px] font-medium uppercase tracking-wide text-ink-soft">Move to</p>
-                              {COLUMNS.filter((c) => c.status !== app.status).map((c) => (
-                                <button
-                                  key={c.status}
-                                  role="menuitem"
-                                  type="button"
-                                  onClick={() => {
-                                    setMenuFor(null);
-                                    move(app, c.status);
-                                  }}
-                                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface"
-                                >
-                                  <span className={clsx("h-2 w-2 rounded-full", c.dot)} /> {c.label}
-                                </button>
-                              ))}
-                              <div className="my-1 border-t border-line" />
-                              <Link
-                                role="menuitem"
-                                href={`${profileHref(jobId, app)}${app.isGuest ? "" : "?action=reject"}`}
-                                className="flex w-full items-center rounded-lg px-3 py-2 text-[14px] text-primary-700 hover:bg-red-50"
-                              >
-                                Reject…
-                              </Link>
-                            </div>
-                          )}
-                        </div>
-                        {next && (
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={() => move(app, next.status)}
-                            aria-label={`Move ${app.candidate.fullName} to ${next.label}`}
-                            title={`Move to ${next.label}`}
-                            className="grid h-8 w-8 place-items-center rounded-md border border-line text-ink hover:bg-ink hover:text-white disabled:opacity-50"
-                          >
-                            <ArrowRight className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
+                      )}
                     </div>
+
+                    {next ? (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => move(app, next.status)}
+                        className={clsx(
+                          "mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition-colors disabled:opacity-50",
+                          next.status === "HIRED"
+                            ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                            : "border border-line text-ink hover:border-ink hover:bg-ink hover:text-white"
+                        )}
+                      >
+                        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        {next.action}
+                        {next.status !== "HIRED" && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                      </button>
+                    ) : (
+                      <p className="mt-3 flex items-center gap-1.5 text-[13px] font-medium text-emerald-700">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Hired
+                      </p>
+                    )}
                   </article>
                 );
               })}
@@ -298,35 +312,107 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
             type="button"
             onClick={() => setShowClosed((s) => !s)}
             aria-expanded={showClosed}
-            className="flex w-full items-center justify-between px-5 py-3.5 text-[14px] font-medium text-ink"
+            className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left"
           >
-            Not moving forward ({closed.length})
-            <ChevronDown className={clsx("h-4 w-4 text-ink-muted transition-transform", showClosed && "rotate-180")} />
+            <span className="flex flex-col">
+              <span className="text-[14px] font-medium text-ink">Not moving forward ({closed.length})</span>
+              <span className="text-[12.5px] text-ink-muted">Rejected, withdrew, or hired for another job</span>
+            </span>
+            <ChevronDown className={clsx("h-4 w-4 shrink-0 text-ink-muted transition-transform", showClosed && "rotate-180")} />
           </button>
           {showClosed && (
             <ul className="divide-y divide-line border-t border-line">
               {closed.map((app) => (
-                <li key={app.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                  <Link href={profileHref(jobId, app)} className="text-[14px] text-ink hover:underline">
+                <li key={app.id} className="flex items-center gap-3 px-5 py-3">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface text-[11.5px] font-semibold text-ink-muted">
+                    {getInitials(app.candidate.fullName)}
+                  </span>
+                  <Link href={profileHref(jobId, app)} className="min-w-0 flex-1 truncate text-[14px] text-ink hover:underline">
                     {app.candidate.fullName}
                   </Link>
-                  <span className="flex items-center gap-3">
-                    <span className="text-[13px] text-ink-muted">{CLOSED_LABELS[app.status]}</span>
-                    {app.status !== "HIRED_ELSEWHERE" && (
-                      <button
-                        type="button"
-                        onClick={() => move(app, "SCREENING")}
-                        className="text-[13px] font-medium text-ink-muted hover:text-ink"
-                      >
-                        Reopen
-                      </button>
-                    )}
+                  <span className="whitespace-nowrap rounded-full bg-surface px-2.5 py-0.5 text-[12px] text-ink-muted">
+                    {CLOSED_LABELS[app.status]}
                   </span>
+                  {app.status !== "HIRED_ELSEWHERE" && (
+                    <button
+                      type="button"
+                      onClick={() => move(app, "SCREENING")}
+                      disabled={!!pending[app.id]}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] font-medium text-ink hover:bg-surface disabled:opacity-50"
+                      title="Put them back into Screening"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reopen
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
           )}
         </section>
+      )}
+
+      {/* Card menu, fixed so the board's scroll area can't clip it */}
+      {menuFor && (() => {
+        const app = visible.find((a) => a.id === menuFor.id);
+        if (!app) return null;
+        return (
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{ top: menuFor.top, left: menuFor.left, width: MENU_WIDTH }}
+            className="fixed z-40 rounded-xl border border-line bg-white p-1 shadow-card"
+          >
+            <p className="px-3 pb-1 pt-2 text-[12px] font-medium text-ink-soft">Move {app.candidate.fullName.split(" ")[0]} to</p>
+            {COLUMNS.filter((c) => c.status !== app.status).map((c) => (
+              <button
+                key={c.status}
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  setMenuFor(null);
+                  move(app, c.status);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface"
+              >
+                <span className={clsx("h-2 w-2 rounded-full", c.dot)} aria-hidden="true" />
+                <span className="flex-1">{c.label}</span>
+                <span className="whitespace-nowrap text-[12px] text-ink-soft">{c.hint}</span>
+              </button>
+            ))}
+            <div className="my-1 border-t border-line" />
+            <Link
+              role="menuitem"
+              href={profileHref(jobId, app)}
+              className="flex w-full items-center rounded-lg px-3 py-2 text-[14px] text-ink hover:bg-surface"
+            >
+              Open profile
+            </Link>
+            {OPEN_STATUSES.includes(app.status) && (
+              <button
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  setMenuFor(null);
+                  setRejecting(app);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[14px] text-primary hover:bg-red-50"
+              >
+                <UserX className="h-4 w-4" aria-hidden="true" /> Reject
+              </button>
+            )}
+          </div>
+        );
+      })()}
+
+      {rejecting && (
+        <RejectDialog
+          applicationId={rejecting.id}
+          candidateName={rejecting.candidate.fullName}
+          currentStatus={rejecting.status}
+          canEmail={!!rejecting.candidate.email}
+          onClose={() => setRejecting(null)}
+          onDone={onChanged}
+        />
       )}
 
       {/* Hire confirmation */}
