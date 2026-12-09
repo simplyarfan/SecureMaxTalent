@@ -121,7 +121,7 @@ export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffe
               </span>
               <div className="segmented w-full" role="radiogroup" aria-labelledby="offer-kind">
                 {KINDS.map((k) => (
-                  <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} onClick={() => setKind(k.value)} className="segmented-item flex-1">
+                  <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} onClick={() => setKind(k.value)} className="segmented-item flex-1 whitespace-nowrap px-2">
                     {k.label}
                   </button>
                 ))}
@@ -198,13 +198,17 @@ export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffe
           )}
           {kind === "VIDEO" && (
             <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">
-              Meeting link <span className="font-normal text-ink-muted">(optional)</span>
+              <span>
+                Meeting link <span className="font-normal text-ink-muted">(optional)</span>
+              </span>
               <input value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://teams.microsoft.com/..." className={fieldClass} />
             </label>
           )}
 
           <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">
-            Note for {firstName} <span className="font-normal text-ink-muted">(optional)</span>
+            <span>
+              Note for {firstName} <span className="font-normal text-ink-muted">(optional)</span>
+            </span>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
