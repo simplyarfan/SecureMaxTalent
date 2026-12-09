@@ -14,25 +14,22 @@ import { PORTAL_AUTH_COOKIE } from "@apex-talent/auth/session";
 const publicRoutes = [
   "/",
   "/jobs",
-  "/companies",
-  "/search",
+  "/legal",
   "/portal/login",
   "/portal/register",
   "/portal/forgot-password",
   "/portal/reset-password",
   "/portal/verify-email",
-  "/apply", // Guest application flow
-  "/api/jobs",
-  "/api/companies",
-  "/api/search",
   "/api/health",
-  "/api/portal/login",
-  "/api/portal/register",
-  "/api/portal/forgot-password",
-  "/api/portal/reset-password",
-  "/api/portal/verify-email",
+  "/api/careers", // Job listings, CV validation and applications (signed-in or guest)
+  "/api/portal/auth/login",
+  "/api/portal/auth/register",
+  "/api/portal/auth/logout",
+  "/api/portal/auth/forgot-password",
+  "/api/portal/auth/reset-password",
+  "/api/portal/auth/verify-email",
   "/api/portal/auth/oauth", // OAuth login flow (Google, Microsoft)
-  "/api/apply", // Guest application API
+  "/api/portal/auth/session", // Sign-in check for public pages (always 200)
 ];
 
 // Static files and assets - always allowed
@@ -40,6 +37,7 @@ const alwaysAllowed = [
   "/_next",
   "/favicon.ico",
   "/images",
+  "/brand",
   "/fonts",
   "/robots.txt",
   "/sitemap.xml",

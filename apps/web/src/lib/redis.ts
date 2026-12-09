@@ -11,9 +11,18 @@ import {
   cacheSet as redisCacheSet,
   cacheDelete as redisCacheDelete,
   CACHE_TTL,
+  CACHE_KEYS as KEYS,
 } from "@apex-talent/utils/cache";
 
 import { memGet, memSet, memDelete } from "./memory-cache";
+
+/**
+ * Each server instance has its own memory cache, and a write only clears the
+ * memory of the instance that handled it. Keep memory entries short-lived so
+ * other instances (and other users) see changes within seconds; the shared
+ * cache behind it is invalidated properly on every write.
+ */
+const MEMORY_TTL_CAP_SECONDS = 10;
 
 // Re-export everything unchanged from shared package
 export {
@@ -59,7 +68,7 @@ export async function cacheAside<T>(
   try {
     const redisCached = await redisCacheGet<T>(key);
     if (redisCached !== null) {
-      memSet(key, redisCached, ttlSeconds);
+      memSet(key, redisCached, Math.min(ttlSeconds, MEMORY_TTL_CAP_SECONDS));
       return redisCached;
     }
   } catch {
@@ -70,7 +79,7 @@ export async function cacheAside<T>(
   const data = await fetcher();
 
   // Store in memory cache (always works)
-  memSet(key, data, ttlSeconds);
+  memSet(key, data, Math.min(ttlSeconds, MEMORY_TTL_CAP_SECONDS));
 
   // Store in Redis (fire and forget, may fail)
   redisCacheSet(key, data, ttlSeconds).catch(() => {});
@@ -86,4 +95,26 @@ export async function cacheDelete(...keys: string[]): Promise<void> {
   memDelete(...keys);
   // Clear Redis (fire and forget)
   redisCacheDelete(...keys).catch(() => {});
+}
+
+/**
+ * Every cached candidate list for a company (each search, filter and page has
+ * its own key under this prefix). Clear it whenever a candidate, their tags,
+ * communities or application stages change.
+ */
+export function invalidateCandidateLists(companyId: string): Promise<void> {
+  return cacheDelete(`candidates:${companyId}:*`);
+}
+
+/**
+ * Every cached jobs list for a company (one key per search, filter and page),
+ * the job's own board, and the dashboard numbers. Clear after any job or
+ * application change.
+ */
+export function invalidateJobCaches(companyId: string, ...jobIds: string[]): Promise<void> {
+  return cacheDelete(
+    `${KEYS.jobs(companyId)}*`,
+    `${KEYS.dashboardStats(companyId)}*`,
+    ...jobIds.map((id) => KEYS.job(id))
+  );
 }

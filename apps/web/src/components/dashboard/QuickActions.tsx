@@ -45,7 +45,7 @@ export function QuickActions({
 
   return (
     <div className="mb-6">
-      <h2 className="text-sm font-medium text-[#6B7280] mb-3">Quick Actions</h2>
+      <h2 className="text-sm font-medium text-gray-500 mb-3">Quick Actions</h2>
       <div className="flex flex-wrap gap-2">
         {actions.map((action) => (
           <button

@@ -1,52 +1,151 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { calculateAndSaveAIMatchScore } from "@/lib/ai-match";
+import { getCurrentUser } from "@/lib/auth";
+import { invalidateJobCaches } from "@/lib/redis";
+import { AiNotConfiguredError, isAiConfigured, runMatch } from "@/lib/ai-match";
+import type { Prisma } from "@prisma/client";
 
-// POST /api/applications/[id]/ai-match - Calculate and save AI match score for an application
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id } = await params;
+type RouteParams = { params: Promise<{ id: string }> };
 
-    // Verify application exists
-    const application = await prisma.application.findUnique({
-      where: { id },
-      select: { id: true },
-    });
+const MATCH_SELECT = {
+  overallScore: true,
+  overallLabel: true,
+  skillsScore: true,
+  experienceScore: true,
+  educationScore: true,
+  narrative: true,
+  scoringBreakdown: true,
+  updatedAt: true,
+} satisfies Prisma.AIMatchScoreSelect;
 
-    if (!application) {
-      return NextResponse.json(
-        { success: false, error: "Application not found" },
-        { status: 404 }
-      );
+const PROFILE_SELECT = {
+  fullName: true,
+  currentTitle: true,
+  summary: true,
+  skills: true,
+  experienceYears: true,
+  parsedData: true,
+  experience: {
+    select: { title: true, company: true, description: true, skills: true, isCurrent: true },
+    orderBy: { startDate: "desc" },
+    take: 8,
+  },
+  education: { select: { institution: true, degree: true, field: true }, take: 5 },
+} satisfies Prisma.CandidateSelect;
+
+type CandidateProfile = Prisma.CandidateGetPayload<{ select: typeof PROFILE_SELECT }>;
+
+/** Plain text the AI reads. Structured fields first, then the parsed CV. */
+function buildProfile(candidate: CandidateProfile | null, guestParsed: Prisma.JsonValue | null, coverLetter: string | null): string {
+  const lines: string[] = [];
+  if (candidate) {
+    if (candidate.currentTitle) lines.push(`Current title: ${candidate.currentTitle}`);
+    if (candidate.experienceYears != null) lines.push(`Years of experience: ${candidate.experienceYears}`);
+    if (candidate.skills.length) lines.push(`Skills: ${candidate.skills.join(", ")}`);
+    if (candidate.summary) lines.push(`Summary: ${candidate.summary}`);
+    for (const e of candidate.experience) {
+      lines.push(`Role: ${e.title} at ${e.company}${e.isCurrent ? " (current)" : ""}${e.description ? `. ${e.description}` : ""}`);
     }
-
-    // Calculate AI match score (this handles both regular candidates and guest applicants)
-    const result = await calculateAndSaveAIMatchScore(id);
-
-    if (!result.success) {
-      return NextResponse.json(
-        { success: false, error: result.error || "Failed to calculate AI match score" },
-        { status: 400 }
-      );
+    for (const ed of candidate.education) {
+      lines.push(`Education: ${[ed.degree, ed.field, ed.institution].filter(Boolean).join(", ")}`);
     }
+  }
+  const parsed = candidate?.parsedData ?? guestParsed;
+  if (parsed) lines.push(`Parsed CV:\n${JSON.stringify(parsed)}`);
+  if (coverLetter) lines.push(`Cover letter:\n${coverLetter}`);
+  return lines.join("\n");
+}
 
-    // Fetch the updated AI match score
-    const aiMatchScore = await prisma.aIMatchScore.findUnique({
-      where: { applicationId: id },
-    });
+async function findApplication(id: string, companyId: string) {
+  const application = await prisma.application.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      jobId: true,
+      coverLetter: true,
+      job: {
+        select: {
+          companyId: true,
+          title: true,
+          description: true,
+          requirements: true,
+          requiredSkills: true,
+          preferredSkills: true,
+        },
+      },
+      candidate: { select: PROFILE_SELECT },
+      guestApplicant: { select: { parsedData: true } },
+      aiMatchScore: { select: MATCH_SELECT },
+    },
+  });
+  if (!application || application.job.companyId !== companyId) return null;
+  return application;
+}
 
-    return NextResponse.json({
-      success: true,
-      data: aiMatchScore,
-    });
-  } catch (error) {
-    console.error("Error calculating AI match score:", error);
+function notFound() {
+  return NextResponse.json({ success: false, error: "Application not found" }, { status: 404 });
+}
+
+/** The saved match, and whether AI is set up. */
+export async function GET(_req: Request, { params }: RouteParams) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await params;
+  const application = await findApplication(id, user.companyId);
+  if (!application) return notFound();
+
+  return NextResponse.json({
+    success: true,
+    data: { match: application.aiMatchScore, configured: isAiConfigured() },
+  });
+}
+
+/** Runs (or re-runs) the AI match and saves it. */
+export async function POST(_req: Request, { params }: RouteParams) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await params;
+  const application = await findApplication(id, user.companyId);
+  if (!application) return notFound();
+
+  const profile = buildProfile(application.candidate, application.guestApplicant?.parsedData ?? null, application.coverLetter);
+  if (!profile.trim()) {
     return NextResponse.json(
-      { success: false, error: "Failed to calculate AI match score. Please try again." },
-      { status: 500 }
+      { success: false, error: "There is no CV or profile information to compare yet." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const result = await runMatch({ job: application.job, profile });
+    const data = {
+      overallScore: result.overallScore,
+      overallLabel: result.overallLabel,
+      skillsScore: result.skillsScore,
+      experienceScore: result.experienceScore,
+      educationScore: result.educationScore,
+      narrative: result.summary,
+      scoringBreakdown: { strengths: result.strengths, gaps: result.gaps },
+    };
+    const match = await prisma.aIMatchScore.upsert({
+      where: { applicationId: application.id },
+      create: { ...data, applicationId: application.id },
+      update: data,
+      select: MATCH_SELECT,
+    });
+    // The pipeline board shows the score, so refresh the job's cached data
+    await invalidateJobCaches(user.companyId, application.jobId);
+    return NextResponse.json({ success: true, data: { match, configured: true } });
+  } catch (error) {
+    if (error instanceof AiNotConfiguredError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 503 });
+    }
+    console.error("AI match failed:", error);
+    return NextResponse.json(
+      { success: false, error: "The AI check didn't work this time. Try again in a minute." },
+      { status: 502 },
     );
   }
 }

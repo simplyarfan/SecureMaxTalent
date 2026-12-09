@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { sendRejectionEmail } from "@/lib/email-service";
+import { notifyApplicationStatusChange } from "@/lib/notifications";
 
 // POST /api/applications/[id]/rejection-email - Send rejection email to applicant
 export async function POST(
@@ -33,7 +34,7 @@ export async function POST(
       },
     });
 
-    if (!application) {
+    if (!application || application.job.companyId !== user.companyId) {
       return NextResponse.json(
         { success: false, error: "Application not found" },
         { status: 404 }
@@ -99,8 +100,16 @@ export async function POST(
       where: { id: applicationId },
       data: {
         rejectionEmailSentAt: new Date(),
+        rejectionEmailSentById: user.id,
       },
     });
+
+    // Show the same update in the candidate's portal (non-blocking)
+    after(() =>
+      notifyApplicationStatusChange(applicationId, "REJECTED").catch((err) =>
+        console.error("Candidate notification failed:", err)
+      )
+    );
 
     // Create activity record
     await prisma.activity.create({

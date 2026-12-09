@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { useUser } from "@/contexts/UserContext";
 import { usePresence } from "@/components/PresenceProvider";
 import { clsx } from "clsx";
+import dynamic from "next/dynamic";
 import {
   Users,
   BarChart3,
@@ -25,22 +26,22 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
 
 type TabType = "team" | "metrics";
 type UserRole = "ADMIN" | "RECRUITER" | "HIRING_MANAGER";
+
+
+// Charts load only when the Metrics tab is opened, keeping the chart library
+// out of the admin page's initial download.
+const chartLoading = () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-100" />;
+const StatusPieChart = dynamic(() => import("@/components/admin/AdminCharts").then((m) => m.StatusPieChart), {
+  ssr: false,
+  loading: chartLoading,
+});
+const TeamBarChart = dynamic(() => import("@/components/admin/AdminCharts").then((m) => m.TeamBarChart), {
+  ssr: false,
+  loading: chartLoading,
+});
 
 interface TeamMember {
   id: string;
@@ -107,7 +108,7 @@ export default function AdminClient() {
 
   // Real-time online presence tracking (via Pusher, provided by PresenceProvider)
   const isAdmin = user?.role === "ADMIN";
-  const { onlineUserIds } = usePresence();
+  const { onlineUserIds, presenceEnabled } = usePresence();
 
   const [activeTab, setActiveTab] = useState<TabType>("team");
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -316,12 +317,12 @@ export default function AdminClient() {
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4">
-      <h1 className="text-2xl font-bold text-[#1F2937] mb-6">
+      <h1 className="mb-6 text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">
         {isAdmin ? "Admin Panel" : "Performance Metrics"}
       </h1>
 
       {/* Tabs */}
-      <div className="border-b border-[#E5E7EB] mb-6">
+      <div className="border-b border-gray-200 mb-6">
         <nav className="flex gap-8">
           {tabs.map((tab) => (
             <button
@@ -334,7 +335,7 @@ export default function AdminClient() {
                 "flex items-center gap-2 pb-3 px-1 text-sm font-medium border-b-2 transition-colors",
                 activeTab === tab.id
                   ? "border-primary text-primary"
-                  : "border-transparent text-[#6B7280] hover:text-[#1F2937]"
+                  : "border-transparent text-gray-500 hover:text-gray-800"
               )}
             >
               <tab.icon className="w-4 h-4" />
@@ -369,13 +370,13 @@ export default function AdminClient() {
             <div className="flex flex-1 gap-4">
               {/* Search */}
               <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   type="text"
                   placeholder="Search team members..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
                 />
               </div>
 
@@ -384,14 +385,14 @@ export default function AdminClient() {
                 <select
                   value={roleFilter}
                   onChange={(e) => setRoleFilter(e.target.value as UserRole | "ALL")}
-                  className="appearance-none pl-4 pr-10 py-2 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white"
+                  className="appearance-none pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink bg-white"
                 >
                   <option value="ALL">All Roles</option>
                   <option value="ADMIN">Admin</option>
                   <option value="RECRUITER">Recruiter</option>
                   <option value="HIRING_MANAGER">Hiring Manager</option>
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280] pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
               </div>
             </div>
 
@@ -411,35 +412,37 @@ export default function AdminClient() {
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
           ) : filteredTeamMembers.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-lg border border-[#E5E7EB]">
-              <Users className="w-12 h-12 text-[#9CA3AF] mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-[#1F2937] mb-2">No team members found</h3>
-              <p className="text-[#6B7280]">
+            <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
+              <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-800 mb-2">No team members found</h3>
+              <p className="text-gray-500">
                 {searchQuery || roleFilter !== "ALL"
                   ? "Try adjusting your filters"
                   : "Invite your first team member to get started"}
               </p>
             </div>
           ) : (
-            <div className="bg-white rounded-lg border border-[#E5E7EB] overflow-hidden">
+            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
               <table className="w-full">
-                <thead className="bg-gray-50 border-b border-[#E5E7EB]">
+                <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="text-left px-6 py-3 text-xs font-semibold text-[#6B7280] uppercase tracking-wider">
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                       Member
                     </th>
-                    <th className="text-left px-6 py-3 text-xs font-semibold text-[#6B7280] uppercase tracking-wider">
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                       Role
                     </th>
-                    <th className="text-left px-6 py-3 text-xs font-semibold text-[#6B7280] uppercase tracking-wider">
-                      Online
-                    </th>
-                    <th className="text-right px-6 py-3 text-xs font-semibold text-[#6B7280] uppercase tracking-wider">
+                    {presenceEnabled && (
+                      <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        Online
+                      </th>
+                    )}
+                    <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7EB]">
+                <tbody className="divide-y divide-gray-200">
                   {filteredTeamMembers.map((member) => (
                     <tr key={member.id} className="hover:bg-gray-50">
                       <td className="px-6 py-4">
@@ -458,8 +461,8 @@ export default function AdminClient() {
                             )}
                           </div>
                           <div>
-                            <p className="text-sm font-medium text-[#1F2937]">{member.fullName}</p>
-                            <p className="text-xs text-[#6B7280]">{member.email}</p>
+                            <p className="text-sm font-medium text-gray-800">{member.fullName}</p>
+                            <p className="text-xs text-gray-500">{member.email}</p>
                           </div>
                         </div>
                       </td>
@@ -473,7 +476,7 @@ export default function AdminClient() {
                           {formatRoleName(member.role)}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      {presenceEnabled && <td className="px-6 py-4">
                         {(() => {
                           const isOnline = onlineUserIds.includes(member.id);
                           return (
@@ -494,7 +497,7 @@ export default function AdminClient() {
                             </span>
                           );
                         })()}
-                      </td>
+                      </td>}
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
@@ -502,7 +505,7 @@ export default function AdminClient() {
                               setEditingMember(member);
                               setEditForm({ role: member.role });
                             }}
-                            className="p-2 text-[#6B7280] hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
+                            className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
                             title="Edit"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -510,7 +513,7 @@ export default function AdminClient() {
                           {member.id !== user?.id && (
                             <button
                               onClick={() => setDeletingMember(member)}
-                              className="p-2 text-[#6B7280] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                               title="Remove"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -537,39 +540,39 @@ export default function AdminClient() {
           ) : (
             <>
               {/* Team Performance Table - First/Top position */}
-              <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-                <h3 className="text-lg font-semibold text-[#1F2937] mb-4">Team Performance</h3>
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Team Performance</h3>
                 {recruiterMetrics.length === 0 ? (
-                  <p className="text-[#6B7280] text-center py-8">No team data available</p>
+                  <p className="text-gray-500 text-center py-8">No team data available</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full">
-                      <thead className="bg-gray-50 border-b border-[#E5E7EB]">
+                      <thead className="bg-gray-50 border-b border-gray-200">
                         <tr>
-                          <th className="text-left px-4 py-3 text-xs font-semibold text-[#6B7280] uppercase">
+                          <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
                             Name
                           </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-[#6B7280] uppercase">
+                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
                             Jobs Created
                           </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-[#6B7280] uppercase">
+                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
                             Candidates Added
                           </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-[#6B7280] uppercase">
+                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
                             Applications
                           </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-[#6B7280] uppercase">
+                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
                             Hires
                           </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-[#6B7280] uppercase">
+                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
                             Avg. Days to Hire
                           </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-[#6B7280] uppercase">
+                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
                             Conversion
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E5E7EB]">
+                      <tbody className="divide-y divide-gray-200">
                         {recruiterMetrics.map((item) => (
                           <tr key={item.recruiter.id} className="hover:bg-gray-50">
                             <td className="px-4 py-4">
@@ -588,28 +591,28 @@ export default function AdminClient() {
                                   )}
                                 </div>
                                 <div>
-                                  <p className="text-sm font-medium text-[#1F2937]">
+                                  <p className="text-sm font-medium text-gray-800">
                                     {item.recruiter.fullName}
                                   </p>
-                                  <p className="text-xs text-[#6B7280]">{formatRoleName(item.recruiter.role)}</p>
+                                  <p className="text-xs text-gray-500">{formatRoleName(item.recruiter.role)}</p>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 py-4 text-center text-sm text-[#1F2937]">
+                            <td className="px-4 py-4 text-center text-sm text-gray-800">
                               {item.metrics.jobsCreated}
                             </td>
-                            <td className="px-4 py-4 text-center text-sm text-[#1F2937]">
+                            <td className="px-4 py-4 text-center text-sm text-gray-800">
                               {item.metrics.candidatesAdded}
                             </td>
-                            <td className="px-4 py-4 text-center text-sm text-[#1F2937]">
+                            <td className="px-4 py-4 text-center text-sm text-gray-800">
                               {item.metrics.applicationsProcessed}
                             </td>
                             <td className="px-4 py-4 text-center text-sm font-semibold text-green-600">
                               {item.metrics.hires}
                             </td>
                             <td className="px-4 py-4 text-center">
-                              <div className="flex items-center justify-center gap-1 text-sm text-[#1F2937]">
-                                <Clock className="w-3 h-3 text-[#9CA3AF]" />
+                              <div className="flex items-center justify-center gap-1 text-sm text-gray-800">
+                                <Clock className="w-3 h-3 text-gray-400" />
                                 {item.metrics.avgDaysToHire || "-"}
                               </div>
                             </td>
@@ -637,66 +640,66 @@ export default function AdminClient() {
 
               {/* Overview Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
+                <div className="bg-white rounded-lg border border-gray-200 p-6">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
                       <Users className="w-6 h-6 text-blue-600" />
                     </div>
                     <div>
-                      <p className="text-sm text-[#6B7280]">Team Members</p>
-                      <p className="text-2xl font-bold text-[#1F2937]">
+                      <p className="text-sm text-gray-500">Team Members</p>
+                      <p className="text-2xl font-bold text-gray-800">
                         {overviewMetrics?.team.active}/{overviewMetrics?.team.total}
                       </p>
-                      <p className="text-xs text-[#9CA3AF]">active</p>
+                      <p className="text-xs text-gray-400">active</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
+                <div className="bg-white rounded-lg border border-gray-200 p-6">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
                       <Briefcase className="w-6 h-6 text-green-600" />
                     </div>
                     <div>
-                      <p className="text-sm text-[#6B7280]">Active Jobs</p>
-                      <p className="text-2xl font-bold text-[#1F2937]">
+                      <p className="text-sm text-gray-500">Active Jobs</p>
+                      <p className="text-2xl font-bold text-gray-800">
                         {overviewMetrics?.jobs.active}
                       </p>
-                      <p className="text-xs text-[#9CA3AF]">
+                      <p className="text-xs text-gray-400">
                         of {overviewMetrics?.jobs.total} total
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
+                <div className="bg-white rounded-lg border border-gray-200 p-6">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-lg bg-purple-100 flex items-center justify-center">
                       <UserCheck className="w-6 h-6 text-purple-600" />
                     </div>
                     <div>
-                      <p className="text-sm text-[#6B7280]">Hired This Month</p>
-                      <p className="text-2xl font-bold text-[#1F2937]">
+                      <p className="text-sm text-gray-500">Hired This Month</p>
+                      <p className="text-2xl font-bold text-gray-800">
                         {overviewMetrics?.applications.hiredThisMonth}
                       </p>
-                      <p className="text-xs text-[#9CA3AF]">
+                      <p className="text-xs text-gray-400">
                         {overviewMetrics?.applications.thisMonth} applications
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
+                <div className="bg-white rounded-lg border border-gray-200 p-6">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center">
                       <TrendingUp className="w-6 h-6 text-amber-600" />
                     </div>
                     <div>
-                      <p className="text-sm text-[#6B7280]">Conversion Rate</p>
-                      <p className="text-2xl font-bold text-[#1F2937]">
+                      <p className="text-sm text-gray-500">Conversion Rate</p>
+                      <p className="text-2xl font-bold text-gray-800">
                         {overviewMetrics?.conversionRate}%
                       </p>
-                      <p className="text-xs text-[#9CA3AF]">application to hire</p>
+                      <p className="text-xs text-gray-400">application to hire</p>
                     </div>
                   </div>
                 </div>
@@ -706,68 +709,24 @@ export default function AdminClient() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Application Status Pie Chart */}
                 {overviewMetrics?.applications.byStatus && (
-                  <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-                    <h3 className="text-lg font-semibold text-[#1F2937] mb-4">Applications by Status</h3>
+                  <div className="bg-white rounded-lg border border-gray-200 p-6">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Applications by Status</h3>
                     <div className="h-[300px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={Object.entries(overviewMetrics.applications.byStatus)
-                              .filter(([, count]) => count > 0)
-                              .map(([status, count]) => ({
-                                name: status.replace("_", " ").toLowerCase(),
-                                value: count,
-                              }))}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={60}
-                            outerRadius={100}
-                            paddingAngle={2}
-                            dataKey="value"
-                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                            labelLine={false}
-                          >
-                            {Object.entries(overviewMetrics.applications.byStatus)
-                              .filter(([, count]) => count > 0)
-                              .map((_, index) => (
-                                <Cell
-                                  key={`cell-${index}`}
-                                  fill={[
-                                    "#3B82F6",
-                                    "#8B5CF6",
-                                    "#EC4899",
-                                    "#F59E0B",
-                                    "#10B981",
-                                    "#EF4444",
-                                    "#6366F1",
-                                  ][index % 7]}
-                                />
-                              ))}
-                          </Pie>
-                          <Tooltip
-                            formatter={(value: number) => [value, "Count"]}
-                            contentStyle={{
-                              backgroundColor: "white",
-                              border: "1px solid #E5E7EB",
-                              borderRadius: "8px",
-                            }}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
+                      <StatusPieChart byStatus={overviewMetrics.applications.byStatus} />
                     </div>
                   </div>
                 )}
 
                 {/* Hiring Funnel */}
                 {hiringFunnel && (
-                  <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-                    <h3 className="text-lg font-semibold text-[#1F2937] mb-4">Hiring Funnel</h3>
+                  <div className="bg-white rounded-lg border border-gray-200 p-6">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Hiring Funnel</h3>
                     <div className="space-y-3">
                       {hiringFunnel.funnel
                         .filter((stage) => !["REJECTED"].includes(stage.stage))
                         .map((stage, index) => (
                           <div key={stage.stage} className="flex items-center gap-4">
-                            <div className="w-24 text-sm text-[#6B7280] capitalize">
+                            <div className="w-24 text-sm text-gray-500 capitalize">
                               {stage.stage.replace("_", " ").toLowerCase()}
                             </div>
                             <div className="flex-1 h-8 bg-gray-100 rounded-lg overflow-hidden">
@@ -791,7 +750,7 @@ export default function AdminClient() {
                                 {stage.count}
                               </div>
                             </div>
-                            <div className="w-16 text-right text-sm text-[#6B7280]">
+                            <div className="w-16 text-right text-sm text-gray-500">
                               {stage.percentage}%
                             </div>
                           </div>
@@ -803,42 +762,10 @@ export default function AdminClient() {
 
               {/* Team Performance Bar Chart */}
               {recruiterMetrics.length > 0 && (
-                <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-                  <h3 className="text-lg font-semibold text-[#1F2937] mb-4">Team Performance Chart</h3>
+                <div className="bg-white rounded-lg border border-gray-200 p-6">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-4">Team Performance Chart</h3>
                   <div className="h-[350px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={recruiterMetrics.map((item) => ({
-                          name: item.recruiter.fullName.split(" ")[0],
-                          "Jobs Created": item.metrics.jobsCreated,
-                          "Candidates Added": item.metrics.candidatesAdded,
-                          "Hires": item.metrics.hires,
-                        }))}
-                        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                        <XAxis
-                          dataKey="name"
-                          tick={{ fontSize: 12, fill: "#6B7280" }}
-                          axisLine={{ stroke: "#E5E7EB" }}
-                        />
-                        <YAxis
-                          tick={{ fontSize: 12, fill: "#6B7280" }}
-                          axisLine={{ stroke: "#E5E7EB" }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: "white",
-                            border: "1px solid #E5E7EB",
-                            borderRadius: "8px",
-                          }}
-                        />
-                        <Legend />
-                        <Bar dataKey="Jobs Created" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Candidates Added" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Hires" fill="#10B981" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <TeamBarChart recruiters={recruiterMetrics} />
                   </div>
                 </div>
               )}
@@ -852,10 +779,10 @@ export default function AdminClient() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-[#1F2937]">Invite Team Member</h3>
+              <h3 className="text-lg font-semibold text-gray-800">Invite Team Member</h3>
               <button
                 onClick={() => setShowInviteModal(false)}
-                className="p-1 text-[#6B7280] hover:text-[#1F2937] transition-colors"
+                className="p-1 text-gray-500 hover:text-gray-800 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -863,39 +790,39 @@ export default function AdminClient() {
 
             <form onSubmit={handleInvite} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
                   Full Name
                 </label>
                 <input
                   type="text"
                   value={inviteForm.fullName}
                   onChange={(e) => setInviteForm({ ...inviteForm, fullName: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
                   placeholder="John Doe"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
                   Email Address
                 </label>
                 <input
                   type="email"
                   value={inviteForm.email}
                   onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
                   placeholder="john@company.com"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">Role</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Role</label>
                 <select
                   value={inviteForm.role}
                   onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value as UserRole })}
-                  className="w-full px-3 py-2 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
                 >
                   <option value="RECRUITER">Recruiter</option>
                   <option value="HIRING_MANAGER">Hiring Manager</option>
@@ -907,7 +834,7 @@ export default function AdminClient() {
                 <button
                   type="button"
                   onClick={() => setShowInviteModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-[#374151] border border-[#D1D5DB] rounded-lg hover:bg-gray-50 transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   Cancel
                 </button>
@@ -939,10 +866,10 @@ export default function AdminClient() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-[#1F2937]">Edit Team Member</h3>
+              <h3 className="text-lg font-semibold text-gray-800">Edit Team Member</h3>
               <button
                 onClick={() => setEditingMember(null)}
-                className="p-1 text-[#6B7280] hover:text-[#1F2937] transition-colors"
+                className="p-1 text-gray-500 hover:text-gray-800 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -964,19 +891,19 @@ export default function AdminClient() {
                   )}
                 </div>
                 <div>
-                  <p className="font-medium text-[#1F2937]">{editingMember.fullName}</p>
-                  <p className="text-sm text-[#6B7280]">{editingMember.email}</p>
+                  <p className="font-medium text-gray-800">{editingMember.fullName}</p>
+                  <p className="text-sm text-gray-500">{editingMember.email}</p>
                 </div>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">Role</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Role</label>
                 <select
                   value={editForm.role}
                   onChange={(e) => setEditForm({ ...editForm, role: e.target.value as UserRole })}
-                  className="w-full px-3 py-2 border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
                   disabled={editingMember.id === user?.id}
                 >
                   <option value="RECRUITER">Recruiter</option>
@@ -984,13 +911,13 @@ export default function AdminClient() {
                   <option value="ADMIN">Admin</option>
                 </select>
                 {editingMember.id === user?.id && (
-                  <p className="text-xs text-[#9CA3AF] mt-1">You cannot change your own role</p>
+                  <p className="text-xs text-gray-400 mt-1">You cannot change your own role</p>
                 )}
               </div>
 
               {/* Online status indicator (read-only) */}
-              <div>
-                <label className="block text-sm font-medium text-[#374151] mb-1.5">Online Status</label>
+              {presenceEnabled && <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Online Status</label>
                 <div className="flex items-center gap-2">
                   {onlineUserIds.includes(editingMember.id) ? (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">
@@ -1004,15 +931,15 @@ export default function AdminClient() {
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#9CA3AF] mt-1">Online status is updated in real-time based on user activity</p>
-              </div>
+                <p className="text-xs text-gray-400 mt-1">Online status is updated in real-time based on user activity</p>
+              </div>}
             </div>
 
             <div className="flex justify-end gap-3 pt-6">
               <button
                 type="button"
                 onClick={() => setEditingMember(null)}
-                className="px-4 py-2 text-sm font-medium text-[#374151] border border-[#D1D5DB] rounded-lg hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>
@@ -1044,18 +971,18 @@ export default function AdminClient() {
                 <AlertCircle className="w-6 h-6 text-red-600" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[#1F2937]">Remove Team Member</h3>
-                <p className="text-sm text-[#6B7280]">This action cannot be undone</p>
+                <h3 className="text-lg font-semibold text-gray-800">Remove Team Member</h3>
+                <p className="text-sm text-gray-500">This action cannot be undone</p>
               </div>
             </div>
 
-            <p className="text-[#374151] mb-4">
+            <p className="text-gray-700 mb-4">
               Are you sure you want to remove <strong>{deletingMember.fullName}</strong> from the
               team? They will lose access to all company data.
             </p>
 
             <div className="mb-6">
-              <label className="block text-sm font-medium text-[#374151] mb-1.5">
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 Type <span className="font-semibold text-red-600">{deletingMember.fullName}</span> to confirm
               </label>
               <input
@@ -1066,7 +993,7 @@ export default function AdminClient() {
                   "w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/20",
                   deleteConfirmName === deletingMember.fullName
                     ? "border-green-500 focus:border-green-500"
-                    : "border-[#D1D5DB] focus:border-red-500"
+                    : "border-gray-300 focus:border-red-500"
                 )}
                 placeholder={deletingMember.fullName}
                 autoFocus
@@ -1083,7 +1010,7 @@ export default function AdminClient() {
                   setDeletingMember(null);
                   setDeleteConfirmName("");
                 }}
-                className="px-4 py-2 text-sm font-medium text-[#374151] border border-[#D1D5DB] rounded-lg hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>

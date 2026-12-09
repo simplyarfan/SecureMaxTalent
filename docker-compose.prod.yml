@@ -33,7 +33,6 @@ services:
       UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL}
       UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN}
       # Email
-      RESEND_API_KEY: ${RESEND_API_KEY}
       EMAIL_FROM: ${EMAIL_FROM}
       # Microsoft/OneDrive
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
@@ -42,8 +41,6 @@ services:
       ONEDRIVE_USER_ID: ${ONEDRIVE_USER_ID}
       ONEDRIVE_ROOT_FOLDER: ${ONEDRIVE_ROOT_FOLDER}
       # AI Services
-      GROQ_API_KEY: ${GROQ_API_KEY}
-      HF_API_TOKEN: ${HF_API_TOKEN}
     ports:
       - "3000:3000"
     deploy:
@@ -85,7 +82,6 @@ services:
       UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL}
       UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN}
       # Email
-      RESEND_API_KEY: ${RESEND_API_KEY}
       EMAIL_FROM: ${EMAIL_FROM}
       # Microsoft/OneDrive
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
@@ -94,8 +90,6 @@ services:
       ONEDRIVE_USER_ID: ${ONEDRIVE_USER_ID}
       ONEDRIVE_ROOT_FOLDER: ${ONEDRIVE_ROOT_FOLDER}
       # AI Services
-      GROQ_API_KEY: ${GROQ_API_KEY}
-      HF_API_TOKEN: ${HF_API_TOKEN}
     ports:
       - "3001:3001"
     deploy:

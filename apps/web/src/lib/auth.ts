@@ -176,28 +176,6 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 }
 
 /**
- * Require authentication - throws if not authenticated
- */
-export async function requireAuth(): Promise<AuthUser> {
-  const user = await getCurrentUser();
-  if (!user) {
-    throw new Error("Unauthorized");
-  }
-  return user;
-}
-
-// ============================================
-// Token Generation Utilities
-// ============================================
-
-/**
- * Generate a random token for email verification or password reset
- */
-export function generateRandomToken(): string {
-  return generateSecureToken(32);
-}
-
-/**
  * Generate email verification token with 24-hour expiry
  */
 export function generateEmailVerifyToken(): { token: string; expires: Date } {
@@ -413,13 +391,6 @@ export async function loginUser(
     console.error("Login error:", error);
     return { success: false, error: "Failed to sign in. Please try again." };
   }
-}
-
-/**
- * Logout the current user
- */
-export async function logoutUser(): Promise<void> {
-  await clearAuthCookie();
 }
 
 /**

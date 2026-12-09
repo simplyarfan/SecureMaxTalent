@@ -36,13 +36,13 @@ export async function sendVerificationEmail(
   const verificationUrl = `${appUrl}/portal/verify-email?token=${verificationToken}`;
 
   const content = `
-    <h2 style="margin: 0 0 24px 0; color: #111827; font-size: 20px; font-weight: 600;">Verify Your Email</h2>
+    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Verify Your Email</h2>
 
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
+      Dear ${escapeHtml(name)},
     </p>
 
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
       Welcome to SecureMax Careers! To complete your registration and access your candidate portal, please verify your email address.
     </p>
 
@@ -51,42 +51,42 @@ export async function sendVerificationEmail(
       "Click the button below to verify your email address and activate your account.",
       "Verify Email Address",
       verificationUrl,
-      "blue"
+      "brand"
     )}
 
     ${createAlternativeLinkBox(verificationUrl)}
 
     <!-- What's Next Section -->
-    <p style="margin: 24px 0 16px 0; color: #111827; font-size: 15px; font-weight: 600;">What's Next?</p>
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px;">
+    <p style="margin: 24px 0 16px 0; color: #0b0b0f; font-size: 15px; font-weight: 600;">What's Next?</p>
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f4f4f6; border: 1px solid #e2e2e6; border-radius: 8px;">
       <tr>
         <td style="padding: 24px;">
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
             <tr>
               <td style="padding: 8px 0; vertical-align: top; width: 40px;">
-                <span style="background-color: #2563eb; color: white; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">1</span>
+                <span style="background-color: #c8161d; color: white; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">1</span>
               </td>
-              <td style="padding: 8px 0; color: #374151; font-size: 14px;">
-                <strong style="color: #111827;">Verify Email</strong><br>
-                <span style="color: #6b7280;">Click the link above to confirm your email</span>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; vertical-align: top;">
-                <span style="background-color: #e5e7eb; color: #6b7280; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">2</span>
-              </td>
-              <td style="padding: 8px 0; color: #374151; font-size: 14px;">
-                <strong style="color: #111827;">Complete Your Profile</strong><br>
-                <span style="color: #6b7280;">Upload your CV and fill in your details</span>
+              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
+                <strong style="color: #0b0b0f;">Verify Email</strong><br>
+                <span style="color: #5c5c66;">Click the link above to confirm your email</span>
               </td>
             </tr>
             <tr>
               <td style="padding: 8px 0; vertical-align: top;">
-                <span style="background-color: #e5e7eb; color: #6b7280; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">3</span>
+                <span style="background-color: #e2e2e6; color: #5c5c66; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">2</span>
               </td>
-              <td style="padding: 8px 0; color: #374151; font-size: 14px;">
-                <strong style="color: #111827;">Browse & Apply</strong><br>
-                <span style="color: #6b7280;">Explore open positions and submit applications</span>
+              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
+                <strong style="color: #0b0b0f;">Complete Your Profile</strong><br>
+                <span style="color: #5c5c66;">Upload your CV and fill in your details</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; vertical-align: top;">
+                <span style="background-color: #e2e2e6; color: #5c5c66; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">3</span>
+              </td>
+              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
+                <strong style="color: #0b0b0f;">Browse & Apply</strong><br>
+                <span style="color: #5c5c66;">Explore open positions and submit applications</span>
               </td>
             </tr>
           </table>
@@ -124,13 +124,13 @@ export async function sendPasswordResetEmail(
   const resetUrl = `${appUrl}/portal/reset-password?token=${resetToken}`;
 
   const content = `
-    <h2 style="margin: 0 0 24px 0; color: #111827; font-size: 20px; font-weight: 600;">Reset Your Password</h2>
+    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Reset Your Password</h2>
 
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
+      Dear ${escapeHtml(name)},
     </p>
 
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
       We received a request to reset your password for your SecureMax Careers account. If you didn't make this request, you can safely ignore this email.
     </p>
 
@@ -145,8 +145,8 @@ export async function sendPasswordResetEmail(
     ${createAlternativeLinkBox(resetUrl)}
 
     <!-- Security Tips -->
-    <p style="margin: 24px 0 16px 0; color: #111827; font-size: 15px; font-weight: 600;">Security Tips</p>
-    <ul style="margin: 0; padding-left: 20px; color: #374151; font-size: 14px; line-height: 1.8;">
+    <p style="margin: 24px 0 16px 0; color: #0b0b0f; font-size: 15px; font-weight: 600;">Security Tips</p>
+    <ul style="margin: 0; padding-left: 20px; color: #3a3a42; font-size: 14px; line-height: 1.8;">
       <li>Choose a strong, unique password</li>
       <li>Don't reuse passwords from other sites</li>
       <li>Consider using a password manager</li>
@@ -190,13 +190,13 @@ export async function sendPasswordResetConfirmationEmail(
   });
 
   const content = `
-    <h2 style="margin: 0 0 24px 0; color: #111827; font-size: 20px; font-weight: 600;">Password Changed Successfully</h2>
+    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Password Changed Successfully</h2>
 
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-      Dear ${name},
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
+      Dear ${escapeHtml(name)},
     </p>
 
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
       Your password for your SecureMax Careers account has been successfully changed.
     </p>
 
@@ -229,8 +229,8 @@ export async function sendPasswordResetConfirmationEmail(
     </table>
 
     <!-- Security Tips -->
-    <p style="margin: 24px 0 16px 0; color: #111827; font-size: 15px; font-weight: 600;">Security Reminders</p>
-    <ul style="margin: 0; padding-left: 20px; color: #374151; font-size: 14px; line-height: 1.8;">
+    <p style="margin: 24px 0 16px 0; color: #0b0b0f; font-size: 15px; font-weight: 600;">Security Reminders</p>
+    <ul style="margin: 0; padding-left: 20px; color: #3a3a42; font-size: 14px; line-height: 1.8;">
       <li>Never share your password with anyone</li>
       <li>Use unique passwords for different accounts</li>
       <li>Be cautious of phishing emails asking for your credentials</li>
@@ -245,6 +245,76 @@ export async function sendPasswordResetConfirmationEmail(
   await sendEmail({
     to: email,
     subject: "Your password has been changed - SecureMax Talent Careers",
+    html,
+  });
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Auto-reply sent the moment someone applies (portal or guest).
+ * @throws Error if email fails to send
+ */
+export async function sendApplicationReceivedEmail(params: {
+  email: string;
+  name: string;
+  jobTitle: string;
+  companyName: string;
+  hasPortalAccount: boolean;
+}): Promise<void> {
+  const appUrl = process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
+  const name = escapeHtml(params.name);
+  const jobTitle = escapeHtml(params.jobTitle);
+  const companyName = escapeHtml(params.companyName);
+
+  const trackingBox = params.hasPortalAccount
+    ? createActionBox(
+        "Track your application",
+        "You can follow every step of your application in your candidate portal.",
+        "Open my portal",
+        `${appUrl}/portal`,
+        "brand"
+      )
+    : createNoticeBox(
+        `Want to follow your application online? <a href="${appUrl}/portal/register" style="color: #c8161d;">Create a free candidate account</a> with this email address.`,
+        "info"
+      );
+
+  const content = `
+    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">We received your application</h2>
+
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
+      Dear ${name},
+    </p>
+
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
+      Thank you for applying for the <strong>${jobTitle}</strong> position at ${companyName}. Your application has reached our talent team.
+    </p>
+
+    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
+      We review every application carefully. If your experience matches what we are looking for, a member of our team will contact you about next steps.
+    </p>
+
+    ${trackingBox}
+
+    ${createSignature()}
+  `;
+
+  const html = getEmailWrapper(content, `Application received - ${jobTitle}`, {
+    portalType: "candidate",
+    companyName: params.companyName,
+  });
+
+  await sendEmail({
+    to: params.email,
+    subject: `We received your application - ${params.jobTitle}`,
     html,
   });
 }

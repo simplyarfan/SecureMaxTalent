@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import useSWR from "swr";
@@ -9,20 +9,17 @@ import {
   MapPin,
   Building2,
   Clock,
-  LogOut,
   Loader2,
   FileText,
-  Users,
-  Settings,
   Search,
   Calendar,
   Mail,
-  LayoutDashboard,
   X,
   AlertTriangle,
   XCircle,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { PortalLayout } from "@/components/PortalLayout";
 
 interface Interview {
   id: string;
@@ -110,8 +107,12 @@ const getRelativeTime = (date: string) => {
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
   if (diffDays < 7) return `${diffDays} days ago`;
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-  return `${Math.floor(diffDays / 30)} months ago`;
+  if (diffDays < 30) {
+    const w = Math.floor(diffDays / 7);
+    return `${w} ${w === 1 ? "week" : "weeks"} ago`;
+  }
+  const m = Math.floor(diffDays / 30);
+  return `${m} ${m === 1 ? "month" : "months"} ago`;
 };
 
 // Application Timeline Component
@@ -448,18 +449,11 @@ const WITHDRAWAL_REASONS = [
   "Other",
 ];
 
-interface PortalDashboardClientProps {
-  initialData?: { success: boolean; data: UserData } | null;
-}
-
 export default function PortalDashboardClient() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"active" | "past" | "calendar">("active");
   const [resendingEmail, setResendingEmail] = useState(false);
   const [emailResendMessage, setEmailResendMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const logoutRef = useRef<HTMLDivElement>(null);
 
   // Withdraw modal state
   const [withdrawModalApp, setWithdrawModalApp] = useState<Application | null>(null);
@@ -467,19 +461,6 @@ export default function PortalDashboardClient() {
   const [withdrawReasonDetail, setWithdrawReasonDetail] = useState("");
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState("");
-
-  // Close logout popup when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (logoutRef.current && !logoutRef.current.contains(event.target as Node)) {
-        setShowLogoutConfirm(false);
-      }
-    };
-    if (showLogoutConfirm) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [showLogoutConfirm]);
 
   const { data, isLoading, error, mutate } = useSWR<{ success: boolean; data: UserData }>(
     "/api/portal/auth/me",
@@ -495,13 +476,6 @@ export default function PortalDashboardClient() {
       router.push("/portal/login");
     }
   }, [error, router]);
-
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
-    await fetch("/api/portal/auth/logout", { method: "POST" });
-    router.push("/portal/login");
-    router.refresh();
-  };
 
   const handleResendVerification = async () => {
     setResendingEmail(true);
@@ -577,26 +551,9 @@ export default function PortalDashboardClient() {
 
   // Skeleton Components for fast perceived loading
   const DashboardSkeleton = () => (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      {/* Header Skeleton */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="h-9 w-32 bg-slate-200 rounded animate-pulse" />
-            <div className="hidden md:flex items-center gap-2">
-              <div className="h-9 w-28 bg-slate-200 rounded-lg animate-pulse" />
-              <div className="h-9 w-24 bg-slate-200 rounded-lg animate-pulse" />
-              <div className="h-9 w-28 bg-slate-200 rounded-lg animate-pulse" />
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-9 w-9 bg-slate-200 rounded-lg animate-pulse" />
-              <div className="h-9 w-20 bg-slate-200 rounded-lg animate-pulse" />
-            </div>
-          </div>
-        </div>
-      </header>
+    <PortalLayout>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+      <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12">
         {/* Welcome Section Skeleton */}
         <div className="mb-8">
           <div className="flex items-start justify-between">
@@ -611,7 +568,7 @@ export default function PortalDashboardClient() {
         {/* Stats Grid Skeleton */}
         <div className="grid grid-cols-3 gap-4 mb-8">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white rounded-xl border border-slate-200 p-5">
+            <div key={i} className="bg-white rounded-2xl border border-slate-200 p-5">
               <div className="w-10 h-10 rounded-lg bg-slate-200 animate-pulse mb-3" />
               <div className="h-8 w-12 bg-slate-200 rounded animate-pulse" />
               <div className="h-4 w-28 bg-slate-200 rounded mt-2 animate-pulse" />
@@ -620,7 +577,7 @@ export default function PortalDashboardClient() {
         </div>
 
         {/* Applications Section Skeleton */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           {/* Tabs Skeleton */}
           <div className="border-b border-slate-200 px-6">
             <div className="flex gap-6 py-4">
@@ -659,24 +616,9 @@ export default function PortalDashboardClient() {
             ))}
           </div>
         </div>
-      </main>
+      </div>
 
-      {/* Footer Skeleton */}
-      <footer className="border-t border-slate-200 bg-white mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <div className="h-6 w-24 bg-slate-200 rounded animate-pulse" />
-              <div className="h-4 w-48 bg-slate-200 rounded animate-pulse" />
-            </div>
-            <div className="flex items-center gap-6">
-              <div className="h-4 w-16 bg-slate-200 rounded animate-pulse" />
-              <div className="h-4 w-14 bg-slate-200 rounded animate-pulse" />
-            </div>
-          </div>
-        </div>
-      </footer>
-    </div>
+    </PortalLayout>
   );
 
   if (isLoading) {
@@ -702,125 +644,27 @@ export default function PortalDashboardClient() {
   const scheduledInterviewCount = scheduledInterviews.length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo */}
-            <Link href="/portal" className="flex items-center">
-              <img
-                src="/SM_Logo.png"
-                alt="SecureMax"
-                className="h-9 w-auto"
-              />
-            </Link>
+    <PortalLayout>
 
-            {/* Navigation */}
-            <nav className="hidden md:flex items-center gap-1">
-              <Link
-                href="/portal"
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary bg-primary/5 rounded-lg"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                Dashboard
-              </Link>
-              <Link
-                href="/portal/my-profile"
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <Users className="w-4 h-4" />
-                My Profile
-              </Link>
-              <Link
-                href="/portal/jobs"
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <Briefcase className="w-4 h-4" />
-                Browse Jobs
-              </Link>
-            </nav>
-
-            {/* User Menu */}
-            <div className="flex items-center gap-2">
-              <Link
-                href="/portal/profile"
-                className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-                title="Settings"
-              >
-                <Settings className="w-5 h-5" />
-              </Link>
-              <div ref={logoutRef} className="relative">
-                <button
-                  onClick={() => setShowLogoutConfirm(!showLogoutConfirm)}
-                  className={clsx(
-                    "flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors",
-                    showLogoutConfirm
-                      ? "text-red-600 bg-red-50"
-                      : "text-slate-600 hover:text-red-600 hover:bg-red-50"
-                  )}
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">Logout</span>
-                </button>
-
-                {/* Logout Confirmation Popup */}
-                <div
-                  className={clsx(
-                    "absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-lg border border-slate-200 p-4 z-50 transition-all duration-200 origin-top-right",
-                    showLogoutConfirm
-                      ? "opacity-100 scale-100 translate-y-0"
-                      : "opacity-0 scale-95 -translate-y-2 pointer-events-none"
-                  )}
-                >
-                  <p className="text-sm text-slate-700 mb-3">Are you sure you want to logout?</p>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setShowLogoutConfirm(false)}
-                      className="flex-1 px-3 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleLogout}
-                      disabled={isLoggingOut}
-                      className="flex-1 px-3 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
-                    >
-                      {isLoggingOut ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Logging out...</span>
-                        </>
-                      ) : (
-                        "Logout"
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+      <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12">
         {/* Welcome Section */}
         <div className="mb-8">
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">
-                Welcome back, {user.fullName.split(" ")[0]}
+              <p className="eyebrow mb-3">Candidate portal</p>
+              <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tightest text-ink sm:text-[40px]">
+                Welcome back, {user.fullName.split(" ")[0]}.
               </h1>
-              <p className="text-slate-600 mt-1">
-                Track and manage your job applications
+              <p className="mt-2 text-ink-muted">
+                Track and manage your job applications.
               </p>
             </div>
             <Link
               href="/portal/jobs"
-              className="hidden sm:flex items-center gap-2 px-4 py-2.5 bg-primary text-white font-medium rounded-lg hover:bg-primary-hover transition-colors"
+              className="btn-primary hidden sm:inline-flex"
             >
               <Search className="w-4 h-4" />
-              Find Jobs
+              Find jobs
             </Link>
           </div>
 
@@ -860,40 +704,40 @@ export default function PortalDashboardClient() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-3 gap-4 mb-8">
-          <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5">
             <div className="flex items-center justify-between mb-3">
               <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
                 <FileText className="w-5 h-5 text-slate-600" />
               </div>
             </div>
             <div className="text-2xl font-bold text-slate-900">{applications.length}</div>
-            <div className="text-sm text-slate-500">Total Applications</div>
+            <div className="text-sm text-slate-500">Total applications</div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5">
             <div className="flex items-center justify-between mb-3">
               <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
                 <Clock className="w-5 h-5 text-primary" />
               </div>
             </div>
             <div className="text-2xl font-bold text-primary">{activeApplications.length}</div>
-            <div className="text-sm text-slate-500">In Review</div>
+            <div className="text-sm text-slate-500">In review</div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5">
             <div className="flex items-center justify-between mb-3">
               <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center">
                 <Calendar className="w-5 h-5 text-indigo-600" />
               </div>
             </div>
             <div className="text-2xl font-bold text-indigo-600">{scheduledInterviewCount}</div>
-            <div className="text-sm text-slate-500">Scheduled Interviews</div>
+            <div className="text-sm text-slate-500">Scheduled interviews</div>
           </div>
         </div>
 
         {/* Empty State */}
         {applications.length === 0 && (
-          <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
             <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
               <Briefcase className="w-8 h-8 text-slate-400" />
             </div>
@@ -913,7 +757,7 @@ export default function PortalDashboardClient() {
 
         {/* Applications */}
         {applications.length > 0 && (
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             {/* Tabs */}
             <div className="border-b border-slate-200 px-6">
               <div className="flex gap-6">
@@ -972,11 +816,11 @@ export default function PortalDashboardClient() {
                     return (
                       <div
                         key={app.id}
-                        className="p-6 hover:bg-slate-50 transition-colors"
+                        className="p-4 transition-colors hover:bg-slate-50 sm:p-6"
                       >
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-start gap-3 sm:items-center sm:gap-4">
                           {/* Company Logo */}
-                          <div className="w-14 h-14 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0 border border-slate-200">
+                          <div className="h-11 w-11 sm:h-14 sm:w-14 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0 border border-slate-200">
                             {app.job.company.logoUrl ? (
                               <img
                                 src={app.job.company.logoUrl}
@@ -1013,9 +857,21 @@ export default function PortalDashboardClient() {
                               </span>
                             </div>
 
-                            {/* Timeline on mobile */}
-                            <div className="sm:hidden mt-3">
+                            {/* Timeline and withdraw on mobile, below the details */}
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 sm:hidden">
                               <ApplicationTimeline status={app.status} withdrawnAtStage={app.withdrawnAtStage} />
+                              {activeTab === "active" && (
+                                <button
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    openWithdrawModal(app);
+                                  }}
+                                  className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-100"
+                                >
+                                  <XCircle className="h-4 w-4" />
+                                  Withdraw
+                                </button>
+                              )}
                             </div>
                           </div>
 
@@ -1038,21 +894,6 @@ export default function PortalDashboardClient() {
                             )}
                           </div>
 
-                          {/* Withdraw button on mobile */}
-                          {activeTab === "active" && (
-                            <div className="sm:hidden mt-3 flex justify-end">
-                              <button
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  openWithdrawModal(app);
-                                }}
-                                className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 border border-red-200 hover:bg-red-100 hover:border-red-300 rounded-lg transition-colors flex items-center gap-1.5"
-                              >
-                                <XCircle className="w-4 h-4" />
-                                Withdraw
-                              </button>
-                            </div>
-                          )}
 
                         </div>
                       </div>
@@ -1064,27 +905,8 @@ export default function PortalDashboardClient() {
           </div>
         )}
 
-      </main>
+      </div>
 
-      {/* Footer */}
-      <footer className="mt-auto border-t border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <img src="/SM_Logo.png" alt="SecureMax" className="h-6 w-auto" />
-              <span>&copy; {new Date().getFullYear()} SecureMax. All rights reserved.</span>
-            </div>
-            <div className="flex items-center gap-6 text-sm text-slate-500">
-              <Link href="/privacy" className="hover:text-primary transition-colors">
-                Privacy
-              </Link>
-              <Link href="/terms" className="hover:text-primary transition-colors">
-                Terms
-              </Link>
-            </div>
-          </div>
-        </div>
-      </footer>
 
       {/* Withdraw Application Modal */}
       {withdrawModalApp && (
@@ -1173,7 +995,7 @@ export default function PortalDashboardClient() {
                         }}
                         placeholder="Please tell us why you're withdrawing..."
                         rows={3}
-                        className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
+                        className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors resize-none"
                       />
                     </div>
                   )}
@@ -1217,6 +1039,6 @@ export default function PortalDashboardClient() {
           </div>
         </div>
       )}
-    </div>
+    </PortalLayout>
   );
 }

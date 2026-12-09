@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { LogOut, Settings, User, LayoutDashboard, Briefcase } from "lucide-react";
 import { clsx } from "clsx";
+import { NotificationsBell } from "./NotificationsBell";
 
 interface PortalLayoutProps {
   children: React.ReactNode;
@@ -39,8 +40,8 @@ export function PortalLayout({ children }: PortalLayoutProps) {
 
   const navItems = [
     { href: "/portal", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/portal/my-profile", label: "My Profile", icon: User },
-    { href: "/portal/jobs", label: "Browse Jobs", icon: Briefcase },
+    { href: "/portal/my-profile", label: "My profile", icon: User },
+    { href: "/portal/jobs", label: "Browse jobs", icon: Briefcase },
   ];
 
   const isActive = (href: string) => {
@@ -51,18 +52,15 @@ export function PortalLayout({ children }: PortalLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-surface/60 flex flex-col">
       {/* Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+      <header className="sticky top-0 z-50 border-b border-line bg-white/90 backdrop-blur-md backdrop-saturate-150">
+        <div className="mx-auto max-w-content px-5 sm:px-8 lg:px-12">
+          <div className="flex h-[72px] items-center justify-between">
             {/* Logo */}
-            <Link href="/portal" className="flex items-center">
-              <img
-                src="/SM_Logo.png"
-                alt="SecureMax"
-                className="h-9 w-auto"
-              />
+            <Link href="/portal" className="flex items-center gap-3" aria-label="Candidate portal home">
+              <img src="/brand/securemax-logo.svg" alt="SecureMax" width={170} height={33} className="h-auto w-[140px] sm:w-[170px]" />
+              <span className="hidden border-l border-line pl-3 font-mono text-eyebrow text-ink-muted lg:inline">Candidate portal</span>
             </Link>
 
             {/* Navigation */}
@@ -75,10 +73,10 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                     key={item.href}
                     href={item.href}
                     className={clsx(
-                      "flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors",
+                      "flex h-10 items-center gap-2 rounded-lg px-3.5 text-[14.5px] font-medium transition-colors",
                       active
-                        ? "text-primary bg-primary/5"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                        ? "bg-surface text-ink"
+                        : "text-ink-muted hover:bg-surface hover:text-ink"
                     )}
                   >
                     <Icon className="w-4 h-4" />
@@ -89,16 +87,18 @@ export function PortalLayout({ children }: PortalLayoutProps) {
             </nav>
 
             {/* User Menu */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <NotificationsBell />
               <Link
                 href="/portal/profile"
                 className={clsx(
-                  "p-2 rounded-lg transition-colors",
+                  "grid h-10 w-10 place-items-center rounded-lg transition-colors",
                   pathname === "/portal/profile"
-                    ? "text-primary bg-primary/5"
-                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+                    ? "bg-surface text-ink"
+                    : "text-ink-muted hover:bg-surface hover:text-ink"
                 )}
                 title="Settings"
+                aria-label="Account settings"
               >
                 <Settings className="w-5 h-5" />
               </Link>
@@ -113,7 +113,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                   )}
                 >
                   <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">Logout</span>
+                  <span className="hidden sm:inline">Sign out</span>
                 </button>
 
                 {/* Logout Confirmation Popup */}
@@ -125,7 +125,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                       : "opacity-0 scale-95 -translate-y-2 pointer-events-none"
                   )}
                 >
-                  <p className="text-sm text-slate-700 mb-3">Are you sure you want to logout?</p>
+                  <p className="text-sm text-slate-700 mb-3">Sign out of your candidate account?</p>
                   <div className="flex gap-2">
                     <button
                       onClick={() => setShowLogoutConfirm(false)}
@@ -147,7 +147,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                           <span>Logging out...</span>
                         </>
                       ) : (
-                        "Logout"
+                        "Sign out"
                       )}
                     </button>
                   </div>
@@ -170,8 +170,8 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                   className={clsx(
                     "flex flex-col items-center gap-1 px-3 py-2 text-xs font-medium rounded-lg transition-colors",
                     active
-                      ? "text-primary"
-                      : "text-slate-500 hover:text-slate-700"
+                      ? "text-ink"
+                      : "text-ink-muted hover:text-ink"
                   )}
                 >
                   <Icon className="w-5 h-5" />
@@ -189,21 +189,16 @@ export function PortalLayout({ children }: PortalLayoutProps) {
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto border-t border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <img src="/SM_Logo.png" alt="SecureMax" className="h-6 w-auto" />
-              <span>&copy; {new Date().getFullYear()} SecureMax. All rights reserved.</span>
-            </div>
-            <div className="flex items-center gap-6 text-sm text-slate-500">
-              <Link href="/privacy" className="hover:text-primary transition-colors">
-                Privacy
-              </Link>
-              <Link href="/terms" className="hover:text-primary transition-colors">
-                Terms
-              </Link>
-            </div>
+      <footer className="mt-auto border-t border-line bg-white">
+        <div className="mx-auto flex max-w-content flex-col items-center justify-between gap-4 px-5 py-6 text-[13px] text-ink-muted sm:flex-row sm:px-8 lg:px-12">
+          <div className="flex items-center gap-3">
+            <img src="/brand/securemax-logomark.svg" alt="" width={20} height={20} className="h-5 w-5" />
+            <span>&copy; {new Date().getFullYear()} SecureMax. All rights reserved.</span>
+          </div>
+          <div className="flex items-center gap-5">
+            <Link href="/" className="transition-colors hover:text-ink">Open roles</Link>
+            <Link href="/legal/privacy" className="transition-colors hover:text-ink">Privacy policy</Link>
+            <Link href="/legal/terms" className="transition-colors hover:text-ink">Terms of use</Link>
           </div>
         </div>
       </footer>

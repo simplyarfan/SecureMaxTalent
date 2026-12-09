@@ -176,7 +176,7 @@ async function sendUrgentErrorAlert(
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
             <tr>
               <td style="padding: 6px 0; color: #991B1B; font-size: 13px; width: 100px;"><strong>Error ID:</strong></td>
-              <td style="padding: 6px 0; color: #1F2937; font-size: 13px; font-family: monospace;">${latestError.errorId}</td>
+              <td style="padding: 6px 0; color: #1F2937; font-size: 13px; font-family: monospace;">${escapeHtml(latestError.errorId)}</td>
             </tr>
             <tr>
               <td style="padding: 6px 0; color: #991B1B; font-size: 13px;"><strong>Message:</strong></td>

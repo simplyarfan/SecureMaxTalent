@@ -3,6 +3,7 @@
 import { useState, memo } from "react";
 import { clsx } from "clsx";
 import Link from "next/link";
+import { TaskCreateModal } from "@/components/modals/TaskCreateModal";
 import {
   Lightbulb,
   Users,
@@ -14,7 +15,8 @@ import {
   Megaphone,
   UserPlus,
   Clock,
-  Sparkles,
+  CheckCircle2,
+  ListPlus,
   ArrowRight,
 } from "lucide-react";
 
@@ -70,13 +72,19 @@ const priorityColors = {
   low: {
     bg: "bg-blue-50",
     border: "border-blue-100",
-    icon: "text-blue-500",
+    icon: "text-blue-600",
     badge: "bg-blue-100 text-blue-600",
     expandedBg: "bg-blue-50/50",
   },
 };
 
-const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedTask }) {
+const ExpandableTask = memo(function ExpandableTask({
+  task,
+  onMakeTask,
+}: {
+  task: SuggestedTask;
+  onMakeTask: (task: SuggestedTask) => void;
+}) {
   const [isExpanded, setIsExpanded] = useState(false);
   const Icon = iconMap[task.type] || Lightbulb;
   const colors = priorityColors[task.priority];
@@ -121,10 +129,10 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
             <Icon className={clsx("w-4 h-4", colors.icon)} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-[#1F2937] truncate">
+            <p className="text-sm font-medium text-gray-800 truncate">
               {task.title}
             </p>
-            <p className="text-xs text-[#6B7280] truncate">
+            <p className="text-xs text-gray-500 truncate">
               {task.description}
             </p>
           </div>
@@ -138,13 +146,13 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
           {hasCandidates ? (
             <ChevronDown
               className={clsx(
-                "w-4 h-4 text-[#9CA3AF] transition-transform duration-200",
+                "w-4 h-4 text-gray-400 transition-transform duration-200",
                 isExpanded && "rotate-180"
               )}
             />
           ) : (
             <Link href={task.href} className="p-1 hover:bg-white/50 rounded">
-              <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+              <ChevronRight className="w-4 h-4 text-gray-400" />
             </Link>
           )}
         </div>
@@ -175,15 +183,15 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
                       .slice(0, 2)}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#1F2937] truncate group-hover:text-primary transition-colors">
+                    <p className="text-sm font-medium text-gray-800 truncate group-hover:text-primary transition-colors">
                       {candidate.name}
                     </p>
-                    <p className="text-xs text-[#6B7280] truncate">
+                    <p className="text-xs text-gray-500 truncate">
                       {candidate.jobTitle}
                     </p>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#9CA3AF] group-hover:text-primary transition-colors flex-shrink-0" />
+                <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-primary transition-colors flex-shrink-0" />
               </Link>
             ))}
 
@@ -200,12 +208,20 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
           </div>
 
           {/* Footer with view all action */}
-          <div className={clsx("px-3 py-2 border-t", colors.border)}>
+          <div className={clsx("flex items-center justify-between gap-3 px-3 py-2 border-t", colors.border)}>
+            <button
+              type="button"
+              onClick={() => onMakeTask(task)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink hover:underline"
+            >
+              <ListPlus className="w-3.5 h-3.5" />
+              Assign as a task
+            </button>
             <Link
               href={task.href}
-              className="flex items-center justify-between text-xs text-[#6B7280] hover:text-primary transition-colors"
+              className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-ink transition-colors"
             >
-              <span>View all in {isJobType ? "Jobs" : "Candidates"}</span>
+              View all in {isJobType ? "Jobs" : "Candidates"}
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
@@ -216,14 +232,16 @@ const ExpandableTask = memo(function ExpandableTask({ task }: { task: SuggestedT
 });
 
 export function SuggestedTasks({ tasks, className }: SuggestedTasksProps) {
+  const [taskDraft, setTaskDraft] = useState<{ title: string; description: string } | null>(null);
+
   if (!tasks || tasks.length === 0) {
     return (
       <div className={clsx("flex flex-col items-center justify-center py-8 text-center", className)}>
         <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
-          <Sparkles className="w-6 h-6 text-emerald-500" />
+          <CheckCircle2 className="w-6 h-6 text-emerald-500" />
         </div>
-        <p className="text-sm font-medium text-[#1F2937]">All caught up!</p>
-        <p className="text-xs text-[#6B7280] mt-1">No pending tasks or suggestions right now</p>
+        <p className="text-sm font-medium text-gray-800">All caught up!</p>
+        <p className="text-xs text-gray-500 mt-1">No pending tasks or suggestions right now</p>
       </div>
     );
   }
@@ -232,19 +250,33 @@ export function SuggestedTasks({ tasks, className }: SuggestedTasksProps) {
     <div className={className}>
       <div className="flex items-center gap-2 mb-3">
         <Lightbulb className="w-4 h-4 text-amber-500" />
-        <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
+        <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
           Suggested Actions
         </span>
-        <span className="text-xs text-[#9CA3AF]">
+        <span className="text-xs text-gray-400">
           (click to expand)
         </span>
       </div>
 
       <div className="space-y-2">
         {tasks.slice(0, 5).map((task) => (
-          <ExpandableTask key={task.id} task={task} />
+          <ExpandableTask
+            key={task.id}
+            task={task}
+            onMakeTask={(t) =>
+              setTaskDraft({
+                title: t.title,
+                description: [
+                  t.description,
+                  ...(t.candidates || []).slice(0, 10).map((c) => `• ${c.name}${c.jobTitle ? ` (${c.jobTitle})` : ""}`),
+                ].join("\n"),
+              })
+            }
+          />
         ))}
       </div>
+
+      <TaskCreateModal isOpen={!!taskDraft} onClose={() => setTaskDraft(null)} defaults={taskDraft ?? undefined} />
     </div>
   );
 }

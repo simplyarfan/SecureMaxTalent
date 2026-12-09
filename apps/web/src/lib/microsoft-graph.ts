@@ -486,11 +486,12 @@ export async function updateTeamsMeeting(
 }
 
 /**
- * Cancel a Teams meeting
+ * Delete a Teams online meeting created with createTeamsMeeting.
+ * A meeting that is already gone (404) counts as deleted.
  */
-export async function cancelTeamsMeeting(
+export async function deleteTeamsMeeting(
   userId: string,
-  eventId: string
+  meetingId: string
 ): Promise<{ success: boolean; error?: string }> {
   const accessToken = await getValidAccessToken(userId);
   if (!accessToken) {
@@ -498,147 +499,108 @@ export async function cancelTeamsMeeting(
   }
 
   try {
-    const response = await fetch(`${GRAPH_API_URL}/me/events/${eventId}`, {
+    const response = await fetch(`${GRAPH_API_URL}/me/onlineMeetings/${meetingId}`, {
       method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
 
-    if (!response.ok && response.status !== 204) {
-      const error = await response.json();
-      return { success: false, error: error.error?.message || "Failed to cancel meeting" };
+    if (!response.ok && response.status !== 404) {
+      const error = await response.json().catch(() => ({}));
+      return { success: false, error: error.error?.message || "Failed to delete Teams meeting" };
     }
 
     return { success: true };
   } catch (error) {
-    console.error("Cancel meeting error:", error);
-    return { success: false, error: "Failed to cancel meeting" };
+    console.error("Delete Teams meeting error:", error);
+    return { success: false, error: "Failed to delete Teams meeting" };
   }
 }
 
 // ============================================
-// Calendar Events (for automatic sync to attendees)
+// Calendar Events
 // ============================================
+// Interview events go on the interviewer's own Outlook calendar only, with no
+// attendees, so Outlook sends no invitations of its own. Candidates get our
+// branded email with an .ics file instead (see lib/interview-service.ts).
 
 export interface CalendarEventOptions {
   subject: string;
-  startDateTime: string; // ISO 8601 format
-  endDateTime: string; // ISO 8601 format
-  attendees: string[];
-  description?: string;
+  start: Date;
+  end: Date;
+  /** Plain text body; line breaks are kept */
+  body?: string;
   location?: string;
-  teamsJoinUrl?: string; // Include Teams meeting link in body
+  joinUrl?: string;
 }
 
-export interface CalendarEventInfo {
-  id: string;
-  subject: string;
-  startDateTime: string;
-  endDateTime: string;
-  webLink: string;
-  onlineMeetingUrl?: string;
+/** Graph wants a local date-time plus a separate time zone, so send UTC without the "Z" */
+function toGraphDateTime(date: Date) {
+  return { dateTime: date.toISOString().slice(0, 19), timeZone: "UTC" };
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function buildEventPayload(options: Partial<CalendarEventOptions>): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  if (options.subject) payload.subject = options.subject;
+  if (options.start) payload.start = toGraphDateTime(options.start);
+  if (options.end) payload.end = toGraphDateTime(options.end);
+  if (options.location !== undefined) payload.location = { displayName: options.location || "" };
+  if (options.body !== undefined || options.joinUrl) {
+    let html = escapeHtml(options.body || "").replace(/\n/g, "<br>");
+    if (options.joinUrl) {
+      html += `<br><br><a href="${encodeURI(options.joinUrl)}">Join the Microsoft Teams meeting</a>`;
+    }
+    payload.body = { contentType: "HTML", content: html };
+  }
+  return payload;
 }
 
 /**
- * Create a calendar event with attendees - automatically syncs to attendees' calendars
- * Uses /me/events endpoint which DOES send meeting invitations to attendees
- * This is the preferred method when you want automatic calendar sync
+ * Create an event on the user's own Outlook calendar.
  */
 export async function createCalendarEvent(
   userId: string,
   options: CalendarEventOptions
-): Promise<{ success: boolean; event?: CalendarEventInfo; error?: string }> {
+): Promise<{ success: boolean; eventId?: string; error?: string }> {
   const accessToken = await getValidAccessToken(userId);
   if (!accessToken) {
     return { success: false, error: "Microsoft account not connected or token expired" };
   }
 
-  // Build description with Teams link if provided
-  let body = options.description || "";
-  if (options.teamsJoinUrl) {
-    body += `\n\nJoin Microsoft Teams Meeting:\n${options.teamsJoinUrl}`;
-  }
-
-  const eventPayload = {
-    subject: options.subject,
-    body: {
-      contentType: "HTML",
-      content: body.replace(/\n/g, "<br>"),
-    },
-    start: {
-      dateTime: options.startDateTime,
-      timeZone: "UTC",
-    },
-    end: {
-      dateTime: options.endDateTime,
-      timeZone: "UTC",
-    },
-    attendees: options.attendees.map((email) => ({
-      emailAddress: { address: email },
-      type: "required",
-    })),
-    isOnlineMeeting: true,
-    onlineMeetingProvider: "teamsForBusiness",
-    allowNewTimeProposals: true,
-    responseRequested: true,
-  };
-
-  // Add location if provided
-  if (options.location) {
-    Object.assign(eventPayload, {
-      location: { displayName: options.location },
-    });
-  }
-
   try {
-    // Use Prefer header to SUPPRESS Microsoft's automatic invitation emails
-    // This way the calendar event syncs to attendees but only OUR custom email is sent
     const response = await fetch(`${GRAPH_API_URL}/me/events`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
-        "Prefer": "outlook.body-content-type=\"text\", outlook.send-invitation=false",
       },
-      body: JSON.stringify(eventPayload),
+      body: JSON.stringify({
+        ...buildEventPayload(options),
+        isReminderOn: true,
+        reminderMinutesBeforeStart: 15,
+        showAs: "busy",
+      }),
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      console.error("Create calendar event error:", JSON.stringify(error, null, 2));
-      return {
-        success: false,
-        error: error.error?.message || "Failed to create calendar event",
-      };
+      const error = await response.json().catch(() => ({}));
+      console.error("Create calendar event error:", JSON.stringify(error));
+      return { success: false, error: error.error?.message || "Failed to create calendar event" };
     }
 
     const data = await response.json();
-
-    return {
-      success: true,
-      event: {
-        id: data.id,
-        subject: data.subject,
-        startDateTime: data.start?.dateTime,
-        endDateTime: data.end?.dateTime,
-        webLink: data.webLink,
-        onlineMeetingUrl: data.onlineMeeting?.joinUrl,
-      },
-    };
+    return { success: true, eventId: data.id };
   } catch (error) {
     console.error("Create calendar event error:", error);
-    return {
-      success: false,
-      error: `Failed to create calendar event: ${error instanceof Error ? error.message : "Unknown error"}`,
-    };
+    return { success: false, error: "Failed to create calendar event" };
   }
 }
 
 /**
- * Update a calendar event - automatically propagates changes to attendees' calendars
- * Uses /me/events/{eventId} PATCH endpoint
- * This is the key function for automatic rescheduling that syncs to attendees
+ * Update an event on the user's own Outlook calendar.
  */
 export async function updateCalendarEvent(
   userId: string,
@@ -650,88 +612,36 @@ export async function updateCalendarEvent(
     return { success: false, error: "Microsoft account not connected or token expired" };
   }
 
-  // Build update payload - only include fields that are provided
-  const updatePayload: Record<string, unknown> = {};
-
-  if (options.subject) {
-    updatePayload.subject = options.subject;
-  }
-
-  if (options.description) {
-    let body = options.description;
-    if (options.teamsJoinUrl) {
-      body += `\n\nJoin Microsoft Teams Meeting:\n${options.teamsJoinUrl}`;
-    }
-    updatePayload.body = {
-      contentType: "HTML",
-      content: body.replace(/\n/g, "<br>"),
-    };
-  }
-
-  if (options.startDateTime) {
-    updatePayload.start = {
-      dateTime: options.startDateTime,
-      timeZone: "UTC",
-    };
-  }
-
-  if (options.endDateTime) {
-    updatePayload.end = {
-      dateTime: options.endDateTime,
-      timeZone: "UTC",
-    };
-  }
-
-  if (options.attendees) {
-    updatePayload.attendees = options.attendees.map((email) => ({
-      emailAddress: { address: email },
-      type: "required",
-    }));
-  }
-
-  if (options.location) {
-    updatePayload.location = { displayName: options.location };
-  }
-
   try {
-    // Use Prefer header to SUPPRESS Microsoft's automatic update notification emails
-    // This way the calendar event syncs to attendees but only OUR custom reschedule email is sent
     const response = await fetch(`${GRAPH_API_URL}/me/events/${eventId}`, {
       method: "PATCH",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
-        "Prefer": "outlook.body-content-type=\"text\", outlook.send-updates=false",
       },
-      body: JSON.stringify(updatePayload),
+      body: JSON.stringify(buildEventPayload(options)),
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      console.error("Update calendar event error:", JSON.stringify(error, null, 2));
-      return {
-        success: false,
-        error: error.error?.message || "Failed to update calendar event",
-      };
+      const error = await response.json().catch(() => ({}));
+      console.error("Update calendar event error:", JSON.stringify(error));
+      return { success: false, error: error.error?.message || "Failed to update calendar event" };
     }
 
     return { success: true };
   } catch (error) {
     console.error("Update calendar event error:", error);
-    return {
-      success: false,
-      error: `Failed to update calendar event: ${error instanceof Error ? error.message : "Unknown error"}`,
-    };
+    return { success: false, error: "Failed to update calendar event" };
   }
 }
 
 /**
- * Delete/cancel a calendar event - notifies attendees of cancellation
+ * Delete an event from the user's own Outlook calendar.
+ * An event that is already gone (404) counts as deleted.
  */
 export async function deleteCalendarEvent(
   userId: string,
-  eventId: string,
-  suppressEmail: boolean = false
+  eventId: string
 ): Promise<{ success: boolean; error?: string }> {
   const accessToken = await getValidAccessToken(userId);
   if (!accessToken) {
@@ -739,272 +649,20 @@ export async function deleteCalendarEvent(
   }
 
   try {
-    // Build headers - optionally suppress cancellation email notification
-    const headers: Record<string, string> = {
-      Authorization: `Bearer ${accessToken}`,
-    };
-
-    // Use Prefer header to suppress cancellation emails when requested
-    // This removes the event from calendars without sending notification emails
-    if (suppressEmail) {
-      headers["Prefer"] = "outlook.send-meeting-cancel=false";
-    }
-
     const response = await fetch(`${GRAPH_API_URL}/me/events/${eventId}`, {
       method: "DELETE",
-      headers,
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
 
-    if (!response.ok && response.status !== 204) {
-      const error = await response.json();
-      console.error("Delete calendar event error:", JSON.stringify(error, null, 2));
-      return {
-        success: false,
-        error: error.error?.message || "Failed to delete calendar event",
-      };
+    if (!response.ok && response.status !== 404) {
+      const error = await response.json().catch(() => ({}));
+      console.error("Delete calendar event error:", JSON.stringify(error));
+      return { success: false, error: error.error?.message || "Failed to delete calendar event" };
     }
 
     return { success: true };
   } catch (error) {
     console.error("Delete calendar event error:", error);
-    return {
-      success: false,
-      error: `Failed to delete calendar event: ${error instanceof Error ? error.message : "Unknown error"}`,
-    };
-  }
-}
-
-// ============================================
-// Test Connection
-// ============================================
-
-/**
- * Test if user's Microsoft connection is working
- */
-export async function testMicrosoftConnection(
-  userId: string
-): Promise<{ success: boolean; email?: string; error?: string }> {
-  const accessToken = await getValidAccessToken(userId);
-  if (!accessToken) {
-    return { success: false, error: "Microsoft account not connected or token expired" };
-  }
-
-  try {
-    const response = await fetch(`${GRAPH_API_URL}/me`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    if (!response.ok) {
-      return { success: false, error: "Failed to verify Microsoft connection" };
-    }
-
-    const data = await response.json();
-    return {
-      success: true,
-      email: data.mail || data.userPrincipalName,
-    };
-  } catch (error) {
-    return { success: false, error: "Failed to connect to Microsoft" };
-  }
-}
-
-// ============================================
-// Email Reading (for conversation threads)
-// ============================================
-
-export interface EmailMessage {
-  id: string;
-  conversationId: string;
-  subject: string;
-  bodyPreview: string;
-  body: {
-    contentType: string;
-    content: string;
-  };
-  from: {
-    emailAddress: {
-      name: string;
-      address: string;
-    };
-  };
-  toRecipients: Array<{
-    emailAddress: {
-      name: string;
-      address: string;
-    };
-  }>;
-  ccRecipients?: Array<{
-    emailAddress: {
-      name: string;
-      address: string;
-    };
-  }>;
-  receivedDateTime: string;
-  sentDateTime: string;
-  isRead: boolean;
-  hasAttachments: boolean;
-  internetMessageId?: string;
-}
-
-/**
- * Get email conversation with a specific email address
- * Searches both sent and received messages
- */
-export async function getEmailConversation(
-  userId: string,
-  candidateEmail: string,
-  limit: number = 20 // Reduced from 50 for faster initial load
-): Promise<{ success: boolean; messages?: EmailMessage[]; error?: string }> {
-  const accessToken = await getValidAccessToken(userId);
-  if (!accessToken) {
-    return { success: false, error: "Microsoft account not connected or token expired" };
-  }
-
-  try {
-    // Use $search to find emails to/from the candidate email
-    // $search is more flexible and doesn't have issues with lambda expressions
-    const searchQuery = `"${candidateEmail}"`;
-    const select = "id,conversationId,subject,bodyPreview,body,from,toRecipients,ccRecipients,receivedDateTime,sentDateTime,isRead,hasAttachments,internetMessageId";
-
-    const response = await fetch(
-      `${GRAPH_API_URL}/me/messages?$search=${encodeURIComponent(searchQuery)}&$select=${select}&$top=${limit}`,
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-          // Required header for $search on messages
-          "ConsistencyLevel": "eventual",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const error = await response.json();
-      console.error("Get email conversation error:", error);
-      return {
-        success: false,
-        error: error.error?.message || "Failed to fetch email conversation",
-      };
-    }
-
-    const data = await response.json();
-
-    // Filter the results to ensure they are actually to/from the candidate
-    // (search might return emails that just mention the email in body)
-    const filteredMessages = (data.value || []).filter((msg: EmailMessage) => {
-      const fromEmail = msg.from?.emailAddress?.address?.toLowerCase();
-      const toEmails = msg.toRecipients?.map(r => r.emailAddress.address.toLowerCase()) || [];
-      const candidateLower = candidateEmail.toLowerCase();
-
-      return fromEmail === candidateLower || toEmails.includes(candidateLower);
-    });
-
-    // Sort by date descending (search doesn't guarantee order)
-    filteredMessages.sort((a: EmailMessage, b: EmailMessage) => {
-      const dateA = new Date(a.receivedDateTime || a.sentDateTime || 0);
-      const dateB = new Date(b.receivedDateTime || b.sentDateTime || 0);
-      return dateB.getTime() - dateA.getTime();
-    });
-
-    return {
-      success: true,
-      messages: filteredMessages,
-    };
-  } catch (error) {
-    console.error("Get email conversation error:", error);
-    return { success: false, error: "Failed to fetch email conversation" };
-  }
-}
-
-/**
- * Reply to an email
- */
-export async function replyToEmail(
-  userId: string,
-  messageId: string,
-  htmlBody: string,
-  replyAll: boolean = false
-): Promise<{ success: boolean; error?: string }> {
-  const accessToken = await getValidAccessToken(userId);
-  if (!accessToken) {
-    return { success: false, error: "Microsoft account not connected or token expired" };
-  }
-
-  const endpoint = replyAll ? "replyAll" : "reply";
-
-  try {
-    const response = await fetch(
-      `${GRAPH_API_URL}/me/messages/${messageId}/${endpoint}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            body: {
-              contentType: "HTML",
-              content: htmlBody,
-            },
-          },
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      const error = await response.json();
-      console.error("Reply to email error:", error);
-      return {
-        success: false,
-        error: error.error?.message || "Failed to send reply",
-      };
-    }
-
-    return { success: true };
-  } catch (error) {
-    console.error("Reply to email error:", error);
-    return { success: false, error: "Failed to send reply" };
-  }
-}
-
-/**
- * Get a single email message by ID
- */
-export async function getEmailMessage(
-  userId: string,
-  messageId: string
-): Promise<{ success: boolean; message?: EmailMessage; error?: string }> {
-  const accessToken = await getValidAccessToken(userId);
-  if (!accessToken) {
-    return { success: false, error: "Microsoft account not connected or token expired" };
-  }
-
-  try {
-    const response = await fetch(
-      `${GRAPH_API_URL}/me/messages/${messageId}`,
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const error = await response.json();
-      return {
-        success: false,
-        error: error.error?.message || "Failed to fetch email",
-      };
-    }
-
-    const message = await response.json();
-    return { success: true, message };
-  } catch (error) {
-    console.error("Get email message error:", error);
-    return { success: false, error: "Failed to fetch email" };
+    return { success: false, error: "Failed to delete calendar event" };
   }
 }

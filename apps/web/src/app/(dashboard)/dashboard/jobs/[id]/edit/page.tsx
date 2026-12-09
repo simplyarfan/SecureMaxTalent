@@ -48,7 +48,7 @@ const departments = [
   "Legal",
 ];
 
-const currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "SAR"];
+const currencies = ["SAR", "USD", "EUR", "GBP", "AED", "CAD", "AUD"];
 
 interface JobData {
   id: string;
@@ -90,7 +90,7 @@ interface ApprovalRequest {
 export default function EditJobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const { isHiringManager } = useUser();
+  const { canApproveJobs } = useUser();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -111,7 +111,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
     department: "",
     salaryMin: "",
     salaryMax: "",
-    salaryCurrency: "USD",
+    salaryCurrency: "SAR",
     requirements: [] as string[],
     requiredSkills: [] as string[],
     preferredSkills: [] as string[],
@@ -143,7 +143,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
           // If not a draft, redirect to the job details page
           // Exception: Hiring managers can edit any job
-          if (job.status !== "DRAFT" && !isHiringManager) {
+          if (job.status !== "DRAFT" && !canApproveJobs) {
             router.push(`/dashboard/jobs/${id}`);
             return;
           }
@@ -151,7 +151,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
           // Check if job is awaiting approval (PENDING or REVISION_SUBMITTED)
           // In these states, recruiters should not be able to edit
           // But hiring managers CAN edit jobs awaiting their approval
-          if (approvalData.success && approvalData.data && !isHiringManager) {
+          if (approvalData.success && approvalData.data && !canApproveJobs) {
             const approvalStatus = approvalData.data.status;
             if (approvalStatus === "PENDING" || approvalStatus === "REVISION_SUBMITTED") {
               // Redirect to job details - editing is locked while awaiting approval
@@ -168,7 +168,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
             department: job.department || "",
             salaryMin: job.salaryMin ? String(job.salaryMin) : "",
             salaryMax: job.salaryMax ? String(job.salaryMax) : "",
-            salaryCurrency: job.salaryCurrency || "USD",
+            salaryCurrency: job.salaryCurrency || "SAR",
             requirements: job.requirements || [],
             requiredSkills: job.requiredSkills || [],
             preferredSkills: job.preferredSkills || [],
@@ -191,7 +191,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
     };
 
     fetchJob();
-  }, [id, router, isHiringManager]);
+  }, [id, router, canApproveJobs]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -291,9 +291,6 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
     }
     if (formData.requirements.length === 0) {
       newErrors.requirements = "At least one requirement is required";
-    }
-    if (formData.benefits.length === 0) {
-      newErrors.benefits = "At least one benefit is required";
     }
 
     setErrors(newErrors);
@@ -454,10 +451,10 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
   if (isLoading) {
     return (
-      <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB] flex items-center justify-center">
+      <div className="min-h-[calc(100vh-56px)] bg-gray-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-sm text-[#6B7280]">Loading job details...</p>
+          <p className="text-sm text-gray-500">Loading job details...</p>
         </div>
       </div>
     );
@@ -465,11 +462,11 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
   if (errors.fetch) {
     return (
-      <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB] flex items-center justify-center">
+      <div className="min-h-[calc(100vh-56px)] bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h2 className="text-lg font-semibold text-[#1F2937] mb-2">Error</h2>
-          <p className="text-sm text-[#6B7280] mb-4">{errors.fetch}</p>
+          <h2 className="text-lg font-semibold text-gray-800 mb-2">Error</h2>
+          <p className="text-sm text-gray-500 mb-4">{errors.fetch}</p>
           <Link
             href="/dashboard/jobs"
             className="text-primary hover:underline text-sm"
@@ -482,21 +479,20 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
   }
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB]">
+    <div className="min-h-[calc(100vh-64px)]">
       {/* Header */}
-      <div className="bg-white border-b border-[#E5E7EB] px-6 py-4">
+      <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <Link
                 href="/dashboard/jobs"
-                className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5 text-[#6B7280]" />
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors" aria-label="Back to jobs">
+                <ArrowLeft className="w-5 h-5 text-gray-500" />
               </Link>
               <div>
-                <h1 className="text-xl font-semibold text-[#1F2937]">Edit Draft Job</h1>
-                <p className="text-sm text-[#6B7280]">
+                <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">Edit Draft Job</h1>
+                <p className="text-sm text-gray-500">
                   Update the details and submit for approval
                 </p>
               </div>
@@ -517,14 +513,14 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
               {/* Delete Confirmation Modal */}
               {showDeleteModal && (
-                <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-lg shadow-lg border border-[#E5E7EB] p-4 z-50">
+                <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-lg shadow-lg border border-gray-200 p-4 z-50">
                   <div className="flex items-start gap-3">
                     <div className="p-2 bg-red-100 rounded-full">
                       <AlertCircle className="w-5 h-5 text-red-600" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-sm font-semibold text-[#1F2937]">Delete this draft?</h3>
-                      <p className="text-xs text-[#6B7280] mt-1">
+                      <h3 className="text-sm font-semibold text-gray-800">Delete this draft?</h3>
+                      <p className="text-xs text-gray-500 mt-1">
                         This action cannot be undone. The draft will be permanently removed.
                       </p>
                     </div>
@@ -533,7 +529,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                     <button
                       onClick={() => setShowDeleteModal(false)}
                       disabled={isDeleting}
-                      className="px-3 py-1.5 text-sm font-medium text-[#6B7280] hover:bg-[#F3F4F6] rounded-lg transition-colors disabled:opacity-50"
+                      className="px-3 py-1.5 text-sm font-medium text-gray-500 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
                     >
                       Cancel
                     </button>
@@ -563,16 +559,16 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
       <div className="max-w-4xl mx-auto p-6">
         {/* Info Request Banner - shown when hiring manager requested more info */}
         {infoRequested && infoRequestComments.length > 0 && (
-          <div className="bg-[#FEF3C7] border border-[#F59E0B] rounded-xl p-6 mb-6">
+          <div className="bg-amber-100 border border-amber-500 rounded-xl p-6 mb-6">
             <div className="flex items-start gap-4">
-              <div className="p-2 bg-[#FDE68A] rounded-lg">
-                <MessageSquare className="w-5 h-5 text-[#B45309]" />
+              <div className="p-2 bg-amber-200 rounded-lg">
+                <MessageSquare className="w-5 h-5 text-amber-700" />
               </div>
               <div className="flex-1">
-                <h3 className="text-base font-semibold text-[#92400E] mb-1">
+                <h3 className="text-base font-semibold text-amber-800 mb-1">
                   Changes Requested
                 </h3>
-                <p className="text-sm text-[#B45309] mb-4">
+                <p className="text-sm text-amber-700 mb-4">
                   The hiring manager has requested additional information before this job can be approved.
                 </p>
 
@@ -581,7 +577,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   {infoRequestComments.map((comment) => (
                     <div
                       key={comment.id}
-                      className="bg-white/70 rounded-lg p-4 border border-[#F59E0B]/30"
+                      className="bg-white/70 rounded-lg p-4 border border-amber-500/30"
                     >
                       <div className="flex items-center gap-2 mb-2">
                         {comment.user.avatarUrl ? (
@@ -591,16 +587,16 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                             className="w-6 h-6 rounded-full"
                           />
                         ) : (
-                          <div className="w-6 h-6 rounded-full bg-[#F59E0B] flex items-center justify-center">
+                          <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
                             <span className="text-xs font-medium text-white">
                               {comment.user.fullName.charAt(0)}
                             </span>
                           </div>
                         )}
-                        <span className="text-sm font-medium text-[#92400E]">
+                        <span className="text-sm font-medium text-amber-800">
                           {comment.user.fullName}
                         </span>
-                        <span className="text-xs text-[#B45309] flex items-center gap-1">
+                        <span className="text-xs text-amber-700 flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           {formatDate(comment.createdAt)}
                         </span>
@@ -611,8 +607,8 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 </div>
 
                 {/* Response textarea */}
-                <div className="bg-white/50 rounded-lg p-4 border border-[#F59E0B]/30">
-                  <label className="block text-sm font-medium text-[#92400E] mb-2">
+                <div className="bg-white/50 rounded-lg p-4 border border-amber-500/30">
+                  <label htmlFor="job-title" className="block text-sm font-medium text-amber-800 mb-2">
                     Your Response (optional)
                   </label>
                   <textarea
@@ -620,9 +616,9 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                     onChange={(e) => setResponseComment(e.target.value)}
                     placeholder="Explain the changes you've made or provide additional context..."
                     rows={3}
-                    className="w-full px-3 py-2 rounded-lg border border-[#F59E0B]/50 text-sm focus:ring-2 focus:ring-[#F59E0B]/20 focus:border-[#F59E0B] outline-none transition-all resize-none bg-white"
+                    className="w-full px-3 py-2 rounded-lg border border-amber-500/50 text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none transition-all resize-none bg-white"
                   />
-                  <p className="text-xs text-[#B45309] mt-1">
+                  <p className="text-xs text-amber-700 mt-1">
                     Make your changes in the form below, then click &quot;Save & Resubmit&quot; to send back for approval.
                   </p>
                 </div>
@@ -631,28 +627,29 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
           </div>
         )}
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-sm">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
           <div className="p-6 space-y-6">
             {/* Basic Info Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Briefcase className="w-4 h-4" />
                 Basic Information
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
                     Job Title <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
+                    id="job-title"
                     name="title"
                     value={formData.title}
                     onChange={handleInputChange}
                     placeholder="e.g., Senior Software Engineer"
                     className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all",
-                      errors.title ? "border-red-500" : "border-[#E5E7EB]"
+                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all",
+                      errors.title ? "border-red-500" : "border-gray-200"
                     )}
                   />
                   {errors.title && (
@@ -661,16 +658,17 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-department" className="block text-sm font-medium text-gray-700 mb-1">
                     Department <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="job-department"
                     name="department"
                     value={formData.department}
                     onChange={handleInputChange}
                     className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white",
-                      errors.department ? "border-red-500" : "border-[#E5E7EB]"
+                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white",
+                      errors.department ? "border-red-500" : "border-gray-200"
                     )}
                   >
                     <option value="">Select department</option>
@@ -686,16 +684,17 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-employmentType" className="block text-sm font-medium text-gray-700 mb-1">
                     Employment Type <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="job-employmentType"
                     name="employmentType"
                     value={formData.employmentType}
                     onChange={handleInputChange}
                     className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white",
-                      errors.employmentType ? "border-red-500" : "border-[#E5E7EB]"
+                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white",
+                      errors.employmentType ? "border-red-500" : "border-gray-200"
                     )}
                   >
                     {employmentTypes.map((type) => (
@@ -713,7 +712,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
             {/* Location Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <MapPin className="w-4 h-4" />
                 Location <span className="text-red-500">*</span>
               </h2>
@@ -722,10 +721,10 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 name="location"
                 value={formData.location}
                 onChange={handleInputChange}
-                placeholder="e.g., New York, NY or Remote"
+                placeholder="e.g., Riyadh, Saudi Arabia or Remote"
                 className={clsx(
-                  "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all",
-                  errors.location ? "border-red-500" : "border-[#E5E7EB]"
+                  "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all",
+                  errors.location ? "border-red-500" : "border-gray-200"
                 )}
               />
               {errors.location && (
@@ -735,20 +734,21 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
             {/* Salary Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <DollarSign className="w-4 h-4" />
                 Compensation
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-salaryCurrency" className="block text-sm font-medium text-gray-700 mb-1">
                     Currency
                   </label>
                   <select
+                    id="job-salaryCurrency"
                     name="salaryCurrency"
                     value={formData.salaryCurrency}
                     onChange={handleInputChange}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white"
+                    className="w-full h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white"
                   >
                     {currencies.map((currency) => (
                       <option key={currency} value={currency}>
@@ -758,29 +758,31 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-salaryMin" className="block text-sm font-medium text-gray-700 mb-1">
                     Minimum Salary
                   </label>
                   <input
                     type="number"
+                    id="job-salaryMin"
                     name="salaryMin"
                     value={formData.salaryMin}
                     onChange={handleInputChange}
                     placeholder="e.g., 80000"
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                    className="w-full h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-salaryMax" className="block text-sm font-medium text-gray-700 mb-1">
                     Maximum Salary
                   </label>
                   <input
                     type="number"
+                    id="job-salaryMax"
                     name="salaryMax"
                     value={formData.salaryMax}
                     onChange={handleInputChange}
                     placeholder="e.g., 120000"
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                    className="w-full h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                   />
                 </div>
               </div>
@@ -788,7 +790,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
             {/* Description Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <FileText className="w-4 h-4" />
                 Job Description <span className="text-red-500">*</span>
               </h2>
@@ -799,8 +801,8 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 rows={6}
                 placeholder="Describe the role, responsibilities, and ideal candidate..."
                 className={clsx(
-                  "w-full px-3 py-2 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none",
-                  errors.description ? "border-red-500" : "border-[#E5E7EB]"
+                  "w-full px-3 py-2 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all resize-none",
+                  errors.description ? "border-red-500" : "border-gray-200"
                 )}
               />
               {errors.description && (
@@ -810,7 +812,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
             {/* Requirements Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Building2 className="w-4 h-4" />
                 Requirements <span className="text-red-500">*</span>
               </h2>
@@ -821,12 +823,12 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   onChange={(e) => setNewRequirement(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addRequirement())}
                   placeholder="Add a requirement..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  className="flex-1 h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={addRequirement}
-                  className="px-4 h-10 bg-[#F3F4F6] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#E5E7EB] transition-colors flex items-center gap-1"
+                  className="px-4 h-10 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   Add
@@ -837,7 +839,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   {formData.requirements.map((req, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#F3F4F6] text-[#374151] rounded-full text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-gray-100 text-gray-700 rounded-full text-sm"
                     >
                       {req}
                       <button
@@ -858,10 +860,10 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
             {/* Required Skills Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Target className="w-4 h-4" />
                 Required Skills
-                <span className="text-xs font-normal text-[#6B7280]">(Must-have)</span>
+                <span className="text-xs font-normal text-gray-500">(Must-have)</span>
               </h2>
               <div className="flex gap-2 mb-3">
                 <input
@@ -870,12 +872,12 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   onChange={(e) => setNewRequiredSkill(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addRequiredSkill())}
                   placeholder="e.g., React, TypeScript, Node.js..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  className="flex-1 h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={addRequiredSkill}
-                  className="px-4 h-10 bg-[#F3F4F6] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#E5E7EB] transition-colors flex items-center gap-1"
+                  className="px-4 h-10 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   Add
@@ -886,7 +888,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   {formData.requiredSkills.map((skill, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FEE2E2] text-[#991B1B] rounded-full text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-100 text-primary-800 rounded-full text-sm"
                     >
                       {skill}
                       <button
@@ -904,10 +906,10 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
             {/* Preferred Skills Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Star className="w-4 h-4" />
                 Preferred Skills
-                <span className="text-xs font-normal text-[#6B7280]">(Nice-to-have)</span>
+                <span className="text-xs font-normal text-gray-500">(Nice-to-have)</span>
               </h2>
               <div className="flex gap-2 mb-3">
                 <input
@@ -916,12 +918,12 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   onChange={(e) => setNewPreferredSkill(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addPreferredSkill())}
                   placeholder="e.g., GraphQL, AWS, Docker..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  className="flex-1 h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={addPreferredSkill}
-                  className="px-4 h-10 bg-[#F3F4F6] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#E5E7EB] transition-colors flex items-center gap-1"
+                  className="px-4 h-10 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   Add
@@ -932,7 +934,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   {formData.preferredSkills.map((skill, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FEF3C7] text-[#92400E] rounded-full text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-100 text-amber-800 rounded-full text-sm"
                     >
                       {skill}
                       <button
@@ -950,9 +952,9 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
 
             {/* Benefits Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Gift className="w-4 h-4" />
-                Benefits <span className="text-red-500">*</span>
+                Benefits
               </h2>
               <div className="flex gap-2 mb-3">
                 <input
@@ -961,12 +963,12 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   onChange={(e) => setNewBenefit(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addBenefit())}
                   placeholder="Add a benefit..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  className="flex-1 h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={addBenefit}
-                  className="px-4 h-10 bg-[#F3F4F6] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#E5E7EB] transition-colors flex items-center gap-1"
+                  className="px-4 h-10 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   Add
@@ -977,7 +979,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   {formData.benefits.map((benefit, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#DBEAFE] text-[#1E40AF] rounded-full text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-800 rounded-full text-sm"
                     >
                       {benefit}
                       <button
@@ -1005,10 +1007,10 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-between gap-4 p-6 border-t border-[#E5E7EB] bg-[#F9FAFB] rounded-b-xl">
+          <div className="flex items-center justify-between gap-4 p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
             <Link
               href="/dashboard/jobs"
-              className="px-4 py-2 text-sm font-medium text-[#6B7280] hover:text-[#1F2937] transition-colors"
+              className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors"
             >
               Cancel
             </Link>
@@ -1017,7 +1019,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 type="button"
                 onClick={() => handleSubmit("draft")}
                 disabled={isSubmitting || isResubmitting}
-                className="px-4 py-2 border border-[#E5E7EB] rounded-lg text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors disabled:opacity-50 flex items-center gap-2"
+                className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50 flex items-center gap-2"
               >
                 {isSubmitting && submitAction === "draft" ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -1026,7 +1028,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 )}
                 Save Draft
               </button>
-              {isHiringManager ? (
+              {canApproveJobs ? (
                 /* Hiring Managers can publish jobs directly */
                 <button
                   type="button"
@@ -1047,7 +1049,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   type="button"
                   onClick={handleResubmit}
                   disabled={isResubmitting}
-                  className="px-4 py-2 bg-[#F59E0B] text-white rounded-lg text-sm font-medium hover:bg-[#D97706] transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-medium hover:bg-amber-600 transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {isResubmitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

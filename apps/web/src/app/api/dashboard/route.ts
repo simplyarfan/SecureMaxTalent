@@ -141,6 +141,9 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const endOfToday = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
+  // Task due dates are calendar days stored at midnight UTC: a task due today
+  // is not overdue until the day is over
+  const startOfTodayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
   const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
@@ -182,8 +185,8 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       (SELECT COUNT(*) FROM interviews i JOIN applications a ON i.application_id = a.id JOIN jobs j ON a.job_id = j.id WHERE j.company_id = ${companyId} AND i.created_at >= ${twoWeeksAgo} AND i.created_at < ${oneWeekAgo})::bigint as interviews_last_week,
 
       -- Task stats
-      (SELECT COUNT(*) FROM tasks WHERE company_id = ${companyId} AND status IN ('PENDING', 'IN_PROGRESS') AND due_date < ${now})::bigint as overdue_tasks,
-      (SELECT COUNT(*) FROM tasks WHERE company_id = ${companyId} AND assignee_id = ${effectiveUserId} AND status IN ('PENDING', 'IN_PROGRESS') AND due_date < ${now})::bigint as user_overdue_tasks,
+      (SELECT COUNT(*) FROM tasks WHERE company_id = ${companyId} AND status IN ('PENDING', 'IN_PROGRESS') AND due_date < ${startOfTodayUtc})::bigint as overdue_tasks,
+      (SELECT COUNT(*) FROM tasks WHERE company_id = ${companyId} AND assignee_id = ${effectiveUserId} AND status IN ('PENDING', 'IN_PROGRESS') AND due_date < ${startOfTodayUtc})::bigint as user_overdue_tasks,
 
       -- Approval stats
       (SELECT COUNT(*) FROM job_publish_requests jpr JOIN jobs j ON jpr.job_id = j.id WHERE j.company_id = ${companyId} AND jpr.status = 'PENDING')::bigint as pending_approvals,
@@ -267,23 +270,8 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       orderBy: { updatedAt: "asc" },
     }),
 
-    // [6] Strong candidates (high match score)
-    prisma.application.findMany({
-      where: {
-        job: { companyId },
-        status: "INTERVIEW",
-        matchScore: { gte: 80 },
-      },
-      include: {
-        candidate: { select: { id: true, fullName: true } },
-        guestApplicant: { select: { id: true, fullName: true } },
-        job: { select: { title: true } },
-      },
-      take: 10,
-      orderBy: { matchScore: "desc" },
-    }),
 
-    // [7] Stale offer applications
+    // [6] Stale offer applications
     prisma.application.findMany({
       where: {
         job: { companyId },
@@ -299,7 +287,7 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       orderBy: { updatedAt: "asc" },
     }),
 
-    // [8] New applications (for suggested tasks)
+    // [7] New applications (for suggested tasks)
     prisma.application.findMany({
       where: { job: { companyId }, status: "NEW" },
       include: {
@@ -311,7 +299,7 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       orderBy: { createdAt: "desc" },
     }),
 
-    // [9] Jobs needing sourcing (active, no applications, older than 1 week)
+    // [8] Jobs needing sourcing (active, no applications, older than 1 week)
     prisma.job.findMany({
       where: {
         companyId,
@@ -338,7 +326,6 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
     pendingOfferApps,
     screeningCandidates,
     applicationsNeedingInterview,
-    strongCandidateApplications,
     staleOfferApplications,
     newApplications,
     jobsNeedingSourcingList,
@@ -369,8 +356,9 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
   const hiresThisWeek = toNum(s.hires_this_week);
   const hiresLastWeek = toNum(s.hires_last_week);
 
-  const calcChange = (current: number, previous: number): number => {
-    if (previous === 0) return current > 0 ? 100 : 0;
+  // null means there is nothing last week to compare with, so no percentage
+  const calcChange = (current: number, previous: number): number | null => {
+    if (previous === 0) return current > 0 ? null : 0;
     return Math.round(((current - previous) / previous) * 100);
   };
 
@@ -413,7 +401,7 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       type: "interview",
       count: interviewsToday,
       label: interviewsToday === 1 ? "interview today" : "interviews today",
-      href: "/dashboard/interviews",
+      href: "/dashboard/candidates?stage=INTERVIEW",
       priority: "high",
     });
   }
@@ -426,7 +414,7 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
         type: "approval",
         count: pendingJobApprovals,
         label: pendingJobApprovals === 1 ? "job awaiting approval" : "jobs awaiting approval",
-        href: "/dashboard/admin/approvals",
+        href: "/dashboard/jobs/approvals",
         priority: "high",
       });
     }
@@ -505,18 +493,6 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       href: "/dashboard/candidates?stage=INTERVIEW",
       priority: "high",
       candidates: applicationsNeedingInterview.map(mapAppToCandidate),
-    });
-  }
-
-  if (strongCandidateApplications.length > 0) {
-    suggestedTasks.push({
-      id: "strong-candidates",
-      type: "review_candidates",
-      title: "Consider strong candidates",
-      description: `${strongCandidateApplications.length} high-match candidate${strongCandidateApplications.length > 1 ? "s" : ""} ready for decision`,
-      href: "/dashboard/candidates?stage=INTERVIEW&sort=matchScore",
-      priority: "medium",
-      candidates: strongCandidateApplications.map(mapAppToCandidate),
     });
   }
 

@@ -6,8 +6,12 @@ import {
   calculateSkip,
   createPaginatedResponse,
 } from "@/lib/pagination";
-import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
 import type { JobStatus } from "@prisma/client";
+
+const JOB_STATUSES = new Set<string>(["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"]);
+const JOB_SORTS = new Set(["newest", "oldest", "title", "applicants"]);
 
 // GET /api/jobs - List all jobs with filters and pagination
 export async function GET(request: Request) {
@@ -24,8 +28,12 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search");
-    const status = searchParams.get("status");
+    // Ignore unknown values instead of letting Prisma throw on a bad enum
+    const statusParam = searchParams.get("status");
+    const status = statusParam && JOB_STATUSES.has(statusParam) ? (statusParam as JobStatus) : null;
     const department = searchParams.get("department");
+    const sortParam = searchParams.get("sort");
+    const sort = sortParam && JOB_SORTS.has(sortParam) ? sortParam : "newest";
 
     // Parse pagination params
     const paginationParams = parsePaginationParams(searchParams);
@@ -41,12 +49,12 @@ export async function GET(request: Request) {
           { description: { contains: search, mode: "insensitive" as const } },
         ],
       }),
-      ...(status && { status: status as JobStatus }),
+      ...(status && { status }),
       ...(department && { department }),
     };
 
     // Build cache key based on filters
-    const cacheKey = `${CACHE_KEYS.jobs(companyId)}:${search || "all"}:${status || "all"}:${department || "all"}:${page}:${limit}:${sortOrder}`;
+    const cacheKey = `${CACHE_KEYS.jobs(companyId)}:${search || "all"}:${status || "all"}:${department || "all"}:${page}:${limit}:${sortOrder}:${sort}`;
 
     const jobsWithPipeline = await cacheAside(
       cacheKey,
@@ -94,7 +102,12 @@ export async function GET(request: Request) {
                 select: { applications: true },
               },
             },
-            orderBy: { createdAt: sortOrder },
+            orderBy:
+              sort === "title"
+                ? { title: "asc" as const }
+                : sort === "applicants"
+                  ? { applications: { _count: "desc" as const } }
+                  : { createdAt: sort === "oldest" ? ("asc" as const) : sortOrder },
             skip,
             take: limit,
           }),
@@ -153,9 +166,17 @@ export async function GET(request: Request) {
 
     const { total, data: jobs } = jobsWithPipeline as { total: number; data: any[] };
 
+    // Jobs per status for the list's tabs (ignores the status filter itself)
+    const statusRows = await prisma.job.groupBy({
+      by: ["status"],
+      where: { ...whereClause, status: undefined },
+      _count: true,
+    });
+    const statusCounts = Object.fromEntries(statusRows.map((row) => [row.status, row._count]));
+
     // Return paginated response
     const response = createPaginatedResponse(jobs, total, paginationParams);
-    return NextResponse.json({ success: true, ...response });
+    return NextResponse.json({ success: true, ...response, statusCounts });
   } catch (error) {
     console.error("Error fetching jobs:", error);
     return NextResponse.json(
@@ -183,12 +204,10 @@ export async function POST(request: Request) {
     const companyId = authUser.companyId;
     const createdById = authUser.id;
 
-    // Determine job status based on user role and requested action
-    // - Hiring Managers can publish directly (status: "ACTIVE")
-    // - Others must go through draft/approval workflow
-    const isHiringManager = authUser.role === "HIRING_MANAGER";
+    // Admins and hiring managers can publish directly (status: "ACTIVE");
+    // everyone else goes through the draft and approval workflow.
     const wantsToPublish = body.status === "ACTIVE";
-    const canPublishDirectly = isHiringManager && wantsToPublish;
+    const canPublishDirectly = canApproveJobs(authUser.role) && wantsToPublish;
 
     const jobStatus = canPublishDirectly ? "ACTIVE" : "DRAFT";
 
@@ -200,7 +219,7 @@ export async function POST(request: Request) {
         employmentType: body.employmentType || "FULL_TIME",
         salaryMin: body.salaryMin,
         salaryMax: body.salaryMax,
-        salaryCurrency: body.salaryCurrency || "USD",
+        salaryCurrency: body.salaryCurrency || "SAR",
         requirements: body.requirements || [],
         requiredSkills: body.requiredSkills || [],
         preferredSkills: body.preferredSkills || [],
@@ -241,7 +260,7 @@ export async function POST(request: Request) {
           status: "APPROVED",
           channels: ["WEBSITE"],
           jobSnapshot,
-          approvalNotes: "Published directly by hiring manager",
+          approvalNotes: `Published directly by ${authUser.fullName}`,
         },
       });
     }
@@ -257,28 +276,17 @@ export async function POST(request: Request) {
         },
       });
 
-      // Find a hiring manager to notify
-      const hiringManager = await prisma.user.findFirst({
-        where: { companyId, role: "HIRING_MANAGER" },
+      await notifyJobApprovers(prisma, {
+        companyId,
+        excludeUserId: authUser.id,
+        jobId: job.id,
+        title: "New job pending approval",
+        message: `"${job.title}" was submitted for approval by ${authUser.fullName}.`,
       });
-
-      if (hiringManager) {
-        // Create notification for hiring manager
-        await prisma.notification.create({
-          data: {
-            userId: hiringManager.id,
-            type: "SYSTEM",
-            title: "New Job Pending Approval",
-            message: `"${job.title}" has been submitted for your approval by ${authUser.fullName}.`,
-            actionUrl: `/dashboard/jobs/${job.id}`,
-            metadata: { jobId: job.id, requestedBy: authUser.fullName },
-          },
-        });
-      }
     }
 
     // Invalidate jobs cache
-    cacheDelete(CACHE_KEYS.jobs(companyId)).catch(() => {});
+    invalidateJobCaches(companyId).catch(() => {});
 
     // Invalidate career jobs cache when a job is published
     if (canPublishDirectly) {

@@ -1,8 +1,7 @@
 "use client";
 
 import { SWRConfig } from "swr";
-import { ReactNode, useState, useEffect, useRef, useCallback } from "react";
-import { persistentCacheProvider } from "./swr-cache-provider";
+import type { ReactNode } from "react";
 
 // Global fetcher for SWR
 const fetcher = async (url: string) => {
@@ -31,28 +30,12 @@ interface SWRProviderProps {
 }
 
 export function SWRProvider({ children }: SWRProviderProps) {
-  // Delay persistent cache until after hydration to avoid mismatches.
-  // Server renders with empty cache → client first render must match.
-  // After mount, we switch to the persistent provider so cached data loads.
-  const [hasMounted, setHasMounted] = useState(false);
-  const cacheRef = useRef<ReturnType<typeof persistentCacheProvider> | null>(null);
-
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
-
-  const stableProvider = useCallback(() => {
-    if (!cacheRef.current) {
-      cacheRef.current = persistentCacheProvider();
-    }
-    return cacheRef.current;
-  }, []);
-
+  // In-memory cache only. Swapping in a localStorage provider after mount could leave requests
+  // stuck loading, and kept candidate data in the browser's storage on shared machines.
   return (
     <SWRConfig
       value={{
         fetcher,
-        ...(hasMounted ? { provider: stableProvider } : {}),
         revalidateOnFocus: false,
         revalidateOnReconnect: true,
         refreshInterval: 0, // Set per-hook as needed

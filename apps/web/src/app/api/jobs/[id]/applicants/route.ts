@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { queueAIMatchScore } from "@/lib/background-jobs";
 import {
   parsePaginationParams,
   calculateSkip,
   createPaginatedResponse,
 } from "@/lib/pagination";
-import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL, invalidateCandidateLists, invalidateJobCaches } from "@/lib/redis";
 import { getCurrentUser } from "@/lib/auth";
 import type { ApplicationStatus, Prisma } from "@prisma/client";
 
@@ -67,7 +66,6 @@ export async function GET(
             select: {
               id: true,
               status: true,
-              matchScore: true,
               source: true,
               createdAt: true,
               updatedAt: true,
@@ -98,16 +96,6 @@ export async function GET(
                   linkedinUrl: true,
                   portfolioUrl: true,
                   parsedData: true,
-                },
-              },
-              aiMatchScore: {
-                select: {
-                  overallScore: true,
-                  overallLabel: true,
-                  skillsScore: true,
-                  experienceScore: true,
-                  educationScore: true,
-                  narrative: true,
                 },
               },
               documents: {
@@ -238,7 +226,7 @@ export async function GET(
                 : (app.candidate?.currentCompany || null),
               linkedinUrl: applicantData.linkedinUrl || null,
               resumeUrl: isLegacyGuest
-                ? (app.documents?.[0]?.downloadUrl || app.documents?.[0]?.webUrl || null)
+                ? (app.documents?.[0] ? `/api/files/${app.documents[0].id}?view=true` : null)
                 : (app.candidate?.resumeUrl || null),
             } : null,
           };
@@ -355,14 +343,11 @@ export async function POST(
       },
     });
 
-    // Queue AI match score calculation for background processing
-    queueAIMatchScore(application.id).catch((err) =>
-      console.error("[AI Match] Failed to queue:", err)
-    );
-
     // Invalidate applicants cache for this job
     cacheDelete(CACHE_KEYS.jobApplicants(jobId)).catch(() => {});
+    invalidateJobCaches(user.companyId, jobId).catch(() => {});
 
+    invalidateCandidateLists(user.companyId).catch(() => {});
     return NextResponse.json({ success: true, data: application });
   } catch (error) {
     console.error("Error adding candidate to job:", error);

@@ -20,9 +20,22 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /**
- * Create Prisma client with Neon serverless adapter
- * - Uses WebSockets instead of TCP (cuts connection time from ~300ms to ~50ms)
- * - Connection pooling handled by Neon's pooler endpoint
+ * Neon's serverless adapter talks to Neon over WebSockets. A regular Postgres
+ * (local dev, the docker-compose database) has no WebSocket proxy, so it gets
+ * Prisma's standard TCP driver instead.
+ */
+function isNeonDatabase(connectionString: string): boolean {
+  try {
+    return new URL(connectionString).hostname.endsWith(".neon.tech");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Create the Prisma client
+ * - Neon: serverless adapter over WebSockets (cuts connection time from ~300ms to ~50ms)
+ * - Anything else: standard Prisma client
  */
 function createPrismaClient(): PrismaClient {
   const connectionString = process.env.DATABASE_URL;
@@ -30,14 +43,15 @@ function createPrismaClient(): PrismaClient {
     throw new Error("DATABASE_URL environment variable is required");
   }
 
-  const adapter = new PrismaNeon({ connectionString });
+  const log: ("error" | "warn")[] =
+    process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"];
 
-  return new PrismaClient({
-    adapter,
-    log: process.env.NODE_ENV === "development"
-      ? ["error", "warn"]
-      : ["error"],
-  });
+  if (!isNeonDatabase(connectionString)) {
+    return new PrismaClient({ log });
+  }
+
+  const adapter = new PrismaNeon({ connectionString });
+  return new PrismaClient({ adapter, log });
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();

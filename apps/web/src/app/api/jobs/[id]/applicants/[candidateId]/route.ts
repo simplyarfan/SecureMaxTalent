@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 
 // Common include for application queries
 const applicationInclude = {
@@ -53,7 +54,6 @@ const applicationInclude = {
       createdAt: true,
     },
   },
-  aiMatchScore: true,
   interviews: {
     include: {
       interviewer: {
@@ -100,7 +100,13 @@ export async function GET(
   { params }: { params: Promise<{ id: string; candidateId: string }> }
 ) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     const { id: jobId, candidateId: lookupId } = await params;
+    // Only applications for this company's jobs are visible.
+    const companyJob = { companyId: user.companyId };
 
     // Try to find the application using different lookup strategies
     // Optimized order: try applicationId first (most common from dashboard links),
@@ -111,6 +117,7 @@ export async function GET(
       where: {
         id: lookupId,
         jobId,
+        job: companyJob,
       },
       include: applicationInclude,
     });
@@ -121,6 +128,7 @@ export async function GET(
         where: {
           jobId,
           candidateId: lookupId,
+          job: companyJob,
         },
         include: applicationInclude,
       });
@@ -132,6 +140,7 @@ export async function GET(
         where: {
           jobId,
           guestApplicantId: lookupId,
+          job: companyJob,
         },
         include: applicationInclude,
       });
@@ -241,7 +250,7 @@ export async function GET(
           phone: application.guestApplicant?.phone || null,
           location: application.guestApplicant?.location || null,
           avatarUrl: null,
-          resumeUrl: cvDocument?.downloadUrl || cvDocument?.webUrl || application.guestApplicant?.cvFileUrl || null,
+          resumeUrl: cvDocument ? `/api/files/${cvDocument.id}?view=true` : application.guestApplicant?.cvFileUrl || null,
           resumeFileName: cvDocument?.fileName || application.guestApplicant?.cvFileName || null,
           resumeDocumentId: cvDocument?.id || null,
           linkedinUrl: application.guestApplicant?.linkedinUrl || null,
@@ -263,10 +272,12 @@ export async function GET(
           phone: application.candidate?.phone || null,
           location: application.candidate?.location || null,
           avatarUrl: null, // Candidate model doesn't have avatarUrl
-          resumeUrl: application.candidate?.resumeUrl || null,
-          resumeFileName: application.candidate?.resumeFileName || null,
-          // Use Document ID if available, otherwise fall back to OneDrive file ID from resumeStoragePath
-          // Also check linked CandidateAccount for portal candidates whose data wasn't synced
+          // Show the CV this application was sent with. Older records without
+          // one fall back to the candidate's latest CV.
+          resumeUrl: cvDocument
+            ? `/api/files/${cvDocument.id}?view=true`
+            : application.resumeUrl || application.candidate?.resumeUrl || null,
+          resumeFileName: cvDocument?.fileName || application.resumeFileName || application.candidate?.resumeFileName || null,
           resumeDocumentId: cvDocument?.id || application.candidate?.resumeStoragePath || application.candidate?.account?.resumeStoragePath || null,
           linkedinUrl: application.candidate?.linkedinUrl || null,
           portfolioUrl: application.candidate?.portfolioUrl || null,
@@ -286,7 +297,6 @@ export async function GET(
       data: {
         id: application.id,
         status: application.status,
-        matchScore: application.aiMatchScore?.overallScore || null,
         source: application.source,
         appliedAt: application.createdAt,
         createdAt: application.createdAt,
@@ -300,12 +310,12 @@ export async function GET(
         withdrawnReason: application.withdrawnReason,
         coverLetter: application.coverLetter,
         isGuest,
+        isRegistered: !isGuest && !!application.candidate?.accountId,
         job: application.job,
         candidate: candidateData,
         guestApplicant: application.guestApplicant,
         attachments: application.attachments,
         documents: application.documents,
-        aiMatchScore: application.aiMatchScore,
         interviews: application.interviews,
         notes: application.notes,
         messages: application.messages,

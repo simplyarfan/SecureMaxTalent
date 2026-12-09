@@ -211,7 +211,7 @@ export default function ProfileSettingsClient() {
           </div>
 
           {/* Personal Information Card Skeleton */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
@@ -230,7 +230,7 @@ export default function ProfileSettingsClient() {
           </div>
 
           {/* Email Verification Card Skeleton */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
@@ -243,7 +243,7 @@ export default function ProfileSettingsClient() {
           </div>
 
           {/* Password Card Skeleton */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
@@ -283,7 +283,7 @@ export default function ProfileSettingsClient() {
         </div>
 
         {/* Profile Form */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
           <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
             <div className="flex items-center gap-2">
               <User className="w-5 h-5 text-slate-600" />
@@ -317,7 +317,7 @@ export default function ProfileSettingsClient() {
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleInputChange}
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                   placeholder="Your full name"
                 />
               </div>
@@ -351,7 +351,7 @@ export default function ProfileSettingsClient() {
                   value={formData.phone}
                   onChange={handleInputChange}
                   placeholder="+966 XX XXX XXXX"
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                 />
               </div>
             </div>
@@ -382,7 +382,7 @@ export default function ProfileSettingsClient() {
         </div>
 
         {/* Email Verification */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
           <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
             <div className="flex items-center gap-2">
               <Shield className="w-5 h-5 text-slate-600" />
@@ -444,7 +444,7 @@ export default function ProfileSettingsClient() {
         </div>
 
         {/* Password */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
             <div className="flex items-center gap-2">
               <Key className="w-5 h-5 text-slate-600" />
@@ -467,7 +467,7 @@ export default function ProfileSettingsClient() {
         </div>
 
         {/* Danger Zone - Delete Account */}
-        <div className="bg-white rounded-xl border border-red-200 overflow-hidden mt-6">
+        <div className="bg-white rounded-2xl border border-red-200 overflow-hidden mt-6">
           <div className="px-6 py-4 border-b border-red-100 bg-red-50">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-red-600" />
@@ -609,7 +609,7 @@ export default function ProfileSettingsClient() {
                             }}
                             placeholder="Please tell us why you're leaving..."
                             rows={3}
-                            className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
+                            className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors resize-none"
                           />
                         </div>
                       )}

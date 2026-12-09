@@ -48,8 +48,7 @@ const nextConfig = {
     minimumCacheTTL: 60 * 60 * 24,
   },
 
-  // Prevent webpack from bundling pdfjs-dist (use Node.js require instead)
-  serverExternalPackages: ["pdfjs-dist", "ws", "bufferutil", "utf-8-validate", "@neondatabase/serverless"],
+  serverExternalPackages: ["ws", "bufferutil", "utf-8-validate", "@neondatabase/serverless"],
 
   experimental: {
     optimizePackageImports: ["lucide-react", "date-fns"],

@@ -78,12 +78,12 @@ function ResetPasswordForm() {
 
   if (invalidToken) {
     return (
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="text-center">
           <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-6">
             <AlertCircle className="h-8 w-8 text-red-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Invalid reset link</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Invalid reset link</h2>
           <p className="text-gray-600 mt-4">
             This password reset link is invalid or has expired.
           </p>
@@ -100,12 +100,12 @@ function ResetPasswordForm() {
 
   if (success) {
     return (
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="text-center">
           <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
             <CheckCircle className="h-8 w-8 text-green-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Password reset successful</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Password reset successful</h2>
           <p className="text-gray-600 mt-4">
             Your password has been reset successfully. You can now sign in with your new password.
           </p>
@@ -121,9 +121,9 @@ function ResetPasswordForm() {
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-8">
+    <div className="bg-white">
       <div className="text-center mb-8">
-        <h2 className="text-2xl font-bold text-gray-900">Reset your password</h2>
+        <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Reset your password</h2>
         <p className="text-gray-600 mt-2">Enter your new password below.</p>
       </div>
 
@@ -153,6 +153,7 @@ function ResetPasswordForm() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             >
               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -251,7 +252,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <Suspense fallback={
-      <div className="bg-white rounded-xl shadow-lg p-8">
+      <div className="bg-white">
         <div className="flex items-center justify-center py-8">
           <svg
             className="animate-spin h-8 w-8 text-blue-600"

@@ -31,7 +31,7 @@ const ModalLoadingFallback = () => (
     <div className="bg-white rounded-lg p-8 shadow-xl">
       <div className="flex items-center gap-3">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        <span className="text-[#374151]">Loading...</span>
+        <span className="text-gray-700">Loading...</span>
       </div>
     </div>
   </div>
@@ -47,39 +47,6 @@ const ModalLoadingFallback = () => (
  */
 export const DynamicAddCandidateModal = dynamic(
   () => import("./AddCandidateModal"),
-  {
-    loading: ModalLoadingFallback,
-    ssr: false,
-  }
-);
-
-/**
- * Dynamic import for AddExistingCandidateModal
- */
-export const DynamicAddExistingCandidateModal = dynamic(
-  () => import("./AddExistingCandidateModal"),
-  {
-    loading: ModalLoadingFallback,
-    ssr: false,
-  }
-);
-
-/**
- * Dynamic import for SuccessModal
- */
-export const DynamicSuccessModal = dynamic(
-  () => import("./SuccessModal"),
-  {
-    loading: ModalLoadingFallback,
-    ssr: false,
-  }
-);
-
-/**
- * Dynamic import for TaskCreateModal
- */
-export const DynamicTaskCreateModal = dynamic(
-  () => import("./TaskCreateModal").then(mod => mod.TaskCreateModal),
   {
     loading: ModalLoadingFallback,
     ssr: false,
@@ -106,26 +73,6 @@ interface LazyModalProps<T> {
   component: ComponentType<T>;
   props: T;
   loadingFallback?: React.ReactNode;
-}
-
-/**
- * Generic lazy modal wrapper that only renders when open
- * This prevents loading modal code until it's needed
- */
-export function LazyModal<T extends { isOpen: boolean; onClose: () => void }>({
-  isOpen,
-  component: Component,
-  props,
-  loadingFallback,
-}: LazyModalProps<T>) {
-  // Don't render anything if modal is not open
-  if (!isOpen) return null;
-
-  return (
-    <Suspense fallback={loadingFallback || <ModalLoadingFallback />}>
-      <Component {...props} />
-    </Suspense>
-  );
 }
 
 // ============================================

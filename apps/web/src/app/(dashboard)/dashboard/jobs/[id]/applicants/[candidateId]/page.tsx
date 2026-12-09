@@ -43,13 +43,17 @@ import {
   UserPlus,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { EmailBodyFrame } from "@/components/ui/EmailBodyFrame";
 import { DocumentViewer } from "@/components/DocumentViewer";
 import { CachedAttachmentViewer } from "@/components/CachedAttachmentViewer";
+import { formatSource } from "@/lib/source-label";
+import { useToast } from "@/contexts/ToastContext";
 
 // Extracted modal components
-import AIMatchReportModal from "./AIMatchReportModal";
 import EditCandidateModal from "./EditCandidateModal";
 import RejectConfirmationModal from "./RejectConfirmationModal";
+import { OfferCard } from "./OfferCard";
+import { AiMatchCard } from "./AiMatchCard";
 import SendEmailModal from "./SendEmailModal";
 import ScheduleInterviewModal from "./ScheduleInterviewModal";
 import RescheduleInterviewModal from "./RescheduleInterviewModal";
@@ -70,7 +74,6 @@ import {
   formatFullDate,
   formatFullDateTime,
   calculateDuration,
-  getMatchColor,
   getAttachmentUrl,
   getResumeDownloadUrl,
 } from "./types";
@@ -79,7 +82,7 @@ import {
 function SkeletonHeader() {
   return (
     <div className="bg-white border-b">
-      <div className="max-w-[1400px] mx-auto px-6 py-5">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-5">
         <div className="flex items-center gap-2 mb-4">
           <div className="h-4 w-4 bg-gray-200 rounded animate-pulse" />
           <div className="h-4 w-32 bg-gray-200 rounded animate-pulse" />
@@ -104,8 +107,8 @@ function SkeletonHeader() {
 function SkeletonTabs() {
   return (
     <div className="bg-white border-b">
-      <div className="max-w-[1400px] mx-auto px-6">
-        <div className="flex gap-6 py-3">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
+        <div className="flex gap-6 overflow-hidden py-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="h-5 w-24 bg-gray-200 rounded animate-pulse" />
           ))}
@@ -117,7 +120,7 @@ function SkeletonTabs() {
 
 function SkeletonContent() {
   return (
-    <div className="flex gap-6">
+    <div className="flex flex-col gap-6 lg:flex-row">
       <div className="flex-1 space-y-6">
         <div className="bg-white rounded-lg border p-6">
           <div className="h-6 w-32 bg-gray-200 rounded animate-pulse mb-4" />
@@ -141,13 +144,13 @@ function SkeletonContent() {
           </div>
         </div>
       </div>
-      <div className="w-[340px] space-y-4">
-        <div className="bg-white rounded-lg border p-4">
+      <div className="order-first w-full space-y-4 lg:order-none lg:w-[340px]">
+        <div className="bg-white rounded-2xl border border-line p-5">
           <div className="h-5 w-32 bg-gray-200 rounded animate-pulse mb-3" />
           <div className="h-4 w-full bg-gray-200 rounded animate-pulse mb-2" />
           <div className="h-4 w-3/4 bg-gray-200 rounded animate-pulse" />
         </div>
-        <div className="bg-white rounded-lg border p-4">
+        <div className="bg-white rounded-2xl border border-line p-5">
           <div className="h-5 w-28 bg-gray-200 rounded animate-pulse mb-3" />
           <div className="h-8 w-full bg-gray-200 rounded animate-pulse" />
         </div>
@@ -157,6 +160,7 @@ function SkeletonContent() {
 }
 
 export default function ApplicantDetailClient() {
+  const toast = useToast();
   const params = useParams();
   const router = useRouter();
   const { user } = useUser();
@@ -169,9 +173,10 @@ export default function ApplicantDetailClient() {
 
   const [activeTab, setActiveTab] = useState<"overview" | "communication" | "interviews" | "activity" | "notes">("overview");
   const [showMicrosoftWarning, setShowMicrosoftWarning] = useState(false);
-  const [activeProfileTab, setActiveProfileTab] = useState<"profile" | "attachments" | "coverLetter">("profile");
-  const [showAIMatchReport, setShowAIMatchReport] = useState(false);
-  const [isMatchExpanded, setIsMatchExpanded] = useState(true);
+  // null until the user picks a tab: the CV opens first when there is one.
+  const [activeProfileTab, setActiveProfileTab] = useState<
+    "cv" | "profile" | "attachments" | "coverLetter" | null
+  >(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [showMoveConfirmation, setShowMoveConfirmation] = useState(false);
   const [showEditCandidateModal, setShowEditCandidateModal] = useState(false);
@@ -183,8 +188,6 @@ export default function ApplicantDetailClient() {
   const [expandedAttachmentId, setExpandedAttachmentId] = useState<string | null>(null);
   const [isSendingRejectionEmail, setIsSendingRejectionEmail] = useState(false);
   const [showRejectionEmailConfirm, setShowRejectionEmailConfirm] = useState(false);
-  const [isRunningAIMatch, setIsRunningAIMatch] = useState(false);
-  const [aiMatchError, setAiMatchError] = useState<string | null>(null);
   const [showSendEmailModal, setShowSendEmailModal] = useState(false);
   const [showScheduleInterviewModal, setShowScheduleInterviewModal] = useState(false);
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
@@ -281,7 +284,7 @@ export default function ApplicantDetailClient() {
           const errorData = await emailRes.json().catch(() => ({}));
           const errorMessage = errorData.error || "Failed to send notification email";
           console.error("Failed to send stage change email:", errorMessage);
-          alert(`Could not move to next stage: ${errorMessage}\n\nPlease ensure Microsoft account is connected.`);
+          toast.error(`Could not move to next stage: ${errorMessage}\n\nPlease ensure Microsoft account is connected.`);
           setIsUpdatingStatus(false);
           return; // Don't update status if email failed
         }
@@ -303,11 +306,11 @@ export default function ApplicantDetailClient() {
         }
       } else {
         console.error("Failed to update application status");
-        alert("Failed to update application status. Please try again.");
+        toast.error("Failed to update application status. Please try again.");
       }
     } catch (err) {
       console.error("Failed to update status:", err);
-      alert("An error occurred while updating the application status.");
+      toast.error("An error occurred while updating the application status.");
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -359,11 +362,11 @@ export default function ApplicantDetailClient() {
       } else {
         // Show error - email couldn't be sent, status not changed
         console.error("Failed to reject application:", data.error);
-        alert(data.error || "Failed to send rejection email. Please try again.");
+        toast.error(data.error || "Failed to send rejection email. Please try again.");
       }
     } catch (err) {
       console.error("Failed to reject:", err);
-      alert("Failed to reject application. Please try again.");
+      toast.error("Failed to reject application. Please try again.");
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -387,48 +390,12 @@ export default function ApplicantDetailClient() {
         // which hides the button entirely, so no need to re-enable it
       } else {
         const data = await res.json().catch(() => ({}));
-        alert(data.error || "Failed to send rejection email");
+        toast.error(data.error || "Failed to send rejection email");
         setIsSendingRejectionEmail(false);
       }
     } catch (err) {
       console.error("Failed to send rejection email:", err);
       setIsSendingRejectionEmail(false);
-    }
-  };
-
-  // Helper to check if candidate has sufficient profile data for AI match
-  const hasSufficientProfileData = (c: Candidate) => {
-    const hasSkills = c.skills && c.skills.length > 0;
-    const hasExperience = c.experience && c.experience.length > 0;
-    const hasEducation = c.education && c.education.length > 0;
-    const hasSummary = c.summary && c.summary.trim().length > 0;
-    const hasCurrentTitle = c.currentTitle && c.currentTitle.trim().length > 0;
-    return hasSkills || hasExperience || hasEducation || (hasSummary && hasCurrentTitle);
-  };
-
-  const handleRunAIMatch = async () => {
-    if (!application || isRunningAIMatch) return;
-    setIsRunningAIMatch(true);
-    setAiMatchError(null);
-
-    try {
-      const res = await fetch(`/api/applications/${application.id}/ai-match`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        mutate(); // Refresh to show the new AI match score
-      } else {
-        setAiMatchError(data.error || "Failed to calculate AI match score");
-      }
-    } catch (err) {
-      console.error("Failed to run AI match:", err);
-      setAiMatchError("An error occurred. Please try again.");
-    } finally {
-      setIsRunningAIMatch(false);
     }
   };
 
@@ -464,23 +431,6 @@ export default function ApplicantDetailClient() {
       fetchCommunications();
     }
   }, [activeTab, application?.id]);
-
-  // AUTO-TRIGGER AI Match Analysis when page loads if:
-  // 1. We have an application with no AI match score
-  // 2. We haven't already tried running it (to avoid infinite loops)
-  // Note: For guest applicants, the backend uses parsedData from the careers app
-  const hasAutoTriggeredAIMatch = useRef(false);
-  useEffect(() => {
-    if (
-      application?.id &&
-      !application?.aiMatchScore &&
-      !isRunningAIMatch &&
-      !hasAutoTriggeredAIMatch.current
-    ) {
-      hasAutoTriggeredAIMatch.current = true;
-      handleRunAIMatch();
-    }
-  }, [application?.id, application?.aiMatchScore, isRunningAIMatch]);
 
   // Send reply to an email
   const handleSendReply = async (replyToMessageId: string) => {
@@ -543,12 +493,21 @@ export default function ApplicantDetailClient() {
 
   // Derived state for UI logic
   const isRejected = application?.status === "REJECTED";
+
+  // The pipeline board's "Reject…" links here with ?action=reject
+  const [rejectFromLink, setRejectFromLink] = useState(false);
+  useEffect(() => {
+    if (rejectFromLink || !application) return;
+    if (new URLSearchParams(window.location.search).get("action") !== "reject") return;
+    setRejectFromLink(true);
+    if (["NEW", "SCREENING", "INTERVIEW", "OFFER"].includes(application.status)) setShowRejectModal(true);
+  }, [application, rejectFromLink]);
   const isWithdrawn = application?.status === "WITHDRAWN";
   const isClosedStatus = isRejected || isWithdrawn; // Can't add notes, attachments, or schedule interviews
   const isHired = application?.status === "HIRED";
   const isInScreeningStage = application?.status === "SCREENING";
   const isInInterviewStage = application?.status === "INTERVIEW";
-  const isInOfferedStage = application?.status === "OFFERED";
+  const isInOfferedStage = application?.status === "OFFER";
   const isAtOrPastInterview = application
     ? getStageIndex(application.status) >= getStageIndex("INTERVIEW") || isRejected
     : false;
@@ -559,7 +518,7 @@ export default function ApplicantDetailClient() {
       <div className="min-h-screen bg-[#F8F9FA]">
         <SkeletonHeader />
         <SkeletonTabs />
-        <div className="max-w-[1400px] mx-auto px-6 py-6">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
           <SkeletonContent />
         </div>
       </div>
@@ -574,7 +533,7 @@ export default function ApplicantDetailClient() {
         <p className="text-gray-600">This application may have been removed or you don&apos;t have access.</p>
         <button
           onClick={() => router.back()}
-          className="mt-4 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+          className="mt-4 px-4 py-2 bg-ink text-white rounded-lg hover:bg-gray-800"
         >
           Go Back
         </button>
@@ -582,14 +541,17 @@ export default function ApplicantDetailClient() {
     );
   }
 
-  const { candidate, job, aiMatchScore, notes, linkedApplications, activities } = application;
+  const { candidate, job, notes, linkedApplications, activities } = application;
+  // A CV can be known by its stored document even when no URL was saved.
+  const hasResume = !!(candidate.resumeUrl || candidate.resumeDocumentId);
+  const profileTab = activeProfileTab ?? (hasResume ? "cv" : "profile");
   const currentStageIndex = getStageIndex(application.status);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA]">
       {/* Header */}
       <div className="bg-white border-b">
-        <div className="max-w-[1400px] mx-auto px-6 py-5">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-5">
           {/* Back Link */}
           <button
             onClick={() => router.push(`/dashboard/jobs/${jobId}`)}
@@ -601,18 +563,18 @@ export default function ApplicantDetailClient() {
 
           {/* Candidate Info */}
           <div className="flex items-start gap-4">
-            <div className="h-16 w-16 rounded-full bg-green-600 flex items-center justify-center text-white text-xl font-semibold flex-shrink-0">
+            <div className="h-16 w-16 rounded-full bg-ink flex items-center justify-center text-white text-xl font-semibold flex-shrink-0">
               {candidate.fullName.split(" ").map((n) => n[0]).join("").slice(0, 2)}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-semibold text-gray-900">{candidate.fullName}</h1>
-                {application.isGuest ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="text-xl font-semibold text-gray-900 sm:text-2xl">{candidate.fullName}</h1>
+                {!application.isRegistered ? (
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
                     Unregistered
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-600 border border-emerald-100">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
                     Registered
                   </span>
                 )}
@@ -641,7 +603,7 @@ export default function ApplicantDetailClient() {
                     {candidate.phone}
                   </span>
                 )}
-                <a href={`mailto:${candidate.email}`} className="flex items-center gap-1.5 text-blue-600 hover:underline">
+                <a href={`mailto:${candidate.email}`} className="flex items-center gap-1.5 text-primary-700 hover:underline">
                   <Mail className="h-4 w-4" />
                   {candidate.email}
                 </a>
@@ -653,8 +615,8 @@ export default function ApplicantDetailClient() {
 
       {/* Tabs */}
       <div className="bg-white border-b">
-        <div className="max-w-[1400px] mx-auto px-6">
-          <div className="flex gap-1">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
+          <div className="-mx-1 flex gap-1 overflow-x-auto">
             {[
               { key: "overview", label: "Overview" },
               { key: "communication", label: "Communication", count: emailLogs.length },
@@ -665,7 +627,7 @@ export default function ApplicantDetailClient() {
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key as typeof activeTab)}
-                className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                className={`-mb-px whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition-colors sm:px-4 ${
                   activeTab === tab.key
                     ? "border-gray-900 text-gray-900"
                     : "border-transparent text-gray-500 hover:text-gray-700"
@@ -682,117 +644,11 @@ export default function ApplicantDetailClient() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
-        <div className="flex gap-6">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
+        <div className="flex flex-col gap-6 lg:flex-row">
           {/* Left Column - Main Content */}
           <div className="flex-1 min-w-0 space-y-6">
             {/* Tab-specific content */}
-            {activeTab === "overview" && (
-              <div className="bg-white rounded-lg border">
-                <button
-                  onClick={() => setIsMatchExpanded(!isMatchExpanded)}
-                  className="w-full px-6 py-4 flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-green-600 font-medium">+</span>
-                    <span className="font-medium text-gray-900">Match (AI)</span>
-                  </div>
-                  <ChevronDown className={`h-5 w-5 text-gray-400 transition-transform ${isMatchExpanded ? "" : "-rotate-90"}`} />
-                </button>
-
-                {isMatchExpanded && aiMatchScore && (
-                  <div className="px-6 pb-6 border-t">
-                    <div className="flex items-center justify-between pt-4 mb-4">
-                      <h3 className="font-medium text-gray-900">Summary</h3>
-                      <button
-                        onClick={() => setShowAIMatchReport(true)}
-                        className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-1"
-                      >
-                        Applicant Match report (AI) <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    {/* Score Summary */}
-                    <div className="flex items-center gap-4 mb-4">
-                      <span className={`px-2.5 py-1 rounded text-white text-sm font-semibold ${getMatchColor(aiMatchScore.overallLabel)}`}>
-                        {aiMatchScore.overallScore}
-                      </span>
-                      <span className="font-medium text-gray-700">{aiMatchScore.overallLabel}</span>
-                      <div className="flex items-center gap-4 text-sm">
-                        <span className="flex items-center gap-1.5">
-                          <span className={`w-2 h-2 rounded-full ${getMatchColor(aiMatchScore.skillsLabel)}`} />
-                          Skills: {aiMatchScore.skillsLabel}
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className={`w-2 h-2 rounded-full ${getMatchColor(aiMatchScore.experienceLabel)}`} />
-                          Work Experience: {aiMatchScore.experienceLabel}
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className={`w-2 h-2 rounded-full ${getMatchColor(aiMatchScore.educationLabel)}`} />
-                          Education: {aiMatchScore.educationLabel}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Narrative */}
-                    <p className="text-gray-600 text-sm leading-relaxed">{aiMatchScore.narrative}</p>
-                  </div>
-                )}
-
-                {isMatchExpanded && !aiMatchScore && (
-                  <div className="px-6 pb-6 border-t">
-                    <div className="text-center py-8">
-                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <RotateCcw className="w-6 h-6 text-gray-400" />
-                      </div>
-
-                      {hasSufficientProfileData(candidate) ? (
-                        <>
-                          <p className="text-gray-600 text-sm mb-4 max-w-sm mx-auto">
-                            AI match analysis is available based on the candidate&apos;s profile data.
-                          </p>
-                          {aiMatchError && (
-                            <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm max-w-sm mx-auto">
-                              {aiMatchError}
-                            </div>
-                          )}
-                          <button
-                            onClick={handleRunAIMatch}
-                            disabled={isRunningAIMatch}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {isRunningAIMatch ? (
-                              <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                Analyzing...
-                              </>
-                            ) : (
-                              <>
-                                <RotateCcw className="w-4 h-4" />
-                                Run AI Match Analysis
-                              </>
-                            )}
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-gray-500 text-sm max-w-sm mx-auto">
-                            AI match analysis requires profile data. Please add skills, experience, or education to the candidate&apos;s profile to enable this feature.
-                          </p>
-                          <button
-                            onClick={() => setShowEditCandidateModal(true)}
-                            className="mt-3 text-sm text-blue-600 hover:text-blue-700"
-                          >
-                            Edit candidate profile
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
             {activeTab === "communication" && (
               <div className="bg-white rounded-lg border p-6">
                 <div className="flex items-center justify-between mb-6">
@@ -812,7 +668,7 @@ export default function ApplicantDetailClient() {
                         setShowSendEmailModal(true);
                       }
                     }}
-                    className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                    className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
                   >
                     <Plus className="h-4 w-4" />
                     Send Email
@@ -903,10 +759,9 @@ export default function ApplicantDetailClient() {
                         {selectedEmail?.id === comm.id && (
                           <div className="mt-4 pt-4 border-t" onClick={(e) => e.stopPropagation()}>
                             {comm.body ? (
-                              <div
-                                className="text-sm text-gray-700 mb-4 prose prose-sm max-w-none"
-                                dangerouslySetInnerHTML={{ __html: comm.body }}
-                              />
+                              <div className="mb-4">
+                                <EmailBodyFrame html={comm.body} title={comm.subject || "Email content"} />
+                              </div>
                             ) : comm.bodyPreview ? (
                               <div className="text-sm text-gray-700 mb-4">
                                 <p className="whitespace-pre-wrap">{comm.bodyPreview}</p>
@@ -940,7 +795,7 @@ export default function ApplicantDetailClient() {
                                   <button
                                     onClick={() => handleSendReply(comm.id)}
                                     disabled={!replyContent.trim() || isSendingReply}
-                                    className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                                   >
                                     {isSendingReply ? (
                                       <>
@@ -975,7 +830,7 @@ export default function ApplicantDetailClient() {
                           setShowSendEmailModal(true);
                         }
                       }}
-                      className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700"
+                      className="px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800"
                     >
                       Send Email
                     </button>
@@ -997,7 +852,7 @@ export default function ApplicantDetailClient() {
                         }
                         setShowScheduleInterviewModal(true);
                       }}
-                      className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                      className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
                     >
                       <Plus className="h-4 w-4" />
                       Schedule Interview
@@ -1152,7 +1007,7 @@ export default function ApplicantDetailClient() {
                       <button
                         onClick={handleAddNote}
                         disabled={!newNoteContent.trim() || isAddingNote}
-                        className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                       >
                         {isAddingNote ? (
                           <>
@@ -1309,12 +1164,25 @@ export default function ApplicantDetailClient() {
             {/* Profile/Resume Card - Shows in ALL tabs */}
             <div className="bg-white rounded-lg border">
               <div className="px-6 py-4 flex items-center justify-between border-b">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {hasResume && (
+                    <button
+                      onClick={() => setActiveProfileTab("cv")}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
+                        profileTab === "cv"
+                          ? "bg-ink text-white"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      }`}
+                    >
+                      <FileText className="h-4 w-4" />
+                      CV
+                    </button>
+                  )}
                   <button
                     onClick={() => setActiveProfileTab("profile")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
-                      activeProfileTab === "profile"
-                        ? "bg-green-600 text-white"
+                      profileTab === "profile"
+                        ? "bg-ink text-white"
                         : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                     }`}
                   >
@@ -1324,32 +1192,32 @@ export default function ApplicantDetailClient() {
                   <button
                     onClick={() => setActiveProfileTab("attachments")}
                     className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
-                      activeProfileTab === "attachments"
-                        ? "bg-green-600 text-white"
+                      profileTab === "attachments"
+                        ? "bg-ink text-white"
                         : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                     }`}
                   >
                     <Paperclip className="h-4 w-4" />
-                    View Attachments
+                    Attachments
                     <span className={`text-xs px-1.5 py-0.5 rounded ${
-                      activeProfileTab === "attachments"
+                      profileTab === "attachments"
                         ? "bg-green-500 text-white"
                         : "bg-gray-200 text-gray-600"
                     }`}>
-                      {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5
+                      {(hasResume ? 1 : 0) + (application.attachments?.length || 0)}/5
                     </span>
                   </button>
                   {application.coverLetter && (
                     <button
                       onClick={() => setActiveProfileTab("coverLetter")}
                       className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
-                        activeProfileTab === "coverLetter"
-                          ? "bg-green-600 text-white"
+                        profileTab === "coverLetter"
+                          ? "bg-ink text-white"
                           : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                       }`}
                     >
                       <FileText className="h-4 w-4" />
-                      Cover Letter
+                      Candidate note
                     </button>
                   )}
                 </div>
@@ -1369,7 +1237,17 @@ export default function ApplicantDetailClient() {
               </div>
 
               <div className="p-6">
-                {activeProfileTab === "profile" && (
+                {profileTab === "cv" && hasResume && (
+                  <DocumentViewer
+                    url={candidate.resumeUrl}
+                    fileName={candidate.resumeFileName || undefined}
+                    documentId={candidate.resumeDocumentId || undefined}
+                    className="rounded-lg border"
+                    height="80vh"
+                  />
+                )}
+
+                {profileTab === "profile" && (
                   <div className="space-y-8">
                     {/* Experience */}
                     <div>
@@ -1400,7 +1278,7 @@ export default function ApplicantDetailClient() {
                                       <li key={i}>* {ach}</li>
                                     ))}
                                     {exp.achievements && exp.achievements.length > 3 && (
-                                      <button className="text-blue-600 hover:underline text-xs font-medium">
+                                      <button className="text-primary-700 hover:underline text-xs font-medium">
                                         SHOW MORE
                                       </button>
                                     )}
@@ -1474,7 +1352,7 @@ export default function ApplicantDetailClient() {
                                       href={cert.credentialUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-xs text-blue-600 hover:underline flex items-center gap-1 mt-1"
+                                      className="text-xs text-primary-700 hover:underline flex items-center gap-1 mt-1"
                                     >
                                       Verify Credential <ExternalLink className="h-3 w-3" />
                                     </a>
@@ -1489,16 +1367,16 @@ export default function ApplicantDetailClient() {
                   </div>
                 )}
 
-                {activeProfileTab === "attachments" && (
+                {profileTab === "attachments" && (
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <p className="text-sm text-gray-500">
-                        {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5 attachments used
+                        {(hasResume ? 1 : 0) + (application.attachments?.length || 0)}/5 attachments used
                       </p>
-                      {!isClosedStatus && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
+                      {!isClosedStatus && ((hasResume ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
                         <button
                           onClick={() => setShowAttachmentUploadModal(true)}
-                          className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                          className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
                         >
                           <Plus className="h-4 w-4" />
                           Add Attachment
@@ -1507,10 +1385,10 @@ export default function ApplicantDetailClient() {
                     </div>
 
                     {/* Collapsible attachment bars */}
-                    {(candidate.resumeUrl || (application.attachments && application.attachments.length > 0)) ? (
+                    {(hasResume || (application.attachments && application.attachments.length > 0)) ? (
                       <div className="space-y-2">
                         {/* Candidate's original resume - collapsible */}
-                        {candidate.resumeUrl && (
+                        {hasResume && (
                           <div className="border rounded-lg overflow-hidden">
                             <button
                               onClick={() => setExpandedAttachmentId(expandedAttachmentId === "resume" ? null : "resume")}
@@ -1583,7 +1461,7 @@ export default function ApplicantDetailClient() {
                         {!isClosedStatus && (
                           <button
                             onClick={() => setShowAttachmentUploadModal(true)}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700"
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800"
                           >
                             <Plus className="h-4 w-4" />
                             Add First Attachment
@@ -1594,10 +1472,10 @@ export default function ApplicantDetailClient() {
                   </div>
                 )}
 
-                {activeProfileTab === "coverLetter" && application.coverLetter && (
+                {profileTab === "coverLetter" && application.coverLetter && (
                   <div>
                     <div className="prose prose-sm max-w-none">
-                      <h3 className="font-medium text-gray-900 mb-4">Cover Letter</h3>
+                      <h3 className="font-medium text-gray-900 mb-4">Note from the candidate</h3>
                       <div className="bg-gray-50 rounded-lg p-4 border">
                         <p className="whitespace-pre-wrap text-gray-700 leading-relaxed">
                           {application.coverLetter}
@@ -1611,11 +1489,11 @@ export default function ApplicantDetailClient() {
           </div>
 
           {/* Right Column - Sidebar */}
-          <div className="w-[340px] flex-shrink-0 space-y-4">
+          <div className="order-first w-full flex-shrink-0 space-y-4 lg:order-none lg:w-[340px]">
             {/* Applicant Profile Card */}
-            <div className="bg-white rounded-lg border p-4">
+            <div className="bg-white rounded-2xl border border-line p-5">
               <div className="flex items-center justify-between mb-3">
-                <span className="px-2 py-1 bg-green-600 text-white text-xs font-medium rounded">
+                <span className="px-2 py-1 bg-ink text-white text-xs font-medium rounded">
                   Applicant profile
                 </span>
                 <User className="h-5 w-5 text-gray-400" />
@@ -1629,7 +1507,7 @@ export default function ApplicantDetailClient() {
                     href={`${process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3000"}/jobs/${jobId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 hover:underline"
+                    className="text-primary-700 hover:underline"
                   >
                     View job posting
                   </a>
@@ -1639,7 +1517,7 @@ export default function ApplicantDetailClient() {
                   <span className="text-blue-600">
                     {candidate.addedBy
                       ? `Added by ${candidate.addedBy.fullName}`
-                      : application.source || "Direct Application"}
+                      : formatSource(application.source)}
                   </span>
                   {" "}• {formatFullDate(application.appliedAt)}
                 </p>
@@ -1829,7 +1707,7 @@ export default function ApplicantDetailClient() {
                           <button
                             onClick={() => setShowMoveConfirmation(!showMoveConfirmation)}
                             disabled={isUpdatingStatus || !nextStage}
-                            className="w-full px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full px-4 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:bg-gray-800 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {isUpdatingStatus ? (
                               <>
@@ -1871,7 +1749,7 @@ export default function ApplicantDetailClient() {
                                 <button
                                   onClick={() => handleStatusChange(nextStage.key, nextStage.key === "SCREENING")}
                                   disabled={isUpdatingStatus}
-                                  className="flex-1 px-3 py-1.5 text-sm bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+                                  className="flex-1 px-3 py-1.5 text-sm bg-ink text-white rounded hover:bg-gray-800 disabled:opacity-50"
                                 >
                                   Confirm
                                 </button>
@@ -1893,6 +1771,18 @@ export default function ApplicantDetailClient() {
                     </button>
                   )}
                 </div>
+              )}
+
+              {application && <AiMatchCard applicationId={application.id} />}
+
+              {application && (
+                <OfferCard
+                  applicationId={application.id}
+                  applicationStatus={application.status}
+                  candidateName={candidate.fullName}
+                  canEdit={user?.role !== "HIRING_MANAGER"}
+                  onStageChanged={() => mutate()}
+                />
               )}
 
               {/* Linked Job Applications */}
@@ -1970,31 +1860,31 @@ export default function ApplicantDetailClient() {
             </div>
 
             {/* Attachments - Simple list with download/delete buttons */}
-            <div className="bg-white rounded-lg border p-4">
+            <div className="bg-white rounded-2xl border border-line p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <h4 className="font-medium text-gray-900">Attachments</h4>
                   <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                    {(candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)}/5
+                    {(hasResume ? 1 : 0) + (application.attachments?.length || 0)}/5
                   </span>
                 </div>
-                {!isClosedStatus && ((candidate.resumeUrl ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
+                {!isClosedStatus && ((hasResume ? 1 : 0) + (application.attachments?.length || 0)) < 5 && (
                   <button
                     onClick={() => setShowAttachmentUploadModal(true)}
-                    className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                    className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add
                   </button>
                 )}
               </div>
-              {(candidate.resumeUrl || (application.attachments && application.attachments.length > 0)) ? (
+              {(hasResume || (application.attachments && application.attachments.length > 0)) ? (
                 <div className="space-y-2">
                   {/* Show resume if available */}
-                  {candidate.resumeUrl && (
+                  {hasResume && (
                     <div className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                        <FileText className="h-4 w-4 text-blue-600 flex-shrink-0" />
                         <span className="text-sm text-gray-700 truncate">
                           {candidate.resumeFileName || "Resume"}
                         </span>
@@ -2106,7 +1996,7 @@ export default function ApplicantDetailClient() {
             </div>
 
             {/* Skills */}
-            <div className="bg-white rounded-lg border p-4">
+            <div className="bg-white rounded-2xl border border-line p-5">
               <h4 className="font-medium text-gray-900">Skills</h4>
               {candidate.skills && candidate.skills.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5 mt-2">
@@ -2123,17 +2013,6 @@ export default function ApplicantDetailClient() {
           </div>
         </div>
       </div>
-
-      {/* AI Match Report Modal */}
-      {showAIMatchReport && aiMatchScore && (
-        <AIMatchReportModal
-          aiMatchScore={aiMatchScore}
-          candidate={candidate}
-          onClose={() => setShowAIMatchReport(false)}
-          onRerun={handleRunAIMatch}
-          isRerunning={isRunningAIMatch}
-        />
-      )}
 
       {/* Edit Candidate Modal */}
       {showEditCandidateModal && (
@@ -2208,7 +2087,6 @@ export default function ApplicantDetailClient() {
       {/* Reschedule Interview Modal */}
       {showRescheduleModal && interviewToReschedule && (
         <RescheduleInterviewModal
-          applicationId={application.id}
           interview={interviewToReschedule}
           candidateName={candidate.fullName}
           jobTitle={job.title}

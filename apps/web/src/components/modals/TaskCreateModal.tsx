@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X, Calendar, Flag, UserPlus, ChevronDown, Check } from "lucide-react";
 import { clsx } from "clsx";
 import { useUser } from "@/contexts/UserContext";
@@ -16,11 +17,14 @@ interface TaskCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  /** Prefill the form, e.g. when turning a suggested action into a task. */
+  defaults?: { title?: string; description?: string; relatedType?: string; relatedId?: string };
 }
 
-export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalProps) {
-  const { user, isAdmin, isHiringManager } = useUser();
-  const canAssignTasks = isAdmin || isHiringManager;
+export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCreateModalProps) {
+  const { user } = useUser();
+  // Everyone on the team can hand a task to a teammate.
+  const canAssignTasks = true;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -33,6 +37,17 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
     assigneeId: "",
   });
   const [error, setError] = useState<string | null>(null);
+
+  // Apply prefilled values each time the modal opens with new defaults.
+  useEffect(() => {
+    if (isOpen && defaults) {
+      setFormData((prev) => ({
+        ...prev,
+        title: defaults.title ?? prev.title,
+        description: defaults.description ?? prev.description,
+      }));
+    }
+  }, [isOpen, defaults]);
 
   // Fetch team members when modal opens (for admins and hiring managers)
   useEffect(() => {
@@ -64,7 +79,9 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  if (!isOpen) return null;
+  // Render into <body>: the header that opens this modal uses backdrop-blur,
+  // which would otherwise trap a fixed-position overlay inside the header.
+  if (!isOpen || typeof document === "undefined") return null;
 
   const selectedAssignee = teamMembers.find((m) => m.id === formData.assigneeId);
 
@@ -89,6 +106,8 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
           flagged: formData.flagged,
           dueDate: formData.dueDate || null,
           assigneeId: formData.assigneeId || null,
+          relatedType: defaults?.relatedType || null,
+          relatedId: defaults?.relatedId || null,
         }),
       });
 
@@ -128,8 +147,8 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/50"
@@ -137,44 +156,44 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
       />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg mx-4">
+      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]">
-          <h2 className="text-lg font-semibold text-[#1F2937]">Create Task</h2>
+        <div className="flex items-center justify-between p-4 border-b border-gray-200">
+          <h2 className="text-lg font-semibold text-gray-800">Create Task</h2>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-[#F3F4F6] rounded-lg transition-colors"
+            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
           >
-            <X className="w-5 h-5 text-[#6B7280]" />
+            <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           {error && (
-            <div className="p-3 bg-[#FEE2E2] text-[#DC2626] text-sm rounded-lg">
+            <div className="p-3 bg-primary-100 text-primary-600 text-sm rounded-lg">
               {error}
             </div>
           )}
 
           {/* Title */}
           <div>
-            <label className="block text-sm font-medium text-[#374151] mb-1">
-              Title <span className="text-[#EF4444]">*</span>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Title <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="Enter task title..."
-              className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               autoFocus
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-[#374151] mb-1">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
               Description
             </label>
             <textarea
@@ -182,14 +201,14 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Add a description..."
               rows={3}
-              className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none"
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
             />
           </div>
 
           {/* Assign To - Visible to Admins and Hiring Managers */}
           {canAssignTasks && (
             <div>
-              <label className="block text-sm font-medium text-[#374151] mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 <UserPlus className="w-4 h-4 inline mr-1" />
                 Assign To
               </label>
@@ -197,19 +216,19 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
                 <button
                   type="button"
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm bg-white text-left flex items-center justify-between hover:border-[#D1D5DB] transition-colors"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-left flex items-center justify-between hover:border-gray-300 transition-colors"
                 >
-                  <span className={selectedAssignee ? "text-[#1F2937]" : "text-[#6B7280]"}>
+                  <span className={selectedAssignee ? "text-gray-800" : "text-gray-500"}>
                     {selectedAssignee ? selectedAssignee.fullName : "Myself (no assignment)"}
                   </span>
                   <ChevronDown className={clsx(
-                    "w-4 h-4 text-[#6B7280] transition-transform",
+                    "w-4 h-4 text-gray-500 transition-transform",
                     isDropdownOpen && "rotate-180"
                   )} />
                 </button>
 
                 {isDropdownOpen && (
-                  <div className="absolute z-10 mt-1 w-full bg-white border border-[#E5E7EB] rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                  <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
                     {/* Myself option */}
                     <button
                       type="button"
@@ -217,16 +236,16 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
                         setFormData({ ...formData, assigneeId: "" });
                         setIsDropdownOpen(false);
                       }}
-                      className="w-full px-3 py-2 text-left text-sm hover:bg-[#F9FAFB] flex items-center justify-between"
+                      className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between"
                     >
-                      <span className="text-[#1F2937]">Myself (no assignment)</span>
+                      <span className="text-gray-800">Myself (no assignment)</span>
                       {!formData.assigneeId && (
                         <Check className="w-4 h-4 text-primary" />
                       )}
                     </button>
 
                     {teamMembers.length > 0 && (
-                      <div className="border-t border-[#E5E7EB]">
+                      <div className="border-t border-gray-200">
                         {teamMembers.map((member) => (
                           <button
                             key={member.id}
@@ -235,11 +254,11 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
                               setFormData({ ...formData, assigneeId: member.id });
                               setIsDropdownOpen(false);
                             }}
-                            className="w-full px-3 py-2 text-left text-sm hover:bg-[#F9FAFB] flex items-center justify-between"
+                            className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between"
                           >
                             <div>
-                              <span className="text-[#1F2937]">{member.fullName}</span>
-                              <span className="text-[#9CA3AF] ml-2 text-xs">
+                              <span className="text-gray-800">{member.fullName}</span>
+                              <span className="text-gray-400 ml-2 text-xs">
                                 {formatRole(member.role)}
                               </span>
                             </div>
@@ -260,7 +279,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
           <div className="grid grid-cols-2 gap-4">
             {/* Due Date */}
             <div>
-              <label className="block text-sm font-medium text-[#374151] mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 <Calendar className="w-4 h-4 inline mr-1" />
                 Due Date
               </label>
@@ -268,13 +287,13 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
                 type="date"
                 value={formData.dueDate}
                 onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               />
             </div>
 
             {/* Flag Toggle */}
             <div>
-              <label className="block text-sm font-medium text-[#374151] mb-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 <Flag className="w-4 h-4 inline mr-1" />
                 Priority Flag
               </label>
@@ -285,7 +304,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
                   "w-full px-3 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2",
                   formData.flagged
                     ? "border-red-300 bg-red-50 text-red-600"
-                    : "border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50"
+                    : "border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
                 )}
               >
                 <Flag className={clsx("w-4 h-4", formData.flagged && "fill-current")} />
@@ -295,11 +314,11 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E5E7EB]">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-[#6B7280] hover:text-[#1F2937] transition-colors"
+              className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors"
             >
               Cancel
             </button>
@@ -313,6 +332,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess }: TaskCreateModalP
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

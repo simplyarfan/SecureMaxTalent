@@ -93,7 +93,12 @@ function l1Get<T>(key: string): T | null {
   return entry.value as T;
 }
 
-function l1Set<T>(key: string, value: T, ttlSeconds: number): void {
+// Each server instance keeps its own L1, and invalidation only reaches the
+// instance that handled the write. Short L1 lifetimes keep other instances fresh.
+const L1_MAX_TTL_SECONDS = 10;
+
+function l1Set<T>(key: string, value: T, requestedTtlSeconds: number): void {
+  const ttlSeconds = Math.min(requestedTtlSeconds, L1_MAX_TTL_SECONDS);
   if (ttlSeconds <= 0) return;
 
   if (l1Store.size >= L1_MAX_ENTRIES) {

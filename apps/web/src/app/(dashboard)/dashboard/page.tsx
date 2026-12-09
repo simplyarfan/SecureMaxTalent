@@ -1,57 +1,31 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { clsx } from "clsx";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
-import {
-  ClipboardList,
-  Flag,
-  ChevronDown,
-  Plus,
-  Check,
-  Users,
-  Calendar,
-  FileCheck,
-  UserCheck,
-  UserCog,
-  CheckCircle2,
-  Circle,
-} from "lucide-react";
+import { clsx } from "clsx";
+import { Check, Plus, UserPlus, Briefcase, ArrowRight } from "lucide-react";
 import { TaskCreateModal } from "@/components/modals";
-import { TaskSkeleton } from "@/components/ui/Skeleton";
 import { useUser } from "@/contexts/UserContext";
-import {
-  useTasks,
-  filterTasksByOwnership,
-  getOverdueTasksCount,
-  canUserToggleTask,
-  type Task,
-} from "@/hooks/useTasks";
-import {
-  DashboardGreeting,
-  DashboardGreetingSkeleton,
-  QuickActions,
-  HiringPipeline,
-  HiringPipelineSkeleton,
-  WeeklyPerformance,
-  WeeklyPerformanceSkeleton,
-  UpcomingInterviews,
-  UpcomingInterviewsSkeleton,
-  SuggestedTasks,
-} from "@/components/dashboard";
+import { useTasks, filterTasksByOwnership, canUserToggleTask } from "@/hooks/useTasks";
+import { PipelineBar, PipelineLegend, type PipelineCounts } from "@/components/ui/PipelineBar";
+import { describeDueDate } from "@/lib/shared-utils";
+
+interface FocusItem {
+  id: string;
+  type: string;
+  count: number;
+  label: string;
+  href: string;
+  priority?: "high" | "medium" | "low";
+  description?: string;
+}
 
 interface DashboardResponse {
   success: boolean;
   data: {
-    metrics: {
-      activeJobs: number;
-      totalCandidates: number;
-      newThisWeek: number;
-    };
-    approvals: {
-      offers: number;
-      jobs: number;
-    };
+    metrics: { activeJobs: number; totalCandidates: number; newThisWeek: number };
+    approvals: { offers: number; jobs: number };
     upcomingInterviews: Array<{
       id: string;
       candidateName: string;
@@ -59,529 +33,360 @@ interface DashboardResponse {
       scheduledAt: string;
       duration: number;
     }>;
-    pipeline: {
-      new: number;
-      screening: number;
-      interview: number;
-      offer: number;
-      hired: number;
-      rejected: number;
-    };
-    weeklyPerformance: {
-      candidatesAdded: { current: number; change: number };
-      interviewsScheduled: { current: number; change: number };
-      offersExtended: { current: number; change: number };
-      hiresMade: { current: number; change: number };
-    };
-    todaysFocus: {
-      items?: Array<{
-        id: string;
-        type: "overdue" | "interview" | "review" | "approval" | "action" | "followup" | "pipeline";
-        count: number;
-        label: string;
-        href: string;
-        priority?: "high" | "medium" | "low";
-        description?: string;
-      }>;
-      overdueTasks: number;
-      interviewsToday: number;
-      pendingReviews: number;
-      pendingApprovals: number;
-    };
-    suggestedTasks?: Array<{
-      id: string;
-      type: string;
-      title: string;
-      description: string;
-      href: string;
-      priority: "high" | "medium" | "low";
-      candidates?: Array<{
-        id: string;
-        applicationId: string;
-        jobId?: string;
-        name: string;
-        jobTitle: string;
-      }>;
-    }>;
+    pipeline: { new: number; screening: number; interview: number; offer: number; hired: number; rejected: number };
+    weeklyPerformance: { interviewsScheduled: { current: number; change: number | null } };
+    todaysFocus: { items?: FocusItem[] };
   };
 }
 
-export default function DashboardClient() {
-  const { user } = useUser(); // Get user for role checking
-  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
-  const [taskFilter, setTaskFilter] = useState<"all" | "pending" | "completed" | "assigned">("pending");
+interface JobSummary {
+  id: string;
+  title: string;
+  pipeline: PipelineCounts;
+}
 
-  // Fetch tasks with real-time polling (10 second interval)
-  const {
-    tasks: allTasks,
-    isLoading: tasksLoading,
-    toggleTaskStatus: handleToggleTask,
-    refresh: refreshTasks,
-  } = useTasks();
+interface JobsResponse {
+  success: boolean;
+  data: JobSummary[];
+}
 
-  // Fetch dashboard data
-  const { data: dashboardData } = useSWR<DashboardResponse>(
-    "/api/dashboard",
-    {
-      refreshInterval: 60000, // 60s polling (was 30s — dashboard data is cached for 10min)
-    }
+const MAX_TASKS_SHOWN = 5;
+const MAX_JOBS_SHOWN = 5;
+const MAX_INTERVIEWS_SHOWN = 4;
+
+// Cards share one look across the page
+const card = "rounded-2xl border border-line bg-white p-6";
+
+function greetingFor(hour: number): string {
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+function activeTotal(p: PipelineCounts): number {
+  return p.new + p.screening + p.interview + p.offer;
+}
+
+function SummaryCard({ label, value, sub, href }: { label: string; value: number | string; sub: string; href: string }) {
+  return (
+    <Link
+      href={href}
+      className="group flex flex-col gap-1 rounded-2xl border border-line bg-white p-5 transition-colors hover:border-ink/20"
+    >
+      <span className="text-[13.5px] text-ink-muted">{label}</span>
+      <span className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">{value}</span>
+      <span className="text-[13px] text-ink-muted">{sub}</span>
+    </Link>
   );
+}
 
-  const isLoading = !dashboardData;
+function SectionHeader({ title, aside }: { title: string; aside?: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex items-baseline justify-between gap-3">
+      <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+      {aside}
+    </div>
+  );
+}
+
+export default function DashboardHome() {
+  const { user, isHiringManager } = useUser();
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const { tasks: allTasks, isLoading: tasksLoading, toggleTaskStatus, refresh: refreshTasks } = useTasks();
+  const { data: dashboardData } = useSWR<DashboardResponse>("/api/dashboard", { refreshInterval: 60000 });
+  const { data: jobsData } = useSWR<JobsResponse>("/api/jobs?status=ACTIVE&limit=20");
+
   const dashboard = dashboardData?.success ? dashboardData.data : null;
 
-  // Separate tasks using the hook helper
-  const { myTasks, tasksAssignedByMe } = filterTasksByOwnership(allTasks, user?.id || "");
-
-  const filteredTasks = (() => {
-    if (taskFilter === "assigned") return tasksAssignedByMe;
-    if (taskFilter === "pending") return myTasks.filter((t) => t.status !== "COMPLETED");
-    if (taskFilter === "completed") return myTasks.filter((t) => t.status === "COMPLETED");
-    return myTasks; // "all" shows all my tasks
-  })();
-
-  // Calculate overdue tasks for greeting using hook helper
-  const overdueTasks = getOverdueTasksCount(allTasks, user?.id || "");
-
-  // Get today's date for display - defer to client to avoid hydration mismatch
-  const [todayFormatted, setTodayFormatted] = useState("");
+  // Date and greeting on the client only, to match the user's own clock
+  const [today, setToday] = useState<{ date: string; greeting: string } | null>(null);
   useEffect(() => {
-    setTodayFormatted(
-      new Date().toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "short",
-        day: "numeric",
-      })
-    );
+    const now = new Date();
+    setToday({
+      date: now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
+      greeting: greetingFor(now.getHours()),
+    });
   }, []);
 
-  // Toggle task status using the hook
-  const toggleTaskStatus = (taskId: string, currentStatus: string) => {
-    const task = allTasks.find((t) => t.id === taskId);
-    if (!task || !canUserToggleTask(task, user?.id || "")) return;
-    handleToggleTask(taskId, currentStatus);
-  };
+  const { myTasks } = filterTasksByOwnership(allTasks, user?.id || "");
+  const openTasks = myTasks.filter((t) => t.status !== "COMPLETED" && t.status !== "CANCELLED");
+  const shownTasks = openTasks.slice(0, MAX_TASKS_SHOWN);
 
-  const formatDueDate = (dateString: string | null) => {
-    if (!dateString) return null;
-    const date = new Date(dateString);
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+  const attention = dashboard?.todaysFocus.items ?? [];
 
-    if (date.toDateString() === today.toDateString()) return "Today";
-    if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+  // Busiest open jobs first
+  const jobs = useMemo(
+    () =>
+      (jobsData?.data ?? [])
+        .filter((j) => j.pipeline)
+        .sort((a, b) => activeTotal(b.pipeline) - activeTotal(a.pipeline))
+        .slice(0, MAX_JOBS_SHOWN),
+    [jobsData]
+  );
 
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  };
-
-  // Transform data for widgets
-  const pipelineStages = useMemo(() => dashboard
-    ? [
-        { name: "New", count: dashboard.pipeline.new, color: "text-cyan-600", bgColor: "bg-cyan-100" },
-        { name: "Screening", count: dashboard.pipeline.screening, color: "text-blue-600", bgColor: "bg-blue-100" },
-        { name: "Interview", count: dashboard.pipeline.interview, color: "text-purple-600", bgColor: "bg-purple-100" },
-        { name: "Offer", count: dashboard.pipeline.offer, color: "text-amber-600", bgColor: "bg-amber-100" },
-        { name: "Hired", count: dashboard.pipeline.hired, color: "text-emerald-600", bgColor: "bg-emerald-100" },
-        { name: "Rejected", count: dashboard.pipeline.rejected || 0, color: "text-red-600", bgColor: "bg-red-100" },
-      ]
-    : [], [dashboard]);
-
-  const performanceMetrics = useMemo(() => dashboard
-    ? [
-        {
-          id: "candidates",
-          label: "Candidates Added",
-          value: dashboard.weeklyPerformance.candidatesAdded.current,
-          change: dashboard.weeklyPerformance.candidatesAdded.change,
-          icon: Users,
-          color: "bg-blue-50 text-blue-600",
-        },
-        {
-          id: "interviews",
-          label: "Interviews Scheduled",
-          value: dashboard.weeklyPerformance.interviewsScheduled.current,
-          change: dashboard.weeklyPerformance.interviewsScheduled.change,
-          icon: Calendar,
-          color: "bg-purple-50 text-purple-600",
-        },
-        {
-          id: "offers",
-          label: "Offers Extended",
-          value: dashboard.weeklyPerformance.offersExtended.current,
-          change: dashboard.weeklyPerformance.offersExtended.change,
-          icon: FileCheck,
-          color: "bg-amber-50 text-amber-600",
-        },
-        {
-          id: "hires",
-          label: "Hires Made",
-          value: dashboard.weeklyPerformance.hiresMade?.current ?? 0,
-          change: dashboard.weeklyPerformance.hiresMade?.change ?? 0,
-          icon: UserCheck,
-          color: "bg-emerald-50 text-emerald-600",
-        },
-      ]
-    : [], [dashboard]);
+  const nextInterview = dashboard?.upcomingInterviews[0];
+  const firstName = user?.fullName?.split(" ")[0];
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB]">
-      <div className="max-w-7xl mx-auto px-6 py-6">
-        {/* Greeting */}
-        {isLoading ? (
-          <DashboardGreetingSkeleton />
-        ) : (
-          <DashboardGreeting
-            interviewsToday={dashboard?.todaysFocus.interviewsToday || 0}
-            tasksOverdue={overdueTasks}
-            pendingActions={dashboard?.suggestedTasks?.length || 0}
-          />
-        )}
-
-        {/* Quick Actions */}
-        <QuickActions />
-
-        {/* Tasks Section - Right after Quick Actions as requested */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-[#1F2937]">My Tasks</h3>
-                <span className="text-xs text-[#6B7280]" suppressHydrationWarning>· {todayFormatted}</span>
-              </div>
-              <div className="flex items-center gap-1 bg-[#F3F4F6] rounded-lg p-1">
-                <button
-                  onClick={() => setTaskFilter("pending")}
-                  className={clsx(
-                    "px-3 py-1 text-xs font-medium rounded-md transition-colors",
-                    taskFilter === "pending"
-                      ? "bg-white text-[#1F2937] shadow-sm"
-                      : "text-[#6B7280] hover:text-[#1F2937]"
-                  )}
-                  suppressHydrationWarning
-                >
-                  Pending ({myTasks.filter((t) => t.status !== "COMPLETED").length + (dashboard?.suggestedTasks?.length || 0)})
-                </button>
-                <button
-                  onClick={() => setTaskFilter("completed")}
-                  className={clsx(
-                    "px-3 py-1 text-xs font-medium rounded-md transition-colors",
-                    taskFilter === "completed"
-                      ? "bg-white text-[#1F2937] shadow-sm"
-                      : "text-[#6B7280] hover:text-[#1F2937]"
-                  )}
-                >
-                  Completed
-                </button>
-                <button
-                  onClick={() => setTaskFilter("all")}
-                  className={clsx(
-                    "px-3 py-1 text-xs font-medium rounded-md transition-colors",
-                    taskFilter === "all"
-                      ? "bg-white text-[#1F2937] shadow-sm"
-                      : "text-[#6B7280] hover:text-[#1F2937]"
-                  )}
-                >
-                  All
-                </button>
-                {/* Assigned tab - always show for admins and hiring managers who can assign tasks */}
-                {(user?.role === "ADMIN" || user?.role === "HIRING_MANAGER") && (
-                  <button
-                    onClick={() => setTaskFilter("assigned")}
-                    className={clsx(
-                      "px-3 py-1 text-xs font-medium rounded-md transition-colors flex items-center gap-1",
-                      taskFilter === "assigned"
-                        ? "bg-white text-[#1F2937] shadow-sm"
-                        : "text-[#6B7280] hover:text-[#1F2937]"
-                    )}
-                    suppressHydrationWarning
-                  >
-                    <UserCog className="w-3 h-3" />
-                    Assigned ({tasksAssignedByMe.length})
-                  </button>
-                )}
-              </div>
-            </div>
-            <button
-              onClick={() => setIsTaskModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors"
+    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-7 px-4 py-7 sm:px-8 lg:pb-12">
+      {/* Greeting */}
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <p className="font-mono text-[12.5px] text-ink-muted">{today?.date ?? " "}</p>
+          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">
+            {today?.greeting ?? "Hello"}
+            {firstName ? `, ${firstName}` : ""}
+          </h1>
+          <p className="text-[15px] text-ink-muted">
+            {!dashboard
+              ? " "
+              : attention.length === 0
+                ? "Nothing urgent today."
+                : `You have ${attention.length} ${attention.length === 1 ? "thing" : "things"} that need you today.`}
+          </p>
+        </div>
+        {!isHiringManager && (
+          <div className="flex gap-2">
+            <Link
+              href="/dashboard/candidates?addCandidate=true"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[14px] font-medium text-ink transition-colors hover:bg-surface"
             >
-              <Plus className="w-4 h-4" />
-              Add Task
-            </button>
+              <UserPlus className="h-4 w-4" /> Add candidate
+            </Link>
+            <Link
+              href="/dashboard/jobs/new"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-ink/85"
+            >
+              <Briefcase className="h-4 w-4" /> Post a job
+            </Link>
           </div>
+        )}
+      </section>
 
-          {/* Task List */}
-          <div className="space-y-2">
-            {(tasksLoading && allTasks.length === 0) || !dashboardData ? (
-              <>
-                <TaskSkeleton />
-                <TaskSkeleton />
-                <TaskSkeleton />
-              </>
-            ) : taskFilter === "assigned" ? (
-              /* Assigned Tasks View - with completed/incomplete sections */
-              <div className="space-y-4">
-                {/* Incomplete tasks assigned by me */}
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Circle className="w-4 h-4 text-amber-500" />
-                    <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
-                      In Progress ({tasksAssignedByMe.filter((t) => t.status !== "COMPLETED").length})
-                    </span>
-                  </div>
-                  {tasksAssignedByMe.filter((t) => t.status !== "COMPLETED").length === 0 ? (
-                    <p className="text-sm text-[#9CA3AF] pl-6">No pending assigned tasks</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {tasksAssignedByMe.filter((t) => t.status !== "COMPLETED").map((task) => {
-                        const dueDate = formatDueDate(task.dueDate);
-                        const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
-                        return (
-                          <div
-                            key={task.id}
-                            className="flex items-start gap-3 p-3 rounded-lg border border-[#E5E7EB] hover:border-[#D1D5DB] transition-colors"
-                          >
-                            <div className="w-5 h-5 rounded border-2 border-[#D1D5DB] flex items-center justify-center flex-shrink-0 opacity-50 cursor-not-allowed" title="Only the assignee can complete this task" />
-                            <div className={clsx("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0", task.flagged ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#DBEAFE] text-[#2563EB]")}>
-                              <ClipboardList className="w-4 h-4" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm text-[#1F2937]">{task.title}</p>
-                              {task.description && (
-                                <p className="text-xs text-[#6B7280] mt-0.5 line-clamp-2">{task.description}</p>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-3 flex-shrink-0">
-                              {task.flagged && <Flag className="w-3.5 h-3.5 text-[#EF4444]" fill="#EF4444" />}
-                              {dueDate && (
-                                <span className={clsx("flex items-center gap-1 text-xs", isOverdue ? "text-[#EF4444] font-medium" : "text-[#6B7280]")}>
-                                  <Calendar className="w-3 h-3" />
-                                  {dueDate}
-                                </span>
-                              )}
-                              {task.assignee && (
-                                <span className="text-xs text-[#6B7280]">
-                                  Assigned to: <span className="font-medium text-[#374151]">{task.assignee.fullName}</span>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+      {/* Summary */}
+      <section aria-label="Summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {dashboard ? (
+          <>
+            <SummaryCard
+              label="Open jobs"
+              value={dashboard.metrics.activeJobs}
+              sub={dashboard.approvals.jobs ? `${dashboard.approvals.jobs} waiting for approval` : "None waiting for approval"}
+              href="/dashboard/jobs"
+            />
+            <SummaryCard
+              label="Active candidates"
+              value={activeTotal(dashboard.pipeline)}
+              sub={`${dashboard.metrics.newThisWeek} new this week`}
+              href="/dashboard/candidates"
+            />
+            <SummaryCard
+              label="Interviews this week"
+              value={dashboard.weeklyPerformance.interviewsScheduled.current}
+              sub={
+                nextInterview
+                  ? `Next: ${new Date(nextInterview.scheduledAt).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}`
+                  : "Nothing booked yet"
+              }
+              href="/dashboard/candidates?stage=INTERVIEW"
+            />
+            <SummaryCard
+              label="Offers out"
+              value={dashboard.pipeline.offer}
+              sub={`${dashboard.pipeline.hired} hired so far`}
+              href="/dashboard/candidates?stage=OFFER"
+            />
+          </>
+        ) : (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-[118px] animate-pulse rounded-2xl border border-line bg-white" />
+          ))
+        )}
+      </section>
 
-                {/* Completed tasks assigned by me */}
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                    <span className="text-xs font-medium text-[#6B7280] uppercase tracking-wide">
-                      Completed ({tasksAssignedByMe.filter((t) => t.status === "COMPLETED").length})
-                    </span>
-                  </div>
-                  {tasksAssignedByMe.filter((t) => t.status === "COMPLETED").length === 0 ? (
-                    <p className="text-sm text-[#9CA3AF] pl-6">No completed assigned tasks</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {tasksAssignedByMe.filter((t) => t.status === "COMPLETED").map((task) => (
-                        <div
-                          key={task.id}
-                          className="flex items-start gap-3 p-3 rounded-lg border border-[#E5E7EB] opacity-60"
-                        >
-                          <div className="w-5 h-5 rounded border-2 bg-emerald-500 border-emerald-500 text-white flex items-center justify-center flex-shrink-0">
-                            <Check className="w-3 h-3" />
-                          </div>
-                          <div className={clsx("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#DBEAFE] text-[#2563EB]")}>
-                            <ClipboardList className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm text-[#9CA3AF] line-through">{task.title}</p>
-                            {task.description && (
-                              <p className="text-xs text-[#9CA3AF] mt-0.5 line-clamp-2">{task.description}</p>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-3 flex-shrink-0">
-                            {task.assignee && (
-                              <span className="text-xs text-[#9CA3AF]">
-                                Completed by: <span className="font-medium">{task.assignee.fullName}</span>
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-6">
+          {/* Needs your attention */}
+          <section className={card}>
+            <SectionHeader
+              title="Needs your attention"
+              aside={dashboard && <span className="text-[13px] text-ink-muted">{attention.length} {attention.length === 1 ? "item" : "items"}</span>}
+            />
+            {!dashboard ? (
+              <div className="space-y-2">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-14 animate-pulse rounded-xl bg-surface" />
+                ))}
               </div>
-            ) : taskFilter === "completed" && filteredTasks.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-center">
-                <ClipboardList className="w-10 h-10 text-[#9CA3AF] mb-2" />
-                <p className="text-sm text-[#6B7280]">No completed tasks yet</p>
-              </div>
+            ) : attention.length === 0 ? (
+              <p className="rounded-xl bg-surface px-4 py-6 text-center text-[14px] text-ink-muted">
+                You&apos;re all caught up.
+              </p>
             ) : (
-              <>
-                {/* User tasks FIRST */}
-                {filteredTasks.length === 0 && taskFilter === "pending" && (!dashboard?.suggestedTasks || dashboard.suggestedTasks.length === 0) ? (
-                  <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <ClipboardList className="w-10 h-10 text-[#9CA3AF] mb-2" />
-                    <p className="text-sm text-[#6B7280]">No pending tasks</p>
-                  </div>
-                ) : filteredTasks.length === 0 && taskFilter === "all" ? (
-                  <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <ClipboardList className="w-10 h-10 text-[#9CA3AF] mb-2" />
-                    <p className="text-sm text-[#6B7280]">No tasks yet</p>
-                  </div>
-                ) : (
-                  filteredTasks.slice(0, 5).map((task) => {
-                    const dueDate = formatDueDate(task.dueDate);
-                    const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && task.status !== "COMPLETED";
-                    const isCompleted = task.status === "COMPLETED";
-                    const canToggle = canUserToggleTask(task, user?.id || "");
-
-                    return (
-                      <div
-                        key={task.id}
-                        className={clsx(
-                          "flex items-start gap-3 p-3 rounded-lg border border-[#E5E7EB] hover:border-[#D1D5DB] transition-colors",
-                          isCompleted && "opacity-60"
-                        )}
-                      >
-                        <button
-                          onClick={() => canToggle && toggleTaskStatus(task.id, task.status)}
-                          disabled={!canToggle}
-                          className={clsx(
-                            "w-5 h-5 rounded border-2 flex items-center justify-center transition-colors flex-shrink-0 mt-0.5",
-                            isCompleted
-                              ? "bg-primary border-primary text-white"
-                              : canToggle
-                                ? "border-[#D1D5DB] hover:border-primary cursor-pointer"
-                                : "border-[#D1D5DB] opacity-50 cursor-not-allowed"
-                          )}
-                          title={!canToggle ? "Only the assignee can complete this task" : undefined}
-                        >
-                          {isCompleted && <Check className="w-3 h-3" />}
-                        </button>
-
-                        <div
-                          className={clsx(
-                            "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
-                            task.flagged ? "bg-[#FEE2E2] text-[#DC2626]" : "bg-[#DBEAFE] text-[#2563EB]"
-                          )}
-                        >
-                          <ClipboardList className="w-4 h-4" />
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <p className={clsx("text-sm", isCompleted ? "text-[#9CA3AF] line-through" : "text-[#1F2937]")}>
-                            {task.title}
-                          </p>
-                          {task.description && (
-                            <p className={clsx("text-xs mt-0.5 line-clamp-2", isCompleted ? "text-[#9CA3AF]" : "text-[#6B7280]")}>
-                              {task.description}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-3 flex-shrink-0">
-                          {task.flagged && !isCompleted && (
-                            <Flag
-                              className="w-3.5 h-3.5 text-[#EF4444]"
-                              fill="#EF4444"
-                            />
-                          )}
-
-                          {dueDate && !isCompleted && (
-                            <span
-                              className={clsx(
-                                "flex items-center gap-1 text-xs",
-                                isOverdue ? "text-[#EF4444] font-medium" : "text-[#6B7280]"
-                              )}
-                            >
-                              <Calendar className="w-3 h-3" />
-                              {dueDate}
-                            </span>
-                          )}
-
-                          {/* Show "Assigned to" when I created a task for someone else */}
-                          {task.assignee && task.assignee.id !== user?.id && task.createdBy.id === user?.id && (
-                            <span className="text-xs text-[#6B7280]">
-                              Assigned to: <span className="font-medium text-[#374151]">{task.assignee.fullName}</span>
-                            </span>
-                          )}
-
-                          {/* Show "Assigned by" when someone else assigned a task to me */}
-                          {task.assignee?.id === user?.id && task.createdBy.id !== user?.id && (
-                            <span className="text-xs text-[#6B7280]">
-                              Assigned by: <span className="font-medium text-[#374151]">{task.createdBy.fullName}</span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-
-                {filteredTasks.length > 5 && (
-                  <a
-                    href="/tasks"
-                    className="block text-center text-sm text-primary hover:text-primary-hover font-medium py-2"
-                  >
-                    View all {filteredTasks.length} tasks →
-                  </a>
-                )}
-
-                {/* Suggested tasks AFTER user tasks (in pending view only) */}
-                {taskFilter === "pending" && dashboard?.suggestedTasks && dashboard.suggestedTasks.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-[#E5E7EB]">
-                    <SuggestedTasks tasks={dashboard.suggestedTasks} />
-                  </div>
-                )}
-              </>
+              <ul className="divide-y divide-line">
+                {attention.map((item) => (
+                  <li key={item.id}>
+                    <Link href={item.href} className="group flex items-center gap-3 py-3.5">
+                      <span
+                        aria-hidden="true"
+                        className={clsx("h-2 w-2 shrink-0 rounded-full", item.priority === "high" ? "bg-primary" : "bg-[#9a9aa3]")}
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="text-[14.5px] font-medium text-ink">
+                          {item.count} {item.label}
+                        </span>
+                        {item.description && <span className="text-[13px] text-ink-muted">{item.description}</span>}
+                      </span>
+                      <span className="flex items-center gap-1 text-[13.5px] font-medium text-ink-muted group-hover:text-ink">
+                        Open <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
+          </section>
+
+          {/* Pipeline at a glance */}
+          <section className={card}>
+            <SectionHeader
+              title="Pipeline at a glance"
+              aside={
+                <Link href="/dashboard/jobs" className="text-[13.5px] font-medium text-ink-muted hover:text-ink">
+                  All jobs
+                </Link>
+              }
+            />
+            {!jobsData ? (
+              <div className="space-y-4">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-9 animate-pulse rounded-lg bg-surface" />
+                ))}
+              </div>
+            ) : jobs.length === 0 ? (
+              <p className="rounded-xl bg-surface px-4 py-6 text-center text-[14px] text-ink-muted">No open jobs yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-4">
+                {jobs.map((job) => (
+                  <li key={job.id}>
+                    <Link href={`/dashboard/jobs/${job.id}`} className="group flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
+                      <span className="flex min-w-0 flex-col sm:w-[42%]">
+                        <span className="truncate text-[14.5px] font-medium text-ink group-hover:underline">{job.title}</span>
+                        <span className="text-[12.5px] text-ink-muted">{activeTotal(job.pipeline)} in pipeline</span>
+                      </span>
+                      <PipelineBar counts={job.pipeline} className="flex-1" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <PipelineLegend className="mt-5" />
+          </section>
         </div>
 
-        {/* Widgets Grid - Fixed height row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 xl:h-[340px]">
-          {/* Hiring Pipeline - Takes 2 columns on xl */}
-          <div className="xl:col-span-2 h-full">
-            {isLoading ? (
-              <HiringPipelineSkeleton />
+        <div className="flex flex-col gap-6">
+          {/* My tasks */}
+          <section className={card}>
+            <SectionHeader
+              title="My tasks"
+              aside={
+                <button
+                  type="button"
+                  onClick={() => setIsTaskModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-[13.5px] font-medium text-ink-muted hover:text-ink"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add
+                </button>
+              }
+            />
+            {tasksLoading ? (
+              <div className="space-y-2">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-11 animate-pulse rounded-lg bg-surface" />
+                ))}
+              </div>
+            ) : shownTasks.length === 0 ? (
+              <p className="rounded-xl bg-surface px-4 py-6 text-center text-[14px] text-ink-muted">No open tasks.</p>
             ) : (
-              <HiringPipeline stages={pipelineStages} />
+              <ul className="flex flex-col">
+                {shownTasks.map((task) => {
+                  const due = describeDueDate(task.dueDate);
+                  const canToggle = canUserToggleTask(task, user?.id || "");
+                  return (
+                    <li key={task.id}>
+                      <button
+                        type="button"
+                        disabled={!canToggle}
+                        onClick={() => toggleTaskStatus(task.id, task.status)}
+                        className="flex w-full items-start gap-3 rounded-lg px-1 py-2.5 text-left transition-colors hover:bg-surface disabled:cursor-default"
+                        aria-label={`Mark "${task.title}" as done`}
+                      >
+                        <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] border-[#9a9aa3] bg-white">
+                          <Check className="h-3 w-3 text-transparent" />
+                        </span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="text-[14px] text-ink">{task.title}</span>
+                          {due && (
+                            <span className={clsx("text-[12.5px]", due.isOverdue ? "font-medium text-primary-700" : "text-ink-muted")}>
+                              {due.isOverdue ? due.label : `Due ${due.label.toLowerCase()}`}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </div>
+            {openTasks.length > MAX_TASKS_SHOWN && (
+              <Link href="/dashboard/tasks" className="mt-3 inline-block text-[13.5px] font-medium text-ink-muted hover:text-ink">
+                See all {openTasks.length} tasks
+              </Link>
+            )}
+          </section>
 
-          {/* Upcoming Interviews */}
-          <div className="h-full">
-            {isLoading ? (
-              <UpcomingInterviewsSkeleton />
+          {/* Upcoming interviews */}
+          <section className={card}>
+            <SectionHeader title="Upcoming interviews" />
+            {!dashboard ? (
+              <div className="space-y-2">
+                {[0, 1].map((i) => (
+                  <div key={i} className="h-12 animate-pulse rounded-lg bg-surface" />
+                ))}
+              </div>
+            ) : dashboard.upcomingInterviews.length === 0 ? (
+              <p className="rounded-xl bg-surface px-4 py-6 text-center text-[14px] text-ink-muted">No interviews booked.</p>
             ) : (
-              <UpcomingInterviews interviews={dashboard?.upcomingInterviews || []} />
+              <ul className="flex flex-col gap-3">
+                {dashboard.upcomingInterviews.slice(0, MAX_INTERVIEWS_SHOWN).map((iv) => {
+                  const when = new Date(iv.scheduledAt);
+                  return (
+                    <li key={iv.id} className="flex items-center gap-3">
+                      <div className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-surface py-1.5">
+                        <span className="font-mono text-[11px] uppercase text-ink-muted">
+                          {when.toLocaleDateString("en-GB", { weekday: "short" })}
+                        </span>
+                        <span className="text-[13.5px] font-semibold text-ink">
+                          {when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-[14px] font-medium text-ink">{iv.candidateName}</span>
+                        <span className="truncate text-[12.5px] text-ink-muted">{iv.jobTitle}</span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </div>
-
-          {/* Weekly Performance */}
-          <div className="h-full">
-            {isLoading ? (
-              <WeeklyPerformanceSkeleton />
-            ) : (
-              <WeeklyPerformance metrics={performanceMetrics} />
-            )}
-          </div>
-
+          </section>
         </div>
       </div>
 
-      {/* Modals */}
       <TaskCreateModal
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
         onSuccess={() => refreshTasks()}
       />
-
     </div>
   );
 }

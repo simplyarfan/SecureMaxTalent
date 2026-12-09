@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import useSWR from "swr";
+import { describeDueDate } from "@/lib/shared-utils";
 
 const TASKS_POLL_INTERVAL = 10000; // 10 seconds
 
@@ -218,7 +219,7 @@ export function getOverdueTasksCount(tasks: Task[], userId: string): number {
   return tasks.filter(
     (t) =>
       t.dueDate &&
-      new Date(t.dueDate) < new Date() &&
+      describeDueDate(t.dueDate)?.isOverdue &&
       t.status !== "COMPLETED" &&
       t.createdBy.id === userId
   ).length;

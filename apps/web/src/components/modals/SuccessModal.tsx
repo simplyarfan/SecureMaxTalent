@@ -36,21 +36,21 @@ export default function SuccessModal({
   const iconConfig = {
     success: {
       Icon: CheckCircle,
-      bgColor: "bg-[#ECFDF5]",
-      iconColor: "text-[#059669]",
-      ringColor: "ring-[#059669]/20",
+      bgColor: "bg-emerald-50",
+      iconColor: "text-emerald-700",
+      ringColor: "ring-emerald-600/20",
     },
     error: {
       Icon: AlertCircle,
-      bgColor: "bg-[#FEF2F2]",
-      iconColor: "text-[#DC2626]",
-      ringColor: "ring-[#DC2626]/20",
+      bgColor: "bg-primary-50",
+      iconColor: "text-primary-600",
+      ringColor: "ring-primary-600/20",
     },
     info: {
       Icon: Info,
-      bgColor: "bg-[#EFF6FF]",
-      iconColor: "text-[#2563EB]",
-      ringColor: "ring-[#2563EB]/20",
+      bgColor: "bg-blue-50",
+      iconColor: "text-blue-600",
+      ringColor: "ring-blue-600/20",
     },
   };
 
@@ -70,9 +70,9 @@ export default function SuccessModal({
           {/* Close button */}
           <button
             onClick={onClose}
-            className="absolute top-3 right-3 p-1 rounded-full hover:bg-[#F3F4F6] transition-colors"
+            className="absolute top-3 right-3 p-1 rounded-full hover:bg-gray-100 transition-colors"
           >
-            <X className="w-4 h-4 text-[#9CA3AF]" />
+            <X className="w-4 h-4 text-gray-400" />
           </button>
 
           {/* Content */}
@@ -90,25 +90,25 @@ export default function SuccessModal({
             </div>
 
             {/* Title */}
-            <h3 className="text-lg font-semibold text-[#1F2937] mb-2">
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">
               {title}
             </h3>
 
             {/* Message */}
-            <p className="text-sm text-[#6B7280]">
+            <p className="text-sm text-gray-500">
               {message}
             </p>
           </div>
 
           {/* Progress bar for auto-close */}
           {autoCloseDelay > 0 && (
-            <div className="h-1 bg-[#F3F4F6] overflow-hidden">
+            <div className="h-1 bg-gray-100 overflow-hidden">
               <div
                 className={clsx(
                   "h-full",
-                  type === "success" && "bg-[#059669]",
-                  type === "error" && "bg-[#DC2626]",
-                  type === "info" && "bg-[#2563EB]"
+                  type === "success" && "bg-emerald-600",
+                  type === "error" && "bg-primary-600",
+                  type === "info" && "bg-blue-600"
                 )}
                 style={{
                   animation: `shrink ${autoCloseDelay}ms linear forwards`,

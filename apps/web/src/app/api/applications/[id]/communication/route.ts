@@ -32,8 +32,8 @@ export async function GET(
     const { id } = await params;
 
     // Verify application exists
-    const application = await prisma.application.findUnique({
-      where: { id },
+    const application = await prisma.application.findFirst({
+      where: { id, job: { companyId: user.companyId } },
       select: { id: true },
     });
 
@@ -48,7 +48,21 @@ export async function GET(
     const emailLogs = await prisma.emailLog.findMany({
       where: { applicationId: id },
       orderBy: { sentAt: "desc" },
+      include: {
+        sentBy: { select: { id: true, fullName: true, avatarUrl: true } },
+      },
     });
+
+    // Shape each log the way the communication tab reads it
+    const communications = emailLogs.map((log) => ({
+      ...log,
+      type: "sent" as const,
+      isFromCandidate: false,
+      sentFromApp: true,
+      from: log.senderEmail,
+      fromName: log.sentBy?.fullName ?? log.senderEmail,
+      to: log.recipientEmail,
+    }));
 
     // Check if Microsoft Graph is connected for the current user
     const microsoftConnected = user.microsoftConnected ?? false;
@@ -56,7 +70,7 @@ export async function GET(
     return NextResponse.json({
       success: true,
       data: {
-        communications: emailLogs,
+        communications,
         microsoftConnected,
       },
     });
@@ -102,8 +116,8 @@ export async function POST(
     }
 
     // Get application with both candidate and guestApplicant data
-    const application = await prisma.application.findUnique({
-      where: { id: applicationId },
+    const application = await prisma.application.findFirst({
+      where: { id: applicationId, job: { companyId: user.companyId } },
       include: {
         candidate: true,
         guestApplicant: true,

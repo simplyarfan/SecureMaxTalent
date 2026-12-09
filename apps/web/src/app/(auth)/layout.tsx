@@ -1,107 +1,65 @@
-import Image from "next/image";
+// Stage columns for the small pipeline illustration on the sign-in panel
+const STAGES: { label: string; blocks: { h: number; accent?: boolean; dashed?: boolean }[] }[] = [
+  { label: "NEW", blocks: [{ h: 72 }, { h: 40 }, { h: 40 }] },
+  { label: "SCREEN", blocks: [{ h: 56 }, { h: 56 }] },
+  { label: "INTERVIEW", blocks: [{ h: 64, accent: true }, { h: 40 }] },
+  { label: "OFFER", blocks: [{ h: 48 }] },
+  { label: "HIRED", blocks: [{ h: 40, dashed: true }] },
+];
 
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex">
-      {/* Left side - Branding with Image */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary via-[#c45a4a] to-[#8b3a2f] p-12 flex-col justify-between relative overflow-hidden">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <defs>
-              <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="white" strokeWidth="0.5"/>
-              </pattern>
-            </defs>
-            <rect width="100" height="100" fill="url(#grid)" />
-          </svg>
+    <div className="flex min-h-screen flex-wrap bg-white">
+      {/* Dark brand panel */}
+      <section className="relative hidden flex-[1_1_520px] flex-col justify-between gap-12 overflow-hidden bg-ink px-14 py-12 text-white lg:flex">
+        <div className="flex items-center gap-3.5">
+          <img src="/brand/securemax-logo-white.svg" alt="SecureMax" width={184} height={36} className="h-auto w-[184px]" />
+          <span className="border-l border-[#3a3a42] pl-3.5 font-mono text-[12px] uppercase tracking-[0.1em] text-[#9a9aa3]">
+            Talent
+          </span>
         </div>
 
-        {/* Decorative circles */}
-        <div className="absolute -top-20 -right-20 w-80 h-80 bg-white rounded-full opacity-10 blur-3xl" />
-        <div className="absolute -bottom-40 -left-20 w-96 h-96 bg-white rounded-full opacity-10 blur-3xl" />
-
-        {/* Logo - Top */}
-        <div className="relative z-10 flex justify-center mt-8">
-          <div className="bg-white rounded-2xl p-4 shadow-lg">
-            <Image
-              src="/SM_Logo.png"
-              alt="SecureMax Logo"
-              width={140}
-              height={45}
-              className="h-10 w-auto"
-              priority
-            />
-          </div>
+        <div className="flex max-w-[520px] flex-col gap-5">
+          <p className="font-mono text-[12px] uppercase tracking-[0.1em] text-primary-400">Hiring workspace</p>
+          <h1 className="text-[44px] font-semibold leading-[1.04] tracking-tightest xl:text-[52px]">
+            Every candidate, every stage, in one place.
+          </h1>
+          <p className="text-[17px] leading-relaxed text-[#c6c6cd]">
+            Post roles, move people through your pipeline, and keep talent pools warm for the next opening.
+          </p>
         </div>
 
-        {/* Content section - Center */}
-        <div className="relative z-10 text-white space-y-8">
-            <div>
-              <h1 className="text-4xl font-bold mb-4 leading-tight">
-                Streamline Your<br />Hiring Process
-              </h1>
-              <p className="text-xl text-white/80 leading-relaxed">
-                SecureMax ATS helps you find, track, and hire the best talent efficiently with powerful tools and intelligent automation.
-              </p>
+        <div className="grid max-w-[560px] grid-cols-5 gap-2" aria-hidden="true">
+          {STAGES.map((stage) => (
+            <div key={stage.label} className="flex flex-col gap-1.5">
+              <span className="font-mono text-[11px] text-[#9a9aa3]">{stage.label}</span>
+              {stage.blocks.map((block, i) => (
+                <div
+                  key={i}
+                  style={{ height: block.h }}
+                  className={
+                    block.accent
+                      ? "rounded-md bg-primary"
+                      : block.dashed
+                        ? "rounded-md border border-dashed border-[#3a3a42]"
+                        : "rounded-md bg-[#1f1f24]"
+                  }
+                />
+              ))}
             </div>
-
-            {/* Feature highlights */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                </div>
-                <span className="text-white/90">Manage candidates seamlessly</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                  </svg>
-                </div>
-                <span className="text-white/90">Track applications in real-time</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <span className="text-white/90">Schedule interviews effortlessly</span>
-              </div>
-            </div>
+          ))}
         </div>
+      </section>
 
-        {/* Footer - Bottom */}
-        <div className="relative z-10 text-white/60 text-sm text-center">
-          &copy; {new Date().getFullYear()} SecureMax. All rights reserved.
-        </div>
-      </div>
-
-      {/* Right side - Auth Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-gray-50">
-        <div className="w-full max-w-md">
-          {/* Mobile logo */}
-          <div className="lg:hidden mb-8 flex justify-center">
-            <Image
-              src="/SM_Logo.png"
-              alt="SecureMax Logo"
-              width={150}
-              height={50}
-              className="h-12 w-auto"
-              priority
-            />
+      {/* Form */}
+      <section className="flex flex-[1_1_480px] items-center justify-center px-6 py-12">
+        <div className="w-full max-w-[380px]">
+          <div className="mb-10 flex justify-center lg:hidden">
+            <img src="/brand/securemax-logo.svg" alt="SecureMax" width={170} height={33} className="h-auto w-[170px]" />
           </div>
           {children}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

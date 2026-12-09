@@ -5,7 +5,6 @@ import { X, Mail, Loader2, RotateCcw } from "lucide-react";
 import type { Interview } from "./types";
 
 export default function RescheduleInterviewModal({
-  applicationId,
   interview,
   candidateName,
   jobTitle,
@@ -14,7 +13,6 @@ export default function RescheduleInterviewModal({
   isRescheduling,
   setIsRescheduling,
 }: {
-  applicationId: string;
   interview: Interview;
   candidateName: string;
   jobTitle: string;
@@ -24,11 +22,13 @@ export default function RescheduleInterviewModal({
   setIsRescheduling: (value: boolean) => void;
 }) {
   const currentDate = new Date(interview.scheduledAt);
+  // Date and time inputs work in the browser's local time, so build both from local parts
+  const pad = (n: number) => String(n).padStart(2, "0");
   const [scheduledDate, setScheduledDate] = useState(
-    currentDate.toISOString().split("T")[0]
+    `${currentDate.getFullYear()}-${pad(currentDate.getMonth() + 1)}-${pad(currentDate.getDate())}`
   );
   const [scheduledTime, setScheduledTime] = useState(
-    currentDate.toTimeString().slice(0, 5)
+    `${pad(currentDate.getHours())}:${pad(currentDate.getMinutes())}`
   );
   const [durationMinutes, setDurationMinutes] = useState(interview.durationMinutes);
   const [location, setLocation] = useState(interview.location || "");
@@ -70,7 +70,7 @@ export default function RescheduleInterviewModal({
 
     try {
       const res = await fetch(
-        `/api/applications/${applicationId}/interviews/${interview.id}`,
+        `/api/interviews/${interview.id}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -101,7 +101,8 @@ export default function RescheduleInterviewModal({
     }
   };
 
-  const today = new Date().toISOString().split("T")[0];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
   const interviewTypeLabels: Record<string, string> = {
     VIDEO: "Video Call",
@@ -256,7 +257,7 @@ export default function RescheduleInterviewModal({
             <button
               type="button"
               onClick={() => setShowCcBcc(!showCcBcc)}
-              className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
+              className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
             >
               {showCcBcc ? "Hide" : "Add"} CC/BCC
             </button>

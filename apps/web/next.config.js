@@ -66,7 +66,7 @@ const nextConfig = {
   },
 
   // Prevent webpack from bundling native Node.js modules (Neon WebSocket adapter)
-  serverExternalPackages: ["ws", "bufferutil", "utf-8-validate", "@neondatabase/serverless", "pdfjs-dist"],
+  serverExternalPackages: ["ws", "bufferutil", "utf-8-validate", "@neondatabase/serverless"],
 
   // Enable experimental features for performance
   experimental: {

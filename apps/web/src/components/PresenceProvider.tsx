@@ -6,10 +6,17 @@ import { useUser } from "@/contexts/UserContext";
 
 interface PresenceContextType {
   onlineUserIds: string[];
+  /** False when Pusher isn't configured, so the UI can hide online status. */
+  presenceEnabled: boolean;
 }
+
+const PRESENCE_ENABLED = Boolean(
+  process.env.NEXT_PUBLIC_PUSHER_KEY && process.env.NEXT_PUBLIC_PUSHER_CLUSTER
+);
 
 const PresenceContext = createContext<PresenceContextType>({
   onlineUserIds: [],
+  presenceEnabled: PRESENCE_ENABLED,
 });
 
 /**
@@ -24,8 +31,14 @@ export function PresenceProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated
   );
 
+  // The signed-in user is always online, even before the channel connects.
+  const ids =
+    user?.id && !onlineUserIds.includes(user.id)
+      ? [...onlineUserIds, user.id]
+      : onlineUserIds;
+
   return (
-    <PresenceContext.Provider value={{ onlineUserIds }}>
+    <PresenceContext.Provider value={{ onlineUserIds: ids, presenceEnabled: PRESENCE_ENABLED }}>
       {children}
     </PresenceContext.Provider>
   );

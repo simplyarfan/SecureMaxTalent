@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { invalidateCandidateLists } from "@/lib/redis";
+import { deleteTeamsMeeting } from "@/lib/microsoft-graph";
+import { removeInterviewFromCalendar } from "@/lib/interview-service";
 
 // POST /api/applications/[id]/reject - Reject application (NO automatic email)
 // This only updates the status. Sending rejection email is a SEPARATE action.
@@ -44,7 +47,7 @@ export async function POST(
       },
     });
 
-    if (!application) {
+    if (!application || application.job.companyId !== user.companyId) {
       return NextResponse.json(
         { success: false, error: "Application not found" },
         { status: 404 }
@@ -84,7 +87,7 @@ export async function POST(
         applicationId,
         status: "SCHEDULED",
       },
-      select: { id: true },
+      select: { id: true, interviewerId: true, meetingId: true, calendarEventId: true },
     });
 
     if (scheduledInterviews.length > 0) {
@@ -116,6 +119,17 @@ export async function POST(
         })),
       });
 
+      // Clear the interviewers' Teams meetings and Outlook events (best effort, no emails)
+      await Promise.all(
+        scheduledInterviews.map(async (interview) => {
+          if (interview.meetingId) {
+            await deleteTeamsMeeting(interview.interviewerId, interview.meetingId);
+          }
+          if (interview.calendarEventId) {
+            await removeInterviewFromCalendar(interview.interviewerId, interview.calendarEventId);
+          }
+        })
+      );
     }
 
     // STEP 3: Create activity record for rejection
@@ -136,6 +150,8 @@ export async function POST(
         },
       },
     });
+
+    invalidateCandidateLists(user.companyId).catch(() => {});
 
     return NextResponse.json({
       success: true,

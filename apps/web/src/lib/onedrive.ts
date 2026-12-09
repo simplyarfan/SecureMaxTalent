@@ -26,6 +26,7 @@ export {
   getRootFolder,
   generateVisitorId,
   isOneDriveConfigured,
+  isStorageConfigured,
   // Types
   type UploadResult,
   type FileInfo,

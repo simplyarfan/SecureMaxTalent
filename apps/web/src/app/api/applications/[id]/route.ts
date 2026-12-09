@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { calculatePercentile } from "@/lib/ai-match-scorer";
+import { invalidateCandidateLists, invalidateJobCaches } from "@/lib/redis";
+import { notifyApplicationStatusChange } from "@/lib/notifications";
 import type { ApplicationStatus } from "@prisma/client";
+
+// Applications still moving through a pipeline
+const OPEN_STATUSES: ApplicationStatus[] = ["NEW", "SCREENING", "INTERVIEW", "OFFER"];
 
 // GET /api/applications/[id] - Get application by ID (supports both guest and registered candidates)
 export async function GET(
@@ -92,7 +96,6 @@ export async function GET(
             createdAt: true,
           },
         },
-        aiMatchScore: true,
         interviews: {
           orderBy: { scheduledAt: "desc" },
           include: {
@@ -250,25 +253,14 @@ export async function GET(
       (doc) => doc.documentType === "CV"
     );
     const resumeUrl = isLegacyGuest
-      ? cvDocument?.downloadUrl || cvDocument?.webUrl || application.guestApplicant?.cvFileUrl || null
+      ? (cvDocument ? `/api/files/${cvDocument.id}?view=true` : application.guestApplicant?.cvFileUrl || null)
       : application.candidate?.resumeUrl || null;
-
-    // Calculate percentile ranking if we have a score
-    let percentile: number | null = null;
-    if (application.aiMatchScore?.overallScore) {
-      percentile = await calculatePercentile(
-        prisma,
-        application.job.id,
-        application.aiMatchScore.overallScore
-      );
-    }
 
     return NextResponse.json({
       success: true,
       data: {
         id: application.id,
         status: application.status,
-        matchScore: application.aiMatchScore?.overallScore || null,
         source: application.source,
         appliedAt: application.createdAt,
         createdAt: application.createdAt,
@@ -292,9 +284,6 @@ export async function GET(
         guestApplicant: application.guestApplicant,
         attachments: application.attachments,
         documents: application.documents,
-        aiMatchScore: application.aiMatchScore
-          ? { ...application.aiMatchScore, percentile }
-          : null,
         interviews: application.interviews,
         notes: application.notes,
         emailLogs: application.emailLogs,
@@ -366,7 +355,7 @@ export async function PATCH(
     // Verify company isolation - user can only update applications for their company's jobs
     const application = await prisma.application.findUnique({
       where: { id },
-      select: { job: { select: { companyId: true } } },
+      select: { status: true, jobId: true, candidateId: true, job: { select: { companyId: true } } },
     });
 
     if (!application) {
@@ -386,35 +375,101 @@ export async function PATCH(
     // Build update data - include rejection fields when status is REJECTED
     interface ApplicationUpdateData {
       status: ApplicationStatus;
-      rejectedAt?: Date;
-      rejectedAtStage?: string;
+      rejectedAt?: Date | null;
+      rejectedAtStage?: string | null;
     }
     const updateData: ApplicationUpdateData = { status: nextStatus };
     if (nextStatus === "REJECTED") {
       updateData.rejectedAt = new Date();
-      if (rejectedAtStage) {
+      // Record the stage the candidate reached. Only pipeline stages are valid;
+      // otherwise fall back to the stage they were in before rejection.
+      const pipelineStages = ["NEW", "SCREENING", "INTERVIEW", "OFFER"];
+      if (typeof rejectedAtStage === "string" && pipelineStages.includes(rejectedAtStage)) {
         updateData.rejectedAtStage = rejectedAtStage;
+      } else if (pipelineStages.includes(application.status)) {
+        updateData.rejectedAtStage = application.status;
       }
+    } else if (application.status === "REJECTED") {
+      // Reopened: clear the old rejection so the timeline reads correctly
+      updateData.rejectedAt = null;
+      updateData.rejectedAtStage = null;
     }
 
-    // Update application
-    const updatedApplication = await prisma.application.update({
-      where: { id },
-      data: updateData,
+    // Update the application and record who changed it, together
+    let closedJobIds: string[] = [];
+    const updatedApplication = await prisma.$transaction(async (tx) => {
+      const updated = await tx.application.update({
+        where: { id },
+        data: updateData,
+      });
+
+      await tx.activity.create({
+        data: {
+          applicationId: id,
+          userId: user.id,
+          action: `STATUS_CHANGED_TO_${nextStatus}`,
+          entityType: "APPLICATION",
+          entityId: id,
+          metadata: {
+            oldStatus: application.status,
+            newStatus: nextStatus,
+          },
+        },
+      });
+
+      // Hiring someone closes their other open applications and marks them hired
+      if (nextStatus === "HIRED" && application.status !== "HIRED" && application.candidateId) {
+        const now = new Date();
+        await tx.candidate.update({
+          where: { id: application.candidateId },
+          data: { isHired: true, hiredAt: now, hiredJobId: application.jobId },
+        });
+
+        const others = await tx.application.findMany({
+          where: {
+            candidateId: application.candidateId,
+            id: { not: id },
+            status: { in: OPEN_STATUSES },
+          },
+          select: { id: true, status: true, jobId: true },
+        });
+
+        if (others.length > 0) {
+          await tx.application.updateMany({
+            where: { id: { in: others.map((o) => o.id) } },
+            data: { status: "HIRED_ELSEWHERE", hiredElsewhereAt: now },
+          });
+          await tx.activity.createMany({
+            data: others.map((o) => ({
+              applicationId: o.id,
+              userId: user.id,
+              action: "STATUS_CHANGED_TO_HIRED_ELSEWHERE",
+              entityType: "APPLICATION",
+              entityId: o.id,
+              metadata: { oldStatus: o.status, newStatus: "HIRED_ELSEWHERE", hiredForJobId: application.jobId },
+            })),
+          });
+        }
+        closedJobIds = others.map((o) => o.jobId);
+      }
+
+      return updated;
     });
 
-    // Create activity record for status change
-    await prisma.activity.create({
-      data: {
-        applicationId: id,
-        action: `STATUS_CHANGED_TO_${status}`,
-        entityType: "APPLICATION",
-        entityId: id,
-        metadata: {
-          newStatus: nextStatus,
-        },
-      },
-    });
+    // Job boards and counts for every job that changed
+    invalidateJobCaches(user.companyId, application.jobId, ...closedJobIds).catch(() => {});
+
+    // Let the candidate see the update in their portal (non-blocking)
+    if (application.status !== nextStatus) {
+      after(() =>
+        notifyApplicationStatusChange(id, nextStatus).catch((err) =>
+          console.error("Candidate notification failed:", err)
+        )
+      );
+    }
+
+    // Stage filters and counts on the candidates list depend on this
+    invalidateCandidateLists(user.companyId).catch(() => {});
 
     return NextResponse.json({
       success: true,

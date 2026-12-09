@@ -1,5 +1,6 @@
-import prisma from "@/lib/db";
 import { NotificationType, Prisma } from "@prisma/client";
+import prisma from "@/lib/db";
+import { COMPANY_TIMEZONE } from "@/lib/interview-service";
 
 // Candidate portal notification types - mapped to Prisma NotificationType enum
 export type CandidateNotificationType =
@@ -83,102 +84,6 @@ export async function createNotificationsForUsers(
 }
 
 // ==========================================
-// Application Notifications (Dashboard Users)
-// ==========================================
-
-export async function notifyNewApplication({
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  notifyUserIds,
-}: {
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  notifyUserIds: string[];
-}) {
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "APPLICATION_RECEIVED",
-    title: "New Application",
-    message: `${candidateName} applied for ${jobTitle}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
-    metadata: { applicationId, candidateName, jobTitle, jobId },
-  });
-}
-
-export async function notifyStatusChanged({
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  oldStatus,
-  newStatus,
-  notifyUserIds,
-}: {
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  oldStatus: string;
-  newStatus: string;
-  notifyUserIds: string[];
-}) {
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "STATUS_CHANGED",
-    title: "Application Status Updated",
-    message: `${candidateName}'s status changed from ${oldStatus} to ${newStatus}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
-    metadata: { applicationId, candidateName, jobTitle, jobId, oldStatus, newStatus },
-  });
-}
-
-export async function notifyCandidateRejected({
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  notifyUserIds,
-}: {
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  notifyUserIds: string[];
-}) {
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "CANDIDATE_REJECTED",
-    title: "Candidate Rejected",
-    message: `${candidateName} was rejected for ${jobTitle}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
-    metadata: { applicationId, candidateName, jobTitle, jobId },
-  });
-}
-
-export async function notifyCandidateHired({
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  notifyUserIds,
-}: {
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  notifyUserIds: string[];
-}) {
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "CANDIDATE_HIRED",
-    title: "Candidate Hired",
-    message: `${candidateName} was hired for ${jobTitle}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
-    metadata: { applicationId, candidateName, jobTitle, jobId },
-  });
-}
-
-// ==========================================
 // Interview Notifications (Dashboard Users)
 // ==========================================
 
@@ -202,6 +107,7 @@ export async function notifyInterviewScheduled({
   notifyUserIds: string[];
 }) {
   const formattedDate = scheduledAt.toLocaleDateString("en-US", {
+    timeZone: COMPANY_TIMEZONE,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -211,70 +117,10 @@ export async function notifyInterviewScheduled({
 
   return createNotificationsForUsers(notifyUserIds, {
     type: "INTERVIEW_SCHEDULED",
-    title: "Interview Scheduled",
+    title: "Interview scheduled",
     message: `Interview with ${candidateName} scheduled for ${formattedDate}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: { interviewId, applicationId, candidateName, jobTitle, jobId, scheduledAt: scheduledAt.toISOString(), interviewerName },
-  });
-}
-
-export async function notifyInterviewReminder({
-  interviewId,
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  scheduledAt,
-  notifyUserIds,
-}: {
-  interviewId: string;
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  scheduledAt: Date;
-  notifyUserIds: string[];
-}) {
-  const formattedTime = scheduledAt.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "INTERVIEW_REMINDER",
-    title: "Interview Reminder",
-    message: `Interview with ${candidateName} starts at ${formattedTime}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
-    metadata: { interviewId, applicationId, candidateName, jobTitle, jobId, scheduledAt: scheduledAt.toISOString() },
-  });
-}
-
-export async function notifyInterviewCompleted({
-  interviewId,
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  interviewerName,
-  rating,
-  notifyUserIds,
-}: {
-  interviewId: string;
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  interviewerName: string;
-  rating?: number;
-  notifyUserIds: string[];
-}) {
-  const ratingText = rating ? ` (Rating: ${rating}/5)` : "";
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "INTERVIEW_COMPLETED",
-    title: "Interview Completed",
-    message: `${interviewerName} completed interview with ${candidateName}${ratingText}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
-    metadata: { interviewId, applicationId, candidateName, jobTitle, jobId, interviewerName, rating },
   });
 }
 
@@ -298,6 +144,7 @@ export async function notifyInterviewCancelled({
   notifyUserIds: string[];
 }) {
   const formattedDate = scheduledAt.toLocaleDateString("en-US", {
+    timeZone: COMPANY_TIMEZONE,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -305,9 +152,9 @@ export async function notifyInterviewCancelled({
 
   return createNotificationsForUsers(notifyUserIds, {
     type: "INTERVIEW_CANCELLED",
-    title: "Interview Cancelled",
+    title: "Interview cancelled",
     message: `Interview with ${candidateName} on ${formattedDate} was cancelled by ${cancelledBy}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: { interviewId, applicationId, candidateName, jobTitle, jobId, scheduledAt: scheduledAt.toISOString(), cancelledBy },
   });
 }
@@ -332,6 +179,7 @@ export async function notifyInterviewRescheduled({
   notifyUserIds: string[];
 }) {
   const formattedNewDate = newScheduledAt.toLocaleDateString("en-US", {
+    timeZone: COMPANY_TIMEZONE,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -341,9 +189,9 @@ export async function notifyInterviewRescheduled({
 
   return createNotificationsForUsers(notifyUserIds, {
     type: "INTERVIEW_RESCHEDULED",
-    title: "Interview Rescheduled",
+    title: "Interview rescheduled",
     message: `Interview with ${candidateName} rescheduled to ${formattedNewDate}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants`,
+    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: {
       interviewId,
       applicationId,
@@ -384,348 +232,12 @@ export async function notifyEmailReceived({
 }) {
   return createNotificationsForUsers(notifyUserIds, {
     type: "EMAIL_RECEIVED",
-    title: "Email Reply Received",
+    title: "Email reply received",
     message: `${candidateName} replied: "${subject.substring(0, 50)}${subject.length > 50 ? "..." : ""}"`,
     actionUrl: applicationId && jobId
-      ? `/dashboard/jobs/${jobId}/applicants`
+      ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
       : `/dashboard/candidates/${candidateId}`,
     metadata: { candidateId, candidateName, subject, applicationId, jobId },
-  });
-}
-
-// ==========================================
-// Task Notifications (Dashboard Users)
-// ==========================================
-
-export async function notifyTaskAssigned({
-  taskId,
-  taskTitle,
-  assignedToId,
-  assignedByName,
-  dueDate,
-  applicationId,
-  candidateName,
-}: {
-  taskId: string;
-  taskTitle: string;
-  assignedToId: string;
-  assignedByName: string;
-  dueDate?: Date;
-  applicationId?: string;
-  candidateName?: string;
-}) {
-  const dueDateText = dueDate
-    ? ` due ${dueDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-    : "";
-  const contextText = candidateName ? ` (${candidateName})` : "";
-
-  return createNotification({
-    userId: assignedToId,
-    type: "TASK_ASSIGNED",
-    title: "Task Assigned",
-    message: `${assignedByName} assigned you: "${taskTitle}"${contextText}${dueDateText}`,
-    actionUrl: "/dashboard/tasks",
-    metadata: { taskId, taskTitle, assignedByName, dueDate: dueDate?.toISOString(), applicationId, candidateName },
-  });
-}
-
-export async function notifyTaskDueSoon({
-  taskId,
-  taskTitle,
-  assignedToId,
-  dueDate,
-  applicationId,
-  candidateName,
-}: {
-  taskId: string;
-  taskTitle: string;
-  assignedToId: string;
-  dueDate: Date;
-  applicationId?: string;
-  candidateName?: string;
-}) {
-  const formattedDate = dueDate.toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  const contextText = candidateName ? ` (${candidateName})` : "";
-
-  return createNotification({
-    userId: assignedToId,
-    type: "TASK_DUE",
-    title: "Task Due Soon",
-    message: `"${taskTitle}"${contextText} is due ${formattedDate}`,
-    actionUrl: "/dashboard/tasks",
-    metadata: { taskId, taskTitle, dueDate: dueDate.toISOString(), applicationId, candidateName },
-  });
-}
-
-// ==========================================
-// Approval Notifications (Dashboard Users)
-// ==========================================
-
-export async function notifyApprovalRequired({
-  entityType,
-  entityId,
-  entityTitle,
-  requestedByName,
-  approverId,
-  jobId,
-  applicationId,
-}: {
-  entityType: "job" | "offer" | "requisition";
-  entityId: string;
-  entityTitle: string;
-  requestedByName: string;
-  approverId: string;
-  jobId?: string;
-  applicationId?: string;
-}) {
-  const typeLabel = entityType === "job" ? "Job Posting" : entityType === "offer" ? "Offer" : "Requisition";
-  const actionUrl = entityType === "job"
-    ? `/dashboard/jobs/${entityId}`
-    : jobId && applicationId
-      ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
-      : "/dashboard/approvals";
-
-  return createNotification({
-    userId: approverId,
-    type: "APPROVAL_REQUIRED",
-    title: "Approval Required",
-    message: `${requestedByName} requested approval for ${typeLabel}: "${entityTitle}"`,
-    actionUrl,
-    metadata: { entityType, entityId, entityTitle, requestedByName, jobId, applicationId },
-  });
-}
-
-export async function notifyApprovalGranted({
-  entityType,
-  entityId,
-  entityTitle,
-  approvedByName,
-  requestedById,
-  jobId,
-  applicationId,
-}: {
-  entityType: "job" | "offer" | "requisition";
-  entityId: string;
-  entityTitle: string;
-  approvedByName: string;
-  requestedById: string;
-  jobId?: string;
-  applicationId?: string;
-}) {
-  const typeLabel = entityType === "job" ? "Job Posting" : entityType === "offer" ? "Offer" : "Requisition";
-  const actionUrl = entityType === "job"
-    ? `/dashboard/jobs/${entityId}`
-    : jobId && applicationId
-      ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
-      : "/dashboard";
-
-  return createNotification({
-    userId: requestedById,
-    type: "APPROVAL_GRANTED",
-    title: "Approval Granted",
-    message: `${approvedByName} approved your ${typeLabel}: "${entityTitle}"`,
-    actionUrl,
-    metadata: { entityType, entityId, entityTitle, approvedByName, jobId, applicationId },
-  });
-}
-
-export async function notifyApprovalRejected({
-  entityType,
-  entityId,
-  entityTitle,
-  rejectedByName,
-  requestedById,
-  reason,
-  jobId,
-  applicationId,
-}: {
-  entityType: "job" | "offer" | "requisition";
-  entityId: string;
-  entityTitle: string;
-  rejectedByName: string;
-  requestedById: string;
-  reason?: string;
-  jobId?: string;
-  applicationId?: string;
-}) {
-  const typeLabel = entityType === "job" ? "Job Posting" : entityType === "offer" ? "Offer" : "Requisition";
-  const reasonText = reason ? `: "${reason.substring(0, 50)}${reason.length > 50 ? "..." : ""}"` : "";
-  const actionUrl = entityType === "job"
-    ? `/dashboard/jobs/${entityId}`
-    : jobId && applicationId
-      ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
-      : "/dashboard";
-
-  return createNotification({
-    userId: requestedById,
-    type: "APPROVAL_REJECTED",
-    title: "Approval Rejected",
-    message: `${rejectedByName} rejected your ${typeLabel}: "${entityTitle}"${reasonText}`,
-    actionUrl,
-    metadata: { entityType, entityId, entityTitle, rejectedByName, reason, jobId, applicationId },
-  });
-}
-
-// ==========================================
-// Offer Notifications (Dashboard Users)
-// ==========================================
-
-export async function notifyOfferExtended({
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  extendedByName,
-  notifyUserIds,
-}: {
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  extendedByName: string;
-  notifyUserIds: string[];
-}) {
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "OFFER_EXTENDED",
-    title: "Offer Extended",
-    message: `${extendedByName} extended an offer to ${candidateName} for ${jobTitle}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
-    metadata: { applicationId, candidateName, jobTitle, jobId, extendedByName },
-  });
-}
-
-export async function notifyOfferAccepted({
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  notifyUserIds,
-}: {
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  notifyUserIds: string[];
-}) {
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "OFFER_ACCEPTED",
-    title: "Offer Accepted",
-    message: `${candidateName} accepted the offer for ${jobTitle}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
-    metadata: { applicationId, candidateName, jobTitle, jobId },
-  });
-}
-
-export async function notifyOfferDeclined({
-  applicationId,
-  candidateName,
-  jobTitle,
-  jobId,
-  reason,
-  notifyUserIds,
-}: {
-  applicationId: string;
-  candidateName: string;
-  jobTitle: string;
-  jobId: string;
-  reason?: string;
-  notifyUserIds: string[];
-}) {
-  const reasonText = reason ? ` - Reason: "${reason.substring(0, 40)}${reason.length > 40 ? "..." : ""}"` : "";
-
-  return createNotificationsForUsers(notifyUserIds, {
-    type: "OFFER_DECLINED",
-    title: "Offer Declined",
-    message: `${candidateName} declined the offer for ${jobTitle}${reasonText}`,
-    actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
-    metadata: { applicationId, candidateName, jobTitle, jobId, reason },
-  });
-}
-
-// ==========================================
-// Mention Notifications (Dashboard Users)
-// ==========================================
-
-export async function notifyMention({
-  mentionedUserId,
-  mentionedByName,
-  context,
-  contextType,
-  candidateName,
-  jobTitle,
-  jobId,
-  applicationId,
-  noteId,
-}: {
-  mentionedUserId: string;
-  mentionedByName: string;
-  context: string;
-  contextType: "note" | "comment" | "message";
-  candidateName?: string;
-  jobTitle?: string;
-  jobId?: string;
-  applicationId?: string;
-  noteId?: string;
-}) {
-  const contextLabel = contextType === "note" ? "a note" : contextType === "comment" ? "a comment" : "a message";
-  const candidateContext = candidateName ? ` on ${candidateName}'s application` : "";
-  const preview = context.substring(0, 60) + (context.length > 60 ? "..." : "");
-
-  const actionUrl = jobId && applicationId
-    ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
-    : "/dashboard";
-
-  return createNotification({
-    userId: mentionedUserId,
-    type: "MENTION",
-    title: "You were mentioned",
-    message: `${mentionedByName} mentioned you in ${contextLabel}${candidateContext}: "${preview}"`,
-    actionUrl,
-    metadata: { mentionedByName, context, contextType, candidateName, jobTitle, jobId, applicationId, noteId },
-  });
-}
-
-// ==========================================
-// Message Notifications (Dashboard Users)
-// ==========================================
-
-export async function notifyNewMessage({
-  recipientUserId,
-  senderName,
-  messagePreview,
-  candidateName,
-  jobTitle,
-  jobId,
-  applicationId,
-}: {
-  recipientUserId: string;
-  senderName: string;
-  messagePreview: string;
-  candidateName?: string;
-  jobTitle?: string;
-  jobId?: string;
-  applicationId?: string;
-}) {
-  const preview = messagePreview.substring(0, 60) + (messagePreview.length > 60 ? "..." : "");
-  const candidateContext = candidateName ? ` about ${candidateName}` : "";
-
-  const actionUrl = jobId && applicationId
-    ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
-    : "/dashboard/messages";
-
-  return createNotification({
-    userId: recipientUserId,
-    type: "NEW_MESSAGE",
-    title: "New Message",
-    message: `${senderName} sent a message${candidateContext}: "${preview}"`,
-    actionUrl,
-    metadata: { senderName, messagePreview, candidateName, jobTitle, jobId, applicationId },
   });
 }
 
@@ -746,7 +258,7 @@ export async function notifyJobPublished({
 }) {
   return createNotificationsForUsers(notifyUserIds, {
     type: "JOB_PUBLISHED",
-    title: "Job Published",
+    title: "Job published",
     message: `${publishedByName} published "${jobTitle}"`,
     actionUrl: `/dashboard/jobs/${jobId}`,
     metadata: { jobId, jobTitle, publishedByName },
@@ -766,7 +278,7 @@ export async function notifyJobClosed({
 }) {
   return createNotificationsForUsers(notifyUserIds, {
     type: "JOB_CLOSED",
-    title: "Job Closed",
+    title: "Job closed",
     message: `${closedByName} closed "${jobTitle}"`,
     actionUrl: `/dashboard/jobs/${jobId}`,
     metadata: { jobId, jobTitle, closedByName },
@@ -803,17 +315,6 @@ export async function getAllRecruiters(companyId: string) {
     select: { id: true },
   });
   return users.map((u) => u.id);
-}
-
-/**
- * Get the job creator for a specific job
- */
-export async function getJobCreator(jobId: string) {
-  const job = await prisma.job.findUnique({
-    where: { id: jobId },
-    select: { createdById: true },
-  });
-  return job?.createdById;
 }
 
 /**
@@ -919,23 +420,13 @@ export async function notifyApplicationStatusChange(
   let notification: CreateNotificationParams | null = null;
 
   switch (newStatus) {
-    case "REVIEWING":
+    case "SCREENING":
       notification = {
         candidateId: candidate.id,
         type: "APPLICATION_STATUS_UPDATE",
-        title: "Application Under Review",
+        title: "Application under review",
         message: `Your application for ${jobTitle} at ${companyName} is now being reviewed by the hiring team.`,
-        actionUrl: `/portal/applications/${applicationId}`,
-      };
-      break;
-
-    case "SHORTLISTED":
-      notification = {
-        candidateId: candidate.id,
-        type: "APPLICATION_STATUS_UPDATE",
-        title: "You've Been Shortlisted!",
-        message: `Great news! You've been shortlisted for the ${jobTitle} position at ${companyName}.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        actionUrl: "/portal",
       };
       break;
 
@@ -943,11 +434,11 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "INTERVIEW_INVITATION",
-        title: "Interview Scheduled",
+        title: "Interview scheduled",
         message: additionalInfo?.interviewDate
           ? `An interview has been scheduled for your ${jobTitle} application at ${companyName}.`
           : `You've been selected for an interview for the ${jobTitle} position at ${companyName}. You'll receive scheduling details soon.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        actionUrl: "/portal",
         metadata: additionalInfo?.interviewDate
           ? { interviewDate: additionalInfo.interviewDate.toISOString() }
           : undefined,
@@ -958,9 +449,9 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "OFFER_RECEIVED",
-        title: "Offer Extended!",
-        message: `Congratulations! ${companyName} has extended an offer for the ${jobTitle} position. Please review the offer details.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        title: "Offer extended",
+        message: `Congratulations! ${companyName} would like to offer you the ${jobTitle} position. The team will contact you with the details.`,
+        actionUrl: "/portal",
       };
       break;
 
@@ -968,9 +459,9 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "APPLICATION_STATUS_UPDATE",
-        title: "Welcome Aboard!",
-        message: `Congratulations! You've been officially hired for the ${jobTitle} position at ${companyName}. Your onboarding process will begin soon.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        title: "Welcome aboard",
+        message: `You've been hired for the ${jobTitle} position at ${companyName}. The team will be in touch about your first days.`,
+        actionUrl: "/portal",
       };
       break;
 
@@ -978,16 +469,13 @@ export async function notifyApplicationStatusChange(
       notification = {
         candidateId: candidate.id,
         type: "APPLICATION_REJECTED",
-        title: "Application Update",
+        title: "Application update",
         message: `Thank you for your interest in the ${jobTitle} position at ${companyName}. Unfortunately, we've decided to move forward with other candidates.`,
-        actionUrl: `/portal/applications/${applicationId}`,
+        actionUrl: "/portal",
         metadata: additionalInfo?.notes ? { rejectionNote: additionalInfo.notes } : undefined,
       };
       break;
 
-    case "HIRED_ELSEWHERE":
-      // No notification needed - this is an internal status
-      break;
   }
 
   if (notification) {
@@ -995,53 +483,4 @@ export async function notifyApplicationStatusChange(
   }
 
   return null;
-}
-
-/**
- * Create notification when onboarding starts
- */
-export async function notifyOnboardingStarted(employeeId: string) {
-  const employee = await prisma.employee.findUnique({
-    where: { id: employeeId },
-    include: {
-      candidate: true,
-    },
-  });
-
-  if (!employee?.candidate || !employee.candidateId) return null;
-
-  return createCandidateNotification({
-    candidateId: employee.candidateId,
-    type: "ONBOARDING_STARTED",
-    title: "Onboarding Started",
-    message: `Welcome to the team! Your onboarding process has begun. Please complete your onboarding tasks.`,
-    actionUrl: "/portal/onboarding",
-    metadata: {
-      employeeId: employee.id,
-      employeeNumber: employee.employeeId,
-    },
-  });
-}
-
-/**
- * Create notification for document request
- */
-export async function notifyDocumentRequested(
-  candidateId: string,
-  documentType: string,
-  dueDate?: Date
-) {
-  return createCandidateNotification({
-    candidateId,
-    type: "DOCUMENT_REQUESTED",
-    title: "Document Required",
-    message: dueDate
-      ? `Please upload your ${documentType} by ${dueDate.toLocaleDateString()}.`
-      : `Please upload your ${documentType} at your earliest convenience.`,
-    actionUrl: "/portal/documents",
-    metadata: {
-      documentType,
-      dueDate: dueDate?.toISOString(),
-    },
-  });
 }

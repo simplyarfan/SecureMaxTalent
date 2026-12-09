@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { X, FileText, Upload, Loader2 } from "lucide-react";
+import { ATTACHMENT_ACCEPT, ATTACHMENT_TYPES_LABEL, attachmentError } from "@/lib/attachment-types";
 
 export default function AttachmentUploadModal({
   applicationId,
@@ -21,17 +22,14 @@ export default function AttachmentUploadModal({
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.type !== "application/pdf") {
-        setError("Only PDF files are allowed");
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        setError("File size must be less than 10MB");
+      const problem = attachmentError(file);
+      if (problem) {
+        setError(problem);
         return;
       }
       setSelectedFile(file);
       if (!displayName) {
-        setDisplayName(file.name.replace(/\.pdf$/i, ""));
+        setDisplayName(file.name.replace(/\.[^.]+$/, ""));
       }
       setError(null);
     }
@@ -91,12 +89,12 @@ export default function AttachmentUploadModal({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Select PDF File <span className="text-red-500">*</span>
+              Select file <span className="text-red-500">*</span>
             </label>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,application/pdf"
+              accept={ATTACHMENT_ACCEPT}
               onChange={handleFileSelect}
               className="hidden"
             />
@@ -116,8 +114,8 @@ export default function AttachmentUploadModal({
               ) : (
                 <>
                   <Upload className="w-8 h-8 text-gray-400" />
-                  <span className="text-sm text-gray-600">Click to select a PDF file</span>
-                  <span className="text-xs text-gray-400">Max file size: 10MB</span>
+                  <span className="text-sm text-gray-600">Click to select a file</span>
+                  <span className="text-xs text-gray-400">{ATTACHMENT_TYPES_LABEL}, up to 10MB</span>
                 </>
               )}
             </button>
@@ -151,7 +149,7 @@ export default function AttachmentUploadModal({
           <button
             onClick={handleUpload}
             disabled={!selectedFile || !displayName.trim() || isUploading}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 bg-ink text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {isUploading ? (
               <>

@@ -119,7 +119,7 @@ export async function getCurrentAccount() {
       avatarUrl: true,
       isEmailVerified: true,
       createdAt: true,
-      // Profile fields from CV parsing
+      // Profile fields
       location: true,
       linkedinUrl: true,
       portfolioUrl: true,

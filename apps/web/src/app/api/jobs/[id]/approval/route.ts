@@ -1,493 +1,278 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { cacheDelete, invalidateJobCaches, CACHE_KEYS } from "@/lib/redis";
+import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
+import type { Job, Prisma } from "@prisma/client";
 
-// GET /api/jobs/[id]/approval - Get approval status for a job with comments
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+type RouteParams = { params: Promise<{ id: string }> };
+
+type ApprovalAction =
+  | "submit"
+  | "publish"
+  | "approve"
+  | "reject"
+  | "request_info"
+  | "provide_info"
+  | "resubmit";
+
+const APPROVER_ACTIONS: ApprovalAction[] = ["publish", "approve", "reject", "request_info"];
+const ALL_ACTIONS: ApprovalAction[] = [...APPROVER_ACTIONS, "submit", "provide_info", "resubmit"];
+const MAX_COMMENT_LENGTH = 2000;
+
+const OPEN_STATUSES = ["PENDING", "MORE_INFO_REQUESTED", "REVISION_SUBMITTED"] as const;
+const AWAITING_REVIEW = ["PENDING", "REVISION_SUBMITTED"] as const;
+const AWAITING_RECRUITER = ["MORE_INFO_REQUESTED", "REJECTED"] as const;
+
+function error(message: string, status: number) {
+  return NextResponse.json({ success: false, error: message }, { status });
+}
+
+function jobSnapshot(job: Job): Prisma.InputJsonValue {
+  return {
+    title: job.title,
+    description: job.description,
+    location: job.location,
+    employmentType: job.employmentType,
+    salaryMin: job.salaryMin,
+    salaryMax: job.salaryMax,
+    salaryCurrency: job.salaryCurrency,
+    requirements: job.requirements,
+    requiredSkills: job.requiredSkills || [],
+    preferredSkills: job.preferredSkills || [],
+    benefits: job.benefits,
+    department: job.department,
+    submittedAt: new Date().toISOString(),
+  };
+}
+
+function cleanText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim().slice(0, MAX_COMMENT_LENGTH);
+  return text || null;
+}
+
+// GET /api/jobs/[id]/approval - Latest approval request for a job, with comments
+export async function GET(_request: Request, { params }: RouteParams) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return error("Unauthorized", 401);
+
     const { id } = await params;
+    const job = await prisma.job.findFirst({
+      where: { id, companyId: user.companyId },
+      select: { id: true },
+    });
+    if (!job) return error("Job not found", 404);
 
     const publishRequest = await prisma.jobPublishRequest.findFirst({
       where: { jobId: id },
       orderBy: { createdAt: "desc" },
       include: {
-        requestedBy: {
-          select: { id: true, fullName: true, avatarUrl: true, role: true },
-        },
-        approvedBy: {
-          select: { id: true, fullName: true, avatarUrl: true, role: true },
-        },
+        requestedBy: { select: { id: true, fullName: true, avatarUrl: true, role: true } },
+        approvedBy: { select: { id: true, fullName: true, avatarUrl: true, role: true } },
         comments: {
-          include: {
-            user: {
-              select: { id: true, fullName: true, avatarUrl: true, role: true },
-            },
-          },
+          include: { user: { select: { id: true, fullName: true, avatarUrl: true, role: true } } },
           orderBy: { createdAt: "asc" },
         },
       },
     });
 
     return NextResponse.json({ success: true, data: publishRequest });
-  } catch (error) {
-    console.error("Error fetching approval status:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch approval status" },
-      { status: 500 }
-    );
+  } catch (err) {
+    console.error("Error fetching approval status:", err);
+    return error("Failed to fetch approval status", 500);
   }
 }
 
-// POST /api/jobs/[id]/approval - Submit for approval, approve, reject, request info, provide info, or publish directly
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+// POST /api/jobs/[id]/approval - Submit, publish, approve, reject, request or provide info
+export async function POST(request: Request, { params }: RouteParams) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return error("Unauthorized", 401);
+
     const { id } = await params;
-    const body = await request.json();
-    // action: "submit" | "publish" | "approve" | "reject" | "request_info" | "provide_info" | "resubmit"
-    const { action, notes, comment } = body;
+    const body = (await request.json().catch(() => ({}))) as {
+      action?: unknown;
+      notes?: unknown;
+      comment?: unknown;
+    };
+    const action = body.action as ApprovalAction;
+    if (!ALL_ACTIONS.includes(action)) return error("Invalid action", 400);
 
-    const job = await prisma.job.findUnique({
-      where: { id },
-      include: { createdBy: true },
-    });
-
-    if (!job) {
-      return NextResponse.json(
-        { success: false, error: "Job not found" },
-        { status: 404 }
-      );
+    if (APPROVER_ACTIONS.includes(action) && !canApproveJobs(user.role)) {
+      return error("Only admins and hiring managers can do this", 403);
     }
 
-    const company = await prisma.company.findFirst();
-    if (!company) {
-      return NextResponse.json(
-        { success: false, error: "No company found" },
-        { status: 400 }
-      );
-    }
+    const notes = cleanText(body.notes);
+    const comment = cleanText(body.comment);
 
-    // Helper to create job snapshot for audit trail
-    const createJobSnapshot = () => ({
-      title: job.title,
-      description: job.description,
-      location: job.location,
-      employmentType: job.employmentType,
-      salaryMin: job.salaryMin,
-      salaryMax: job.salaryMax,
-      salaryCurrency: job.salaryCurrency,
-      requirements: job.requirements,
-      requiredSkills: job.requiredSkills || [],
-      preferredSkills: job.preferredSkills || [],
-      benefits: job.benefits,
-      department: job.department,
-      submittedAt: new Date().toISOString(),
-    });
+    const job = await prisma.job.findFirst({ where: { id, companyId: user.companyId } });
+    if (!job) return error("Job not found", 404);
 
-    // Helper to get or create pending request
-    const getOrCreatePendingRequest = async (requestedById: string) => {
-      let pendingRequest = await prisma.jobPublishRequest.findFirst({
-        where: {
-          jobId: id,
-          status: { in: ["PENDING", "MORE_INFO_REQUESTED", "REVISION_SUBMITTED"] },
-        },
+    const latestRequest = (statuses: readonly string[]) =>
+      prisma.jobPublishRequest.findFirst({
+        where: { jobId: id, status: { in: statuses as Prisma.EnumPublishStatusFilter["in"] } },
         orderBy: { createdAt: "desc" },
       });
 
-      if (!pendingRequest) {
-        pendingRequest = await prisma.jobPublishRequest.create({
-          data: {
-            jobId: id,
-            requestedById,
-            status: "PENDING",
-            channels: ["WEBSITE"],
-            jobSnapshot: createJobSnapshot(),
-          },
-        });
+    const invalidateCaches = (published: boolean) => {
+      invalidateJobCaches(user.companyId, id).catch(() => {});
+      if (published) {
+        cacheDelete(CACHE_KEYS.careerJobs(user.companyId), "career:jobs:all").catch(() => {});
       }
-
-      return pendingRequest;
     };
 
     if (action === "submit") {
-      // Recruiter submitting for approval
-      const recruiter = await prisma.user.findFirst({
-        where: { companyId: company.id, role: "RECRUITER" },
-      });
-
-      if (!recruiter) {
-        return NextResponse.json(
-          { success: false, error: "No recruiter found" },
-          { status: 400 }
-        );
-      }
-
-      // Create or get publish request
-      const publishRequest = await getOrCreatePendingRequest(recruiter.id);
-
-      // Add initial comment if provided
-      if (comment) {
-        await prisma.jobApprovalComment.create({
-          data: {
-            publishRequestId: publishRequest.id,
-            userId: recruiter.id,
-            content: comment,
-            actionType: "submit",
-          },
+      const result = await prisma.$transaction(async (tx) => {
+        const existing = await tx.jobPublishRequest.findFirst({
+          where: { jobId: id, status: { in: [...OPEN_STATUSES] } },
+          orderBy: { createdAt: "desc" },
         });
-      }
-
-      // Notify hiring manager
-      const hiringManager = await prisma.user.findFirst({
-        where: { companyId: company.id, role: "HIRING_MANAGER" },
-      });
-
-      if (hiringManager) {
-        await prisma.notification.create({
-          data: {
-            userId: hiringManager.id,
-            type: "SYSTEM",
-            title: "New Job Pending Approval",
-            message: `"${job.title}" has been submitted for your approval.`,
-            actionUrl: `/dashboard/jobs/${id}`,
-            metadata: { jobId: id },
-          },
+        const publishRequest =
+          existing ??
+          (await tx.jobPublishRequest.create({
+            data: {
+              jobId: id,
+              requestedById: user.id,
+              status: "PENDING",
+              channels: ["WEBSITE"],
+              jobSnapshot: jobSnapshot(job),
+            },
+          }));
+        if (comment) {
+          await tx.jobApprovalComment.create({
+            data: { publishRequestId: publishRequest.id, userId: user.id, content: comment, actionType: "submit" },
+          });
+        }
+        await notifyJobApprovers(tx, {
+          companyId: user.companyId,
+          excludeUserId: user.id,
+          jobId: id,
+          title: "New job pending approval",
+          message: `"${job.title}" was submitted for approval by ${user.fullName}.`,
         });
-      }
-
-      return NextResponse.json({ success: true, data: publishRequest });
+        return publishRequest;
+      });
+      invalidateCaches(false);
+      return NextResponse.json({ success: true, data: result });
     }
 
     if (action === "publish") {
-      // Hiring manager directly publishing a draft job
-      const authUser = await getCurrentUser();
-
-      if (!authUser) {
-        return NextResponse.json(
-          { success: false, error: "Unauthorized" },
-          { status: 401 }
-        );
-      }
-
-      // Only hiring managers can publish directly
-      if (authUser.role !== "HIRING_MANAGER") {
-        return NextResponse.json(
-          { success: false, error: "Only hiring managers can publish jobs directly" },
-          { status: 403 }
-        );
-      }
-
-      // Update job status to ACTIVE and visibility to PUBLIC
-      const updatedJob = await prisma.job.update({
-        where: { id },
-        data: {
-          status: "ACTIVE",
-          visibility: "PUBLIC",
-          publishedAt: new Date(),
-        },
+      const result = await prisma.$transaction(async (tx) => {
+        const updatedJob = await tx.job.update({
+          where: { id },
+          data: { status: "ACTIVE", visibility: "PUBLIC", publishedAt: job.publishedAt ?? new Date() },
+        });
+        const publishRequest = await tx.jobPublishRequest.create({
+          data: {
+            jobId: id,
+            requestedById: user.id,
+            approvedById: user.id,
+            status: "APPROVED",
+            channels: ["WEBSITE"],
+            jobSnapshot: jobSnapshot(job),
+            approvalNotes: `Published directly by ${user.fullName}`,
+          },
+        });
+        return { job: updatedJob, publishRequest };
       });
-
-      // Create an auto-approved publish request for audit trail
-      const publishRequest = await prisma.jobPublishRequest.create({
-        data: {
-          jobId: id,
-          requestedById: authUser.id,
-          approvedById: authUser.id, // Self-approved
-          status: "APPROVED",
-          channels: ["WEBSITE"],
-          jobSnapshot: createJobSnapshot(),
-          approvalNotes: "Published directly by hiring manager",
-        },
-      });
-
-      return NextResponse.json({
-        success: true,
-        data: { job: updatedJob, publishRequest }
-      });
+      invalidateCaches(true);
+      return NextResponse.json({ success: true, data: result });
     }
 
-    if (action === "request_info") {
-      // Hiring manager requesting more info
-      const hiringManager = await prisma.user.findFirst({
-        where: { companyId: company.id, role: "HIRING_MANAGER" },
+    if (action === "request_info" || action === "approve" || action === "reject") {
+      const pendingRequest = await latestRequest(AWAITING_REVIEW);
+      if (!pendingRequest) return error("No pending approval request found", 400);
+
+      const result = await prisma.$transaction(async (tx) => {
+        const status =
+          action === "approve" ? "APPROVED" : action === "reject" ? "REJECTED" : "MORE_INFO_REQUESTED";
+        const updated = await tx.jobPublishRequest.update({
+          where: { id: pendingRequest.id },
+          data:
+            action === "request_info"
+              ? { status }
+              : { status, approvedById: user.id, approvalNotes: notes },
+        });
+
+        if (comment) {
+          await tx.jobApprovalComment.create({
+            data: {
+              publishRequestId: pendingRequest.id,
+              userId: user.id,
+              content: comment,
+              actionType:
+                action === "approve" ? "approval_note" : action === "reject" ? "rejection_note" : "request_info",
+            },
+          });
+        }
+
+        if (action === "approve") {
+          await tx.job.update({
+            where: { id },
+            data: { status: "ACTIVE", visibility: "PUBLIC", publishedAt: job.publishedAt ?? new Date() },
+          });
+        }
+
+        // Tell whoever asked for approval (fall back to the job's creator).
+        const recipientId = pendingRequest.requestedById || job.createdById;
+        if (recipientId && recipientId !== user.id) {
+          await tx.notification.create({
+            data: {
+              userId: recipientId,
+              type:
+                action === "approve" ? "PUBLISH_APPROVED" : action === "reject" ? "PUBLISH_REJECTED" : "SYSTEM",
+              title:
+                action === "approve"
+                  ? "Job approved"
+                  : action === "reject"
+                    ? "Job not approved"
+                    : "More information requested",
+              message:
+                action === "approve"
+                  ? `"${job.title}" was approved by ${user.fullName} and is now live.`
+                  : action === "reject"
+                    ? `"${job.title}" was not approved by ${user.fullName}.${notes ? ` Reason: ${notes}` : ""}`
+                    : `${user.fullName} asked for more information about "${job.title}".`,
+              actionUrl: `/dashboard/jobs/${id}`,
+              metadata: { jobId: id, notes },
+            },
+          });
+        }
+        return updated;
       });
+      invalidateCaches(action === "approve");
+      return NextResponse.json({ success: true, data: result });
+    }
 
-      if (!hiringManager) {
-        return NextResponse.json(
-          { success: false, error: "No hiring manager found" },
-          { status: 400 }
-        );
-      }
+    // provide_info / resubmit: the recruiter answers a request for information or a rejection
+    const awaiting = await latestRequest(AWAITING_RECRUITER);
+    if (!awaiting) return error("No request awaiting information found", 400);
 
-      // Find pending publish request
-      const pendingRequest = await prisma.jobPublishRequest.findFirst({
-        where: {
-          jobId: id,
-          status: { in: ["PENDING", "REVISION_SUBMITTED"] },
-        },
-        orderBy: { createdAt: "desc" },
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.jobPublishRequest.update({
+        where: { id: awaiting.id },
+        data: { status: "REVISION_SUBMITTED", jobSnapshot: jobSnapshot(job) },
       });
-
-      if (!pendingRequest) {
-        return NextResponse.json(
-          { success: false, error: "No pending approval request found" },
-          { status: 400 }
-        );
-      }
-
-      // Update status and add comment
-      const updatedRequest = await prisma.jobPublishRequest.update({
-        where: { id: pendingRequest.id },
-        data: { status: "MORE_INFO_REQUESTED" },
-      });
-
       if (comment) {
-        await prisma.jobApprovalComment.create({
-          data: {
-            publishRequestId: pendingRequest.id,
-            userId: hiringManager.id,
-            content: comment,
-            actionType: "request_info",
-          },
+        await tx.jobApprovalComment.create({
+          data: { publishRequestId: awaiting.id, userId: user.id, content: comment, actionType: "provide_info" },
         });
       }
-
-      // Notify recruiter
-      await prisma.notification.create({
-        data: {
-          userId: job.createdById,
-          type: "SYSTEM",
-          title: "More Information Requested",
-          message: `The hiring manager has requested more information about "${job.title}".`,
-          actionUrl: `/dashboard/jobs/${id}`,
-          metadata: { jobId: id },
-        },
+      await notifyJobApprovers(tx, {
+        companyId: user.companyId,
+        excludeUserId: user.id,
+        jobId: id,
+        title: "Job revision submitted",
+        message: `${user.fullName} updated "${job.title}" for approval.`,
       });
-
-      return NextResponse.json({ success: true, data: updatedRequest });
-    }
-
-    if (action === "provide_info" || action === "resubmit") {
-      // Recruiter providing additional info
-      const recruiter = await prisma.user.findFirst({
-        where: { companyId: company.id, role: "RECRUITER" },
-      });
-
-      if (!recruiter) {
-        return NextResponse.json(
-          { success: false, error: "No recruiter found" },
-          { status: 400 }
-        );
-      }
-
-      // Find request that needs info
-      const pendingRequest = await prisma.jobPublishRequest.findFirst({
-        where: {
-          jobId: id,
-          status: { in: ["MORE_INFO_REQUESTED", "REJECTED"] },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-
-      if (!pendingRequest) {
-        return NextResponse.json(
-          { success: false, error: "No request awaiting information found" },
-          { status: 400 }
-        );
-      }
-
-      // Update status to revision submitted
-      const updatedRequest = await prisma.jobPublishRequest.update({
-        where: { id: pendingRequest.id },
-        data: { status: "REVISION_SUBMITTED" },
-      });
-
-      if (comment) {
-        await prisma.jobApprovalComment.create({
-          data: {
-            publishRequestId: pendingRequest.id,
-            userId: recruiter.id,
-            content: comment,
-            actionType: "provide_info",
-          },
-        });
-      }
-
-      // Notify hiring manager
-      const hiringManager = await prisma.user.findFirst({
-        where: { companyId: company.id, role: "HIRING_MANAGER" },
-      });
-
-      if (hiringManager) {
-        await prisma.notification.create({
-          data: {
-            userId: hiringManager.id,
-            type: "SYSTEM",
-            title: "Job Revision Submitted",
-            message: `Additional information has been provided for "${job.title}".`,
-            actionUrl: `/dashboard/jobs/${id}`,
-            metadata: { jobId: id },
-          },
-        });
-      }
-
-      return NextResponse.json({ success: true, data: updatedRequest });
-    }
-
-    if (action === "approve") {
-      // Hiring manager approving
-      const hiringManager = await prisma.user.findFirst({
-        where: { companyId: company.id, role: "HIRING_MANAGER" },
-      });
-
-      if (!hiringManager) {
-        return NextResponse.json(
-          { success: false, error: "No hiring manager found" },
-          { status: 400 }
-        );
-      }
-
-      // Find pending publish request
-      const pendingRequest = await prisma.jobPublishRequest.findFirst({
-        where: {
-          jobId: id,
-          status: { in: ["PENDING", "REVISION_SUBMITTED"] },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-
-      if (!pendingRequest) {
-        return NextResponse.json(
-          { success: false, error: "No pending approval request found" },
-          { status: 400 }
-        );
-      }
-
-      // Update publish request
-      const updatedRequest = await prisma.jobPublishRequest.update({
-        where: { id: pendingRequest.id },
-        data: {
-          status: "APPROVED",
-          approvedById: hiringManager.id,
-          approvalNotes: notes || null,
-        },
-      });
-
-      if (comment) {
-        await prisma.jobApprovalComment.create({
-          data: {
-            publishRequestId: pendingRequest.id,
-            userId: hiringManager.id,
-            content: comment,
-            actionType: "approval_note",
-          },
-        });
-      }
-
-      // Update job status to ACTIVE and visibility to PUBLIC
-      await prisma.job.update({
-        where: { id },
-        data: {
-          status: "ACTIVE",
-          visibility: "PUBLIC",
-          publishedAt: new Date(),
-        },
-      });
-
-      // Notify the recruiter
-      await prisma.notification.create({
-        data: {
-          userId: job.createdById,
-          type: "PUBLISH_APPROVED",
-          title: "Job Approved",
-          message: `Your job "${job.title}" has been approved and is now live.`,
-          actionUrl: `/dashboard/jobs/${id}`,
-          metadata: { jobId: id, notes },
-        },
-      });
-
-      return NextResponse.json({ success: true, data: updatedRequest });
-    }
-
-    if (action === "reject") {
-      // Hiring manager rejecting
-      const hiringManager = await prisma.user.findFirst({
-        where: { companyId: company.id, role: "HIRING_MANAGER" },
-      });
-
-      if (!hiringManager) {
-        return NextResponse.json(
-          { success: false, error: "No hiring manager found" },
-          { status: 400 }
-        );
-      }
-
-      // Find pending publish request
-      const pendingRequest = await prisma.jobPublishRequest.findFirst({
-        where: {
-          jobId: id,
-          status: { in: ["PENDING", "REVISION_SUBMITTED"] },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-
-      if (!pendingRequest) {
-        return NextResponse.json(
-          { success: false, error: "No pending approval request found" },
-          { status: 400 }
-        );
-      }
-
-      // Update publish request
-      const updatedRequest = await prisma.jobPublishRequest.update({
-        where: { id: pendingRequest.id },
-        data: {
-          status: "REJECTED",
-          approvedById: hiringManager.id,
-          approvalNotes: notes || null,
-        },
-      });
-
-      if (comment) {
-        await prisma.jobApprovalComment.create({
-          data: {
-            publishRequestId: pendingRequest.id,
-            userId: hiringManager.id,
-            content: comment,
-            actionType: "rejection_note",
-          },
-        });
-      }
-
-      // Notify the recruiter
-      await prisma.notification.create({
-        data: {
-          userId: job.createdById,
-          type: "PUBLISH_REJECTED",
-          title: "Job Rejected",
-          message: `Your job "${job.title}" has been rejected.${notes ? ` Reason: ${notes}` : ""}`,
-          actionUrl: `/dashboard/jobs/${id}`,
-          metadata: { jobId: id, notes },
-        },
-      });
-
-      return NextResponse.json({ success: true, data: updatedRequest });
-    }
-
-    return NextResponse.json(
-      { success: false, error: "Invalid action" },
-      { status: 400 }
-    );
-  } catch (error) {
-    console.error("Error processing approval:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to process approval" },
-      { status: 500 }
-    );
+      return updated;
+    });
+    invalidateCaches(false);
+    return NextResponse.json({ success: true, data: result });
+  } catch (err) {
+    console.error("Error processing approval:", err);
+    return error("Failed to process approval", 500);
   }
 }

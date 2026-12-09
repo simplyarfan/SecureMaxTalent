@@ -1,12 +1,14 @@
 "use client";
 
 import { Header } from "@/components/layout/Header";
+import { Sidebar } from "@/components/layout/Sidebar";
 import { SWRProvider } from "@/lib/swr-config";
 import { UserProvider } from "@/contexts/UserContext";
 import { PageErrorBoundary } from "@/components/error-boundary";
 import { PresenceProvider } from "@/components/PresenceProvider";
 import { DataGate } from "@/components/DataGate";
 import { NavigationProgress } from "@/components/NavigationProgress";
+import { ToastProvider } from "@/contexts/ToastContext";
 
 export default function DashboardLayout({
   children,
@@ -17,17 +19,25 @@ export default function DashboardLayout({
     <SWRProvider>
       <UserProvider>
         <PresenceProvider>
+          <ToastProvider>
           <DataGate>
             <NavigationProgress />
-            <div className="min-h-screen bg-[#F9FAFB]">
-              <Header />
-              <main>
-                <PageErrorBoundary pageName="Dashboard">
-                  {children}
-                </PageErrorBoundary>
-              </main>
+            <div className="flex min-h-screen bg-surface/60">
+              {/* Dark sidebar, fixed on large screens; a drawer on small ones */}
+              <aside className="sticky top-0 hidden h-screen shrink-0 lg:block">
+                <Sidebar />
+              </aside>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <Header />
+                <main className="flex-1">
+                  <PageErrorBoundary pageName="Dashboard">
+                    {children}
+                  </PageErrorBoundary>
+                </main>
+              </div>
             </div>
           </DataGate>
+          </ToastProvider>
         </PresenceProvider>
       </UserProvider>
     </SWRProvider>

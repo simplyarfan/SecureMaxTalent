@@ -1,450 +1,141 @@
-// AI Match Score calculation helper
-import prisma from "@/lib/db";
-import { Prisma } from "@prisma/client";
-import { runLLMInference, parseCV } from "@/lib/ai-service";
-import type { AIMatchScoreData } from "@/lib/ai-service";
-import type { ParsedCVData } from "@/lib/cv-types";
-import { extractTextFromPDF } from "@/lib/pdf-parser";
-import { downloadFile } from "@/lib/onedrive";
-import {
-  matchSkillsDeterministic,
-  compareEducation,
-  scoreExperienceYears,
-  scoreCertifications,
-  scoreProjects,
-} from "@/lib/ai-match-deterministic";
-import { calculateCompositeScore, scoreToLabel } from "@/lib/ai-match-scorer";
-
 /**
- * Check if a candidate has sufficient profile data for AI match scoring
- * Returns true if the candidate has at least one of: skills, experience, or education
+ * AI match: compares a candidate's CV with a job and returns a short summary.
+ * Uses Groq's OpenAI-compatible chat API with JSON output.
  */
-export function hasSufficientProfileData(candidate: {
-  skills?: string[] | null;
-  experience?: unknown[];
-  education?: unknown[];
-  summary?: string | null;
-  currentTitle?: string | null;
-}): boolean {
-  const hasSkills = Boolean(candidate.skills && candidate.skills.length > 0);
-  const hasExperience = Boolean(candidate.experience && candidate.experience.length > 0);
-  const hasEducation = Boolean(candidate.education && candidate.education.length > 0);
-  const hasSummary = Boolean(candidate.summary && candidate.summary.trim().length > 0);
-  const hasCurrentTitle = Boolean(candidate.currentTitle && candidate.currentTitle.trim().length > 0);
 
-  // Must have at least skills OR experience OR education to run AI match
-  return hasSkills || hasExperience || hasEducation || (hasSummary && hasCurrentTitle);
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+// Production model on Groq; override with GROQ_MODEL if Groq retires it
+const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+const REQUEST_TIMEOUT_MS = 30_000;
+// Keep the prompt well inside the model's context window
+const MAX_PROFILE_CHARS = 12_000;
+const MAX_JOB_CHARS = 6_000;
+const MAX_LIST_ITEMS = 10;
+
+export interface MatchInput {
+  job: {
+    title: string;
+    description: string;
+    requirements: string[];
+    requiredSkills: string[];
+    preferredSkills: string[];
+  };
+  /** Plain-text candidate profile built from the CV and profile fields */
+  profile: string;
 }
 
-/**
- * Download and parse CV from a document record
- * Returns parsed CV data or null if parsing fails
- */
-async function downloadAndParseCV(
-  document: { oneDriveId: string; mimeType: string | null; downloadUrl: string | null }
-): Promise<ParsedCVData | null> {
-  try {
-    // Only support PDF for now
-    if (document.mimeType !== "application/pdf") {
-      return null;
-    }
+export interface MatchResult {
+  overallScore: number;
+  overallLabel: string;
+  skillsScore: number;
+  experienceScore: number;
+  educationScore: number;
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+}
 
-    // Download the file from OneDrive
-    const buffer = await downloadFile(document.oneDriveId);
-
-    // Extract text from PDF
-    const cvText = await extractTextFromPDF(buffer);
-
-    if (!cvText || cvText.trim().length < 50) {
-      return null;
-    }
-
-    // Parse CV using AI
-    const parsedData = await parseCV(cvText);
-    return parsedData;
-  } catch (error) {
-    console.error("[AI Match] Failed to download/parse CV:", error);
-    return null;
+export class AiNotConfiguredError extends Error {
+  constructor() {
+    super("AI matching is not set up. An admin needs to add GROQ_API_KEY.");
   }
 }
 
-/**
- * Calculate and save AI match score for an application
- * This function runs asynchronously and should be called with fire-and-forget pattern
- * to not block the main request/response cycle
- *
- * Supports both:
- * - Regular candidates (with profile data in Candidate table)
- * - Guest applicants (data parsed from CV document)
- *
- * @returns Object with success status and optional error message
- */
-export async function calculateAndSaveAIMatchScore(applicationId: string): Promise<{ success: boolean; error?: string }> {
-  try {
-    // Get the application with candidate/guest applicant, job, and documents
-    const application = await prisma.application.findUnique({
-      where: { id: applicationId },
-      include: {
-        candidate: {
-          include: {
-            experience: true,
-            education: true,
-            certifications: true,
-          },
+export function isAiConfigured(): boolean {
+  return Boolean(process.env.GROQ_API_KEY);
+}
+
+/** Turns a score from 0 to 100 into the label shown on cards. */
+export function labelFor(score: number): string {
+  if (score >= 75) return "Strong";
+  if (score >= 50) return "Good";
+  if (score >= 30) return "Partial";
+  return "Weak";
+}
+
+function clampScore(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+    .map((v) => v.trim())
+    .slice(0, MAX_LIST_ITEMS);
+}
+
+function jobText(job: MatchInput["job"]): string {
+  const parts = [
+    `Title: ${job.title}`,
+    job.requiredSkills.length ? `Required skills: ${job.requiredSkills.join(", ")}` : "",
+    job.preferredSkills.length ? `Nice to have: ${job.preferredSkills.join(", ")}` : "",
+    job.requirements.length ? `Requirements:\n- ${job.requirements.join("\n- ")}` : "",
+    `Description:\n${job.description}`,
+  ];
+  return parts.filter(Boolean).join("\n\n").slice(0, MAX_JOB_CHARS);
+}
+
+const SYSTEM_PROMPT = `You are a fair, careful recruiting assistant. Compare the candidate with the job.
+Judge only job-relevant evidence in the CV. Ignore name, gender, age, nationality, religion, photos and any other personal traits.
+Reply with JSON only, in this exact shape:
+{"overallScore":0-100,"skillsScore":0-100,"experienceScore":0-100,"educationScore":0-100,
+"summary":"2-3 plain sentences a recruiter can read in 10 seconds",
+"strengths":["up to 5 short points"],"gaps":["up to 5 short points"]}`;
+
+interface GroqResponse {
+  choices?: { message?: { content?: string } }[];
+  error?: { message?: string };
+}
+
+export async function runMatch(input: MatchInput): Promise<MatchResult> {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new AiNotConfiguredError();
+
+  const res = await fetch(GROQ_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || DEFAULT_MODEL,
+      temperature: 0.2,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: `JOB\n${jobText(input.job)}\n\nCANDIDATE\n${input.profile.slice(0, MAX_PROFILE_CHARS)}`,
         },
-        guestApplicant: true,
-        job: true,
-        documents: {
-          where: { documentType: "CV" },
-          take: 1,
-        },
-      },
-    });
+      ],
+    }),
+  });
 
-    if (!application) {
-      console.error(`[AI Match] Application ${applicationId} not found`);
-      return { success: false, error: "Application not found" };
-    }
-
-    const { candidate, guestApplicant, job, documents } = application;
-    const isGuestApplicant = !candidate && !!guestApplicant;
-
-    let candidateData: ParsedCVData;
-
-    if (candidate) {
-      // Regular candidate with profile data
-      // Check if candidate has sufficient profile data
-      if (!hasSufficientProfileData(candidate)) {
-        // Try to parse from CV document if available
-        if (documents.length > 0) {
-          const parsedCV = await downloadAndParseCV(documents[0]);
-          if (parsedCV && hasSufficientProfileData(parsedCV)) {
-            candidateData = parsedCV;
-          } else {
-            return {
-              success: false,
-              error: "Insufficient profile data. Candidate needs skills, experience, or education to calculate AI match."
-            };
-          }
-        } else {
-          return {
-            success: false,
-            error: "Insufficient profile data. Candidate needs skills, experience, or education to calculate AI match."
-          };
-        }
-      } else {
-        // Build parsed CV data from candidate profile
-        candidateData = {
-          fullName: candidate.fullName,
-          email: candidate.email,
-          phone: candidate.phone || undefined,
-          location: candidate.location || undefined,
-          linkedinUrl: candidate.linkedinUrl || undefined,
-          portfolioUrl: candidate.portfolioUrl || undefined,
-          summary: candidate.summary || undefined,
-          currentTitle: candidate.currentTitle || undefined,
-          currentCompany: candidate.currentCompany || undefined,
-          experienceYears: candidate.experienceYears || undefined,
-          skills: candidate.skills || [],
-          experience: candidate.experience.map((exp) => ({
-            title: exp.title,
-            company: exp.company,
-            location: exp.location || undefined,
-            startDate: exp.startDate?.toISOString().slice(0, 7),
-            endDate: exp.endDate?.toISOString().slice(0, 7),
-            isCurrent: exp.isCurrent,
-            description: exp.description || undefined,
-            achievements: exp.achievements || [],
-            skills: exp.skills || [],
-          })),
-          education: candidate.education.map((edu) => ({
-            institution: edu.institution,
-            degree: edu.degree || undefined,
-            field: edu.field || undefined,
-            startDate: edu.startDate?.toISOString().slice(0, 7),
-            endDate: edu.endDate?.toISOString().slice(0, 7),
-            grade: edu.grade || undefined,
-            achievements: edu.achievements || [],
-          })),
-          certifications: (candidate.certifications || []).map((cert) => ({
-            name: cert.name,
-            issuer: cert.issuer || undefined,
-            issueDate: cert.issueDate?.toISOString().slice(0, 7),
-            expiryDate: cert.expiryDate?.toISOString().slice(0, 7),
-            credentialId: cert.credentialId || undefined,
-            credentialUrl: cert.credentialUrl || undefined,
-          })),
-        };
-      }
-    } else if (isGuestApplicant) {
-      // Guest applicant - check if we already have parsed data from the careers app
-      const existingParsedData = guestApplicant.parsedData as ParsedCVData | null;
-
-      if (existingParsedData && hasSufficientProfileData(existingParsedData)) {
-        // Use the already parsed data from the careers app
-        candidateData = {
-          ...existingParsedData,
-          fullName: guestApplicant.fullName || existingParsedData.fullName,
-          email: guestApplicant.email || existingParsedData.email,
-          phone: guestApplicant.phone || existingParsedData.phone,
-          linkedinUrl: guestApplicant.linkedinUrl || existingParsedData.linkedinUrl,
-          portfolioUrl: guestApplicant.portfolioUrl || existingParsedData.portfolioUrl,
-        };
-      } else {
-        // Fallback: try to parse CV document
-        if (documents.length === 0) {
-          return {
-            success: false,
-            error: "Guest applicant has no CV document to analyze."
-          };
-        }
-
-        const parsedCV = await downloadAndParseCV(documents[0]);
-
-        if (!parsedCV) {
-          return {
-            success: false,
-            error: "Failed to parse CV document."
-          };
-        }
-
-        if (!hasSufficientProfileData(parsedCV)) {
-          return {
-            success: false,
-            error: "CV does not contain enough information (skills, experience, or education) for AI matching."
-          };
-        }
-
-        // Use guest applicant's name and email, but rest from parsed CV
-        candidateData = {
-          ...parsedCV,
-          fullName: guestApplicant.fullName || parsedCV.fullName,
-          email: guestApplicant.email || parsedCV.email,
-          phone: guestApplicant.phone || parsedCV.phone,
-          linkedinUrl: guestApplicant.linkedinUrl || parsedCV.linkedinUrl,
-          portfolioUrl: guestApplicant.portfolioUrl || parsedCV.portfolioUrl,
-        };
-      }
-    } else {
-      console.error(`[AI Match] Application ${applicationId} has no candidate or guest applicant`);
-      return { success: false, error: "Application has no associated candidate or guest applicant" };
-    }
-
-    // ================================================================
-    // STEP 1: Deterministic Matching
-    // ================================================================
-    const jobRequiredSkills = job.requiredSkills || [];
-    const jobPreferredSkills = job.preferredSkills || [];
-    const jobRequirements = job.requirements || [];
-
-    // 1A. Skill keyword matching
-    const skillsMatch = matchSkillsDeterministic(
-      candidateData.skills,
-      jobRequiredSkills,
-      jobPreferredSkills
-    );
-
-    // 1B. Education level comparison
-    const educationKeywords = ["Bachelor", "Master", "PhD", "Degree", "Diploma", "Associate", "BSc", "MSc", "MBA"];
-    const educationRequirement = jobRequirements.find((req) =>
-      educationKeywords.some((kw) => req.toLowerCase().includes(kw.toLowerCase()))
-    ) || "Not specified";
-    const candidateDegree = candidateData.education?.[0]?.degree;
-    const educationResult = compareEducation(candidateDegree, educationRequirement);
-
-    // 1C. Experience years check
-    const experienceYearsResult = scoreExperienceYears(
-      candidateData.experienceYears,
-      jobRequirements
-    );
-
-    // 1D. Certification relevance
-    const certResult = scoreCertifications(
-      (candidateData.certifications || []).map((c) => ({ name: c.name, issuer: c.issuer })),
-      job.description,
-      jobRequirements
-    );
-
-    // 1E. Project relevance
-    const projectResult = scoreProjects(
-      candidateData.projects || [],
-      jobRequiredSkills,
-      job.description,
-      job.title
-    );
-
-    // ================================================================
-    // STEP 2: LLM Inference (only what deterministic can't do)
-    // ================================================================
-    const llmResult = await runLLMInference({
-      candidateData,
-      jobTitle: job.title,
-      jobDescription: job.description,
-      jobRequirements,
-      jobDepartment: job.department || undefined,
-      unmatchedRequiredSkills: skillsMatch.unmatchedRequired,
-      unmatchedPreferredSkills: skillsMatch.unmatchedPreferred,
-    });
-
-    // ================================================================
-    // STEP 3: Merge results + Composite Score
-    // ================================================================
-
-    // Count LLM-inferred skill matches
-    const llmInferredMatchCount = llmResult.inferredSkills.filter((s) => s.hasSkill).length;
-
-    // Blend deterministic project score with LLM project relevance
-    const blendedProjectScore = projectResult.totalProjects > 0
-      ? Math.round(projectResult.score * 0.5 + llmResult.projectRelevance * 0.5)
-      : llmResult.projectRelevance > 0 ? llmResult.projectRelevance : 0;
-
-    const compositeInput = {
-      deterministicSkillMatchRate: skillsMatch.requiredMatchRate,
-      preferredSkillMatchRate: skillsMatch.preferredMatchRate,
-      educationScore: educationResult.score,
-      experienceYearsScore: experienceYearsResult.score,
-      certificationsScore: certResult.score,
-      projectsScore: blendedProjectScore,
-      llmInferredMatchCount,
-      totalRequiredSkills: jobRequiredSkills.length,
-      llmExperienceRelevance: llmResult.experienceRelevance,
-    };
-
-    const composite = calculateCompositeScore(compositeInput);
-
-    // ================================================================
-    // STEP 4: Build unified technical skills array for display
-    // ================================================================
-    const technicalSkills: AIMatchScoreData["technicalSkills"] = [];
-
-    // Add deterministic matches first
-    for (const match of skillsMatch.requiredMatches) {
-      if (match.matched) {
-        const matchLabel = match.matchType === "exact"
-          ? "Exact match"
-          : match.matchType === "synonym"
-            ? "Synonym match"
-            : "Contains match";
-        technicalSkills.push({
-          skill: match.skill,
-          candidateHas: true,
-          verifiedBy: matchLabel,
-          matchConfidence: "High",
-        });
-      }
-    }
-
-    // Add LLM-inferred skills
-    for (const inferred of llmResult.inferredSkills) {
-      technicalSkills.push({
-        skill: inferred.skill,
-        candidateHas: inferred.hasSkill,
-        verifiedBy: inferred.hasSkill ? "+ Inferred" : "—",
-        matchConfidence: inferred.confidence,
-      });
-    }
-
-    const technicalSkillsCount = technicalSkills.filter((s) => s.candidateHas).length;
-    const technicalSkillsTotal = jobRequiredSkills.length || technicalSkills.length;
-
-    // Build transferable skills from LLM
-    const transferableSkills: AIMatchScoreData["transferableSkills"] = llmResult.transferableSkills.map((ts) => ({
-      skill: ts.skill,
-      candidateHas: ts.demonstrated,
-      verifiedBy: ts.demonstrated ? ts.evidence : "—",
-      matchConfidence: ts.demonstrated ? "Medium" as const : "Low" as const,
-    }));
-
-    // Build the full match score data object
-    const matchScoreData: AIMatchScoreData = {
-      overallScore: composite.overallScore,
-      overallLabel: composite.overallLabel,
-      skillsScore: composite.skillsScore,
-      skillsLabel: composite.skillsLabel,
-      experienceScore: composite.experienceScore,
-      experienceLabel: composite.experienceLabel,
-      educationScore: composite.educationScore,
-      educationLabel: composite.educationLabel,
-      certificationsScore: composite.certificationsScore,
-      projectsScore: composite.projectsScore,
-      projectsLabel: composite.projectsLabel,
-      narrative: llmResult.narrative,
-      technicalSkills,
-      technicalSkillsCount,
-      technicalSkillsTotal,
-      transferableSkills,
-      transferableCount: transferableSkills.filter((s) => s.candidateHas).length,
-      transferableTotal: transferableSkills.length,
-      educationDetails: {
-        candidateHighest: educationResult.candidateLevel,
-        jobRequirement: educationResult.requiredLevel,
-        meetsRequirement: educationResult.meetsRequirement,
-      },
-      scoringBreakdown: composite.scoringBreakdown,
-    };
-
-    // ================================================================
-    // STEP 5: Save to database
-    // ================================================================
-    await prisma.aIMatchScore.upsert({
-      where: { applicationId },
-      update: {
-        overallScore: matchScoreData.overallScore,
-        overallLabel: matchScoreData.overallLabel,
-        skillsScore: matchScoreData.skillsScore,
-        skillsLabel: matchScoreData.skillsLabel,
-        experienceScore: matchScoreData.experienceScore,
-        experienceLabel: matchScoreData.experienceLabel,
-        educationScore: matchScoreData.educationScore,
-        educationLabel: matchScoreData.educationLabel,
-        certificationsScore: matchScoreData.certificationsScore,
-        projectsScore: matchScoreData.projectsScore,
-        projectsLabel: matchScoreData.projectsLabel,
-        narrative: matchScoreData.narrative,
-        technicalSkills: matchScoreData.technicalSkills,
-        technicalSkillsCount: matchScoreData.technicalSkillsCount,
-        technicalSkillsTotal: matchScoreData.technicalSkillsTotal,
-        transferableSkills: matchScoreData.transferableSkills,
-        transferableCount: matchScoreData.transferableCount,
-        transferableTotal: matchScoreData.transferableTotal,
-        educationDetails: matchScoreData.educationDetails,
-        scoringBreakdown: matchScoreData.scoringBreakdown as unknown as Prisma.InputJsonValue,
-        updatedAt: new Date(),
-      },
-      create: {
-        applicationId,
-        overallScore: matchScoreData.overallScore,
-        overallLabel: matchScoreData.overallLabel,
-        skillsScore: matchScoreData.skillsScore,
-        skillsLabel: matchScoreData.skillsLabel,
-        experienceScore: matchScoreData.experienceScore,
-        experienceLabel: matchScoreData.experienceLabel,
-        educationScore: matchScoreData.educationScore,
-        educationLabel: matchScoreData.educationLabel,
-        certificationsScore: matchScoreData.certificationsScore,
-        projectsScore: matchScoreData.projectsScore,
-        projectsLabel: matchScoreData.projectsLabel,
-        narrative: matchScoreData.narrative,
-        technicalSkills: matchScoreData.technicalSkills,
-        technicalSkillsCount: matchScoreData.technicalSkillsCount,
-        technicalSkillsTotal: matchScoreData.technicalSkillsTotal,
-        transferableSkills: matchScoreData.transferableSkills,
-        transferableCount: matchScoreData.transferableCount,
-        transferableTotal: matchScoreData.transferableTotal,
-        educationDetails: matchScoreData.educationDetails,
-        scoringBreakdown: matchScoreData.scoringBreakdown as unknown as Prisma.InputJsonValue,
-      },
-    });
-
-    // Update the application's matchScore field (0-100 range now)
-    await prisma.application.update({
-      where: { id: applicationId },
-      data: { matchScore: matchScoreData.overallScore },
-    });
-
-    return { success: true };
-  } catch (error) {
-    console.error(`[AI Match] Error calculating score for application ${applicationId}:`, error);
-    return { success: false, error: "Failed to calculate AI match score. Please try again." };
+  const body = (await res.json().catch(() => ({}))) as GroqResponse;
+  if (!res.ok) {
+    throw new Error(body.error?.message || `AI service returned ${res.status}`);
   }
+
+  const content = body.choices?.[0]?.message?.content;
+  if (!content) throw new Error("AI service returned an empty answer");
+
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(content) as Record<string, unknown>;
+  } catch {
+    throw new Error("AI service returned an answer we could not read");
+  }
+
+  const overallScore = clampScore(parsed.overallScore);
+  return {
+    overallScore,
+    overallLabel: labelFor(overallScore),
+    skillsScore: clampScore(parsed.skillsScore),
+    experienceScore: clampScore(parsed.experienceScore),
+    educationScore: clampScore(parsed.educationScore),
+    summary: typeof parsed.summary === "string" ? parsed.summary.trim() : "",
+    strengths: stringList(parsed.strengths),
+    gaps: stringList(parsed.gaps),
+  };
 }

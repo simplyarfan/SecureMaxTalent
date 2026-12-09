@@ -1,562 +1,267 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
-import prisma from "@/lib/db";
-import { getDownloadUrl, getFileInfo, downloadFile, deleteFile } from "@/lib/onedrive";
 import mammoth from "mammoth";
+import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { deleteFile, downloadFile, getFileInfo } from "@/lib/onedrive";
 
-// Helper to check if file is a DOCX
-function isDocxFile(fileName: string, mimeType: string | null): boolean {
-  const fileNameLower = fileName.toLowerCase();
-  return (
-    fileNameLower.endsWith(".docx") ||
-    mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-  );
-}
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: DOCX_MIME,
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  txt: "text/plain",
+};
+/** Types the browser can show directly. */
+const INLINE_TYPES = new Set(["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp", "text/plain"]);
 
-// Convert DOCX buffer to styled HTML
-async function convertDocxToHtml(buffer: Buffer): Promise<string> {
-  const result = await mammoth.convertToHtml({ buffer });
-
-  // Wrap in styled HTML document for nice viewing
-  const styledHtml = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      line-height: 1.6;
-      color: #1f2937;
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 40px 24px;
-      background: #ffffff;
-    }
-    h1, h2, h3, h4, h5, h6 {
-      color: #111827;
-      margin-top: 1.5em;
-      margin-bottom: 0.5em;
-      font-weight: 600;
-    }
-    h1 { font-size: 1.875rem; }
-    h2 { font-size: 1.5rem; }
-    h3 { font-size: 1.25rem; }
-    p {
-      margin: 0 0 1em 0;
-    }
-    ul, ol {
-      margin: 0 0 1em 0;
-      padding-left: 2em;
-    }
-    li {
-      margin-bottom: 0.25em;
-    }
-    table {
-      border-collapse: collapse;
-      width: 100%;
-      margin: 1em 0;
-    }
-    th, td {
-      border: 1px solid #d1d5db;
-      padding: 8px 12px;
-      text-align: left;
-    }
-    th {
-      background: #f3f4f6;
-      font-weight: 600;
-    }
-    a {
-      color: #2563eb;
-      text-decoration: none;
-    }
-    a:hover {
-      text-decoration: underline;
-    }
-    img {
-      max-width: 100%;
-      height: auto;
-    }
-    strong, b {
-      font-weight: 600;
-    }
-    em, i {
-      font-style: italic;
-    }
-  </style>
-</head>
-<body>
-  ${result.value}
-</body>
-</html>`;
-
-  return styledHtml;
-}
-
-// CORS headers for cross-origin requests
-// Also includes security headers - X-Frame-Options set to SAMEORIGIN to allow iframe embedding
-// Note: We set this here directly because next.config.js headers are cumulative and
-// the general /:path* rule would also apply, causing DENY to override SAMEORIGIN
-const corsHeaders = {
-  "Access-Control-Allow-Origin": process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3000",
-  "Access-Control-Allow-Methods": "GET, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  "Access-Control-Allow-Credentials": "true",
-  "X-Frame-Options": "SAMEORIGIN",
+const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
-  "X-XSS-Protection": "1; mode=block",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Cache-Control": "private, no-store",
 };
 
-// Handle OPTIONS preflight request
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 200, headers: corsHeaders });
+interface ResolvedFile {
+  oneDriveId: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number | null;
+  /** Companies allowed to open this file. Empty means nobody in the HR app. */
+  companyIds: string[];
+  documentId?: string;
+}
+
+function mimeFor(fileName: string, stored?: string | null): string {
+  if (stored && stored !== "application/octet-stream") return stored;
+  const ext = fileName.split(".").pop()?.toLowerCase() || "";
+  return MIME_BY_EXTENSION[ext] || "application/octet-stream";
+}
+
+function contentDisposition(type: "inline" | "attachment", fileName: string): string {
+  const ascii = fileName.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+}
+
+/**
+ * Find the file behind an id and which companies may open it.
+ * Accepts a Document id, an ApplicationAttachment id, or a OneDrive file id
+ * that one of those records (or a candidate's saved CV) points to.
+ */
+async function resolveFile(id: string): Promise<ResolvedFile | null> {
+  const document = await prisma.document.findFirst({
+    where: { OR: [{ id }, { oneDriveId: id }] },
+    select: {
+      id: true,
+      oneDriveId: true,
+      fileName: true,
+      mimeType: true,
+      fileSize: true,
+      candidate: { select: { companyId: true } },
+      application: { select: { job: { select: { companyId: true } } } },
+    },
+  });
+  if (document) {
+    return {
+      oneDriveId: document.oneDriveId,
+      fileName: document.fileName,
+      mimeType: mimeFor(document.fileName, document.mimeType),
+      fileSize: document.fileSize,
+      companyIds: [document.candidate?.companyId, document.application?.job.companyId].filter(
+        (value): value is string => !!value
+      ),
+      documentId: document.id,
+    };
+  }
+
+  const attachment = await prisma.applicationAttachment.findFirst({
+    where: { OR: [{ id }, { storagePath: id }] },
+    select: {
+      storagePath: true,
+      fileName: true,
+      fileType: true,
+      fileSize: true,
+      application: { select: { job: { select: { companyId: true } } } },
+    },
+  });
+  if (attachment?.storagePath) {
+    return {
+      oneDriveId: attachment.storagePath,
+      fileName: attachment.fileName,
+      mimeType: mimeFor(attachment.fileName, attachment.fileType),
+      fileSize: attachment.fileSize,
+      companyIds: [attachment.application.job.companyId],
+    };
+  }
+
+  const candidateAttachment = await prisma.attachment.findFirst({
+    where: { OR: [{ id }, { storagePath: id }] },
+    select: {
+      storagePath: true,
+      fileName: true,
+      fileType: true,
+      fileSize: true,
+      candidate: { select: { companyId: true } },
+    },
+  });
+  // Older candidate attachments stored a folder path instead of a file id.
+  if (candidateAttachment?.storagePath && !candidateAttachment.storagePath.startsWith("/")) {
+    return {
+      oneDriveId: candidateAttachment.storagePath,
+      fileName: candidateAttachment.fileName,
+      mimeType: mimeFor(candidateAttachment.fileName, candidateAttachment.fileType),
+      fileSize: candidateAttachment.fileSize,
+      companyIds: [candidateAttachment.candidate.companyId],
+    };
+  }
+
+  // Older records keep a bare OneDrive id on the candidate or their portal account.
+  const candidates = await prisma.candidate.findMany({
+    where: { OR: [{ resumeStoragePath: id }, { account: { resumeStoragePath: id } }] },
+    select: { companyId: true, resumeFileName: true, account: { select: { resumeFileName: true } } },
+    take: 20,
+  });
+  if (candidates.length > 0) {
+    let fileName = candidates[0].resumeFileName || candidates[0].account?.resumeFileName || "CV";
+    let fileSize: number | null = null;
+    try {
+      const info = await getFileInfo(id);
+      fileName = candidates[0].resumeFileName || info.name || fileName;
+      fileSize = info.size ?? null;
+    } catch {
+      // Name and size are cosmetic; the download below reports real failures.
+    }
+    return {
+      oneDriveId: id,
+      fileName,
+      mimeType: mimeFor(fileName),
+      fileSize,
+      companyIds: candidates.map((c) => c.companyId),
+    };
+  }
+
+  return null;
+}
+
+/** Word documents are converted to plain HTML for preview, inside a locked-down sandbox. */
+async function docxPreview(buffer: Buffer): Promise<string> {
+  const { value } = await mammoth.convertToHtml({ buffer });
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{font-family:"Inter Variable",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6;color:#0b0b0f;max-width:820px;margin:0 auto;padding:40px 28px;background:#fff;font-size:14px}
+  h1,h2,h3,h4{line-height:1.25;margin:1.4em 0 .5em}h1{font-size:1.6rem}h2{font-size:1.3rem}h3{font-size:1.1rem}
+  p{margin:0 0 .8em}ul,ol{margin:0 0 1em;padding-left:1.6em}li{margin-bottom:.25em}
+  table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #e4e4e8;padding:6px 10px;text-align:left;vertical-align:top}
+  img{max-width:100%;height:auto}a{color:#0b0b0f}
+</style></head><body>${value}</body></html>`;
 }
 
 /**
  * GET /api/files/[id]
- *
- * Get file info and fresh download URL
- * Supports both Document records and ApplicationAttachment records
- * Query params:
- * - download=true: Redirect to download URL
- * - view=true: Proxy the file content for viewing in browser
+ * - ?view=true: the file for in-app preview (PDF and images inline, Word as HTML)
+ * - ?download=true: the original file as a download
+ * - neither: file details as JSON
  */
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getCurrentUser();
+  if (!user?.id) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await params;
+  const { searchParams } = new URL(request.url);
+  const wantsDownload = searchParams.get("download") === "true";
+  const wantsView = searchParams.get("view") === "true";
+
   try {
-    // Require authentication for all file access
-    const user = await getCurrentUser();
-    if (!user?.id) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401, headers: corsHeaders }
-      );
+    const file = await resolveFile(decodeURIComponent(id));
+    // Same answer for "missing" and "another company's", so ids can't be probed.
+    if (!file || !file.companyIds.includes(user.companyId)) {
+      return NextResponse.json({ success: false, error: "File not found" }, { status: 404 });
     }
 
-    const { id } = await params;
-    const { searchParams } = new URL(request.url);
-    const shouldDownload = searchParams.get("download") === "true";
-    const shouldView = searchParams.get("view") === "true";
-
-    // Look up document in database
-    // First try by document ID, then by OneDrive ID
-    let document = await prisma.document.findUnique({
-      where: { id },
-      include: {
-        candidate: {
-          select: { id: true, companyId: true },
-        },
-        application: {
-          select: { id: true, jobId: true },
-        },
-      },
-    });
-
-    if (!document) {
-      // Try finding by OneDrive ID
-      document = await prisma.document.findUnique({
-        where: { oneDriveId: id },
-        include: {
-          candidate: {
-            select: { id: true, companyId: true },
-          },
-          application: {
-            select: { id: true, jobId: true },
-          },
+    if (!wantsDownload && !wantsView) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          id: file.documentId ?? file.oneDriveId,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          fileSize: file.fileSize,
+          viewUrl: `/api/files/${encodeURIComponent(id)}?view=true`,
+          downloadUrl: `/api/files/${encodeURIComponent(id)}?download=true`,
         },
       });
     }
 
-    // If not found as Document, try ApplicationAttachment
-    // ApplicationAttachment stores OneDrive file ID in storagePath field
-    if (!document) {
-      const attachment = await prisma.applicationAttachment.findFirst({
-        where: {
-          OR: [
-            { id },
-            { storagePath: id },
-          ],
-        },
-      });
+    const buffer = await downloadFile(file.oneDriveId);
 
-      if (attachment && attachment.storagePath) {
-        const oneDriveId = attachment.storagePath;
-
-        // If download or view requested, proxy the file content
-        if (shouldDownload || shouldView) {
-          try {
-            const fileContent = await downloadFile(oneDriveId);
-
-            // Check if it's a DOCX file - convert to HTML for inline viewing
-            if (shouldView && isDocxFile(attachment.fileName, attachment.fileType)) {
-              try {
-                const htmlContent = await convertDocxToHtml(fileContent);
-                const htmlBuffer = Buffer.from(htmlContent, "utf-8");
-
-                return new NextResponse(htmlBuffer, {
-                  headers: {
-                    ...corsHeaders,
-                    "Content-Type": "text/html; charset=utf-8",
-                    "Content-Length": String(htmlBuffer.length),
-                    "Cache-Control": "private, max-age=3600",
-                  },
-                });
-              } catch (conversionError) {
-                console.error("Failed to convert DOCX to HTML:", conversionError);
-                // Fall back to returning the original file
-              }
-            }
-
-            const contentDisposition = shouldDownload ? "attachment" : "inline";
-            // Infer MIME type from extension if fileType is missing
-            let mimeType = attachment.fileType;
-            if (!mimeType) {
-              const ext = attachment.fileName.split(".").pop()?.toLowerCase();
-              const mimeMap: Record<string, string> = {
-                pdf: "application/pdf",
-                doc: "application/msword",
-                docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                png: "image/png",
-                jpg: "image/jpeg",
-                jpeg: "image/jpeg",
-                gif: "image/gif",
-                txt: "text/plain",
-              };
-              mimeType = (ext && mimeMap[ext]) || "application/octet-stream";
-            }
-            return new NextResponse(fileContent.buffer as ArrayBuffer, {
-              headers: {
-                ...corsHeaders,
-                "Content-Type": mimeType,
-                "Content-Length": String(fileContent.length),
-                "Content-Disposition": `${contentDisposition}; filename="${encodeURIComponent(attachment.fileName)}"`,
-                "Cache-Control": "private, max-age=3600",
-              },
-            });
-          } catch (error) {
-            console.error("Failed to download attachment file:", error);
-            return NextResponse.json(
-              { success: false, error: "Failed to retrieve file" },
-              { status: 500, headers: corsHeaders }
-            );
-          }
-        }
-
-        // Return file info
-        try {
-          const fileInfo = await getFileInfo(oneDriveId);
-          const freshDownloadUrl = await getDownloadUrl(oneDriveId);
-
-          return NextResponse.json(
-            {
-              success: true,
-              data: {
-                id: attachment.id,
-                fileId: oneDriveId,
-                fileName: attachment.fileName,
-                fileSize: fileInfo.size || attachment.fileSize,
-                mimeType: fileInfo.mimeType || attachment.fileType,
-                downloadUrl: freshDownloadUrl,
-                createdAt: attachment.createdAt,
-                applicationId: attachment.applicationId,
-              },
-            },
-            { headers: corsHeaders }
-          );
-        } catch (error) {
-          console.error("Could not fetch fresh file info for attachment:", error);
-          return NextResponse.json(
-            { success: false, error: "Failed to fetch file info" },
-            { status: 500, headers: corsHeaders }
-          );
-        }
-      }
-    }
-
-    // If no document or attachment record found, try treating id as a direct OneDrive file ID
-    // This handles cases like Candidate.resumeStoragePath which stores OneDrive IDs directly
-    if (!document) {
-      // Try to fetch file info from OneDrive directly
+    if (wantsView && file.mimeType === DOCX_MIME) {
       try {
-        const fileInfo = await getFileInfo(id);
-
-        // If download or view requested, proxy the file content
-        if (shouldDownload || shouldView) {
-          const fileContent = await downloadFile(id);
-
-          // Check if it's a DOCX file - convert to HTML for inline viewing
-          if (shouldView && isDocxFile(fileInfo.name, fileInfo.mimeType)) {
-            try {
-              const htmlContent = await convertDocxToHtml(fileContent);
-              const htmlBuffer = Buffer.from(htmlContent, "utf-8");
-
-              return new NextResponse(htmlBuffer, {
-                headers: {
-                  ...corsHeaders,
-                  "Content-Type": "text/html; charset=utf-8",
-                  "Content-Length": String(htmlBuffer.length),
-                  "Cache-Control": "private, max-age=3600",
-                },
-              });
-            } catch (conversionError) {
-              console.error("Failed to convert DOCX to HTML:", conversionError);
-              // Fall back to returning the original file
-            }
-          }
-
-          const contentDisposition = shouldDownload ? "attachment" : "inline";
-          // Infer MIME type from extension if missing
-          let resolvedMimeType = fileInfo.mimeType;
-          if (!resolvedMimeType) {
-            const ext = fileInfo.name.split(".").pop()?.toLowerCase();
-            const mimeMap: Record<string, string> = {
-              pdf: "application/pdf",
-              doc: "application/msword",
-              docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-              png: "image/png",
-              jpg: "image/jpeg",
-              jpeg: "image/jpeg",
-            };
-            resolvedMimeType = (ext && mimeMap[ext]) || "application/octet-stream";
-          }
-          return new NextResponse(fileContent.buffer as ArrayBuffer, {
-            headers: {
-              ...corsHeaders,
-              "Content-Type": resolvedMimeType,
-              "Content-Length": String(fileContent.length),
-              "Content-Disposition": `${contentDisposition}; filename="${encodeURIComponent(fileInfo.name)}"`,
-              "Cache-Control": "private, max-age=3600",
-            },
-          });
-        }
-
-        // Return file info
-        const freshDownloadUrl = await getDownloadUrl(id);
-        return NextResponse.json(
-          {
-            success: true,
-            data: {
-              id: id,
-              fileId: id,
-              fileName: fileInfo.name,
-              fileSize: fileInfo.size,
-              mimeType: fileInfo.mimeType,
-              downloadUrl: freshDownloadUrl,
-              webUrl: fileInfo.webUrl,
-            },
-          },
-          { headers: corsHeaders }
-        );
-      } catch (oneDriveError) {
-        console.error("OneDrive file not found:", oneDriveError);
-        return NextResponse.json(
-          { success: false, error: "File not found" },
-          { status: 404, headers: corsHeaders }
-        );
-      }
-    }
-
-    // Get fresh download URL from OneDrive
-    let freshDownloadUrl: string;
-    try {
-      freshDownloadUrl = await getDownloadUrl(document.oneDriveId);
-    } catch (error) {
-      console.error("Failed to get download URL:", error);
-      return NextResponse.json(
-        { success: false, error: "Failed to get file URL" },
-        { status: 500, headers: corsHeaders }
-      );
-    }
-
-    // Update the stored download URL
-    await prisma.document.update({
-      where: { id: document.id },
-      data: { downloadUrl: freshDownloadUrl },
-    });
-
-    // If download requested, redirect to download URL
-    if (shouldDownload) {
-      return NextResponse.redirect(freshDownloadUrl);
-    }
-
-    // If view requested, proxy the file content
-    if (shouldView) {
-      try {
-        const fileContent = await downloadFile(document.oneDriveId);
-
-        // Check if it's a DOCX file - convert to HTML for inline viewing
-        if (isDocxFile(document.fileName, document.mimeType)) {
-          try {
-            const htmlContent = await convertDocxToHtml(fileContent);
-            const htmlBuffer = Buffer.from(htmlContent, "utf-8");
-
-            return new NextResponse(htmlBuffer, {
-              headers: {
-                ...corsHeaders,
-                "Content-Type": "text/html; charset=utf-8",
-                "Content-Length": String(htmlBuffer.length),
-                // Cache for 1 hour
-                "Cache-Control": "private, max-age=3600",
-              },
-            });
-          } catch (conversionError) {
-            console.error("Failed to convert DOCX to HTML:", conversionError);
-            // Fall back to returning the original file
-          }
-        }
-
-        // Infer MIME type from extension if missing
-        let docMimeType = document.mimeType;
-        if (!docMimeType) {
-          const ext = document.fileName.split(".").pop()?.toLowerCase();
-          if (ext === "pdf") docMimeType = "application/pdf";
-          else if (ext === "doc") docMimeType = "application/msword";
-          else if (ext === "docx") docMimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-          else docMimeType = "application/octet-stream";
-        }
-        return new NextResponse(fileContent.buffer as ArrayBuffer, {
+        const html = await docxPreview(buffer);
+        return new NextResponse(html, {
           headers: {
-            ...corsHeaders,
-            "Content-Type": docMimeType,
-            "Content-Length": String(fileContent.length),
-            "Content-Disposition": `inline; filename="${document.fileName}"`,
-            // Cache for 1 hour
-            "Cache-Control": "private, max-age=3600",
+            ...SECURITY_HEADERS,
+            "Content-Type": "text/html; charset=utf-8",
+            // No scripts, no network: the preview can only show text and inline images.
+            "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
           },
         });
       } catch (error) {
-        console.error("Failed to download file for viewing:", error);
-        return NextResponse.json(
-          { success: false, error: "Failed to retrieve file" },
-          { status: 500, headers: corsHeaders }
-        );
+        console.error("[Files] Word preview failed, sending the original:", error);
       }
     }
 
-    // Return file info with fresh download URL
-    try {
-      const fileInfo = await getFileInfo(document.oneDriveId);
-
+    if (wantsView && !INLINE_TYPES.has(file.mimeType) && file.mimeType !== DOCX_MIME) {
+      // Legacy .doc and other formats can't be previewed in a browser.
       return NextResponse.json(
-        {
-          success: true,
-          data: {
-            id: document.id,
-            fileId: document.oneDriveId,
-            fileName: document.fileName,
-            fileSize: fileInfo.size,
-            mimeType: fileInfo.mimeType,
-            webUrl: fileInfo.webUrl,
-            downloadUrl: freshDownloadUrl,
-            documentType: document.documentType,
-            createdAt: document.createdAt,
-            candidateId: document.candidateId,
-            applicationId: document.applicationId,
-          },
-        },
-        { headers: corsHeaders }
-      );
-    } catch (error) {
-      // If we can't get file info from OneDrive, return what we have in DB
-      console.warn("Could not fetch fresh file info, using cached:", error);
-      return NextResponse.json(
-        {
-          success: true,
-          data: {
-            id: document.id,
-            fileId: document.oneDriveId,
-            fileName: document.fileName,
-            fileSize: document.fileSize,
-            mimeType: document.mimeType,
-            webUrl: document.webUrl,
-            downloadUrl: freshDownloadUrl,
-            documentType: document.documentType,
-            createdAt: document.createdAt,
-            candidateId: document.candidateId,
-            applicationId: document.applicationId,
-          },
-        },
-        { headers: corsHeaders }
+        { success: false, error: "This file type can't be previewed. Download it to open.", code: "NO_PREVIEW" },
+        { status: 415 }
       );
     }
+
+    const inline = wantsView && INLINE_TYPES.has(file.mimeType);
+    return new NextResponse(new Uint8Array(buffer), {
+      headers: {
+        ...SECURITY_HEADERS,
+        "Content-Type": file.mimeType,
+        "Content-Length": String(buffer.length),
+        "Content-Disposition": contentDisposition(inline ? "inline" : "attachment", file.fileName),
+      },
+    });
   } catch (error) {
-    console.error("Error fetching file:", error);
+    console.error("[Files] Could not open file:", error);
     return NextResponse.json(
-      { success: false, error: "Failed to fetch file" },
-      { status: 500, headers: corsHeaders }
+      { success: false, error: "The file couldn't be loaded from storage. Please try again." },
+      { status: 502 }
     );
   }
 }
 
-/**
- * DELETE /api/files/[id]
- *
- * Delete a file from OneDrive and the database
- */
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+/** DELETE /api/files/[id] - Remove a stored document. */
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getCurrentUser();
+  if (!user?.id) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = await params;
-
-    // Verify session
-    const user = await getCurrentUser();
-    if (!user?.id) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized" },
-        { status: 401, headers: corsHeaders }
-      );
+    const file = await resolveFile(id);
+    if (!file?.documentId || !file.companyIds.includes(user.companyId)) {
+      return NextResponse.json({ success: false, error: "File not found" }, { status: 404 });
     }
 
-    // Look up document
-    let document = await prisma.document.findUnique({
-      where: { id },
-    });
+    await prisma.document.delete({ where: { id: file.documentId } });
+    deleteFile(file.oneDriveId).catch((error) => console.error("[Files] Storage delete failed:", error));
 
-    if (!document) {
-      // Try finding by OneDrive ID
-      document = await prisma.document.findUnique({
-        where: { oneDriveId: id },
-      });
-    }
-
-    if (!document) {
-      return NextResponse.json(
-        { success: false, error: "File not found" },
-        { status: 404, headers: corsHeaders }
-      );
-    }
-
-    // Delete from OneDrive
-    try {
-      await deleteFile(document.oneDriveId);
-    } catch (error) {
-      console.error("Failed to delete from OneDrive:", error);
-      // Continue to delete from database even if OneDrive delete fails
-      // (file might already be deleted from OneDrive)
-    }
-
-    // Delete from database
-    await prisma.document.delete({
-      where: { id: document.id },
-    });
-
-    return NextResponse.json(
-      { success: true, message: "File deleted" },
-      { headers: corsHeaders }
-    );
+    return NextResponse.json({ success: true, message: "File deleted" });
   } catch (error) {
-    console.error("Error deleting file:", error);
-    return NextResponse.json(
-      { success: false, error: "Failed to delete file" },
-      { status: 500, headers: corsHeaders }
-    );
+    console.error("[Files] Delete failed:", error);
+    return NextResponse.json({ success: false, error: "Failed to delete file" }, { status: 500 });
   }
 }

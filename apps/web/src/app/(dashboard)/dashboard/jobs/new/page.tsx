@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -16,10 +16,6 @@ import {
   FileText,
   Gift,
   Loader2,
-  Upload,
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
   Target,
   Star,
   Rocket,
@@ -48,35 +44,14 @@ const departments = [
   "Legal",
 ];
 
-const currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "SAR"];
+const currencies = ["SAR", "USD", "EUR", "GBP", "AED", "CAD", "AUD"];
 
-interface ParsedJobData {
-  title: string;
-  enhancedDescription: string;
-  requirements: string[];
-  requiredSkills: string[];
-  preferredSkills: string[];
-  benefits: string[];
-  department: string;
-  employmentType: string;
-  location?: string;
-  salaryMin?: number;
-  salaryMax?: number;
-  fileName?: string;
-}
 
 export default function NewJobPage() {
   const router = useRouter();
-  const { isHiringManager } = useUser();
+  const { canApproveJobs } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitAction, setSubmitAction] = useState<"draft" | "approval" | "publish" | null>(null);
-
-  // File upload states
-  const [isParsingFile, setIsParsingFile] = useState(false);
-  const [parseStatus, setParseStatus] = useState<"idle" | "success" | "error">("idle");
-  const [parseMessage, setParseMessage] = useState("");
-  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -86,7 +61,7 @@ export default function NewJobPage() {
     department: "",
     salaryMin: "",
     salaryMax: "",
-    salaryCurrency: "USD",
+    salaryCurrency: "SAR",
     requirements: [] as string[],
     requiredSkills: [] as string[],
     preferredSkills: [] as string[],
@@ -98,85 +73,6 @@ export default function NewJobPage() {
   const [newPreferredSkill, setNewPreferredSkill] = useState("");
   const [newBenefit, setNewBenefit] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  // Handle file upload and parsing
-  const handleFileUpload = useCallback(async (file: File) => {
-    setIsParsingFile(true);
-    setParseStatus("idle");
-    setParseMessage("");
-    setUploadedFileName(file.name);
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      const response = await fetch("/api/jobs/parse-description", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        const parsed: ParsedJobData = data.data;
-
-        // Auto-fill form fields with parsed data
-        setFormData((prev) => ({
-          ...prev,
-          title: parsed.title || prev.title,
-          description: parsed.enhancedDescription || prev.description,
-          location: parsed.location || prev.location,
-          employmentType: parsed.employmentType || prev.employmentType,
-          department: parsed.department || prev.department,
-          salaryMin: parsed.salaryMin ? String(parsed.salaryMin) : prev.salaryMin,
-          salaryMax: parsed.salaryMax ? String(parsed.salaryMax) : prev.salaryMax,
-          requirements: parsed.requirements.length > 0 ? parsed.requirements : prev.requirements,
-          requiredSkills: parsed.requiredSkills.length > 0 ? parsed.requiredSkills : prev.requiredSkills,
-          preferredSkills: parsed.preferredSkills.length > 0 ? parsed.preferredSkills : prev.preferredSkills,
-          benefits: parsed.benefits.length > 0 ? parsed.benefits : prev.benefits,
-        }));
-
-        setParseStatus("success");
-        setParseMessage("Job description parsed and form fields populated!");
-      } else {
-        setParseStatus("error");
-        setParseMessage(data.error || "Failed to parse file");
-      }
-    } catch (error) {
-      console.error("Error uploading file:", error);
-      setParseStatus("error");
-      setParseMessage("An error occurred while parsing the file");
-    } finally {
-      setIsParsingFile(false);
-    }
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-
-    const file = e.dataTransfer.files[0];
-    if (file) {
-      handleFileUpload(file);
-    }
-  }, [handleFileUpload]);
-
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  }, []);
-
-  const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      handleFileUpload(file);
-    }
-  }, [handleFileUpload]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -280,12 +176,6 @@ export default function NewJobPage() {
     if (formData.requiredSkills.length === 0) {
       newErrors.requiredSkills = "At least one required skill is required";
     }
-    if (formData.preferredSkills.length === 0) {
-      newErrors.preferredSkills = "At least one preferred skill is required";
-    }
-    if (formData.benefits.length === 0) {
-      newErrors.benefits = "At least one benefit is required";
-    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -333,20 +223,19 @@ export default function NewJobPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#F9FAFB]">
+    <div className="min-h-[calc(100vh-64px)]">
       {/* Header */}
-      <div className="bg-white border-b border-[#E5E7EB] px-6 py-4">
+      <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center gap-4">
             <Link
               href="/dashboard/jobs"
-              className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5 text-[#6B7280]" />
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors" aria-label="Back to jobs">
+              <ArrowLeft className="w-5 h-5 text-gray-500" />
             </Link>
             <div>
-              <h1 className="text-xl font-semibold text-[#1F2937]">Create New Job</h1>
-              <p className="text-sm text-[#6B7280]">
+              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">Create New Job</h1>
+              <p className="text-sm text-gray-500">
                 Fill in the details and submit for approval
               </p>
             </div>
@@ -356,108 +245,29 @@ export default function NewJobPage() {
 
       {/* Form */}
       <div className="max-w-4xl mx-auto p-6">
-        {/* AI Import Section */}
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 mb-6">
-          <div className="flex items-start gap-4">
-            <div className="p-3 bg-[#F3F4F6] rounded-lg">
-              <Sparkles className="w-6 h-6 text-[#6366F1]" />
-            </div>
-            <div className="flex-1">
-              <h3 className="text-base font-semibold text-[#1F2937] mb-1">
-                Import Job Description with AI
-              </h3>
-              <p className="text-sm text-[#6B7280] mb-4">
-                Upload a job description file and our AI will automatically extract and enhance the content,
-                including required skills, preferred skills, and other details.
-              </p>
-
-              {/* Drop Zone */}
-              <div
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                className={clsx(
-                  "relative border-2 border-dashed rounded-lg p-6 transition-all cursor-pointer bg-white",
-                  isDragOver
-                    ? "border-[#6366F1] bg-[#EEF2FF]"
-                    : "border-[#D1D5DB] hover:border-[#9CA3AF]",
-                  isParsingFile && "pointer-events-none opacity-60"
-                )}
-              >
-                <input
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt"
-                  onChange={handleFileInputChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  disabled={isParsingFile}
-                />
-
-                <div className="flex flex-col items-center text-center">
-                  {isParsingFile ? (
-                    <>
-                      <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin mb-2" />
-                      <p className="text-sm font-medium text-[#1F2937]">
-                        Parsing {uploadedFileName}...
-                      </p>
-                      <p className="text-xs text-[#6B7280] mt-1">
-                        AI is analyzing and enhancing your job description
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-8 h-8 text-[#9CA3AF] mb-2" />
-                      <p className="text-sm font-medium text-[#1F2937]">
-                        Drop your job description file here or{" "}
-                        <span className="text-[#6366F1]">browse</span>
-                      </p>
-                      <p className="text-xs text-[#6B7280] mt-1">
-                        Supports PDF, DOC, DOCX, or TXT files up to 10MB
-                      </p>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Status Messages */}
-              {parseStatus === "success" && (
-                <div className="flex items-center gap-2 mt-3 p-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg">
-                  <CheckCircle2 className="w-5 h-5 text-[#059669]" />
-                  <span className="text-sm text-[#065F46]">{parseMessage}</span>
-                </div>
-              )}
-
-              {parseStatus === "error" && (
-                <div className="flex items-center gap-2 mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-lg">
-                  <AlertCircle className="w-5 h-5 text-[#DC2626]" />
-                  <span className="text-sm text-[#991B1B]">{parseMessage}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-sm">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
           <div className="p-6 space-y-6">
             {/* Basic Info Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Briefcase className="w-4 h-4" />
                 Basic Information
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-title" className="block text-sm font-medium text-gray-700 mb-1">
                     Job Title <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
+                    id="job-title"
                     name="title"
                     value={formData.title}
                     onChange={handleInputChange}
                     placeholder="e.g., Senior Software Engineer"
                     className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all",
-                      errors.title ? "border-red-500" : "border-[#E5E7EB]"
+                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all",
+                      errors.title ? "border-red-500" : "border-gray-200"
                     )}
                   />
                   {errors.title && (
@@ -466,16 +276,17 @@ export default function NewJobPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-department" className="block text-sm font-medium text-gray-700 mb-1">
                     Department <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="job-department"
                     name="department"
                     value={formData.department}
                     onChange={handleInputChange}
                     className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white",
-                      errors.department ? "border-red-500" : "border-[#E5E7EB]"
+                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white",
+                      errors.department ? "border-red-500" : "border-gray-200"
                     )}
                   >
                     <option value="">Select department</option>
@@ -491,16 +302,17 @@ export default function NewJobPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-employmentType" className="block text-sm font-medium text-gray-700 mb-1">
                     Employment Type <span className="text-red-500">*</span>
                   </label>
                   <select
+                    id="job-employmentType"
                     name="employmentType"
                     value={formData.employmentType}
                     onChange={handleInputChange}
                     className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white",
-                      errors.employmentType ? "border-red-500" : "border-[#E5E7EB]"
+                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white",
+                      errors.employmentType ? "border-red-500" : "border-gray-200"
                     )}
                   >
                     {employmentTypes.map((type) => (
@@ -518,7 +330,7 @@ export default function NewJobPage() {
 
             {/* Location Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <MapPin className="w-4 h-4" />
                 Location <span className="text-red-500">*</span>
               </h2>
@@ -527,10 +339,10 @@ export default function NewJobPage() {
                 name="location"
                 value={formData.location}
                 onChange={handleInputChange}
-                placeholder="e.g., New York, NY or Remote"
+                placeholder="e.g., Riyadh, Saudi Arabia or Remote"
                 className={clsx(
-                  "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all",
-                  errors.location ? "border-red-500" : "border-[#E5E7EB]"
+                  "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all",
+                  errors.location ? "border-red-500" : "border-gray-200"
                 )}
               />
               {errors.location && (
@@ -540,20 +352,21 @@ export default function NewJobPage() {
 
             {/* Salary Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <DollarSign className="w-4 h-4" />
                 Compensation
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-salaryCurrency" className="block text-sm font-medium text-gray-700 mb-1">
                     Currency
                   </label>
                   <select
+                    id="job-salaryCurrency"
                     name="salaryCurrency"
                     value={formData.salaryCurrency}
                     onChange={handleInputChange}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white"
+                    className="w-full h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white"
                   >
                     {currencies.map((currency) => (
                       <option key={currency} value={currency}>
@@ -563,29 +376,31 @@ export default function NewJobPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-salaryMin" className="block text-sm font-medium text-gray-700 mb-1">
                     Minimum Salary
                   </label>
                   <input
                     type="number"
+                    id="job-salaryMin"
                     name="salaryMin"
                     value={formData.salaryMin}
                     onChange={handleInputChange}
                     placeholder="e.g., 80000"
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                    className="w-full h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#374151] mb-1">
+                  <label htmlFor="job-salaryMax" className="block text-sm font-medium text-gray-700 mb-1">
                     Maximum Salary
                   </label>
                   <input
                     type="number"
+                    id="job-salaryMax"
                     name="salaryMax"
                     value={formData.salaryMax}
                     onChange={handleInputChange}
                     placeholder="e.g., 120000"
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                    className="w-full h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                   />
                 </div>
               </div>
@@ -593,7 +408,7 @@ export default function NewJobPage() {
 
             {/* Description Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <FileText className="w-4 h-4" />
                 Job Description <span className="text-red-500">*</span>
               </h2>
@@ -604,8 +419,8 @@ export default function NewJobPage() {
                 rows={6}
                 placeholder="Describe the role, responsibilities, and ideal candidate..."
                 className={clsx(
-                  "w-full px-3 py-2 rounded-lg border text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none",
-                  errors.description ? "border-red-500" : "border-[#E5E7EB]"
+                  "w-full px-3 py-2 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all resize-none",
+                  errors.description ? "border-red-500" : "border-gray-200"
                 )}
               />
               {errors.description && (
@@ -615,7 +430,7 @@ export default function NewJobPage() {
 
             {/* Requirements Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Building2 className="w-4 h-4" />
                 Requirements <span className="text-red-500">*</span>
               </h2>
@@ -626,12 +441,12 @@ export default function NewJobPage() {
                   onChange={(e) => setNewRequirement(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addRequirement())}
                   placeholder="Add a requirement..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  className="flex-1 h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={addRequirement}
-                  className="px-4 h-10 bg-[#F3F4F6] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#E5E7EB] transition-colors flex items-center gap-1"
+                  className="px-4 h-10 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   Add
@@ -642,7 +457,7 @@ export default function NewJobPage() {
                   {formData.requirements.map((req, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#F3F4F6] text-[#374151] rounded-full text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-gray-100 text-gray-700 rounded-full text-sm"
                     >
                       {req}
                       <button
@@ -663,10 +478,10 @@ export default function NewJobPage() {
 
             {/* Required Skills Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Target className="w-4 h-4" />
                 Required Skills <span className="text-red-500">*</span>
-                <span className="text-xs font-normal text-[#6B7280]">(Must-have)</span>
+                <span className="text-xs font-normal text-gray-500">(Must-have)</span>
               </h2>
               <div className="flex gap-2 mb-3">
                 <input
@@ -675,12 +490,12 @@ export default function NewJobPage() {
                   onChange={(e) => setNewRequiredSkill(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addRequiredSkill())}
                   placeholder="e.g., React, TypeScript, Node.js..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  className="flex-1 h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={addRequiredSkill}
-                  className="px-4 h-10 bg-[#F3F4F6] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#E5E7EB] transition-colors flex items-center gap-1"
+                  className="px-4 h-10 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   Add
@@ -691,7 +506,7 @@ export default function NewJobPage() {
                   {formData.requiredSkills.map((skill, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FEE2E2] text-[#991B1B] rounded-full text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-100 text-primary-800 rounded-full text-sm"
                     >
                       {skill}
                       <button
@@ -712,10 +527,10 @@ export default function NewJobPage() {
 
             {/* Preferred Skills Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Star className="w-4 h-4" />
-                Preferred Skills <span className="text-red-500">*</span>
-                <span className="text-xs font-normal text-[#6B7280]">(Nice-to-have)</span>
+                Preferred Skills
+                <span className="text-xs font-normal text-gray-500">(Nice-to-have)</span>
               </h2>
               <div className="flex gap-2 mb-3">
                 <input
@@ -724,12 +539,12 @@ export default function NewJobPage() {
                   onChange={(e) => setNewPreferredSkill(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addPreferredSkill())}
                   placeholder="e.g., GraphQL, AWS, Docker..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  className="flex-1 h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={addPreferredSkill}
-                  className="px-4 h-10 bg-[#F3F4F6] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#E5E7EB] transition-colors flex items-center gap-1"
+                  className="px-4 h-10 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   Add
@@ -740,7 +555,7 @@ export default function NewJobPage() {
                   {formData.preferredSkills.map((skill, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FEF3C7] text-[#92400E] rounded-full text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-100 text-amber-800 rounded-full text-sm"
                     >
                       {skill}
                       <button
@@ -761,9 +576,9 @@ export default function NewJobPage() {
 
             {/* Benefits Section */}
             <div>
-              <h2 className="text-sm font-semibold text-[#1F2937] mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
                 <Gift className="w-4 h-4" />
-                Benefits <span className="text-red-500">*</span>
+                Benefits
               </h2>
               <div className="flex gap-2 mb-3">
                 <input
@@ -772,12 +587,12 @@ export default function NewJobPage() {
                   onChange={(e) => setNewBenefit(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addBenefit())}
                   placeholder="Add a benefit..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  className="flex-1 h-10 px-3 rounded-lg border border-gray-200 text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={addBenefit}
-                  className="px-4 h-10 bg-[#F3F4F6] text-[#374151] rounded-lg text-sm font-medium hover:bg-[#E5E7EB] transition-colors flex items-center gap-1"
+                  className="px-4 h-10 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   Add
@@ -788,7 +603,7 @@ export default function NewJobPage() {
                   {formData.benefits.map((benefit, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#DBEAFE] text-[#1E40AF] rounded-full text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-800 rounded-full text-sm"
                     >
                       {benefit}
                       <button
@@ -816,10 +631,10 @@ export default function NewJobPage() {
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-between gap-4 p-6 border-t border-[#E5E7EB] bg-[#F9FAFB] rounded-b-xl">
+          <div className="flex items-center justify-between gap-4 p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
             <Link
               href="/dashboard/jobs"
-              className="px-4 py-2 text-sm font-medium text-[#6B7280] hover:text-[#1F2937] transition-colors"
+              className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors"
             >
               Cancel
             </Link>
@@ -828,7 +643,7 @@ export default function NewJobPage() {
                 type="button"
                 onClick={() => handleSubmit("draft")}
                 disabled={isSubmitting}
-                className="px-4 py-2 border border-[#E5E7EB] rounded-lg text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors disabled:opacity-50 flex items-center gap-2"
+                className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50 flex items-center gap-2"
               >
                 {isSubmitting && submitAction === "draft" ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -837,7 +652,7 @@ export default function NewJobPage() {
                 )}
                 Save as Draft
               </button>
-              {isHiringManager ? (
+              {canApproveJobs ? (
                 /* Hiring Managers can publish jobs directly */
                 <button
                   type="button"

@@ -35,9 +35,12 @@ export async function GET(request: NextRequest) {
     const cookieStore = await cookies();
     const storedState = cookieStore.get("oauth_state")?.value;
 
+    // Sign-in problems go back to the login page, connection problems to Settings
+    const errorPage = mode === "login" ? "/login" : "/dashboard/settings";
+
     if (!storedState) {
       return NextResponse.redirect(
-        new URL("/dashboard/settings?error=state_expired", process.env.NEXT_PUBLIC_APP_URL)
+        new URL(`${errorPage}?error=microsoft_login_failed`, process.env.NEXT_PUBLIC_APP_URL)
       );
     }
 
@@ -45,7 +48,7 @@ export async function GET(request: NextRequest) {
 
     if (state !== expectedState) {
       return NextResponse.redirect(
-        new URL("/dashboard/settings?error=invalid_state", process.env.NEXT_PUBLIC_APP_URL)
+        new URL(`${errorPage}?error=microsoft_login_failed`, process.env.NEXT_PUBLIC_APP_URL)
       );
     }
 

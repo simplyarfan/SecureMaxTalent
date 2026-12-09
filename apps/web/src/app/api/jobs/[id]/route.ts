@@ -6,7 +6,7 @@ import {
   notifyJobClosed,
   getCompanyRecruitersAndManagers,
 } from "@/lib/notifications";
-import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
 
 // GET /api/jobs/[id] - Get job details
 export async function GET(
@@ -40,7 +40,6 @@ export async function GET(
                 candidateId: true,
                 guestApplicantId: true,
                 status: true,
-                matchScore: true,
                 source: true,
                 createdAt: true,
                 updatedAt: true,
@@ -55,6 +54,7 @@ export async function GET(
                     currentCompany: true,
                     linkedinUrl: true,
                     resumeUrl: true,
+                    accountId: true,
                   },
                 },
                 guestApplicant: {
@@ -66,6 +66,9 @@ export async function GET(
                     linkedinUrl: true,
                     cvFileName: true,
                   },
+                },
+                aiMatchScore: {
+                  select: { overallScore: true, overallLabel: true },
                 },
                 interviews: {
                   select: {
@@ -104,6 +107,8 @@ export async function GET(
           return {
             ...app,
             isGuest,
+            // Registered means the applicant has a careers portal account.
+            isRegistered: !isGuest && !!app.candidate?.accountId,
             // Keep candidate for backwards compatibility but also add unified applicant
             candidate: isGuest
               ? {
@@ -223,7 +228,7 @@ export async function PATCH(
 
     // Invalidate job caches (fire and forget)
     Promise.all([
-      cacheDelete(CACHE_KEYS.job(id)),
+      invalidateJobCaches(existingJob.companyId, id),
       cacheDelete(CACHE_KEYS.careerJobs(existingJob.companyId)),
       cacheDelete("career:jobs:all"),
     ]).catch(() => {});
@@ -353,7 +358,7 @@ export async function DELETE(
 
     // Invalidate job caches (fire and forget)
     Promise.all([
-      cacheDelete(CACHE_KEYS.job(id)),
+      invalidateJobCaches(job.companyId, id),
       cacheDelete(CACHE_KEYS.careerJobs(job.companyId)),
       cacheDelete("career:jobs:all"),
     ]).catch(() => {});
