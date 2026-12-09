@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { clsx } from "clsx";
-import { Plus, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 
 export interface JobFormValues {
   title: string;
@@ -58,6 +58,46 @@ const DEPARTMENTS = [
   "Customer Support",
   "Legal",
 ];
+
+/** Common benefits, ticked on or off. Anything else can still be added by hand. */
+const BENEFIT_OPTIONS = [
+  "Medical insurance",
+  "Family medical insurance",
+  "Annual bonus",
+  "Housing allowance",
+  "Transport allowance",
+  "Annual flight tickets",
+  "Paid annual leave",
+  "Paid certifications",
+  "Training budget",
+  "Flexible hours",
+  "Hybrid work",
+  "End of service benefits",
+];
+
+/** Skills people often ask for, by department. Shown as quick picks. */
+const SKILL_OPTIONS: Record<string, string[]> = {
+  "cyber security": ["SIEM", "Incident response", "Threat hunting", "Penetration testing", "Vulnerability management", "Firewalls", "IAM", "ISO 27001", "NCA ECC", "Cloud security", "Python", "Splunk"],
+  data: ["SQL", "Python", "ETL", "Data modelling", "Power BI", "Spark", "Airflow", "Azure Data Factory", "Data warehousing", "Statistics"],
+  engineering: ["TypeScript", "React", "Node.js", "Java", "Python", "REST APIs", "SQL", "Git", "Docker", "CI/CD", "Testing", "System design"],
+  infrastructure: ["Linux", "Windows Server", "Networking", "VMware", "Azure", "AWS", "Kubernetes", "Terraform", "Monitoring", "Backup and recovery"],
+  erp: ["Oracle ERP", "SAP", "Oracle Database", "PL/SQL", "Business analysis", "Finance processes", "Supply chain", "Integration"],
+  product: ["Roadmapping", "User research", "Agile", "Analytics", "Stakeholder management", "Writing specs"],
+  design: ["Figma", "UX research", "Prototyping", "Design systems", "Accessibility", "Visual design"],
+  sales: ["B2B sales", "Account management", "CRM", "Negotiation", "Pipeline management", "Public sector sales"],
+  marketing: ["Content", "SEO", "Paid ads", "Social media", "Events", "Analytics"],
+  operations: ["Project management", "Process improvement", "Vendor management", "Reporting", "Planning"],
+  finance: ["Accounting", "IFRS", "Budgeting", "Financial analysis", "Excel", "ZATCA e-invoicing"],
+  hr: ["Recruitment", "Onboarding", "Saudi Labour Law", "Payroll", "Employee relations", "HRIS"],
+};
+const GENERAL_SKILLS = ["Communication", "Arabic", "English", "Teamwork", "Problem solving", "Project management", "Microsoft 365"];
+
+/** Quick-pick skills for a department, falling back to general ones. */
+function skillOptionsFor(department: string): string[] {
+  const key = department.trim().toLowerCase();
+  const match = Object.keys(SKILL_OPTIONS).find((k) => key === k || key.includes(k));
+  return match ? [...SKILL_OPTIONS[match], ...GENERAL_SKILLS.slice(0, 3)] : GENERAL_SKILLS;
+}
 
 const CURRENCIES = ["SAR", "AED", "USD", "EUR", "GBP"];
 
@@ -228,15 +268,29 @@ export function JobForm({ values, errors, onChange }: JobFormProps) {
       </Section>
 
       <Section step={4} title="Skills and benefits" hint="Must-have skills are used for AI matching against CVs.">
-        <ListField
+        <ChoiceField
           label="Must-have skills"
-          placeholder="SIEM"
+          hint="Tap to add. Suggestions follow the department."
+          options={skillOptionsFor(values.department).filter((o) => !hasItem(values.preferredSkills, o))}
+          placeholder="Add another skill"
           items={values.requiredSkills}
           error={errors.requiredSkills}
           onChange={(items) => set("requiredSkills", items)}
         />
-        <ListField label="Nice-to-have skills" placeholder="Python" items={values.preferredSkills} onChange={(items) => set("preferredSkills", items)} />
-        <ListField label="Benefits" placeholder="Medical insurance for the family" items={values.benefits} onChange={(items) => set("benefits", items)} variant="list" />
+        <ChoiceField
+          label="Nice-to-have skills"
+          options={skillOptionsFor(values.department).filter((o) => !hasItem(values.requiredSkills, o))}
+          placeholder="Add another skill"
+          items={values.preferredSkills}
+          onChange={(items) => set("preferredSkills", items)}
+        />
+        <ChoiceField
+          label="Benefits"
+          options={BENEFIT_OPTIONS}
+          placeholder="Add another benefit"
+          items={values.benefits}
+          onChange={(items) => set("benefits", items)}
+        />
       </Section>
     </div>
   );
@@ -270,6 +324,84 @@ function Field({ label, error, htmlFor, children }: { label: string; error?: str
         </p>
       )}
     </div>
+  );
+}
+
+function hasItem(items: string[], value: string): boolean {
+  const v = value.trim().toLowerCase();
+  return items.some((i) => i.toLowerCase() === v);
+}
+
+/**
+ * A set of common options to tick on or off, plus a small box to add your own.
+ * Your own additions show as ticked chips next to the presets.
+ */
+function ChoiceField({
+  label,
+  hint,
+  options,
+  placeholder,
+  items,
+  error,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  options: string[];
+  placeholder: string;
+  items: string[];
+  error?: string;
+  onChange: (items: string[]) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const custom = items.filter((i) => !hasItem(options, i));
+  const toggle = (value: string) =>
+    onChange(hasItem(items, value) ? items.filter((i) => i.toLowerCase() !== value.toLowerCase()) : [...items, value]);
+  const add = () => {
+    const value = draft.trim();
+    if (value && !hasItem(items, value)) onChange([...items, value]);
+    setDraft("");
+  };
+
+  return (
+    <Field label={label} error={error}>
+      {hint && <p className="-mt-1 text-[12.5px] text-ink-muted">{hint}</p>}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
+        {[...options, ...custom].map((option) => {
+          const on = hasItem(items, option);
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(option)}
+              className={clsx("btn btn-sm", on ? "btn-dark" : "btn-secondary")}
+            >
+              {on ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />}
+              {option}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex max-w-[420px] gap-2">
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder={placeholder}
+          aria-label={`Add to ${label.toLowerCase()}`}
+          className={fieldClass()}
+        />
+        <button type="button" onClick={add} disabled={!draft.trim()} className="btn btn-secondary shrink-0">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add
+        </button>
+      </div>
+    </Field>
   );
 }
 
