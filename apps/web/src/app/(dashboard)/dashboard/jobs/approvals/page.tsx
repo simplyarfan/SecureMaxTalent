@@ -177,7 +177,7 @@ export default function ApprovalsPage() {
                 type="button"
                 disabled={!!busy}
                 onClick={() => act(approval, "request_info")}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface disabled:opacity-50"
+                className="btn btn-secondary"
               >
                 {busy === `${approval.id}:request_info` && <Loader2 className="h-4 w-4 animate-spin" />}
                 Send back
@@ -186,7 +186,7 @@ export default function ApprovalsPage() {
                 type="button"
                 disabled={!!busy}
                 onClick={() => act(approval, "approve")}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+                className="btn btn-primary"
               >
                 {busy === `${approval.id}:approve` && <Loader2 className="h-4 w-4 animate-spin" />}
                 Approve and publish
@@ -198,7 +198,7 @@ export default function ApprovalsPage() {
         {mode === "mine" && approval.status === "MORE_INFO_REQUESTED" && (
           <Link
             href={`/dashboard/jobs/${approval.job.id}/edit`}
-            className="mt-4 inline-flex h-10 items-center rounded-lg bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink/85"
+            className="btn btn-dark mt-4"
           >
             Make changes and resubmit
           </Link>

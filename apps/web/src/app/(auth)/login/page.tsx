@@ -137,7 +137,7 @@ function LoginForm() {
               type="button"
               onClick={handleResendVerification}
               disabled={resendLoading}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-primary bg-white px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-secondary mt-3 w-full"
             >
               <RefreshCw className={resendLoading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
               {resendLoading ? "Sending…" : "Resend verification email"}
@@ -216,7 +216,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-[15px] font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary btn-lg w-full"
         >
           {loading && <RefreshCw className="h-4 w-4 animate-spin" />}
           {loading ? "Signing in…" : "Sign in"}

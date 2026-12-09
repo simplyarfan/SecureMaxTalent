@@ -197,21 +197,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <div className="flex flex-wrap gap-3 pt-2">
                 <button
                   onClick={this.handleRetry}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
+                  className="btn btn-destructive"
                 >
                   <RefreshCw className="w-4 h-4" />
                   Try Again
                 </button>
                 <button
                   onClick={this.handleReload}
-                  className="flex items-center gap-2 px-4 py-2 bg-surface text-ink rounded-lg hover:bg-line transition-colors text-sm font-medium"
+                  className="btn btn-secondary"
                 >
                   <RefreshCw className="w-4 h-4" />
                   Reload Page
                 </button>
                 <button
                   onClick={this.handleGoHome}
-                  className="flex items-center gap-2 px-4 py-2 bg-surface text-ink rounded-lg hover:bg-line transition-colors text-sm font-medium"
+                  className="btn btn-secondary"
                 >
                   <Home className="w-4 h-4" />
                   Go to Dashboard

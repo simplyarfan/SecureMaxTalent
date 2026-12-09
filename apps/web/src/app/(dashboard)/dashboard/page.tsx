@@ -149,13 +149,13 @@ export default function DashboardHome() {
           <div className="flex gap-2">
             <Link
               href="/dashboard/candidates?addCandidate=true"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[14px] font-medium text-ink transition-colors hover:bg-surface"
+              className="btn btn-secondary"
             >
               <UserPlus className="h-4 w-4" /> Add candidate
             </Link>
             <Link
               href="/dashboard/jobs/new"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-ink/85"
+              className="btn btn-dark"
             >
               <Briefcase className="h-4 w-4" /> Post a job
             </Link>

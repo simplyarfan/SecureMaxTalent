@@ -3,690 +3,96 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Save,
-  Send,
-  Plus,
-  X,
-  Briefcase,
-  MapPin,
-  DollarSign,
-  Building2,
-  FileText,
-  Gift,
-  Loader2,
-  Target,
-  Star,
-  Rocket,
-} from "lucide-react";
-import { clsx } from "clsx";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
+import { useToast } from "@/contexts/ToastContext";
+import { EMPTY_JOB, FormFooter, JobForm, toJobPayload, validateJob } from "../JobForm";
+import type { JobFormErrors, JobFormValues } from "../JobForm";
 
-const employmentTypes = [
-  { value: "FULL_TIME", label: "Full Time" },
-  { value: "PART_TIME", label: "Part Time" },
-  { value: "CONTRACT", label: "Contract" },
-  { value: "INTERNSHIP", label: "Internship" },
-  { value: "TEMPORARY", label: "Temporary" },
-];
+type Action = "draft" | "approval" | "publish";
 
-const departments = [
-  "Engineering",
-  "Sales",
-  "Marketing",
-  "Design",
-  "Operations",
-  "HR",
-  "Finance",
-  "Product",
-  "Customer Support",
-  "Legal",
-];
-
-const currencies = ["SAR", "USD", "EUR", "GBP", "AED", "CAD", "AUD"];
-
+interface CreateResponse {
+  success: boolean;
+  data?: { id: string };
+  error?: string;
+}
 
 export default function NewJobPage() {
   const router = useRouter();
+  const toast = useToast();
   const { canApproveJobs } = useUser();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitAction, setSubmitAction] = useState<"draft" | "approval" | "publish" | null>(null);
+  const [values, setValues] = useState<JobFormValues>(EMPTY_JOB);
+  const [errors, setErrors] = useState<JobFormErrors>({});
+  const [saving, setSaving] = useState<Action | null>(null);
 
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    location: "",
-    employmentType: "FULL_TIME",
-    department: "",
-    salaryMin: "",
-    salaryMax: "",
-    salaryCurrency: "SAR",
-    requirements: [] as string[],
-    requiredSkills: [] as string[],
-    preferredSkills: [] as string[],
-    benefits: [] as string[],
-  });
-
-  const [newRequirement, setNewRequirement] = useState("");
-  const [newRequiredSkill, setNewRequiredSkill] = useState("");
-  const [newPreferredSkill, setNewPreferredSkill] = useState("");
-  const [newBenefit, setNewBenefit] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
-
-  const addRequirement = () => {
-    if (newRequirement.trim()) {
-      setFormData((prev) => ({
-        ...prev,
-        requirements: [...prev.requirements, newRequirement.trim()],
-      }));
-      setNewRequirement("");
-    }
-  };
-
-  const removeRequirement = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      requirements: prev.requirements.filter((_, i) => i !== index),
-    }));
-  };
-
-  const addBenefit = () => {
-    if (newBenefit.trim()) {
-      setFormData((prev) => ({
-        ...prev,
-        benefits: [...prev.benefits, newBenefit.trim()],
-      }));
-      setNewBenefit("");
-    }
-  };
-
-  const removeBenefit = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      benefits: prev.benefits.filter((_, i) => i !== index),
-    }));
-  };
-
-  const addRequiredSkill = () => {
-    if (newRequiredSkill.trim()) {
-      setFormData((prev) => ({
-        ...prev,
-        requiredSkills: [...prev.requiredSkills, newRequiredSkill.trim()],
-      }));
-      setNewRequiredSkill("");
-    }
-  };
-
-  const removeRequiredSkill = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      requiredSkills: prev.requiredSkills.filter((_, i) => i !== index),
-    }));
-  };
-
-  const addPreferredSkill = () => {
-    if (newPreferredSkill.trim()) {
-      setFormData((prev) => ({
-        ...prev,
-        preferredSkills: [...prev.preferredSkills, newPreferredSkill.trim()],
-      }));
-      setNewPreferredSkill("");
-    }
-  };
-
-  const removePreferredSkill = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      preferredSkills: prev.preferredSkills.filter((_, i) => i !== index),
-    }));
-  };
-
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.title.trim()) {
-      newErrors.title = "Job title is required";
-    }
-    if (!formData.department) {
-      newErrors.department = "Department is required";
-    }
-    if (!formData.location.trim()) {
-      newErrors.location = "Location is required";
-    }
-    if (!formData.employmentType) {
-      newErrors.employmentType = "Employment type is required";
-    }
-    if (!formData.description.trim()) {
-      newErrors.description = "Job description is required";
-    }
-    if (formData.requirements.length === 0) {
-      newErrors.requirements = "At least one requirement is required";
-    }
-    if (formData.requiredSkills.length === 0) {
-      newErrors.requiredSkills = "At least one required skill is required";
+  const submit = async (action: Action) => {
+    // A draft only needs a title; anything going live must be complete
+    const found = action === "draft" ? (values.title.trim() ? {} : { title: "Give the job a title" }) : validateJob(values);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      toast.error("A few things need filling in first");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
     }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (action: "draft" | "approval" | "publish") => {
-    if (!validateForm()) return;
-
-    setIsSubmitting(true);
-    setSubmitAction(action);
-
+    setSaving(action);
     try {
-      // Determine status based on action
-      // - draft: DRAFT status
-      // - approval: DRAFT status with submitForApproval flag (for recruiters)
-      // - publish: ACTIVE status (for hiring managers - directly publish)
-      const status = action === "publish" ? "ACTIVE" : "DRAFT";
-
-      const response = await fetch("/api/jobs", {
+      const res = await fetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...formData,
-          salaryMin: formData.salaryMin ? parseInt(formData.salaryMin) : null,
-          salaryMax: formData.salaryMax ? parseInt(formData.salaryMax) : null,
-          status,
+          ...toJobPayload(values),
+          status: action === "publish" ? "ACTIVE" : "DRAFT",
           submitForApproval: action === "approval",
         }),
       });
-
-      const data = await response.json();
-
-      if (data.success) {
-        router.push("/dashboard/jobs");
-      } else {
-        setErrors({ submit: data.error || "Failed to create job" });
-      }
-    } catch (error) {
-      console.error("Error creating job:", error);
-      setErrors({ submit: "An error occurred. Please try again." });
-    } finally {
-      setIsSubmitting(false);
-      setSubmitAction(null);
+      const body: CreateResponse = await res.json();
+      if (!body.success || !body.data) throw new Error(body.error || "Couldn't create the job");
+      toast.success(
+        action === "publish" ? "Job published" : action === "approval" ? "Sent for approval" : "Saved as a draft"
+      );
+      router.push(`/dashboard/jobs/${body.data.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't create the job");
+      setSaving(null);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)]">
-      {/* Header */}
-      <div className="bg-white border-b border-line px-6 py-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/dashboard/jobs"
-              className="p-2 hover:bg-surface rounded-lg transition-colors" aria-label="Back to jobs">
-              <ArrowLeft className="w-5 h-5 text-ink-muted" />
-            </Link>
-            <div>
-              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">Create a job</h1>
-              <p className="text-sm text-ink-muted">
-                Fill in the details and submit for approval
-              </p>
-            </div>
-          </div>
-        </div>
+    <div className="mx-auto w-full max-w-[880px] px-4 pb-6 pt-7 sm:px-8">
+      <Link href="/dashboard/jobs" className="inline-flex items-center gap-1.5 text-[13.5px] text-ink-muted hover:text-ink">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Jobs
+      </Link>
+      <h1 className="mt-3 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">New job</h1>
+      <p className="mt-1 text-[14.5px] text-ink-muted">
+        {canApproveJobs
+          ? "Fill it in and publish it, or save it as a draft and come back later."
+          : "Fill it in and send it for approval. An admin or hiring manager will publish it."}
+      </p>
+
+      <div className="mt-6">
+        <JobForm values={values} errors={errors} onChange={setValues} />
       </div>
 
-      {/* Form */}
-      <div className="max-w-4xl mx-auto p-6">
-        <div className="bg-white rounded-xl border border-line shadow-sm">
-          <div className="p-6 space-y-6">
-            {/* Basic Info Section */}
-            <div>
-              <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-                <Briefcase className="w-4 h-4" />
-                Basic Information
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <label htmlFor="job-title" className="block text-sm font-medium text-ink mb-1">
-                    Job Title <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="job-title"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleInputChange}
-                    placeholder="e.g., Senior Software Engineer"
-                    className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all",
-                      errors.title ? "border-red-500" : "border-line"
-                    )}
-                  />
-                  {errors.title && (
-                    <p className="text-xs text-red-500 mt-1">{errors.title}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="job-department" className="block text-sm font-medium text-ink mb-1">
-                    Department <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="job-department"
-                    name="department"
-                    value={formData.department}
-                    onChange={handleInputChange}
-                    className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white",
-                      errors.department ? "border-red-500" : "border-line"
-                    )}
-                  >
-                    <option value="">Select department</option>
-                    {departments.map((dept) => (
-                      <option key={dept} value={dept}>
-                        {dept}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.department && (
-                    <p className="text-xs text-red-500 mt-1">{errors.department}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="job-employmentType" className="block text-sm font-medium text-ink mb-1">
-                    Employment Type <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="job-employmentType"
-                    name="employmentType"
-                    value={formData.employmentType}
-                    onChange={handleInputChange}
-                    className={clsx(
-                      "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white",
-                      errors.employmentType ? "border-red-500" : "border-line"
-                    )}
-                  >
-                    {employmentTypes.map((type) => (
-                      <option key={type.value} value={type.value}>
-                        {type.label}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.employmentType && (
-                    <p className="text-xs text-red-500 mt-1">{errors.employmentType}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Location Section */}
-            <div>
-              <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-                <MapPin className="w-4 h-4" />
-                Location <span className="text-red-500">*</span>
-              </h2>
-              <input
-                type="text"
-                name="location"
-                value={formData.location}
-                onChange={handleInputChange}
-                placeholder="e.g., Riyadh, Saudi Arabia or Remote"
-                className={clsx(
-                  "w-full h-10 px-3 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all",
-                  errors.location ? "border-red-500" : "border-line"
-                )}
-              />
-              {errors.location && (
-                <p className="text-xs text-red-500 mt-1">{errors.location}</p>
-              )}
-            </div>
-
-            {/* Salary Section */}
-            <div>
-              <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-                <DollarSign className="w-4 h-4" />
-                Compensation
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label htmlFor="job-salaryCurrency" className="block text-sm font-medium text-ink mb-1">
-                    Currency
-                  </label>
-                  <select
-                    id="job-salaryCurrency"
-                    name="salaryCurrency"
-                    value={formData.salaryCurrency}
-                    onChange={handleInputChange}
-                    className="w-full h-10 px-3 rounded-lg border border-line text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all bg-white"
-                  >
-                    {currencies.map((currency) => (
-                      <option key={currency} value={currency}>
-                        {currency}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="job-salaryMin" className="block text-sm font-medium text-ink mb-1">
-                    Minimum Salary
-                  </label>
-                  <input
-                    type="number"
-                    id="job-salaryMin"
-                    name="salaryMin"
-                    value={formData.salaryMin}
-                    onChange={handleInputChange}
-                    placeholder="e.g., 80000"
-                    className="w-full h-10 px-3 rounded-lg border border-line text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="job-salaryMax" className="block text-sm font-medium text-ink mb-1">
-                    Maximum Salary
-                  </label>
-                  <input
-                    type="number"
-                    id="job-salaryMax"
-                    name="salaryMax"
-                    value={formData.salaryMax}
-                    onChange={handleInputChange}
-                    placeholder="e.g., 120000"
-                    className="w-full h-10 px-3 rounded-lg border border-line text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Description Section */}
-            <div>
-              <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-                <FileText className="w-4 h-4" />
-                Job Description <span className="text-red-500">*</span>
-              </h2>
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleInputChange}
-                rows={6}
-                placeholder="Describe the role, responsibilities, and ideal candidate..."
-                className={clsx(
-                  "w-full px-3 py-2 rounded-lg border text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all resize-none",
-                  errors.description ? "border-red-500" : "border-line"
-                )}
-              />
-              {errors.description && (
-                <p className="text-xs text-red-500 mt-1">{errors.description}</p>
-              )}
-            </div>
-
-            {/* Requirements Section */}
-            <div>
-              <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-                <Building2 className="w-4 h-4" />
-                Requirements <span className="text-red-500">*</span>
-              </h2>
-              <div className="flex gap-2 mb-3">
-                <input
-                  type="text"
-                  value={newRequirement}
-                  onChange={(e) => setNewRequirement(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addRequirement())}
-                  placeholder="Add a requirement..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-line text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={addRequirement}
-                  className="px-4 h-10 bg-surface text-ink rounded-lg text-sm font-medium hover:bg-line transition-colors flex items-center gap-1"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add
-                </button>
-              </div>
-              {formData.requirements.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {formData.requirements.map((req, index) => (
-                    <span
-                      key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-surface text-ink rounded-full text-sm"
-                    >
-                      {req}
-                      <button
-                        type="button"
-                        onClick={() => removeRequirement(index)}
-                        className="hover:text-red-500 transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              {errors.requirements && (
-                <p className="text-xs text-red-500 mt-2">{errors.requirements}</p>
-              )}
-            </div>
-
-            {/* Required Skills Section */}
-            <div>
-              <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-                <Target className="w-4 h-4" />
-                Required Skills <span className="text-red-500">*</span>
-                <span className="text-xs font-normal text-ink-muted">(Must-have)</span>
-              </h2>
-              <div className="flex gap-2 mb-3">
-                <input
-                  type="text"
-                  value={newRequiredSkill}
-                  onChange={(e) => setNewRequiredSkill(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addRequiredSkill())}
-                  placeholder="e.g., React, TypeScript, Node.js..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-line text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={addRequiredSkill}
-                  className="px-4 h-10 bg-surface text-ink rounded-lg text-sm font-medium hover:bg-line transition-colors flex items-center gap-1"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add
-                </button>
-              </div>
-              {formData.requiredSkills.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {formData.requiredSkills.map((skill, index) => (
-                    <span
-                      key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-100 text-ink rounded-full text-sm"
-                    >
-                      {skill}
-                      <button
-                        type="button"
-                        onClick={() => removeRequiredSkill(index)}
-                        className="hover:text-red-700 transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              {errors.requiredSkills && (
-                <p className="text-xs text-red-500 mt-2">{errors.requiredSkills}</p>
-              )}
-            </div>
-
-            {/* Preferred Skills Section */}
-            <div>
-              <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-                <Star className="w-4 h-4" />
-                Preferred Skills
-                <span className="text-xs font-normal text-ink-muted">(Nice-to-have)</span>
-              </h2>
-              <div className="flex gap-2 mb-3">
-                <input
-                  type="text"
-                  value={newPreferredSkill}
-                  onChange={(e) => setNewPreferredSkill(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addPreferredSkill())}
-                  placeholder="e.g., GraphQL, AWS, Docker..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-line text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={addPreferredSkill}
-                  className="px-4 h-10 bg-surface text-ink rounded-lg text-sm font-medium hover:bg-line transition-colors flex items-center gap-1"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add
-                </button>
-              </div>
-              {formData.preferredSkills.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {formData.preferredSkills.map((skill, index) => (
-                    <span
-                      key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-100 text-amber-800 rounded-full text-sm"
-                    >
-                      {skill}
-                      <button
-                        type="button"
-                        onClick={() => removePreferredSkill(index)}
-                        className="hover:text-amber-700 transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              {errors.preferredSkills && (
-                <p className="text-xs text-red-500 mt-2">{errors.preferredSkills}</p>
-              )}
-            </div>
-
-            {/* Benefits Section */}
-            <div>
-              <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-                <Gift className="w-4 h-4" />
-                Benefits
-              </h2>
-              <div className="flex gap-2 mb-3">
-                <input
-                  type="text"
-                  value={newBenefit}
-                  onChange={(e) => setNewBenefit(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addBenefit())}
-                  placeholder="Add a benefit..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-line text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink outline-none transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={addBenefit}
-                  className="px-4 h-10 bg-surface text-ink rounded-lg text-sm font-medium hover:bg-line transition-colors flex items-center gap-1"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add
-                </button>
-              </div>
-              {formData.benefits.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {formData.benefits.map((benefit, index) => (
-                    <span
-                      key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-surface text-ink rounded-full text-sm"
-                    >
-                      {benefit}
-                      <button
-                        type="button"
-                        onClick={() => removeBenefit(index)}
-                        className="hover:text-red-500 transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              {errors.benefits && (
-                <p className="text-xs text-red-500 mt-2">{errors.benefits}</p>
-              )}
-            </div>
-
-            {/* Error Message */}
-            {errors.submit && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-sm text-red-600">{errors.submit}</p>
-              </div>
-            )}
-          </div>
-
-          {/* Footer Actions */}
-          <div className="flex items-center justify-between gap-4 p-6 border-t border-line bg-surface rounded-b-xl">
-            <Link
-              href="/dashboard/jobs"
-              className="px-4 py-2 text-sm font-medium text-ink-muted hover:text-ink transition-colors"
-            >
-              Cancel
-            </Link>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => handleSubmit("draft")}
-                disabled={isSubmitting}
-                className="px-4 py-2 border border-line rounded-lg text-sm font-medium text-ink hover:bg-surface transition-colors disabled:opacity-50 flex items-center gap-2"
-              >
-                {isSubmitting && submitAction === "draft" ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Save className="w-4 h-4" />
-                )}
-                Save as Draft
-              </button>
-              {canApproveJobs ? (
-                /* Hiring Managers can publish jobs directly */
-                <button
-                  type="button"
-                  onClick={() => handleSubmit("publish")}
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isSubmitting && submitAction === "publish" ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Rocket className="w-4 h-4" />
-                  )}
-                  Publish Job
-                </button>
-              ) : (
-                /* Recruiters submit for approval */
-                <button
-                  type="button"
-                  onClick={() => handleSubmit("approval")}
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isSubmitting && submitAction === "approval" ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                  Submit for Approval
-                </button>
-              )}
-            </div>
-          </div>
+      <FormFooter>
+        <Link href="/dashboard/jobs" className="btn btn-ghost">
+          Cancel
+        </Link>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => submit("draft")} disabled={!!saving} className="btn btn-secondary">
+            {saving === "draft" && <Loader2 className="h-4 w-4 animate-spin" />} Save draft
+          </button>
+          <button
+            type="button"
+            onClick={() => submit(canApproveJobs ? "publish" : "approval")}
+            disabled={!!saving}
+            className="btn btn-primary"
+          >
+            {(saving === "publish" || saving === "approval") && <Loader2 className="h-4 w-4 animate-spin" />}
+            {canApproveJobs ? "Publish job" : "Send for approval"}
+          </button>
         </div>
-      </div>
+      </FormFooter>
     </div>
   );
 }

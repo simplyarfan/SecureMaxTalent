@@ -65,7 +65,7 @@ export function ApplicantNotes({ applicationId, notes, canWrite, onAdded }: Appl
               type="button"
               onClick={save}
               disabled={!text.trim() || saving}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink px-4 text-[13.5px] font-semibold text-white hover:bg-ink/85 disabled:opacity-40"
+              className="btn btn-dark"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save note
             </button>

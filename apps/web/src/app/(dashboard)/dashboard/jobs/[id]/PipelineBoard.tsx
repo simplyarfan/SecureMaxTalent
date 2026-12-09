@@ -261,7 +261,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                         aria-label={`More actions for ${app.candidate.fullName}`}
                         aria-haspopup="menu"
                         aria-expanded={menuFor?.id === app.id}
-                        className="-mr-2 -mt-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-surface hover:text-ink"
+                        className="btn btn-ghost btn-sm btn-icon -mr-2 -mt-1.5 shrink-0"
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
@@ -289,10 +289,8 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                         disabled={saving}
                         onClick={() => move(app, next.status)}
                         className={clsx(
-                          "mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition-colors disabled:opacity-50",
-                          next.status === "HIRED"
-                            ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                            : "border border-line text-ink hover:border-ink hover:bg-ink hover:text-white"
+                          "btn btn-sm mt-3 w-full",
+                          next.status === "HIRED" ? "btn-success" : "btn-secondary"
                         )}
                       >
                         {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
@@ -351,7 +349,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                       type="button"
                       onClick={() => move(app, "SCREENING")}
                       disabled={!!pending[app.id]}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] font-medium text-ink hover:bg-surface disabled:opacity-50"
+                      className="btn btn-secondary btn-sm"
                       title="Put them back into Screening"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reopen
@@ -446,7 +444,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
               <button
                 type="button"
                 onClick={() => setConfirmHire(null)}
-                className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>
@@ -457,7 +455,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                   setConfirmHire(null);
                   move(app, "HIRED", true);
                 }}
-                className="h-10 rounded-lg bg-emerald-600 px-4 text-[14px] font-semibold text-white hover:bg-emerald-700"
+                className="btn btn-success"
               >
                 Hire
               </button>

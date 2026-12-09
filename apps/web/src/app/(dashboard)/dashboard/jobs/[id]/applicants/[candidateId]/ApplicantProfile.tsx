@@ -37,7 +37,7 @@ export function ApplicantProfile({ application, hasResume, canAddFiles, onAddFil
   return (
     <section className="rounded-2xl border border-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-        <div className="inline-flex rounded-lg bg-surface p-0.5" role="tablist" aria-label="Candidate documents">
+        <div className="inline-flex rounded-full bg-black/[0.05] p-0.5" role="tablist" aria-label="Candidate documents">
           {views
             .filter((v) => v.show)
             .map((v) => (
@@ -48,7 +48,7 @@ export function ApplicantProfile({ application, hasResume, canAddFiles, onAddFil
                 aria-selected={view === v.key}
                 onClick={() => setPicked(v.key)}
                 className={clsx(
-                  "h-8 rounded-md px-3 text-[13.5px] font-medium transition-colors",
+                  "h-8 rounded-full px-3.5 text-[13.5px] font-medium transition-colors",
                   view === v.key ? "bg-white text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-ink-muted hover:text-ink"
                 )}
               >
@@ -170,7 +170,7 @@ export function ApplicantProfile({ application, hasResume, canAddFiles, onAddFil
                 {fileCount} of {MAX_FILES} files
               </p>
               {canAddFiles && fileCount < MAX_FILES && (
-                <button type="button" onClick={onAddFile} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] font-medium text-ink hover:bg-surface">
+                <button type="button" onClick={onAddFile} className="btn btn-secondary btn-sm">
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add file
                 </button>
               )}

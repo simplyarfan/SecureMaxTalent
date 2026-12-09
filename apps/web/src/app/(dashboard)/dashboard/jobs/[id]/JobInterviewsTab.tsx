@@ -61,7 +61,7 @@ function Row({ iv }: { iv: JobInterview }) {
           href={iv.meetingUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface"
+          className="btn btn-secondary btn-sm"
         >
           <Video className="h-4 w-4" />
           Join

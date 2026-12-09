@@ -383,7 +383,7 @@ function CandidatesContent() {
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover"
+          className="btn btn-primary"
         >
           <UserPlus className="h-4 w-4" /> Add candidate
         </button>
@@ -627,7 +627,7 @@ function CandidatesContent() {
               type="button"
               disabled={!pagination.hasPrev}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
+              className="btn btn-secondary btn-sm"
             >
               Previous
             </button>
@@ -636,7 +636,7 @@ function CandidatesContent() {
               type="button"
               disabled={!pagination.hasNext}
               onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
+              className="btn btn-secondary btn-sm"
             >
               Next
             </button>
@@ -656,7 +656,7 @@ function CandidatesContent() {
                 onClick={() => setPoolMenuOpen((o) => !o)}
                 aria-haspopup="menu"
                 aria-expanded={poolMenuOpen}
-                className="inline-flex h-9 items-center gap-2 rounded-lg bg-white px-3.5 text-[14px] font-semibold text-ink hover:bg-white/90 disabled:opacity-60"
+                className="btn btn-secondary"
               >
                 {addingToPool ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />}
                 Add to talent pool
@@ -687,7 +687,7 @@ function CandidatesContent() {
             <button
               type="button"
               onClick={handleExportSelected}
-              className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[14px] font-medium text-white hover:bg-white/10"
+              className="btn btn-ghost"
             >
               <Download className="h-4 w-4" /> Export CSV
             </button>
@@ -695,7 +695,7 @@ function CandidatesContent() {
               type="button"
               onClick={() => setSelectedCandidates([])}
               aria-label="Clear selection"
-              className="grid h-9 w-9 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
+              className="btn btn-ghost btn-icon"
             >
               <X className="h-4 w-4" />
             </button>

@@ -53,7 +53,7 @@ export function ApplicantEmails({ applicationId, candidateName, items, loading, 
     <section className="rounded-2xl border border-line bg-white">
       <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <h2 className="text-[15px] font-semibold text-ink">Emails</h2>
-        <button type="button" onClick={onCompose} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ink px-3 text-[13px] font-semibold text-white hover:bg-ink/85">
+        <button type="button" onClick={onCompose} className="btn btn-dark btn-sm">
           <Mail className="h-3.5 w-3.5" aria-hidden="true" /> Email {firstName}
         </button>
       </header>
@@ -134,7 +134,7 @@ export function ApplicantEmails({ applicationId, candidateName, items, loading, 
                             type="button"
                             onClick={() => sendReply(m.id)}
                             disabled={!reply.trim() || sending}
-                            className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink px-4 text-[13.5px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                            className="btn btn-dark"
                           >
                             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" aria-hidden="true" />}
                             Send reply

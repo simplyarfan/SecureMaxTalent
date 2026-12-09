@@ -209,7 +209,7 @@ export default function JobPage() {
         <Users className="h-10 w-10 text-ink-soft" />
         <h2 className="text-lg font-semibold text-ink">Job not found</h2>
         <p className="text-sm text-ink-muted">{jobData.error || "It may have been deleted."}</p>
-        <Link href="/dashboard/jobs" className="mt-2 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white">
+        <Link href="/dashboard/jobs" className="btn btn-dark mt-2">
           Back to jobs
         </Link>
       </div>
@@ -326,7 +326,7 @@ export default function JobPage() {
             {!awaitingApproval && (
               <Link
                 href={`/dashboard/jobs/${jobId}/edit`}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+                className="btn btn-secondary"
               >
                 <Pencil className="h-4 w-4" />
                 Edit job
@@ -336,7 +336,7 @@ export default function JobPage() {
               <button
                 type="button"
                 onClick={copyLink}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+                className="btn btn-secondary"
               >
                 {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />}
                 {copied ? "Link copied" : "Copy job link"}
@@ -346,7 +346,7 @@ export default function JobPage() {
               <button
                 type="button"
                 onClick={() => setShowAddCandidate(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
+                className="btn btn-primary"
               >
                 <UserPlus className="h-4 w-4" />
                 Add candidate

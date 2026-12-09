@@ -51,7 +51,7 @@ export default function NotificationsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-line bg-white p-1" role="tablist" aria-label="Show">
+          <div className="flex rounded-full bg-black/[0.05] p-0.5" role="tablist" aria-label="Show">
             {(["unread", "all"] as const).map((f) => (
               <button
                 key={f}
@@ -60,7 +60,7 @@ export default function NotificationsPage() {
                 aria-selected={filter === f}
                 onClick={() => setFilter(f)}
                 className={clsx(
-                  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
                   filter === f ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
                 )}
               >
@@ -72,7 +72,7 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={markAllAsRead}
-              className="rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface"
+              className="btn btn-secondary"
             >
               Mark all read
             </button>
@@ -138,7 +138,7 @@ export default function NotificationsPage() {
                           type="button"
                           onClick={() => markAsRead(n.id)}
                           aria-label={`Mark "${n.title}" as read`}
-                          className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+                          className="btn btn-ghost btn-sm shrink-0"
                         >
                           Mark read
                         </button>

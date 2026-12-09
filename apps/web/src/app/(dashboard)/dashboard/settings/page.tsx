@@ -280,14 +280,14 @@ export default function SettingsClient() {
               )}
               {editingProfile && (
                 <div className="mt-6 flex justify-end gap-2">
-                  <button type="button" onClick={cancelEditing} className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface">
+                  <button type="button" onClick={cancelEditing} className="btn btn-secondary">
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleProfileSave}
                     disabled={profileSaving || !fullName.trim()}
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                    className="btn btn-dark"
                   >
                     {profileSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                     Save changes
@@ -345,7 +345,7 @@ export default function SettingsClient() {
                       type="button"
                       onClick={handleMicrosoftDisconnect}
                       disabled={disconnecting}
-                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface disabled:opacity-50"
+                      className="btn btn-secondary"
                     >
                       {disconnecting && <Loader2 className="h-4 w-4 animate-spin" />}
                       Disconnect
@@ -354,7 +354,7 @@ export default function SettingsClient() {
                     <button
                       type="button"
                       onClick={connectMicrosoft}
-                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink/85"
+                      className="btn btn-dark"
                     >
                       <Link2 className="h-4 w-4" /> Connect Microsoft
                     </button>
@@ -466,7 +466,7 @@ export default function SettingsClient() {
                   <button
                     type="submit"
                     disabled={passwordSaving}
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                    className="btn btn-dark"
                   >
                     {passwordSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                     Update password

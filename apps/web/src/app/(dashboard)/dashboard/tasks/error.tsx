@@ -30,14 +30,14 @@ export default function TasksError({
         <div className="flex items-center justify-center gap-3">
           <button
             onClick={reset}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
+            className="btn btn-primary"
           >
             <RefreshCw className="w-4 h-4" />
             Try again
           </button>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-ink bg-white border border-line rounded-lg hover:bg-surface transition-colors"
+            className="btn btn-secondary"
           >
             <Home className="w-4 h-4" />
             Dashboard

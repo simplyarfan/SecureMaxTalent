@@ -235,7 +235,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading || !allPasswordChecksPassed}
-          className="w-full py-3 px-4 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full"
         >
           {loading ? (
             <>

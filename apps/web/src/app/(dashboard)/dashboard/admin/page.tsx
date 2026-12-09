@@ -399,7 +399,7 @@ export default function AdminClient() {
             {/* Invite Button */}
             <button
               onClick={() => setShowInviteModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
+              className="btn btn-primary"
             >
               <UserPlus className="w-4 h-4" />
               Invite Member
@@ -834,14 +834,14 @@ export default function AdminClient() {
                 <button
                   type="button"
                   onClick={() => setShowInviteModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-ink border border-line rounded-lg hover:bg-surface transition-colors"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={inviting}
-                  className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="btn btn-primary"
                 >
                   {inviting ? (
                     <>
@@ -939,14 +939,14 @@ export default function AdminClient() {
               <button
                 type="button"
                 onClick={() => setEditingMember(null)}
-                className="px-4 py-2 text-sm font-medium text-ink border border-line rounded-lg hover:bg-surface transition-colors"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>
               <button
                 onClick={handleUpdateMember}
                 disabled={updating}
-                className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center gap-2"
+                className="btn btn-primary"
               >
                 {updating ? (
                   <>
@@ -1010,14 +1010,14 @@ export default function AdminClient() {
                   setDeletingMember(null);
                   setDeleteConfirmName("");
                 }}
-                className="px-4 py-2 text-sm font-medium text-ink border border-line rounded-lg hover:bg-surface transition-colors"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteMember}
                 disabled={deleting || deleteConfirmName !== deletingMember.fullName}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="btn btn-destructive"
               >
                 {deleting ? (
                   <>

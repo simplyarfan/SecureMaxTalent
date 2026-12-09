@@ -186,7 +186,7 @@ function TasksContent() {
 
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors"
+            className="btn btn-primary"
           >
             <Plus className="w-4 h-4" />
             New Task
@@ -223,7 +223,7 @@ function TasksContent() {
                 key={filter.id}
                 onClick={() => setStatusFilter(filter.id)}
                 className={clsx(
-                  "px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+                  "px-3.5 py-1.5 text-xs font-medium rounded-full transition-colors",
                   statusFilter === filter.id
                     ? "bg-white text-ink shadow-sm border border-line"
                     : "text-ink-muted hover:text-ink"

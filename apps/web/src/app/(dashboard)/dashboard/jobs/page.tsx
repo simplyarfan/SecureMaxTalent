@@ -202,7 +202,7 @@ export default function JobsPage() {
           {(canApproveJobs || pendingApprovals > 0) && (
             <Link
               href="/dashboard/jobs/approvals"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[14px] font-medium text-ink hover:bg-surface"
+              className="btn btn-secondary"
             >
               Approvals
               {pendingApprovals > 0 && (
@@ -213,7 +213,7 @@ export default function JobsPage() {
           {!isHiringManager && (
             <Link
               href="/dashboard/jobs/new"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover"
+              className="btn btn-primary"
             >
               <Plus className="h-4 w-4" /> Post a job
             </Link>
@@ -362,7 +362,7 @@ export default function JobsPage() {
                               onClick={() => copyLink(job.id)}
                               title="Copy careers link"
                               aria-label={`Copy careers link for ${job.title}`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                              className="btn btn-ghost btn-sm btn-icon"
                             >
                               {copiedJobId === job.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />}
                             </button>
@@ -372,7 +372,7 @@ export default function JobsPage() {
                               rel="noopener noreferrer"
                               title="View on careers site"
                               aria-label={`View ${job.title} on the careers site`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                              className="btn btn-ghost btn-sm btn-icon"
                             >
                               <ExternalLink className="h-4 w-4" />
                             </a>
@@ -385,7 +385,7 @@ export default function JobsPage() {
                                 type="button"
                                 disabled={submittingId === job.id}
                                 onClick={() => submitDraft(job)}
-                                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md bg-ink px-2.5 text-[13px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                                className="btn btn-dark btn-sm"
                               >
                                 {submittingId === job.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                                 {canApproveJobs ? "Publish" : "Send for approval"}
@@ -395,7 +395,7 @@ export default function JobsPage() {
                               href={`/dashboard/jobs/${job.id}/edit`}
                               title="Edit draft"
                               aria-label={`Edit ${job.title}`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                              className="btn btn-ghost btn-sm btn-icon"
                             >
                               <Pencil className="h-4 w-4" />
                             </Link>
@@ -404,7 +404,7 @@ export default function JobsPage() {
                               onClick={() => setDeleteTarget(job)}
                               title="Delete draft"
                               aria-label={`Delete ${job.title}`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-red-50 hover:text-ink"
+                              className="btn btn-ghost btn-sm btn-icon"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -412,7 +412,7 @@ export default function JobsPage() {
                         )}
                         <Link
                           href={`/dashboard/jobs/${job.id}`}
-                          className="ml-1 inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-[13.5px] font-medium text-ink hover:bg-surface"
+                          className="btn btn-ghost btn-sm ml-1"
                         >
                           Open board <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
@@ -434,7 +434,7 @@ export default function JobsPage() {
               type="button"
               disabled={!jobsData.pagination.hasPrev}
               onClick={() => setPage((p) => p - 1)}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
+              className="btn btn-secondary btn-sm"
             >
               Previous
             </button>
@@ -443,7 +443,7 @@ export default function JobsPage() {
               type="button"
               disabled={!jobsData.pagination.hasNext}
               onClick={() => setPage((p) => p + 1)}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
+              className="btn btn-secondary btn-sm"
             >
               Next
             </button>
@@ -465,7 +465,7 @@ export default function JobsPage() {
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={isDeleting}
-                className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>
@@ -473,7 +473,7 @@ export default function JobsPage() {
                 type="button"
                 onClick={deleteJob}
                 disabled={isDeleting}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {isDeleting && <Loader2 className="h-4 w-4 animate-spin" />}
                 Delete

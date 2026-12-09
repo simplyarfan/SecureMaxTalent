@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 bg-ink hover:bg-ink/85 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full mt-8"
         >
           Return to login
         </Link>
@@ -117,7 +117,7 @@ export default function ForgotPasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 px-4 bg-ink hover:bg-ink/85 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full"
         >
           {loading ? (
             <>

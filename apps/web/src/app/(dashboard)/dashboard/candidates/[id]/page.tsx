@@ -383,7 +383,7 @@ export default function CandidateDetailClient() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowEditModal(true)}
-              className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-surface sm:px-4"
+              className="btn btn-secondary"
               aria-label="Edit candidate"
             >
               <Pencil className="w-4 h-4" />
@@ -391,7 +391,7 @@ export default function CandidateDetailClient() {
             </button>
             <a
               href={`mailto:${candidate.email}`}
-              className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-surface sm:px-4"
+              className="btn btn-secondary"
               aria-label={`Email ${candidate.fullName}`}
             >
               <Mail className="w-4 h-4" />
@@ -727,7 +727,7 @@ export default function CandidateDetailClient() {
                     <button
                       onClick={handleAddNote}
                       disabled={!newNote.trim() || addingNote}
-                      className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50"
+                      className="btn btn-primary"
                     >
                       {addingNote ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

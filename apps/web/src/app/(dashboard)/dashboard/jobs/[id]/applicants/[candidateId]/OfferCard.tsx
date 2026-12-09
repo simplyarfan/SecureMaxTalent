@@ -173,10 +173,10 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
         <div className="mt-3 flex flex-wrap gap-2">
           {offer?.status === "SENT" ? (
             <>
-              <button type="button" onClick={() => respond("ACCEPTED")} className="h-8 rounded-lg bg-emerald-600 px-3 text-[13px] font-semibold text-white hover:bg-emerald-700">
+              <button type="button" onClick={() => respond("ACCEPTED")} className="btn btn-success btn-sm">
                 Accepted
               </button>
-              <button type="button" onClick={() => respond("DECLINED")} className="h-8 rounded-lg border border-line px-3 text-[13px] font-medium text-ink hover:bg-surface">
+              <button type="button" onClick={() => respond("DECLINED")} className="btn btn-secondary btn-sm">
                 Declined
               </button>
               <button type="button" onClick={openForm} className="h-8 px-2 text-[13px] font-medium text-ink-muted hover:text-ink">
@@ -184,7 +184,7 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
               </button>
             </>
           ) : offer?.status === "ACCEPTED" || offer?.status === "DECLINED" ? null : (
-            <button type="button" onClick={openForm} className="h-8 rounded-lg bg-ink px-3 text-[13px] font-semibold text-white hover:bg-ink/85">
+            <button type="button" onClick={openForm} className="btn btn-dark btn-sm">
               {offer ? "Edit and send offer" : "Make an offer"}
             </button>
           )}
@@ -259,7 +259,7 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
                 type="button"
                 disabled={!!saving}
                 onClick={() => save(false)}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface disabled:opacity-50"
+                className="btn btn-secondary"
               >
                 {saving === "save" && <Loader2 className="h-4 w-4 animate-spin" />}
                 Save draft
@@ -267,7 +267,7 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
               <button
                 type="submit"
                 disabled={!!saving}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+                className="btn btn-primary"
               >
                 {saving === "send" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 Save and email offer

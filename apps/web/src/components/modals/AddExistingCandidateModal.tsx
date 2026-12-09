@@ -257,7 +257,7 @@ export default function AddExistingCandidateModal({
           <button
             onClick={handleSubmit}
             disabled={!selectedCandidateId || submitting}
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn btn-primary"
           >
             {submitting ? (
               <>

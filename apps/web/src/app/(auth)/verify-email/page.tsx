@@ -77,7 +77,7 @@ function VerifyEmailContent() {
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full mt-8"
         >
           Sign in to your account
         </Link>
@@ -101,7 +101,7 @@ function VerifyEmailContent() {
         <div className="mt-8 space-y-3">
           <Link
             href="/login"
-            className="w-full py-3 px-4 bg-ink hover:bg-ink/85 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+            className="btn btn-primary btn-lg w-full"
           >
             Sign in
           </Link>

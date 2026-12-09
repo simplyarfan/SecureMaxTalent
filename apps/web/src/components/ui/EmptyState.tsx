@@ -32,7 +32,7 @@ export function EmptyState({
       {actionLabel && onAction && (
         <button
           onClick={onAction}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors"
+          className="btn btn-primary"
         >
           {ActionIcon && <ActionIcon className="w-4 h-4" />}
           {actionLabel}

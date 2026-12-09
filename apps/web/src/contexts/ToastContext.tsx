@@ -141,7 +141,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => closeConfirm(false)}
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>

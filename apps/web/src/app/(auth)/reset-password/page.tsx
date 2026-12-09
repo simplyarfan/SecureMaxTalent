@@ -90,7 +90,7 @@ function ResetPasswordForm() {
         </div>
         <Link
           href="/forgot-password"
-          className="mt-8 w-full py-3 px-4 bg-ink hover:bg-ink/85 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full mt-8"
         >
           Request new reset link
         </Link>
@@ -112,7 +112,7 @@ function ResetPasswordForm() {
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 bg-ink hover:bg-ink/85 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full mt-8"
         >
           Sign in
         </Link>
@@ -214,7 +214,7 @@ function ResetPasswordForm() {
         <button
           type="submit"
           disabled={loading || !allPasswordChecksPassed}
-          className="w-full py-3 px-4 bg-ink hover:bg-ink/85 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full"
         >
           {loading ? (
             <>

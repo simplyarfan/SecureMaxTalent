@@ -38,7 +38,7 @@ export function NotificationsDropdown() {
       <button
         type="button"
         onClick={() => setIsOpen((o) => !o)}
-        className="relative grid h-10 w-10 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+        className="btn btn-ghost btn-icon relative"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
         aria-expanded={isOpen}
       >
@@ -63,7 +63,7 @@ export function NotificationsDropdown() {
               <button
                 type="button"
                 onClick={markAllAsRead}
-                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+                className="btn btn-ghost btn-sm"
               >
                 Mark all read
               </button>
@@ -124,7 +124,7 @@ export function NotificationsDropdown() {
                         onClick={() => markAsRead(n.id)}
                         title="Mark as read"
                         aria-label={`Mark "${n.title}" as read`}
-                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-white hover:text-ink"
+                        className="btn btn-ghost btn-sm btn-icon shrink-0"
                       >
                         <Check className="h-4 w-4" />
                       </button>

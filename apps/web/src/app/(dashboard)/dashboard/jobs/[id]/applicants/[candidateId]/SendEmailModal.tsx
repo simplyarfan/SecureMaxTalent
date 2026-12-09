@@ -256,7 +256,7 @@ export default function SendEmailModal({
           <button
             onClick={onClose}
             disabled={isSending}
-            className="px-4 py-2 text-ink border border-line rounded-lg hover:bg-surface disabled:opacity-50"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
@@ -267,7 +267,7 @@ export default function SendEmailModal({
               !content.trim() ||
               isSending
             }
-            className="px-4 py-2 bg-ink text-white rounded-lg hover:bg-ink/85 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="btn btn-dark"
           >
             {isSending ? (
               <>

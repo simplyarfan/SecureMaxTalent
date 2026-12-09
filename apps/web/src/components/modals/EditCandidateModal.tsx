@@ -519,7 +519,7 @@ export default function EditCandidateModal({
                       <button
                         type="button"
                         onClick={addSkill}
-                        className="px-4 py-2 bg-surface text-ink rounded-lg text-sm font-medium hover:bg-line transition-colors flex items-center gap-1"
+                        className="btn btn-secondary"
                       >
                         <Plus className="w-4 h-4" />
                         Add
@@ -557,7 +557,7 @@ export default function EditCandidateModal({
                       <button
                         type="button"
                         onClick={addExperience}
-                        className="px-3 py-1.5 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-1"
+                        className="btn btn-primary btn-sm"
                       >
                         <Plus className="w-4 h-4" />
                         Add Experience
@@ -722,7 +722,7 @@ export default function EditCandidateModal({
                       <button
                         type="button"
                         onClick={addEducation}
-                        className="px-3 py-1.5 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-1"
+                        className="btn btn-primary btn-sm"
                       >
                         <Plus className="w-4 h-4" />
                         Add Education

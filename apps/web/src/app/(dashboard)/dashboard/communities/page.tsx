@@ -206,7 +206,7 @@ export default function TalentPoolsPage() {
           <button
             type="submit"
             disabled={creating || !draftName.trim()}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+            className="btn btn-primary"
           >
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Create pool
@@ -286,14 +286,14 @@ export default function TalentPoolsPage() {
                       maxLength={100}
                       className="h-10 rounded-lg border border-line px-3 text-[18px] font-semibold focus:outline-none focus:ring-2 focus:ring-ink/10"
                     />
-                    <button type="submit" aria-label="Save name" className="grid h-10 w-10 place-items-center rounded-lg bg-ink text-white">
+                    <button type="submit" aria-label="Save name" className="btn btn-dark btn-icon">
                       <Check className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setRenaming(false)}
                       aria-label="Cancel"
-                      className="grid h-10 w-10 place-items-center rounded-lg border border-line text-ink-muted"
+                      className="btn btn-secondary btn-icon"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -314,14 +314,14 @@ export default function TalentPoolsPage() {
                         setRenameValue(selected.name);
                         setRenaming(true);
                       }}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-[13.5px] font-medium text-ink hover:bg-surface"
+                      className="btn btn-secondary"
                     >
                       <Pencil className="h-3.5 w-3.5" /> Rename
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-[13.5px] font-medium text-ink hover:border-red-200 hover:bg-red-50 hover:text-ink"
+                      className="btn btn-secondary"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Delete
                     </button>
@@ -338,14 +338,14 @@ export default function TalentPoolsPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(false)}
-                      className="h-9 rounded-lg border border-line bg-white px-3 text-[13.5px] font-medium text-ink"
+                      className="btn btn-secondary"
                     >
                       Keep it
                     </button>
                     <button
                       type="button"
                       onClick={deletePool}
-                      className="h-9 rounded-lg bg-primary px-3 text-[13.5px] font-semibold text-white hover:bg-primary-hover"
+                      className="btn btn-primary"
                     >
                       Delete pool
                     </button>
@@ -425,7 +425,7 @@ export default function TalentPoolsPage() {
                         onClick={() => removeMember(m)}
                         aria-label={`Remove ${m.fullName} from ${selected.name}`}
                         title="Remove from pool"
-                        className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink disabled:opacity-50"
+                        className="btn btn-ghost btn-sm btn-icon"
                       >
                         {busyId === m.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                       </button>

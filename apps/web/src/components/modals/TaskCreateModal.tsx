@@ -325,7 +325,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn btn-primary"
             >
               {isSubmitting ? "Creating..." : "Create Task"}
             </button>

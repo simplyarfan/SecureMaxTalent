@@ -90,7 +90,7 @@ export function AiMatchCard({ applicationId, onChanged }: AiMatchCardProps) {
           <button
             onClick={run}
             disabled={running}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface disabled:opacity-50"
+            className="btn btn-secondary btn-sm"
           >
             {running ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />

@@ -226,7 +226,7 @@ export function JobDetailsTab({ job, careersUrl }: JobDetailsTabProps) {
                 href={careersUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-[14px] font-medium text-ink transition-colors hover:bg-surface"
+                className="btn btn-secondary mt-3"
               >
                 Open it <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>

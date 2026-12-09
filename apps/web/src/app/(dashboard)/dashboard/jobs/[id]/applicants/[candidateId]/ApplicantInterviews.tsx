@@ -84,7 +84,7 @@ export function ApplicantInterviews({ interviews, candidateName, canSchedule, on
       <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <h2 className="text-[15px] font-semibold text-ink">Interviews</h2>
         {canSchedule && (
-          <button type="button" onClick={onSchedule} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ink px-3 text-[13px] font-semibold text-white hover:bg-ink/85">
+          <button type="button" onClick={onSchedule} className="btn btn-dark btn-sm">
             <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Schedule interview
           </button>
         )}
@@ -134,7 +134,7 @@ export function ApplicantInterviews({ interviews, candidateName, canSchedule, on
                         href={iv.meetingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ink px-3 text-[13px] font-semibold text-white hover:bg-ink/85"
+                        className="btn btn-dark btn-sm"
                       >
                         Join <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
@@ -143,14 +143,14 @@ export function ApplicantInterviews({ interviews, candidateName, canSchedule, on
                       type="button"
                       disabled={busy}
                       onClick={() => markDone(iv)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] font-medium text-ink hover:bg-surface disabled:opacity-50"
+                      className="btn btn-secondary btn-sm"
                     >
                       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />} Mark done
                     </button>
                     <button
                       type="button"
                       onClick={() => onReschedule(iv)}
-                      className="h-8 rounded-lg px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                      className="btn btn-ghost btn-sm"
                     >
                       Move
                     </button>
@@ -160,7 +160,7 @@ export function ApplicantInterviews({ interviews, candidateName, canSchedule, on
                         setNotify(true);
                         setCancelling(iv);
                       }}
-                      className="h-8 rounded-lg px-2.5 text-[13px] font-medium text-ink-muted hover:bg-red-50 hover:text-primary"
+                      className="btn btn-danger btn-sm"
                     >
                       Cancel
                     </button>
@@ -188,14 +188,14 @@ export function ApplicantInterviews({ interviews, candidateName, canSchedule, on
               <span className="text-[14px] text-ink">Email {firstName} to say it&apos;s cancelled</span>
             </label>
             <div className="mt-6 flex justify-end gap-2">
-              <button type="button" onClick={() => setCancelling(null)} disabled={!!busyId} className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface">
+              <button type="button" onClick={() => setCancelling(null)} disabled={!!busyId} className="btn btn-secondary">
                 Keep it
               </button>
               <button
                 type="button"
                 onClick={confirmCancel}
                 disabled={!!busyId}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+                className="btn btn-primary"
               >
                 {busyId && <Loader2 className="h-4 w-4 animate-spin" />} Cancel interview
               </button>

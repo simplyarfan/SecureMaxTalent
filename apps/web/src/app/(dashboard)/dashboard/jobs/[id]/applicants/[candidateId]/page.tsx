@@ -238,7 +238,7 @@ export default function ApplicantPage() {
       <div className="mx-auto flex max-w-md flex-col items-center px-6 py-24 text-center">
         <h1 className="text-[20px] font-semibold text-ink">We couldn&apos;t find this applicant</h1>
         <p className="mt-2 text-[14.5px] text-ink-muted">They may have been removed, or the link is wrong.</p>
-        <Link href={`/dashboard/jobs/${jobId}`} className="mt-6 inline-flex h-10 items-center rounded-lg bg-ink px-4 text-[14px] font-semibold text-white">
+        <Link href={`/dashboard/jobs/${jobId}`} className="btn btn-dark mt-6">
           Back to the job
         </Link>
       </div>
@@ -300,7 +300,7 @@ export default function ApplicantPage() {
                 onClick={() => setShowEdit(true)}
                 aria-label="Edit their details"
                 title="Edit their details"
-                className="grid h-8 w-8 place-items-center rounded-md text-ink-soft hover:bg-surface hover:text-ink"
+                className="btn btn-ghost btn-sm btn-icon"
               >
                 <Pencil className="h-4 w-4" />
               </button>
@@ -336,7 +336,7 @@ export default function ApplicantPage() {
           <button
             type="button"
             onClick={() => needsMailbox(() => setShowEmail(true))}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-[14px] font-medium text-ink hover:bg-surface"
+            className="btn btn-secondary"
           >
             <Mail className="h-4 w-4" aria-hidden="true" /> Email
           </button>
@@ -344,7 +344,7 @@ export default function ApplicantPage() {
             <button
               type="button"
               onClick={() => needsMailbox(() => setShowSchedule(true))}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-[14px] font-medium text-ink hover:bg-surface"
+              className="btn btn-secondary"
             >
               <CalendarPlus className="h-4 w-4" aria-hidden="true" /> Schedule interview
             </button>
@@ -355,8 +355,8 @@ export default function ApplicantPage() {
               onClick={onNext}
               disabled={moving}
               className={clsx(
-                "inline-flex h-10 items-center gap-2 rounded-lg px-4 text-[14px] font-semibold text-white disabled:opacity-60",
-                next.key === "HIRED" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-primary hover:bg-primary-hover"
+                "btn",
+                next.key === "HIRED" ? "btn-success" : "btn-primary"
               )}
             >
               {moving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -372,7 +372,7 @@ export default function ApplicantPage() {
                 aria-label="More actions"
                 aria-haspopup="menu"
                 aria-expanded={moreOpen}
-                className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-white text-ink hover:bg-surface"
+                className="btn btn-secondary btn-icon"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
@@ -459,7 +459,7 @@ export default function ApplicantPage() {
                   type="button"
                   onClick={sendRejectionEmail}
                   disabled={sendingRejection}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink px-3.5 text-[13.5px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                  className="btn btn-dark"
                 >
                   {sendingRejection ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" aria-hidden="true" />} Email {firstName}
                 </button>
@@ -468,7 +468,7 @@ export default function ApplicantPage() {
                 type="button"
                 onClick={reopen}
                 disabled={moving}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-[13.5px] font-medium text-ink hover:bg-surface disabled:opacity-50"
+                className="btn btn-secondary"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" /> Reopen
               </button>
@@ -667,10 +667,10 @@ export default function ApplicantPage() {
             Emails and interview invites go out from your own Outlook, so candidates can reply to you directly. It takes a minute in Settings.
           </p>
           <div className="mt-6 flex justify-end gap-2">
-            <button type="button" onClick={() => setNeedsMicrosoft(false)} className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface">
+            <button type="button" onClick={() => setNeedsMicrosoft(false)} className="btn btn-secondary">
               Not now
             </button>
-            <Link href="/dashboard/settings" className="inline-flex h-10 items-center rounded-lg bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink/85">
+            <Link href="/dashboard/settings" className="btn btn-dark">
               Open Settings
             </Link>
           </div>
@@ -799,7 +799,7 @@ function FileLine({
       <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">{name}</span>
       {confirm ? (
         <span className="flex items-center gap-1">
-          <button type="button" onClick={() => setConfirm(false)} className="h-7 rounded-md px-2 text-[12.5px] text-ink-muted hover:text-ink">
+          <button type="button" onClick={() => setConfirm(false)} className="btn btn-ghost btn-sm">
             Keep
           </button>
           <button
@@ -808,14 +808,14 @@ function FileLine({
               setConfirm(false);
               onDelete?.();
             }}
-            className="h-7 rounded-md bg-primary px-2 text-[12.5px] font-semibold text-white"
+            className="btn btn-destructive btn-sm"
           >
             Delete
           </button>
         </span>
       ) : (
         <>
-          <a href={href} download={download} aria-label={`Download ${name}`} className="grid h-7 w-7 place-items-center rounded-md text-ink-muted hover:bg-white hover:text-ink">
+          <a href={href} download={download} aria-label={`Download ${name}`} className="btn btn-ghost btn-sm btn-icon">
             <Download className="h-3.5 w-3.5" />
           </a>
           {onDelete && (
@@ -824,7 +824,7 @@ function FileLine({
               onClick={() => setConfirm(true)}
               disabled={deleting}
               aria-label={`Delete ${name}`}
-              className="grid h-7 w-7 place-items-center rounded-md text-ink-muted hover:bg-white hover:text-primary"
+              className="btn btn-danger btn-sm btn-icon"
             >
               {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
             </button>
@@ -865,15 +865,15 @@ function DialogButtons({
 }) {
   return (
     <div className="mt-6 flex justify-end gap-2">
-      <button type="button" onClick={onCancel} className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface">
+      <button type="button" onClick={onCancel} className="btn btn-secondary">
         Cancel
       </button>
       <button
         type="button"
         onClick={onConfirm}
         className={clsx(
-          "h-10 rounded-lg px-4 text-[14px] font-semibold text-white",
-          tone === "success" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-ink hover:bg-ink/85"
+          "btn",
+          tone === "success" ? "btn-success" : "btn-dark"
         )}
       >
         {confirmLabel}
