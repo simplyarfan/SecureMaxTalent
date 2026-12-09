@@ -1,4 +1,4 @@
-import { PipelineAnimation } from "@/components/auth/PipelineAnimation";
+import { FeatureDeck } from "@/components/auth/FeatureDeck";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -19,7 +19,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </p>
         </div>
 
-        <PipelineAnimation />
+        <FeatureDeck />
       </section>
 
       {/* Form */}
