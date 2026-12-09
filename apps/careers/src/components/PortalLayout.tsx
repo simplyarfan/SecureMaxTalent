@@ -40,8 +40,8 @@ export function PortalLayout({ children }: PortalLayoutProps) {
 
   const navItems = [
     { href: "/portal", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/portal/my-profile", label: "My Profile", icon: User },
-    { href: "/portal/jobs", label: "Browse Jobs", icon: Briefcase },
+    { href: "/portal/my-profile", label: "My profile", icon: User },
+    { href: "/portal/jobs", label: "Browse jobs", icon: Briefcase },
   ];
 
   const isActive = (href: string) => {
@@ -113,7 +113,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                   )}
                 >
                   <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">Logout</span>
+                  <span className="hidden sm:inline">Sign out</span>
                 </button>
 
                 {/* Logout Confirmation Popup */}
@@ -125,7 +125,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                       : "opacity-0 scale-95 -translate-y-2 pointer-events-none"
                   )}
                 >
-                  <p className="text-sm text-slate-700 mb-3">Are you sure you want to logout?</p>
+                  <p className="text-sm text-slate-700 mb-3">Sign out of your candidate account?</p>
                   <div className="flex gap-2">
                     <button
                       onClick={() => setShowLogoutConfirm(false)}
@@ -147,7 +147,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                           <span>Logging out...</span>
                         </>
                       ) : (
-                        "Logout"
+                        "Sign out"
                       )}
                     </button>
                   </div>

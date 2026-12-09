@@ -664,7 +664,7 @@ export default function PortalDashboardClient() {
               className="btn-primary hidden sm:inline-flex"
             >
               <Search className="w-4 h-4" />
-              Find Jobs
+              Find jobs
             </Link>
           </div>
 
@@ -711,7 +711,7 @@ export default function PortalDashboardClient() {
               </div>
             </div>
             <div className="text-2xl font-bold text-slate-900">{applications.length}</div>
-            <div className="text-sm text-slate-500">Total Applications</div>
+            <div className="text-sm text-slate-500">Total applications</div>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5">
@@ -721,7 +721,7 @@ export default function PortalDashboardClient() {
               </div>
             </div>
             <div className="text-2xl font-bold text-primary">{activeApplications.length}</div>
-            <div className="text-sm text-slate-500">In Review</div>
+            <div className="text-sm text-slate-500">In review</div>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5">
@@ -731,7 +731,7 @@ export default function PortalDashboardClient() {
               </div>
             </div>
             <div className="text-2xl font-bold text-indigo-600">{scheduledInterviewCount}</div>
-            <div className="text-sm text-slate-500">Scheduled Interviews</div>
+            <div className="text-sm text-slate-500">Scheduled interviews</div>
           </div>
         </div>
 

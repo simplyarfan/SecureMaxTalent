@@ -523,7 +523,7 @@ export default function MyProfileClient() {
               <User className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">My Profile</h1>
+              <h1 className="text-2xl font-bold text-slate-900">My profile</h1>
               <p className="text-slate-600">Manage your candidate profile and CV</p>
             </div>
           </div>

@@ -594,8 +594,8 @@ export default function JobDetailClient() {
                   : "border-gray-200 hover:bg-gray-50"
               )}
             >
-              <span className="text-lg font-semibold text-gray-800">
-                {metric.count > 0 ? metric.count : "-"}
+              <span className={clsx("text-lg font-semibold tabular-nums", metric.count > 0 ? "text-gray-800" : "text-gray-300")}>
+                {metric.count}
               </span>
               <span className="text-xs text-gray-500 mt-0.5">{metric.label}</span>
             </button>
@@ -736,7 +736,7 @@ export default function JobDetailClient() {
                               <div className="text-xs text-gray-500 truncate">
                                 {application.isGuest
                                   ? application.candidate.email
-                                  : (application.candidate.currentTitle || "No title")}
+                                  : (application.candidate.currentTitle || application.candidate.email)}
                               </div>
                             </div>
                           </div>
@@ -856,8 +856,8 @@ export default function JobDetailClient() {
                         </td>
                         <td className="hidden px-4 py-4 lg:table-cell">
                           <div>
-                            <div className="text-sm text-gray-800">
-                              {application.candidate.location?.split(",")[0] || "Unknown"}
+                            <div className={clsx("text-sm", application.candidate.location ? "text-gray-800" : "text-gray-400")}>
+                              {application.candidate.location?.split(",")[0] || "Not given"}
                             </div>
                             <div className="text-xs text-gray-500">
                               {application.candidate.location?.split(",").slice(1).join(",").trim() || ""}
