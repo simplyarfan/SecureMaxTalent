@@ -9,7 +9,7 @@ import {
   Briefcase,
   MapPin,
   Clock,
-  DollarSign,
+  Banknote,
   Loader2,
   CheckCircle2,
   AlertCircle,
@@ -30,6 +30,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { clsx } from "clsx";
 import { GuestApplicationForm } from "@/components/GuestApplicationForm";
+import { parseJobDescription } from "@/lib/job-format";
 
 
 interface Job {
@@ -637,11 +638,11 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
             {formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency) && (
               <div className="bg-white rounded-2xl border border-slate-200 p-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
-                    <DollarSign className="w-6 h-6 text-green-600" />
+                  <div className="w-12 h-12 bg-slate-50 rounded-lg flex items-center justify-center">
+                    <Banknote className="w-6 h-6 text-slate-700" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-sm text-slate-500">Salary Range</p>
+                    <p className="text-sm text-slate-500">Salary range</p>
                     <p className="text-xl font-bold text-slate-900">
                       {formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency)}
                     </p>
@@ -655,12 +656,27 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
                   <FileText className="w-5 h-5 text-primary" />
-                  About the Role
+                  About the role
                 </h2>
-                <div className="prose prose-slate max-w-none">
-                  <p className="text-slate-600 leading-relaxed whitespace-pre-line">
-                    {job.description}
-                  </p>
+                <div className="space-y-4 text-slate-600 leading-relaxed">
+                  {parseJobDescription(job.description).map((block, index) =>
+                    block.kind === "heading" ? (
+                      <h3 key={index} className="pt-2 text-base font-semibold text-slate-900">
+                        {block.text}
+                      </h3>
+                    ) : block.kind === "list" ? (
+                      <ul key={index} className="space-y-2">
+                        {block.items.map((item, itemIndex) => (
+                          <li key={itemIndex} className="flex gap-3">
+                            <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p key={index}>{block.text}</p>
+                    )
+                  )}
                 </div>
               </div>
             )}
@@ -685,12 +701,12 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               </div>
             )}
 
-            {/* Required Skills */}
+            {/* Skills */}
             {job.requiredSkills && job.requiredSkills.length > 0 && (
               <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
                   <Zap className="w-5 h-5 text-primary" />
-                  Required Skills
+                  Skills
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   {job.requiredSkills.map((skill, idx) => (
@@ -730,7 +746,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
                 <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-green-500" />
-                  Benefits & Perks
+                  Benefits
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {job.benefits.map((benefit, idx) => (
@@ -774,12 +790,12 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 ) : isLoggedIn ? (
                   <>
                     <Send className="w-5 h-5" />
-                    Apply Now
+                    Apply now
                   </>
                 ) : (
                   <>
                     <Shield className="w-5 h-5" />
-                    Sign In to Apply
+                    Sign in to apply
                   </>
                 )}
               </button>
@@ -797,13 +813,13 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                     </div>
                   </div>
 
-                  {/* Apply as Guest */}
+                  {/* Apply as a guest */}
                   <button
                     onClick={() => setShowGuestModal(true)}
                     className="w-full py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
                   >
                     <UserPlus className="w-5 h-5" />
-                    Apply as Guest
+                    Apply as a guest
                   </button>
 
                   <p className="text-xs text-slate-500 text-center">
@@ -836,7 +852,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   ) : (
                     <>
                       <LinkIcon className="w-4 h-4" />
-                      Share Job
+                      Share this role
                     </>
                   )}
                 </button>
@@ -877,7 +893,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
                 >
                   <Globe className="w-4 h-4" />
-                  Visit Website
+                  Visit our website
                 </a>
               )}
             </div>
@@ -909,7 +925,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
             ) : (
               <>
                 <Send className="w-5 h-5" />
-                Apply Now
+                Apply now
               </>
             )}
           </button>
@@ -920,14 +936,14 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               className="flex-1 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors flex items-center justify-center gap-2"
             >
               <Shield className="w-5 h-5" />
-              Sign In
+              Sign in
             </button>
             <button
               onClick={() => setShowGuestModal(true)}
               className="flex-1 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
             >
               <UserPlus className="w-5 h-5" />
-              Apply as Guest
+              Apply as a guest
             </button>
           </div>
         )}
