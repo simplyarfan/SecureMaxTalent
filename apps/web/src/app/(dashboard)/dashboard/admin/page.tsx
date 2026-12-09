@@ -759,7 +759,7 @@ export default function AdminPage() {
               <span className="text-[13px] font-medium text-ink">What they can do</span>
               <RolePicker value={invite.role} onChange={(role) => setInvite({ ...invite, role })} />
             </div>
-            <p className="text-[12.5px] text-ink-muted">They'll get an email with a temporary password to sign in.</p>
+            <p className="text-[12.5px] text-ink-muted">They&apos;ll get an email with a temporary password to sign in.</p>
             <div className="flex justify-end gap-2 pt-1">
               <button type="button" onClick={() => setInviteOpen(false)} className="btn btn-ghost">
                 Cancel
