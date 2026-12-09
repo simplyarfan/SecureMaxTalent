@@ -63,14 +63,12 @@ export default function ProfileSettingsClient() {
 
   const [formData, setFormData] = useState({
     fullName: "",
-    phone: "",
   });
 
   useEffect(() => {
     if (data?.data) {
       setFormData({
         fullName: data.data.fullName || "",
-        phone: data.data.phone || "",
       });
     }
   }, [data]);
@@ -305,18 +303,10 @@ export default function ProfileSettingsClient() {
                 <p className="mt-1 text-[13.5px] text-ink-muted">Shown to the hiring team on every application.</p>
               </div>
               <div className="flex flex-col gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1.5">
                     <label htmlFor="fullName" className="text-[14px] font-medium text-ink">Full name</label>
                     <input id="fullName" type="text" name="fullName" value={formData.fullName} onChange={handleInputChange} required className={inputClass} />
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="phone" className="text-[14px] font-medium text-ink">
-                      Phone <span className="font-normal text-ink-soft">(optional)</span>
-                    </label>
-                    <input id="phone" type="tel" name="phone" value={formData.phone} onChange={handleInputChange} className={inputClass} placeholder="+966 5X XXX XXXX" />
-                  </div>
-                </div>
                 <div className="flex flex-wrap items-center justify-end gap-3">
                   {saveError && <p role="alert" className="mr-auto text-[13px] text-red-700">{saveError}</p>}
                   {saveSuccess && (
