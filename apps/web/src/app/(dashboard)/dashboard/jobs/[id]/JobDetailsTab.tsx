@@ -81,7 +81,7 @@ function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
       <p className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
         <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {label}
       </p>
-      <p className="mt-1.5 truncate text-[15px] font-semibold text-ink" title={typeof value === "string" ? value : undefined}>
+      <p className="mt-1.5 text-[15px] font-semibold leading-snug text-ink">
         {value}
       </p>
     </div>
@@ -105,12 +105,12 @@ export function JobDetailsTab({ job, careersUrl }: JobDetailsTabProps) {
   return (
     <div className="flex flex-col gap-6">
       {/* Key facts */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Fact icon={Building2} label="Department" value={job.department || "Not set"} />
         <Fact icon={Briefcase} label="Type" value={employmentLabel(job.employmentType) || "Not set"} />
         <Fact icon={MapPin} label="Location" value={job.location || "Not set"} />
         <Fact icon={Banknote} label="Salary" value={salary || "Not shown"} />
-        <Fact icon={CalendarDays} label="Posted" value={formatJobDate(job.publishedAt || job.createdAt)} />
+        <Fact icon={CalendarDays} label={job.publishedAt ? "Posted" : "Created"} value={formatJobDate(job.publishedAt || job.createdAt)} />
         <Fact icon={UserRound} label="Owner" value={job.createdBy?.fullName || "Not set"} />
       </div>
 

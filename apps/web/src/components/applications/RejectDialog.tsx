@@ -139,8 +139,8 @@ export function RejectDialog({
                 aria-pressed={reason === r}
                 onClick={() => setReason((cur) => (cur === r ? "" : r))}
                 className={clsx(
-                  "rounded-full border px-3 py-1.5 text-[13px] transition-colors",
-                  reason === r ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-surface"
+                  "btn btn-sm",
+                  reason === r ? "btn-dark" : "btn-secondary"
                 )}
               >
                 {r}

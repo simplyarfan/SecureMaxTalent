@@ -163,8 +163,8 @@ export function JobForm({ values, errors, onChange }: JobFormProps) {
                 aria-checked={values.employmentType === t.value}
                 onClick={() => set("employmentType", t.value)}
                 className={clsx(
-                  "h-9 rounded-full border px-3.5 text-[13.5px] font-medium transition-colors",
-                  values.employmentType === t.value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-surface"
+                  "btn h-9 rounded-[10px] text-[13.5px]",
+                  values.employmentType === t.value ? "btn-dark" : "btn-secondary"
                 )}
               >
                 {t.label}

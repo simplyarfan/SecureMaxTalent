@@ -51,7 +51,7 @@ export default function NotificationsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-full bg-black/[0.05] p-0.5" role="tablist" aria-label="Show">
+          <div className="segmented" role="tablist" aria-label="Show">
             {(["unread", "all"] as const).map((f) => (
               <button
                 key={f}
@@ -59,10 +59,7 @@ export default function NotificationsPage() {
                 role="tab"
                 aria-selected={filter === f}
                 onClick={() => setFilter(f)}
-                className={clsx(
-                  "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-                  filter === f ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
-                )}
+                className="segmented-item"
               >
                 {f === "unread" ? "Unread" : "All"}
               </button>

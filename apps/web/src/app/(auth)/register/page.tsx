@@ -97,7 +97,7 @@ export default function RegisterPage() {
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 border border-line hover:bg-surface text-ink font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-outline btn-lg mt-8 w-full"
         >
           Return to login
         </Link>

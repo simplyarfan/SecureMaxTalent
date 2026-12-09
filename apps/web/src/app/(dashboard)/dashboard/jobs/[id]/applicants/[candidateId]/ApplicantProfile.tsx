@@ -37,7 +37,7 @@ export function ApplicantProfile({ application, hasResume, canAddFiles, onAddFil
   return (
     <section className="rounded-2xl border border-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-        <div className="inline-flex rounded-full bg-black/[0.05] p-0.5" role="tablist" aria-label="Candidate documents">
+        <div className="segmented" role="tablist" aria-label="Candidate documents">
           {views
             .filter((v) => v.show)
             .map((v) => (
@@ -47,10 +47,7 @@ export function ApplicantProfile({ application, hasResume, canAddFiles, onAddFil
                 role="tab"
                 aria-selected={view === v.key}
                 onClick={() => setPicked(v.key)}
-                className={clsx(
-                  "h-8 rounded-full px-3.5 text-[13.5px] font-medium transition-colors",
-                  view === v.key ? "bg-white text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-ink-muted hover:text-ink"
-                )}
+                className="segmented-item"
               >
                 {v.label}
               </button>

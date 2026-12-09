@@ -149,7 +149,7 @@ function LoginForm() {
       <button
         type="button"
         onClick={() => (window.location.href = "/api/auth/microsoft/login")}
-        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] border border-[#c6c6cd] text-[15px] font-medium text-ink transition-colors hover:bg-surface"
+        className="btn btn-outline btn-lg w-full gap-2.5"
       >
         <svg className="h-[18px] w-[18px]" viewBox="0 0 21 21" aria-hidden="true">
           <rect x="1" y="1" width="9" height="9" fill="#F25022" />

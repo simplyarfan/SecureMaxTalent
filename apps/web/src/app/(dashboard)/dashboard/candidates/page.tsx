@@ -402,8 +402,8 @@ function CandidatesContent() {
               aria-selected={active}
               onClick={() => setActiveStage(stage.key)}
               className={clsx(
-                "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[14px] font-medium transition-colors",
-                active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink/30"
+                "btn h-9 gap-2 rounded-[10px]",
+                active ? "btn-dark" : "btn-secondary"
               )}
             >
               {stage.label}

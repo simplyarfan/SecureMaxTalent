@@ -51,7 +51,7 @@ export function Header() {
       <button
         type="button"
         onClick={() => setIsMobileNavOpen(true)}
-        className="btn btn-ghost btn-icon"
+        className="btn btn-ghost btn-icon lg:hidden"
         aria-label="Open menu"
         aria-expanded={isMobileNavOpen}
         aria-controls="mobile-nav"

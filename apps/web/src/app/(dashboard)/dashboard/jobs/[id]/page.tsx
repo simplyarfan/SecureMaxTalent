@@ -96,7 +96,7 @@ function Menu({
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[13px] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-default disabled:hover:bg-white"
+        className="btn btn-outline btn-sm disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100"
       >
         {label}
         {!disabled && <ChevronDown className="h-3.5 w-3.5 text-ink-muted" />}
@@ -262,7 +262,7 @@ export default function JobPage() {
           <div className="min-w-0">
             <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">{job.title}</h1>
             <p className="mt-1.5 text-sm text-ink-muted">
-              {[job.department, job.location, salary, `Posted ${formatDate(job.publishedAt || job.createdAt)}`]
+              {[job.department, job.location, salary, job.publishedAt ? `Posted ${formatDate(job.publishedAt)}` : `Created ${formatDate(job.createdAt)}`]
                 .filter(Boolean)
                 .join("  ·  ")}
             </p>
