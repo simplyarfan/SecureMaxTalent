@@ -102,18 +102,18 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 // Colours for the small stage pill shown next to each application
 const stageStyles: Record<string, { label: string; className: string }> = {
-  NEW: { label: "New", className: "bg-sky-50 text-sky-700" },
-  SCREENING: { label: "Screening", className: "bg-blue-50 text-blue-700" },
-  INTERVIEW: { label: "Interview", className: "bg-violet-50 text-violet-700" },
+  NEW: { label: "New", className: "bg-surface text-ink" },
+  SCREENING: { label: "Screening", className: "bg-surface text-ink" },
+  INTERVIEW: { label: "Interview", className: "bg-surface text-ink" },
   OFFER: { label: "Offer", className: "bg-amber-50 text-amber-700" },
   HIRED: { label: "Hired", className: "bg-emerald-50 text-emerald-700" },
   REJECTED: { label: "Rejected", className: "bg-red-50 text-red-700" },
-  WITHDRAWN: { label: "Withdrew", className: "bg-gray-100 text-gray-600" },
-  HIRED_ELSEWHERE: { label: "Hired elsewhere", className: "bg-gray-100 text-gray-600" },
+  WITHDRAWN: { label: "Withdrew", className: "bg-surface text-ink-muted" },
+  HIRED_ELSEWHERE: { label: "Hired elsewhere", className: "bg-surface text-ink-muted" },
 };
 
 function StagePill({ status }: { status: string }) {
-  const style = stageStyles[status] ?? { label: status, className: "bg-gray-100 text-gray-600" };
+  const style = stageStyles[status] ?? { label: status, className: "bg-surface text-ink-muted" };
   return (
     <span className={clsx("inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", style.className)}>
       {style.label}

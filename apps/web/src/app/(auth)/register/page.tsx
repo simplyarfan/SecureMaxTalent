@@ -73,31 +73,31 @@ export default function RegisterPage() {
     return (
       <div className="bg-white">
         <div className="text-center">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
-            <UserPlus className="h-8 w-8 text-green-600" />
+          <div className="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
+            <UserPlus className="h-8 w-8 text-emerald-600" />
           </div>
           <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Account created!</h2>
-          <p className="text-gray-600 mt-4">
+          <p className="text-ink-muted mt-4">
             Your account has been created successfully.
           </p>
-          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-left">
+          <div className="mt-6 p-4 bg-surface border border-line rounded-lg text-left">
             <div className="flex items-start gap-3">
-              <Mail className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <Mail className="h-5 w-5 text-ink mt-0.5 flex-shrink-0" />
               <div>
-                <p className="text-sm font-medium text-blue-900">Check your email</p>
-                <p className="text-sm text-blue-800 mt-1">
+                <p className="text-sm font-medium text-ink">Check your email</p>
+                <p className="text-sm text-ink mt-1">
                   We&apos;ve sent a verification link to <strong>{email}</strong>. Please click the link to verify your account before signing in.
                 </p>
               </div>
             </div>
           </div>
-          <p className="text-gray-500 mt-4 text-sm">
+          <p className="text-ink-muted mt-4 text-sm">
             Didn&apos;t receive the email? Check your spam folder or contact support.
           </p>
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="mt-8 w-full py-3 px-4 border border-line hover:bg-surface text-ink font-medium rounded-lg transition-colors flex items-center justify-center"
         >
           Return to login
         </Link>
@@ -109,7 +109,7 @@ export default function RegisterPage() {
     <div className="bg-white">
       <div className="text-center mb-8">
         <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Create an account</h2>
-        <p className="text-gray-600 mt-2">Get started with SecureMax ATS</p>
+        <p className="text-ink-muted mt-2">Get started with SecureMax ATS</p>
       </div>
 
       {error && (
@@ -121,17 +121,17 @@ export default function RegisterPage() {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="fullName" className="block text-sm font-medium text-ink mb-1">
             Full name
           </label>
           <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="fullName"
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
+              className="w-full pl-10 pr-4 py-3 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
               placeholder="John Doe"
               required
             />
@@ -139,17 +139,17 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="email" className="block text-sm font-medium text-ink mb-1">
             Email address
           </label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
+              className="w-full pl-10 pr-4 py-3 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
               placeholder="you@company.com"
               required
             />
@@ -157,17 +157,17 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="password" className="block text-sm font-medium text-ink mb-1">
             Password
           </label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="password"
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
+              className="w-full pl-10 pr-12 py-3 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors"
               placeholder="Create a strong password"
               required
             />
@@ -175,7 +175,7 @@ export default function RegisterPage() {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft hover:text-ink-muted"
             >
               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
@@ -184,21 +184,21 @@ export default function RegisterPage() {
           {/* Password requirements */}
           {password && (
             <div className="mt-3 space-y-2">
-              <p className="text-xs font-medium text-gray-700">Password requirements:</p>
+              <p className="text-xs font-medium text-ink">Password requirements:</p>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className={`flex items-center gap-1.5 ${passwordChecks.length ? "text-green-600" : "text-gray-500"}`}>
+                <div className={`flex items-center gap-1.5 ${passwordChecks.length ? "text-emerald-600" : "text-ink-muted"}`}>
                   {passwordChecks.length ? <CheckCircle className="h-3.5 w-3.5" /> : <div className="h-3.5 w-3.5 border border-current rounded-full" />}
                   8+ characters
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.uppercase ? "text-green-600" : "text-gray-500"}`}>
+                <div className={`flex items-center gap-1.5 ${passwordChecks.uppercase ? "text-emerald-600" : "text-ink-muted"}`}>
                   {passwordChecks.uppercase ? <CheckCircle className="h-3.5 w-3.5" /> : <div className="h-3.5 w-3.5 border border-current rounded-full" />}
                   Uppercase letter
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.lowercase ? "text-green-600" : "text-gray-500"}`}>
+                <div className={`flex items-center gap-1.5 ${passwordChecks.lowercase ? "text-emerald-600" : "text-ink-muted"}`}>
                   {passwordChecks.lowercase ? <CheckCircle className="h-3.5 w-3.5" /> : <div className="h-3.5 w-3.5 border border-current rounded-full" />}
                   Lowercase letter
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.number ? "text-green-600" : "text-gray-500"}`}>
+                <div className={`flex items-center gap-1.5 ${passwordChecks.number ? "text-emerald-600" : "text-ink-muted"}`}>
                   {passwordChecks.number ? <CheckCircle className="h-3.5 w-3.5" /> : <div className="h-3.5 w-3.5 border border-current rounded-full" />}
                   Number
                 </div>
@@ -208,11 +208,11 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="confirmPassword" className="block text-sm font-medium text-ink mb-1">
             Confirm password
           </label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="confirmPassword"
               type={showPassword ? "text" : "password"}
@@ -221,7 +221,7 @@ export default function RegisterPage() {
               className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors ${
                 confirmPassword && password !== confirmPassword
                   ? "border-red-300 bg-red-50"
-                  : "border-gray-300"
+                  : "border-line"
               }`}
               placeholder="Confirm your password"
               required
@@ -267,7 +267,7 @@ export default function RegisterPage() {
         </button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-gray-600">
+      <p className="mt-8 text-center text-sm text-ink-muted">
         Already have an account?{" "}
         <Link href="/login" className="text-primary hover:text-primary-hover font-medium">
           Sign in

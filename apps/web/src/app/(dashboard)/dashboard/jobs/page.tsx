@@ -404,7 +404,7 @@ export default function JobsPage() {
                               onClick={() => setDeleteTarget(job)}
                               title="Delete draft"
                               aria-label={`Delete ${job.title}`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-red-50 hover:text-primary-700"
+                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-red-50 hover:text-ink"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -454,7 +454,7 @@ export default function JobsPage() {
       {/* Delete confirmation */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-job-title">
-          <button type="button" aria-label="Cancel" className="absolute inset-0 bg-black/40" onClick={() => setDeleteTarget(null)} />
+          <button type="button" aria-label="Cancel" className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={() => setDeleteTarget(null)} />
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-modal">
             <h2 id="delete-job-title" className="text-[18px] font-semibold text-ink">Delete this draft?</h2>
             <p className="mt-2 text-[14.5px] text-ink-muted">

@@ -132,18 +132,18 @@ export default function SendEmailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-7xl bg-white rounded-lg shadow-xl max-h-[90vh] flex flex-col">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative w-full max-w-7xl bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line flex-shrink-0">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">
+            <h2 className="text-lg font-semibold text-ink">
               {stageChangeContext ? `Notify Candidate - Stage Change` : `Send Email`}
             </h2>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-ink-muted">
               To: {candidateName} ({candidateEmail})
               {stageChangeContext && (
-                <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                <span className="ml-2 px-2 py-0.5 bg-surface text-ink rounded-full text-xs font-medium">
                   Moved to {stageChangeContext}
                 </span>
               )}
@@ -151,7 +151,7 @@ export default function SendEmailModal({
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
+            className="text-ink-soft hover:text-ink-muted p-1"
           >
             <X className="h-5 w-5" />
           </button>
@@ -168,7 +168,7 @@ export default function SendEmailModal({
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Subject <span className="text-red-500">*</span>
               </label>
               <input
@@ -176,7 +176,7 @@ export default function SendEmailModal({
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Email subject"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
               />
             </div>
 
@@ -185,7 +185,7 @@ export default function SendEmailModal({
               <button
                 type="button"
                 onClick={() => setShowCcBcc(!showCcBcc)}
-                className="text-sm text-green-600 hover:text-green-700 font-medium flex items-center gap-1"
+                className="text-sm text-emerald-600 hover:text-emerald-700 font-medium flex items-center gap-1"
               >
                 {showCcBcc ? "− Hide CC/BCC" : "+ Add CC/BCC"}
               </button>
@@ -193,7 +193,7 @@ export default function SendEmailModal({
               {showCcBcc && (
                 <div className="mt-3 space-y-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-ink mb-1">
                       CC (separate multiple with commas)
                     </label>
                     <input
@@ -201,11 +201,11 @@ export default function SendEmailModal({
                       value={ccEmails}
                       onChange={(e) => setCcEmails(e.target.value)}
                       placeholder="cc@example.com, another@example.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
+                      className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-ink mb-1">
                       BCC (separate multiple with commas)
                     </label>
                     <input
@@ -213,7 +213,7 @@ export default function SendEmailModal({
                       value={bccEmails}
                       onChange={(e) => setBccEmails(e.target.value)}
                       placeholder="bcc@example.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
+                      className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 text-sm"
                     />
                   </div>
                 </div>
@@ -221,7 +221,7 @@ export default function SendEmailModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Content <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -229,16 +229,16 @@ export default function SendEmailModal({
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Write your email content here..."
                 rows={10}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 resize-none"
+                className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 resize-none"
               />
             </div>
           </div>
 
           {/* Right side - Preview */}
-          <div className="w-1/2 bg-gray-100 overflow-hidden flex flex-col">
-            <div className="px-4 py-3 bg-gray-200 border-b flex items-center justify-between flex-shrink-0">
-              <span className="text-sm font-medium text-gray-700">Email Preview</span>
-              <span className="text-xs text-gray-500">Live preview of how the email will appear</span>
+          <div className="w-1/2 bg-surface overflow-hidden flex flex-col">
+            <div className="px-4 py-3 bg-line border-b border-line flex items-center justify-between flex-shrink-0">
+              <span className="text-sm font-medium text-ink">Email Preview</span>
+              <span className="text-xs text-ink-muted">Live preview of how the email will appear</span>
             </div>
             <div className="flex-1 overflow-auto p-4">
               <iframe
@@ -252,11 +252,11 @@ export default function SendEmailModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg flex-shrink-0">
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-line bg-surface rounded-b-lg flex-shrink-0">
           <button
             onClick={onClose}
             disabled={isSending}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            className="px-4 py-2 text-ink border border-line rounded-lg hover:bg-surface disabled:opacity-50"
           >
             Cancel
           </button>
@@ -267,7 +267,7 @@ export default function SendEmailModal({
               !content.trim() ||
               isSending
             }
-            className="px-4 py-2 bg-ink text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 bg-ink text-white rounded-lg hover:bg-ink/85 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {isSending ? (
               <>

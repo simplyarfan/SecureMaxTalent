@@ -146,10 +146,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   <AlertCircle className="w-5 h-5 text-red-600" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-900">
+                  <h2 className="text-lg font-semibold text-ink">
                     Something went wrong
                   </h2>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-ink-muted">
                     An unexpected error occurred
                   </p>
                 </div>
@@ -158,16 +158,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
             {/* Body */}
             <div className="px-6 py-5 space-y-4">
-              <p className="text-gray-600">
+              <p className="text-ink-muted">
                 We apologize for the inconvenience. This error has been logged
                 and our team will investigate.
               </p>
 
               {/* Error ID for support */}
               {this.state.errorId && (
-                <div className="bg-gray-50 rounded-lg px-4 py-3">
-                  <p className="text-xs text-gray-500 mb-1">Error Reference</p>
-                  <code className="text-sm font-mono text-gray-700">
+                <div className="bg-surface rounded-lg px-4 py-3">
+                  <p className="text-xs text-ink-muted mb-1">Error Reference</p>
+                  <code className="text-sm font-mono text-ink">
                     {this.state.errorId}
                   </code>
                 </div>
@@ -175,17 +175,17 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
               {/* Developer details */}
               {showDetails && this.state.error && (
-                <details className="bg-gray-50 rounded-lg overflow-hidden">
-                  <summary className="px-4 py-3 cursor-pointer text-sm font-medium text-gray-700 hover:bg-gray-100 flex items-center gap-2">
+                <details className="bg-surface rounded-lg overflow-hidden">
+                  <summary className="px-4 py-3 cursor-pointer text-sm font-medium text-ink hover:bg-surface flex items-center gap-2">
                     <Bug className="w-4 h-4" />
                     Technical Details
                   </summary>
-                  <div className="px-4 py-3 border-t border-gray-100">
+                  <div className="px-4 py-3 border-t border-line">
                     <p className="text-sm font-medium text-red-600 mb-2">
                       {this.state.error.message}
                     </p>
                     {this.state.error.stack && (
-                      <pre className="text-xs text-gray-600 overflow-x-auto whitespace-pre-wrap max-h-40 overflow-y-auto">
+                      <pre className="text-xs text-ink-muted overflow-x-auto whitespace-pre-wrap max-h-40 overflow-y-auto">
                         {this.state.error.stack}
                       </pre>
                     )}
@@ -204,14 +204,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 </button>
                 <button
                   onClick={this.handleReload}
-                  className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium"
+                  className="flex items-center gap-2 px-4 py-2 bg-surface text-ink rounded-lg hover:bg-line transition-colors text-sm font-medium"
                 >
                   <RefreshCw className="w-4 h-4" />
                   Reload Page
                 </button>
                 <button
                   onClick={this.handleGoHome}
-                  className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium"
+                  className="flex items-center gap-2 px-4 py-2 bg-surface text-ink rounded-lg hover:bg-line transition-colors text-sm font-medium"
                 >
                   <Home className="w-4 h-4" />
                   Go to Dashboard
@@ -220,8 +220,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-3 bg-gray-50 border-t border-gray-100">
-              <p className="text-xs text-gray-500">
+            <div className="px-6 py-3 bg-surface border-t border-line">
+              <p className="text-xs text-ink-muted">
                 If this problem persists, please contact support with the error
                 reference above.
               </p>

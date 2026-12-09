@@ -81,12 +81,12 @@ export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }:
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={handleClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={handleClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-candidate-title"
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-modal"
       >
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <div>
@@ -204,7 +204,7 @@ function TextField({
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
-        {label} {required && <span className="text-primary-600">*</span>}
+        {label} {required && <span className="text-ink">*</span>}
       </label>
       <input id={id} className="input" {...inputProps} />
     </div>

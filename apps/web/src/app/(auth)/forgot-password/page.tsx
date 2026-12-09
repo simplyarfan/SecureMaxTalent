@@ -41,21 +41,21 @@ export default function ForgotPasswordPage() {
     return (
       <div className="bg-white">
         <div className="text-center">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
-            <CheckCircle className="h-8 w-8 text-green-600" />
+          <div className="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
+            <CheckCircle className="h-8 w-8 text-emerald-600" />
           </div>
           <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Check your email</h2>
-          <p className="text-gray-600 mt-4">
+          <p className="text-ink-muted mt-4">
             If an account exists for <span className="font-medium">{email}</span>, you will receive a password reset link shortly.
           </p>
-          <p className="text-gray-500 mt-4 text-sm">
+          <p className="text-ink-muted mt-4 text-sm">
             Didn&apos;t receive the email? Check your spam folder or{" "}
             <button
               onClick={() => {
                 setSuccess(false);
                 setEmail("");
               }}
-              className="text-blue-600 hover:text-blue-800 font-medium"
+              className="text-ink hover:text-ink font-medium"
             >
               try again
             </button>
@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="mt-8 w-full py-3 px-4 bg-ink hover:bg-ink/85 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
         >
           Return to login
         </Link>
@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
     <div className="bg-white">
       <Link
         href="/login"
-        className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6"
+        className="inline-flex items-center gap-2 text-ink-muted hover:text-ink mb-6"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to login
@@ -83,7 +83,7 @@ export default function ForgotPasswordPage() {
 
       <div className="text-center mb-8">
         <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Forgot your password?</h2>
-        <p className="text-gray-600 mt-2">
+        <p className="text-ink-muted mt-2">
           Enter your email address and we&apos;ll send you a link to reset your password.
         </p>
       </div>
@@ -97,17 +97,17 @@ export default function ForgotPasswordPage() {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="email" className="block text-sm font-medium text-ink mb-1">
             Email address
           </label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              className="w-full pl-10 pr-4 py-3 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 transition-colors"
               placeholder="you@company.com"
               required
             />
@@ -117,7 +117,7 @@ export default function ForgotPasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="w-full py-3 px-4 bg-ink hover:bg-ink/85 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
         >
           {loading ? (
             <>

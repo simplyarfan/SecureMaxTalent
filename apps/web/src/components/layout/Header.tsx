@@ -130,7 +130,7 @@ export function Header() {
             type="button"
             aria-label="Close menu"
             onClick={() => setIsMobileNavOpen(false)}
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
           />
           <div className="relative h-full w-[232px]">
             <Sidebar variant="mobile" onNavigate={() => setIsMobileNavOpen(false)} />

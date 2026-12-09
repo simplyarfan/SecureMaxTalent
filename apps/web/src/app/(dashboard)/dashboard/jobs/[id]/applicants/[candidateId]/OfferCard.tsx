@@ -193,7 +193,7 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="offer-title">
-          <button type="button" aria-label="Close" className="absolute inset-0 bg-black/40" onClick={() => !saving && setOpen(false)} />
+          <button type="button" aria-label="Close" className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={() => !saving && setOpen(false)} />
           <form
             onSubmit={(e) => {
               e.preventDefault();

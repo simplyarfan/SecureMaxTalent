@@ -113,16 +113,16 @@ function LoginForm() {
       </div>
 
       {verified && (
-        <div role="status" className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3.5">
-          <CheckCircle className="h-5 w-5 flex-shrink-0 text-green-600" />
-          <p className="text-sm text-green-800">Email verified. You can sign in now.</p>
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5">
+          <CheckCircle className="h-5 w-5 flex-shrink-0 text-emerald-600" />
+          <p className="text-sm text-emerald-800">Email verified. You can sign in now.</p>
         </div>
       )}
 
       {resendSuccess && (
-        <div role="status" className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3.5">
-          <CheckCircle className="h-5 w-5 flex-shrink-0 text-green-600" />
-          <p className="text-sm text-green-800">Verification email sent. Check your inbox and spam folder.</p>
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5">
+          <CheckCircle className="h-5 w-5 flex-shrink-0 text-emerald-600" />
+          <p className="text-sm text-emerald-800">Verification email sent. Check your inbox and spam folder.</p>
         </div>
       )}
 
@@ -237,13 +237,13 @@ function LoginFormFallback() {
   return (
     <div className="bg-white animate-pulse">
       <div className="text-center mb-8">
-        <div className="h-8 w-48 bg-gray-200 rounded mx-auto" />
-        <div className="h-4 w-36 bg-gray-200 rounded mx-auto mt-2" />
+        <div className="h-8 w-48 bg-line rounded mx-auto" />
+        <div className="h-4 w-36 bg-line rounded mx-auto mt-2" />
       </div>
       <div className="space-y-5">
-        <div className="h-12 bg-gray-200 rounded" />
-        <div className="h-12 bg-gray-200 rounded" />
-        <div className="h-12 bg-gray-200 rounded" />
+        <div className="h-12 bg-line rounded" />
+        <div className="h-12 bg-line rounded" />
+        <div className="h-12 bg-line rounded" />
       </div>
     </div>
   );

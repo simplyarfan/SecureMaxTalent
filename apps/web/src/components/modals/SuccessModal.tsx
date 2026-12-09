@@ -43,14 +43,14 @@ export default function SuccessModal({
     error: {
       Icon: AlertCircle,
       bgColor: "bg-primary-50",
-      iconColor: "text-primary-600",
+      iconColor: "text-ink",
       ringColor: "ring-primary-600/20",
     },
     info: {
       Icon: Info,
-      bgColor: "bg-blue-50",
-      iconColor: "text-blue-600",
-      ringColor: "ring-blue-600/20",
+      bgColor: "bg-surface",
+      iconColor: "text-ink",
+      ringColor: "ring-ink/20/20",
     },
   };
 
@@ -60,19 +60,19 @@ export default function SuccessModal({
     <div className="fixed inset-0 z-50 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/30 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-ink/40 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
         onClick={onClose}
       />
 
       {/* Modal */}
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-4 duration-300">
+        <div className="relative bg-white rounded-2xl shadow-modal max-w-sm w-full overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-4 duration-300">
           {/* Close button */}
           <button
             onClick={onClose}
-            className="absolute top-3 right-3 p-1 rounded-full hover:bg-gray-100 transition-colors"
+            className="absolute top-3 right-3 p-1 rounded-full hover:bg-surface transition-colors"
           >
-            <X className="w-4 h-4 text-gray-400" />
+            <X className="w-4 h-4 text-ink-soft" />
           </button>
 
           {/* Content */}
@@ -90,25 +90,25 @@ export default function SuccessModal({
             </div>
 
             {/* Title */}
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">
+            <h3 className="text-lg font-semibold text-ink mb-2">
               {title}
             </h3>
 
             {/* Message */}
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-ink-muted">
               {message}
             </p>
           </div>
 
           {/* Progress bar for auto-close */}
           {autoCloseDelay > 0 && (
-            <div className="h-1 bg-gray-100 overflow-hidden">
+            <div className="h-1 bg-surface overflow-hidden">
               <div
                 className={clsx(
                   "h-full",
                   type === "success" && "bg-emerald-600",
                   type === "error" && "bg-primary-600",
-                  type === "info" && "bg-blue-600"
+                  type === "info" && "bg-ink"
                 )}
                 style={{
                   animation: `shrink ${autoCloseDelay}ms linear forwards`,

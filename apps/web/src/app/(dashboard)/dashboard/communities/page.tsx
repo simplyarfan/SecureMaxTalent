@@ -321,7 +321,7 @@ export default function TalentPoolsPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-[13.5px] font-medium text-ink hover:border-red-200 hover:bg-red-50 hover:text-primary-700"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-[13.5px] font-medium text-ink hover:border-red-200 hover:bg-red-50 hover:text-ink"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Delete
                     </button>

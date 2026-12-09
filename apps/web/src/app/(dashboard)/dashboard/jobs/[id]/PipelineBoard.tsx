@@ -418,7 +418,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
       {/* Hire confirmation */}
       {confirmHire && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="hire-title">
-          <button type="button" aria-label="Cancel" className="absolute inset-0 bg-black/40" onClick={() => setConfirmHire(null)} />
+          <button type="button" aria-label="Cancel" className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={() => setConfirmHire(null)} />
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-modal">
             <h2 id="hire-title" className="text-[18px] font-semibold text-ink">
               Hire {confirmHire.candidate.fullName}?

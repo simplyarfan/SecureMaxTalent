@@ -326,7 +326,7 @@ export default function DashboardHome() {
                         <span className="flex min-w-0 flex-col">
                           <span className="text-[14px] text-ink">{task.title}</span>
                           {due && (
-                            <span className={clsx("text-[12.5px]", due.isOverdue ? "font-medium text-primary-700" : "text-ink-muted")}>
+                            <span className={clsx("text-[12.5px]", due.isOverdue ? "font-medium text-ink" : "text-ink-muted")}>
                               {due.isOverdue ? due.label : `Due ${due.label.toLowerCase()}`}
                             </span>
                           )}
