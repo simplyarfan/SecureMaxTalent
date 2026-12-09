@@ -315,7 +315,7 @@ export default function JobPage() {
                   rel="noopener noreferrer"
                   className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink"
                 >
-                  See it on the careers site
+                  View on careers site
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}

@@ -1,6 +1,7 @@
 "use client";
 
-import { Banknote, Briefcase, Building2, CalendarDays, ExternalLink, Gift, ListChecks, MapPin, Sparkles, UserRound, Users } from "lucide-react";
+import { useState } from "react";
+import { Banknote, Briefcase, Building2, CalendarDays, Check, Copy, ExternalLink, Gift, Globe, ListChecks, MapPin, Sparkles, UserRound, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { employmentLabel, formatJobDate, formatSalary } from "./job-types";
 import type { JobData } from "./job-types";
@@ -89,6 +90,50 @@ function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
 }
 
 /** The job as a set of cards: key facts on top, then each part of the ad, with the hiring picture on the side. */
+const COPIED_RESET_MS = 2000;
+
+/** Where the job is published, with its address and quick actions. */
+function CareersListingCard({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  const displayUrl = url.replace(/^https?:\/\//, "");
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), COPIED_RESET_MS);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <section className="rounded-2xl border border-line bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+          <Globe className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Careers listing
+        </h2>
+        <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-emerald-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" /> Live
+        </span>
+      </div>
+      <p className="mt-1 text-[13px] text-ink-muted">This role is published on the careers site and open to applicants.</p>
+      <p className="mt-3 truncate rounded-lg bg-surface px-3 py-2 font-mono text-[12.5px] text-ink-muted" title={url}>
+        {displayUrl}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
+          View listing <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+        <button type="button" onClick={copy} className="btn btn-secondary btn-sm" aria-live="polite">
+          {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+          {copied ? "Copied" : "Copy link"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function JobDetailsTab({ job, careersUrl }: JobDetailsTabProps) {
   const salary = formatSalary(job.salaryMin, job.salaryMax);
   const requirements = job.requirements?.filter(Boolean) ?? [];
@@ -218,20 +263,7 @@ export function JobDetailsTab({ job, careersUrl }: JobDetailsTabProps) {
             {closed > 0 && <p className="mt-3 text-[12.5px] text-ink-soft">{closed} no longer moving forward</p>}
           </section>
 
-          {careersUrl && (
-            <section className="rounded-2xl border border-line bg-white p-5">
-              <h2 className="text-[15px] font-semibold text-ink">Public job page</h2>
-              <p className="mt-1 text-[13px] text-ink-muted">What candidates see on the careers site.</p>
-              <a
-                href={careersUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-secondary mt-3"
-              >
-                Open it <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </section>
-          )}
+          {careersUrl && <CareersListingCard url={careersUrl} />}
         </aside>
       </div>
     </div>
