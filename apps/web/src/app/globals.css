@@ -108,7 +108,8 @@
   .segmented-item {
     @apply h-8 rounded-[9px] px-3.5 text-[13.5px] font-medium text-ink-muted transition-[background-color,color,box-shadow] duration-150 hover:text-ink;
   }
-  .segmented-item[aria-selected="true"] {
+  .segmented-item[aria-selected="true"],
+  .segmented-item[aria-checked="true"] {
     @apply bg-white text-ink shadow-[0_1px_3px_rgba(11,11,15,0.1),inset_0_1px_0_rgba(255,255,255,0.9)];
   }
 

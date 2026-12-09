@@ -11,7 +11,6 @@ import {
   Phone,
   MapPin,
   FileText,
-  Calendar,
   Clock,
   ChevronDown,
   X,
@@ -40,6 +39,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { ATTACHMENT_ACCEPT, attachmentError } from "@/lib/attachment-types";
 import TimelineTab from "./TimelineTab";
 import { DocumentViewer } from "@/components/DocumentViewer";
+import { FeedbackPanel } from "@/components/interviews/FeedbackPanel";
 import type {
   Application,
   CandidateResponse,
@@ -657,56 +657,25 @@ export default function CandidateDetailClient() {
             </div>
           )}
 
-          {/* Interviews Tab */}
+          {/* Interviews Tab: one feedback panel per application that has interviews */}
           {activeTab === "interviews" && (
             <div className="space-y-4">
-              {candidate.applications.flatMap((app) => app.interviews).length === 0 ? (
-                <div className="bg-white border border-line rounded-lg p-8 text-center">
-                  <p className="text-ink-muted">No interviews scheduled</p>
+              {candidate.applications.every((app) => app.interviews.length === 0) ? (
+                <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
+                  <p className="font-medium text-ink">No interviews yet</p>
+                  <p className="mt-1 text-sm text-ink-muted">Scheduled interviews and their scorecards show here.</p>
                 </div>
               ) : (
-                candidate.applications.flatMap((app) =>
-                  app.interviews.map((interview) => (
-                    <div
-                      key={interview.id}
-                      className="bg-white border border-line rounded-lg p-4"
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <p className="text-sm font-medium text-ink">
-                            {interview.type.replace(/_/g, " ")}
-                          </p>
-                          <p className="text-xs text-ink-muted">
-                            for {app.job.title}
-                          </p>
-                        </div>
-                        <span
-                          className={clsx(
-                            "px-2.5 py-1 text-xs font-medium rounded-full",
-                            interview.status === "COMPLETED" && "bg-emerald-100 text-emerald-700",
-                            interview.status === "SCHEDULED" && "bg-surface text-ink",
-                            interview.status === "CANCELLED" && "bg-primary-100 text-ink"
-                          )}
-                        >
-                          {interview.status}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-4 text-sm text-ink-muted">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          {formatDate(interview.scheduledAt)}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          {new Date(interview.scheduledAt).toLocaleTimeString("en-US", {
-                            hour: "numeric",
-                            minute: "2-digit",
-                          })}
-                        </div>
-                      </div>
+                candidate.applications
+                  .filter((app) => app.interviews.length > 0)
+                  .map((app) => (
+                    <div key={app.id}>
+                      {candidate.applications.length > 1 && (
+                        <p className="mb-2 text-sm font-medium text-ink-muted">{app.job.title}</p>
+                      )}
+                      <FeedbackPanel applicationId={app.id} candidateName={candidate.fullName} />
                     </div>
                   ))
-                )
               )}
             </div>
           )}

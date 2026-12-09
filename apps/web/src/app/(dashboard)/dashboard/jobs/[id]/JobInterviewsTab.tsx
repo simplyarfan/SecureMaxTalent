@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { clsx } from "clsx";
 import { CalendarDays, Video } from "lucide-react";
+import { ScorecardDialog } from "@/components/interviews/ScorecardDialog";
 
 interface JobInterview {
   id: string;
@@ -16,6 +18,8 @@ interface JobInterview {
   interviewerName: string | null;
   candidateName: string;
   profilePath: string;
+  isMine: boolean;
+  hasFeedback: boolean;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -34,7 +38,7 @@ const STATUS_STYLES: Record<JobInterview["status"], { label: string; className: 
   NO_SHOW: { label: "No show", className: "bg-amber-50 text-amber-800" },
 };
 
-function Row({ iv }: { iv: JobInterview }) {
+function Row({ iv, onFeedback }: { iv: JobInterview; onFeedback: (iv: JobInterview) => void }) {
   const when = new Date(iv.scheduledAt);
   const status = STATUS_STYLES[iv.status];
   return (
@@ -55,7 +59,16 @@ function Row({ iv }: { iv: JobInterview }) {
           {iv.interviewerName ? ` with ${iv.interviewerName}` : ""}
         </p>
       </div>
-      <span className={clsx("rounded-full px-2.5 py-0.5 text-xs font-medium", status.className)}>{status.label}</span>
+      {iv.hasFeedback ? (
+        <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-medium text-white">Feedback in</span>
+      ) : (
+        <span className={clsx("rounded-full px-2.5 py-0.5 text-xs font-medium", status.className)}>{status.label}</span>
+      )}
+      {iv.isMine && !iv.hasFeedback && iv.status !== "CANCELLED" && when.getTime() <= Date.now() && (
+        <button type="button" onClick={() => onFeedback(iv)} className="btn btn-primary btn-sm">
+          Give feedback
+        </button>
+      )}
       {iv.meetingUrl && iv.status === "SCHEDULED" && (
         <a
           href={iv.meetingUrl}
@@ -73,7 +86,8 @@ function Row({ iv }: { iv: JobInterview }) {
 
 /** Upcoming interviews first, then past ones. Scheduling happens from a candidate's page. */
 export function JobInterviewsTab({ jobId }: { jobId: string }) {
-  const { data, isLoading } = useSWR<{ success: boolean; data: JobInterview[] }>(`/api/jobs/${jobId}/interviews`);
+  const [feedbackFor, setFeedbackFor] = useState<JobInterview | null>(null);
+  const { data, isLoading, mutate } = useSWR<{ success: boolean; data: JobInterview[] }>(`/api/jobs/${jobId}/interviews`);
   const all = data?.success ? data.data : [];
   const now = Date.now();
   const upcoming = all.filter((iv) => new Date(iv.scheduledAt).getTime() >= now && iv.status === "SCHEDULED");
@@ -102,7 +116,7 @@ export function JobInterviewsTab({ jobId }: { jobId: string }) {
           <h2 className="mb-2 text-sm font-medium text-ink-muted">Coming up</h2>
           <ul className="overflow-hidden rounded-2xl border border-line bg-white">
             {upcoming.map((iv) => (
-              <Row key={iv.id} iv={iv} />
+              <Row key={iv.id} iv={iv} onFeedback={setFeedbackFor} />
             ))}
           </ul>
         </section>
@@ -112,10 +126,21 @@ export function JobInterviewsTab({ jobId }: { jobId: string }) {
           <h2 className="mb-2 text-sm font-medium text-ink-muted">Earlier</h2>
           <ul className="overflow-hidden rounded-2xl border border-line bg-white">
             {past.map((iv) => (
-              <Row key={iv.id} iv={iv} />
+              <Row key={iv.id} iv={iv} onFeedback={setFeedbackFor} />
             ))}
           </ul>
         </section>
+      )}
+      {feedbackFor && (
+        <ScorecardDialog
+          interviewId={feedbackFor.id}
+          candidateName={feedbackFor.candidateName}
+          interviewLabel={`${TYPE_LABELS[feedbackFor.type] ?? feedbackFor.type}, ${new Date(feedbackFor.scheduledAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
+          onClose={() => setFeedbackFor(null)}
+          onSubmitted={async () => {
+            await mutate();
+          }}
+        />
       )}
     </div>
   );
