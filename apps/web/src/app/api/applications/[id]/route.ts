@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { invalidateCandidateLists, cacheDelete, CACHE_KEYS } from "@/lib/redis";
+import { invalidateCandidateLists, invalidateJobCaches } from "@/lib/redis";
 import { notifyApplicationStatusChange } from "@/lib/notifications";
 import type { ApplicationStatus } from "@prisma/client";
 
@@ -457,11 +457,7 @@ export async function PATCH(
     });
 
     // Job boards and counts for every job that changed
-    cacheDelete(
-      ...[application.jobId, ...closedJobIds].map((jobId) => CACHE_KEYS.job(jobId)),
-      `${CACHE_KEYS.jobs(user.companyId)}*`,
-      `${CACHE_KEYS.dashboardStats(user.companyId)}*`
-    ).catch(() => {});
+    invalidateJobCaches(user.companyId, application.jobId, ...closedJobIds).catch(() => {});
 
     // Let the candidate see the update in their portal (non-blocking)
     if (application.status !== nextStatus) {

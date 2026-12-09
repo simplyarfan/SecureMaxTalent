@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
 import useSWR, { useSWRConfig } from "swr";
-import { Search, Plus, Link2, Check, Pencil, Trash2, Loader2, ExternalLink, ArrowRight } from "lucide-react";
+import { Search, Plus, Link2, Check, Pencil, Trash2, Loader2, ExternalLink, ArrowRight, Send } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import SuccessModal from "@/components/modals/SuccessModal";
 import { PipelineBar, PipelineLegend, type PipelineCounts } from "@/components/ui/PipelineBar";
@@ -68,7 +68,13 @@ function formatDate(value: string | null): string {
 export default function JobsPage() {
   const { mutate } = useSWRConfig();
   const { isHiringManager, canApproveJobs } = useUser();
+  // ?tab=DRAFT opens a tab directly (the old drafts page links here)
   const [tab, setTab] = useState<TabKey>("ACTIVE");
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    if (TABS.some((t) => t.key === fromUrl)) setTab(fromUrl as TabKey);
+  }, []);
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [department, setDepartment] = useState("");
@@ -95,7 +101,7 @@ export default function JobsPage() {
   }, [page, tab, debouncedSearch, department]);
 
   const { data: jobsData } = useSWR<JobsResponse>(jobsUrl, { refreshInterval: 30000, keepPreviousData: true });
-  const { data: approvalsData } = useSWR<ApprovalsResponse>(canApproveJobs ? "/api/jobs/approvals" : null, { refreshInterval: 30000 });
+  const { data: approvalsData } = useSWR<ApprovalsResponse>("/api/jobs/approvals", { refreshInterval: 30000 });
 
   const jobs = useMemo(() => (jobsData?.success ? jobsData.data : []), [jobsData]);
   const counts = jobsData?.statusCounts ?? {};
@@ -111,6 +117,35 @@ export default function JobsPage() {
     [approvalsData]
   );
   const pendingApprovals = awaitingApproval.size;
+  const changesRequested = useMemo(
+    () => new Set((approvalsData?.data ?? []).filter((a) => a.status === "MORE_INFO_REQUESTED").map((a) => a.job.id)),
+    [approvalsData]
+  );
+
+  // Approvers publish a draft straight away; recruiters send it for approval
+  const submitDraft = async (job: Job) => {
+    setSubmittingId(job.id);
+    try {
+      const res = await fetch(`/api/jobs/${job.id}/approval`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: canApproveJobs ? "publish" : "submit" }),
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      setNotice(
+        canApproveJobs
+          ? { title: "Published", message: `"${job.title}" is live on the careers site.`, type: "success" }
+          : { title: "Sent for approval", message: `A hiring manager will review "${job.title}".`, type: "success" }
+      );
+      mutate(jobsUrl);
+      mutate("/api/jobs/approvals");
+    } catch (err) {
+      setNotice({ title: "Couldn't send it", message: err instanceof Error && err.message ? err.message : "Please try again.", type: "error" });
+    } finally {
+      setSubmittingId(null);
+    }
+  };
 
   // Departments seen so far, for the filter
   const [departments, setDepartments] = useState<string[]>([]);
@@ -262,7 +297,7 @@ export default function JobsPage() {
           <table className="w-full min-w-[900px] text-left">
             <thead>
               <tr className="border-b border-line text-[12.5px] text-ink-muted">
-                <th scope="col" className="px-6 py-3 font-medium">Role</th>
+                <th scope="col" className="min-w-[240px] px-6 py-3 font-medium">Role</th>
                 <th scope="col" className="w-[30%] px-4 py-3 font-medium">Pipeline</th>
                 <th scope="col" className="px-4 py-3 font-medium">Owner</th>
                 <th scope="col" className="px-4 py-3 font-medium">Posted</th>
@@ -285,8 +320,13 @@ export default function JobsPage() {
                         <span className="text-[13px] text-ink-muted">
                           {meta}
                           {awaitingApproval.has(job.id) && (
-                            <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-medium text-amber-700">
+                            <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-[11.5px] font-medium text-ink-muted">
                               Waiting for approval
+                            </span>
+                          )}
+                          {changesRequested.has(job.id) && (
+                            <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-medium text-amber-800">
+                              Changes requested
                             </span>
                           )}
                         </span>
@@ -338,8 +378,19 @@ export default function JobsPage() {
                             </a>
                           </>
                         )}
-                        {job.status === "DRAFT" && !awaitingApproval.has(job.id) && !isHiringManager && (
+                        {job.status === "DRAFT" && !awaitingApproval.has(job.id) && (!isHiringManager || canApproveJobs) && (
                           <>
+                            {!changesRequested.has(job.id) && (
+                              <button
+                                type="button"
+                                disabled={submittingId === job.id}
+                                onClick={() => submitDraft(job)}
+                                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md bg-ink px-2.5 text-[13px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                              >
+                                {submittingId === job.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                                {canApproveJobs ? "Publish" : "Send for approval"}
+                              </button>
+                            )}
                             <Link
                               href={`/dashboard/jobs/${job.id}/edit`}
                               title="Edit draft"

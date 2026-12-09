@@ -6,7 +6,7 @@ import {
   notifyJobClosed,
   getCompanyRecruitersAndManagers,
 } from "@/lib/notifications";
-import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
 
 // GET /api/jobs/[id] - Get job details
 export async function GET(
@@ -228,7 +228,7 @@ export async function PATCH(
 
     // Invalidate job caches (fire and forget)
     Promise.all([
-      cacheDelete(CACHE_KEYS.job(id)),
+      invalidateJobCaches(existingJob.companyId, id),
       cacheDelete(CACHE_KEYS.careerJobs(existingJob.companyId)),
       cacheDelete("career:jobs:all"),
     ]).catch(() => {});
@@ -358,7 +358,7 @@ export async function DELETE(
 
     // Invalidate job caches (fire and forget)
     Promise.all([
-      cacheDelete(CACHE_KEYS.job(id)),
+      invalidateJobCaches(job.companyId, id),
       cacheDelete(CACHE_KEYS.careerJobs(job.companyId)),
       cacheDelete("career:jobs:all"),
     ]).catch(() => {});

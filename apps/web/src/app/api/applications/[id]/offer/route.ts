@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { cacheDelete, CACHE_KEYS, invalidateCandidateLists } from "@/lib/redis";
+import { invalidateCandidateLists, invalidateJobCaches } from "@/lib/redis";
 import { deliverOfferEmail, offerSubject, renderOfferEmail } from "@/lib/offer-email";
 import type { OfferStatus, Prisma } from "@prisma/client";
 
@@ -237,7 +237,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
       return saved;
     });
 
-    cacheDelete(CACHE_KEYS.job(application.jobId), `${CACHE_KEYS.jobs(user.companyId)}*`).catch(() => {});
+    invalidateJobCaches(user.companyId, application.jobId).catch(() => {});
     invalidateCandidateLists(user.companyId).catch(() => {});
 
     return NextResponse.json({ success: true, data: updated, sentVia: sent.via });

@@ -11,6 +11,7 @@ import {
   cacheSet as redisCacheSet,
   cacheDelete as redisCacheDelete,
   CACHE_TTL,
+  CACHE_KEYS as KEYS,
 } from "@apex-talent/utils/cache";
 
 import { memGet, memSet, memDelete } from "./memory-cache";
@@ -103,4 +104,17 @@ export async function cacheDelete(...keys: string[]): Promise<void> {
  */
 export function invalidateCandidateLists(companyId: string): Promise<void> {
   return cacheDelete(`candidates:${companyId}:*`);
+}
+
+/**
+ * Every cached jobs list for a company (one key per search, filter and page),
+ * the job's own board, and the dashboard numbers. Clear after any job or
+ * application change.
+ */
+export function invalidateJobCaches(companyId: string, ...jobIds: string[]): Promise<void> {
+  return cacheDelete(
+    `${KEYS.jobs(companyId)}*`,
+    `${KEYS.dashboardStats(companyId)}*`,
+    ...jobIds.map((id) => KEYS.job(id))
+  );
 }

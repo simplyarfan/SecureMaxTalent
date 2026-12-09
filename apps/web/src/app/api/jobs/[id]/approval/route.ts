@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { cacheDelete, CACHE_KEYS } from "@/lib/redis";
+import { cacheDelete, invalidateJobCaches, CACHE_KEYS } from "@/lib/redis";
 import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
 import type { Job, Prisma } from "@prisma/client";
 
@@ -117,7 +117,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       });
 
     const invalidateCaches = (published: boolean) => {
-      cacheDelete(CACHE_KEYS.jobs(user.companyId)).catch(() => {});
+      invalidateJobCaches(user.companyId, id).catch(() => {});
       if (published) {
         cacheDelete(CACHE_KEYS.careerJobs(user.companyId), "career:jobs:all").catch(() => {});
       }

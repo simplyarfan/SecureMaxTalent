@@ -6,7 +6,7 @@ import {
   calculateSkip,
   createPaginatedResponse,
 } from "@/lib/pagination";
-import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
 import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
 import type { JobStatus } from "@prisma/client";
 
@@ -286,7 +286,7 @@ export async function POST(request: Request) {
     }
 
     // Invalidate jobs cache
-    cacheDelete(CACHE_KEYS.jobs(companyId)).catch(() => {});
+    invalidateJobCaches(companyId).catch(() => {});
 
     // Invalidate career jobs cache when a job is published
     if (canPublishDirectly) {
