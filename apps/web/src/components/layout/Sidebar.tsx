@@ -251,15 +251,15 @@ function AccountMenu({ compact, pushDown, onNavigate }: { compact: boolean; push
         <div
           role="menu"
           className={clsx(
-            "absolute bottom-full z-50 mb-2 w-[220px] rounded-xl border border-line bg-white p-1 text-ink shadow-card",
+            "absolute bottom-full z-50 mb-2 w-[220px] rounded-xl border border-white/10 bg-[#1c1c21]/95 p-1 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl",
             compact ? "left-0" : "left-0 right-0 w-auto"
           )}
         >
           <div className="px-3 pb-2 pt-2.5">
-            <p className="truncate text-[13.5px] font-medium text-ink">{user?.fullName}</p>
-            <p className="truncate text-[12.5px] text-ink-muted">{user?.email}</p>
+            <p className="truncate text-[13.5px] font-medium text-white">{user?.fullName}</p>
+            <p className="truncate text-[12.5px] text-[#9a9aa3]">{user?.email}</p>
           </div>
-          <div className="my-1 border-t border-line" />
+          <div className="my-1 border-t border-white/10" />
           <Link
             role="menuitem"
             href="/dashboard/settings"
@@ -267,17 +267,17 @@ function AccountMenu({ compact, pushDown, onNavigate }: { compact: boolean; push
               setOpen(false);
               onNavigate?.();
             }}
-            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[14px] text-ink hover:bg-surface"
+            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[14px] text-white/90 hover:bg-white/[0.08] hover:text-white"
           >
-            <Settings className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Settings
+            <Settings className="h-4 w-4 text-[#9a9aa3]" aria-hidden="true" /> Settings
           </Link>
           <button
             role="menuitem"
             type="button"
             onClick={() => logout()}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface"
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-white/90 hover:bg-white/[0.08] hover:text-white"
           >
-            <LogOut className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Log out
+            <LogOut className="h-4 w-4 text-[#9a9aa3]" aria-hidden="true" /> Log out
           </button>
         </div>
       )}
