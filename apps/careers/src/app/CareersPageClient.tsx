@@ -53,6 +53,7 @@ const PILLARS = [
 ];
 
 const STEPS = HIRING_STEPS;
+const LATEST_ROLES_SHOWN = 3;
 
 interface FilterSelectProps {
   label: string;
@@ -125,6 +126,10 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
   }, [fetchedJobs, query]);
 
   const totalOpen = initialJobs.length;
+  const latestJobs = useMemo(
+    () => [...initialJobs].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, LATEST_ROLES_SHOWN),
+    [initialJobs]
+  );
 
   const clearFilters = () => {
     setDepartment("");
@@ -165,26 +170,44 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
               </div>
             </div>
 
-            <figure className="relative animate-rise [animation-delay:120ms]">
-              <div className="overflow-hidden rounded-3xl bg-surface shadow-card">
-                <img
-                  src="/images/life-leadership-office.jpg"
-                  alt="The SecureMax leadership team in the Riyadh office"
-                  width={1200}
-                  height={800}
-                  className="aspect-[4/3] h-full w-full object-cover"
-                />
+            {/* Latest roles: a quick way in, instead of a photo */}
+            <aside className="relative animate-rise [animation-delay:120ms]" aria-label="Latest roles">
+              <div className="rounded-3xl border border-line bg-white/80 p-2 shadow-card backdrop-blur-xl">
+                <div className="flex items-center justify-between px-4 pb-2 pt-3">
+                  <p className="text-sm font-semibold text-ink">Latest roles</p>
+                  <span className="flex items-center gap-1.5 text-[13px] text-ink-muted">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden /> Riyadh, KSA
+                  </span>
+                </div>
+                <ul className="flex flex-col gap-1">
+                  {latestJobs.map((job) => (
+                    <li key={job.id}>
+                      <Link
+                        href={`/jobs/${job.id}`}
+                        className="group flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-black/[0.035]"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-medium text-ink">{job.title}</span>
+                          <span className="block truncate text-[13px] text-ink-muted">
+                            {[job.department, job.location, formatEmploymentType(job.employmentType)].filter(Boolean).join(" · ")}
+                          </span>
+                        </span>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                  {latestJobs.length === 0 && (
+                    <li className="px-4 py-6 text-[14px] text-ink-muted">New roles are posted here first. Check back soon.</li>
+                  )}
+                </ul>
+                <a
+                  href="#roles"
+                  className="mt-1 flex items-center justify-center gap-1.5 rounded-2xl bg-black/[0.04] px-4 py-3 text-[14px] font-medium text-ink transition-colors hover:bg-black/[0.07]"
+                >
+                  See all {totalOpen} {totalOpen === 1 ? "role" : "roles"} <ArrowRight className="h-4 w-4" aria-hidden />
+                </a>
               </div>
-              <figcaption className="absolute -bottom-5 left-5 flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-card sm:left-auto sm:right-6">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-primary-100 text-primary-700">
-                  <MapPin className="h-4 w-4" aria-hidden />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-ink">Riyadh, KSA</span>
-                  <span className="block text-[13px] text-ink-muted">IT services since 2010</span>
-                </span>
-              </figcaption>
-            </figure>
+            </aside>
           </div>
         </section>
 

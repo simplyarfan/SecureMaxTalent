@@ -313,10 +313,13 @@ export default function JobPage() {
                   href={careersUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink"
+                  title="Open the live job post on the careers site"
+                  className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-lg border border-line bg-white px-2.5 text-[13px] transition-colors hover:border-ink/20"
                 >
-                  View on careers site
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+                  <span className="shrink-0 font-medium text-ink">Live</span>
+                  <span className="truncate text-ink-muted">{careersUrl.replace(/^https?:\/\//, "")}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
                 </a>
               )}
             </div>
@@ -387,7 +390,7 @@ export default function JobPage() {
 
       <div className="px-4 py-6 sm:px-8">
         {tab === "pipeline" && <PipelineBoard jobId={jobId} applications={job.applications} onChanged={() => mutate()} />}
-        {tab === "details" && <JobDetailsTab job={job} careersUrl={isLive ? careersUrl : null} />}
+        {tab === "details" && <JobDetailsTab job={job} />}
         {tab === "interviews" && <JobInterviewsTab jobId={jobId} />}
       </div>
 

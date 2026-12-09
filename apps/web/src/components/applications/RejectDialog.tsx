@@ -140,7 +140,8 @@ export function RejectDialog({
         ? generatePlainLetterEmail({
             message,
             companyName: mail?.companyName ?? undefined,
-            companyLogoUrl: mail?.companyLogo ?? undefined,
+            // The app's own copy of the logo, so the preview always shows it
+            companyLogoUrl: mail?.companyLogo ?? `${window.location.origin}/brand/securemax-logo.png`,
           })
         : "",
     [mode, message, mail]
@@ -228,14 +229,18 @@ export function RejectDialog({
           </p>
 
           {/* Reason: internal only */}
-          <fieldset className="mt-5">
-            <legend className="flex w-full items-center justify-between gap-3">
-              <span className="text-[14px] font-semibold text-ink">Reason</span>
-              <span className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Only your team sees this. It&apos;s never in the email.
+          <fieldset className="mt-5 overflow-hidden rounded-xl border border-dashed border-ink/25 bg-surface/70">
+            <legend className="sr-only">Reason, for your team only</legend>
+            <div className="flex items-center gap-2.5 border-b border-dashed border-ink/20 bg-ink/[0.04] px-4 py-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-ink px-2 py-1 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-white">
+                <Lock className="h-3 w-3" aria-hidden="true" /> Internal
               </span>
-            </legend>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <span className="text-[13.5px] font-medium text-ink">
+                Reason for your team only. {firstName} will never see this, and it&apos;s not in the email.
+              </span>
+            </div>
+            <div className="px-4 pb-4 pt-3">
+            <div className="flex flex-wrap gap-1.5">
               {[...REASONS, OTHER].map((r) => (
                 <button
                   key={r}
@@ -258,6 +263,7 @@ export function RejectDialog({
                 className="mt-2.5 h-10 w-full rounded-lg border border-line bg-white px-3 text-[14px] focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
               />
             )}
+            </div>
           </fieldset>
 
           {/* Email to the candidate */}

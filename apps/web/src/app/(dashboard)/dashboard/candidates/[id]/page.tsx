@@ -923,56 +923,22 @@ export default function CandidateDetailClient() {
             </button>
             {expandedSections.attachments && (
               <div className="mt-2 space-y-2">
-                {/* Show resume from resumeUrl if exists */}
+                {/* The CV first, then any other files */}
                 {candidate.resumeUrl && (
-                  <a
+                  <FileRow
+                    name={candidate.resumeFileName || "CV"}
+                    meta="CV"
                     href={getFileDownloadUrl(candidate.resumeUrl, candidate.resumeStoragePath)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-3 border border-line rounded-lg hover:bg-surface"
-                  >
-                    <FileText className="w-5 h-5 text-red-500" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-ink truncate">
-                        {candidate.resumeFileName || "Resume"}
-                      </p>
-                      <p className="text-xs text-ink-muted">CV/Resume</p>
-                    </div>
-                    <Download className="w-4 h-4 text-ink-muted" />
-                  </a>
+                  />
                 )}
-                {/* Show other attachments with delete option */}
                 {candidate.attachments.map((attachment) => (
-                  <div
+                  <FileRow
                     key={attachment.id}
-                    className="flex items-center gap-3 p-3 border border-line rounded-lg hover:bg-surface group"
-                  >
-                    <FileText className="w-5 h-5 text-red-500" />
-                    <a
-                      href={getFileDownloadUrl(attachment.fileUrl, attachment.storagePath)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 min-w-0"
-                    >
-                      <p className="text-sm text-ink truncate">{attachment.fileName}</p>
-                      <p className="text-xs text-ink-muted">{formatFileSize(attachment.fileSize)}</p>
-                    </a>
-                    <a
-                      href={getFileDownloadUrl(attachment.fileUrl, attachment.storagePath)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-1 hover:bg-surface rounded"
-                    >
-                      <Download className="w-4 h-4 text-ink-muted" />
-                    </a>
-                    <button
-                      onClick={() => handleDeleteAttachment(attachment.id)}
-                      className="p-1 hover:bg-primary-100 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="Delete attachment"
-                    >
-                      <Trash2 className="w-4 h-4 text-red-500" />
-                    </button>
-                  </div>
+                    name={attachment.fileName}
+                    meta={formatFileSize(attachment.fileSize)}
+                    href={getFileDownloadUrl(attachment.fileUrl, attachment.storagePath)}
+                    onDelete={() => handleDeleteAttachment(attachment.id)}
+                  />
                 ))}
                 {/* Show no attachments message if neither resume nor attachments exist */}
                 {!candidate.resumeUrl && candidate.attachments.length === 0 && (
@@ -1269,6 +1235,35 @@ export default function CandidateDetailClient() {
           }}
           onSuccess={() => mutate()}
         />
+      )}
+    </div>
+  );
+}
+
+/** One file in the Attachments list: type tile, name, size and actions. */
+function FileRow({ name, meta, href, onDelete }: { name: string; meta: string; href: string; onDelete?: () => void }) {
+  const ext = (name.split(".").pop() || "file").slice(0, 4).toUpperCase();
+  return (
+    <div className="group flex items-center gap-3 rounded-xl border border-line bg-white p-2.5 transition-colors hover:border-ink/20">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface font-mono text-[10px] font-semibold text-ink-muted">
+        {ext}
+      </span>
+      <a href={href} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
+        <p className="truncate text-[13.5px] font-medium text-ink">{name}</p>
+        <p className="text-[12px] text-ink-muted">{meta}</p>
+      </a>
+      <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm btn-icon" aria-label={`Download ${name}`}>
+        <Download className="h-4 w-4" />
+      </a>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="btn btn-ghost btn-sm btn-icon opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+          aria-label={`Delete ${name}`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
       )}
     </div>
   );

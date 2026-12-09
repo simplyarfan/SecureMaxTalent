@@ -25,9 +25,9 @@ type Tab = "my" | "assigned_to_me" | "assigned_by_me";
 type View = "todo" | "done";
 
 const TABS: { id: Tab; label: string; empty: string }[] = [
-  { id: "my", label: "Mine", empty: "Add your first task above. Press Enter to save it." },
-  { id: "assigned_to_me", label: "Given to me", empty: "When a teammate gives you a task, it shows up here." },
-  { id: "assigned_by_me", label: "I gave out", empty: "Tasks you give to teammates show up here, so you can follow them." },
+  { id: "my", label: "My tasks", empty: "You have no open tasks. Add one above and press Enter to save it." },
+  { id: "assigned_to_me", label: "Assigned to me", empty: "Tasks your colleagues assign to you will appear here." },
+  { id: "assigned_by_me", label: "Assigned by me", empty: "Tasks you assign to colleagues will appear here, so you can track their progress." },
 ];
 
 /** How long a ticked task stays in the open list before it leaves */
@@ -51,7 +51,7 @@ function groupOpenTasks(tasks: Task[]): Group[] {
     { key: "tomorrow", label: "Tomorrow", tasks: [] },
     { key: "week", label: "This week", tasks: [] },
     { key: "later", label: "Later", tasks: [] },
-    { key: "none", label: "No date", tasks: [] },
+    { key: "none", label: "No due date", tasks: [] },
   ];
   const byKey = Object.fromEntries(groups.map((g) => [g.key, g]));
 
@@ -433,9 +433,9 @@ function TasksContent() {
             <p className="mt-1 text-sm text-ink-muted">
               {view === "todo"
                 ? openTasks.length === 0
-                  ? "Nothing open right now."
+                  ? "No open tasks."
                   : `${openTasks.length} open${overdue ? `, ${overdue} overdue` : ""}`
-                : `${doneTasks.length} done`}
+                : `${doneTasks.length} completed`}
             </p>
           </div>
           <button type="button" onClick={() => setModalOpen(true)} className="btn btn-primary">
@@ -445,7 +445,7 @@ function TasksContent() {
         </div>
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="segmented" role="tablist" aria-label="Whose tasks">
+          <div className="segmented" role="tablist" aria-label="Task list">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -469,7 +469,7 @@ function TasksContent() {
                 onClick={() => setView(v)}
                 className="segmented-item"
               >
-                {v === "todo" ? "To do" : "Done"}
+                {v === "todo" ? "Open" : "Completed"}
               </button>
             ))}
           </div>
@@ -483,7 +483,7 @@ function TasksContent() {
               ) : (
                 <button type="button" onClick={() => setModalOpen(true)} className="btn btn-secondary w-full justify-start">
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  Give a task to a teammate
+                  Assign a task to a colleague
                 </button>
               )}
             </div>
@@ -527,7 +527,7 @@ function TasksContent() {
               </div>
             )
           ) : doneTasks.length === 0 ? (
-            <EmptyState text="Finished tasks show up here." />
+            <EmptyState text="Completed tasks will appear here." />
           ) : (
             <ul>
               {doneTasks.map((task) => (
@@ -549,7 +549,7 @@ function EmptyState({ text }: { text: string }) {
       <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-black/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
         <CircleCheck className="h-6 w-6 text-ink-soft" aria-hidden="true" />
       </div>
-      <p className="text-[15px] font-medium text-ink">All clear</p>
+      <p className="text-[15px] font-medium text-ink">No tasks</p>
       <p className="mx-auto mt-1 max-w-xs text-sm text-ink-muted">{text}</p>
     </div>
   );

@@ -75,29 +75,6 @@ const BENEFIT_OPTIONS = [
   "End of service benefits",
 ];
 
-/** Skills people often ask for, by department. Shown as quick picks. */
-const SKILL_OPTIONS: Record<string, string[]> = {
-  "cyber security": ["SIEM", "Incident response", "Threat hunting", "Penetration testing", "Vulnerability management", "Firewalls", "IAM", "ISO 27001", "NCA ECC", "Cloud security", "Python", "Splunk"],
-  data: ["SQL", "Python", "ETL", "Data modelling", "Power BI", "Spark", "Airflow", "Azure Data Factory", "Data warehousing", "Statistics"],
-  engineering: ["TypeScript", "React", "Node.js", "Java", "Python", "REST APIs", "SQL", "Git", "Docker", "CI/CD", "Testing", "System design"],
-  infrastructure: ["Linux", "Windows Server", "Networking", "VMware", "Azure", "AWS", "Kubernetes", "Terraform", "Monitoring", "Backup and recovery"],
-  erp: ["Oracle ERP", "SAP", "Oracle Database", "PL/SQL", "Business analysis", "Finance processes", "Supply chain", "Integration"],
-  product: ["Roadmapping", "User research", "Agile", "Analytics", "Stakeholder management", "Writing specs"],
-  design: ["Figma", "UX research", "Prototyping", "Design systems", "Accessibility", "Visual design"],
-  sales: ["B2B sales", "Account management", "CRM", "Negotiation", "Pipeline management", "Public sector sales"],
-  marketing: ["Content", "SEO", "Paid ads", "Social media", "Events", "Analytics"],
-  operations: ["Project management", "Process improvement", "Vendor management", "Reporting", "Planning"],
-  finance: ["Accounting", "IFRS", "Budgeting", "Financial analysis", "Excel", "ZATCA e-invoicing"],
-  hr: ["Recruitment", "Onboarding", "Saudi Labour Law", "Payroll", "Employee relations", "HRIS"],
-};
-const GENERAL_SKILLS = ["Communication", "Arabic", "English", "Teamwork", "Problem solving", "Project management", "Microsoft 365"];
-
-/** Quick-pick skills for a department, falling back to general ones. */
-function skillOptionsFor(department: string): string[] {
-  const key = department.trim().toLowerCase();
-  const match = Object.keys(SKILL_OPTIONS).find((k) => key === k || key.includes(k));
-  return match ? [...SKILL_OPTIONS[match], ...GENERAL_SKILLS.slice(0, 3)] : GENERAL_SKILLS;
-}
 
 const CURRENCIES = ["SAR", "AED", "USD", "EUR", "GBP"];
 
@@ -268,19 +245,16 @@ export function JobForm({ values, errors, onChange }: JobFormProps) {
       </Section>
 
       <Section step={4} title="Skills and benefits" hint="Must-have skills are used for AI matching against CVs.">
-        <ChoiceField
+        <ListField
           label="Must-have skills"
-          hint="Tap to add. Suggestions follow the department."
-          options={skillOptionsFor(values.department).filter((o) => !hasItem(values.preferredSkills, o))}
-          placeholder="Add another skill"
+          placeholder="Type a skill and press Enter, e.g. SIEM"
           items={values.requiredSkills}
           error={errors.requiredSkills}
           onChange={(items) => set("requiredSkills", items)}
         />
-        <ChoiceField
+        <ListField
           label="Nice-to-have skills"
-          options={skillOptionsFor(values.department).filter((o) => !hasItem(values.requiredSkills, o))}
-          placeholder="Add another skill"
+          placeholder="Type a skill and press Enter, e.g. Python"
           items={values.preferredSkills}
           onChange={(items) => set("preferredSkills", items)}
         />

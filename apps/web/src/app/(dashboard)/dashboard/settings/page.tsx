@@ -58,7 +58,6 @@ export default function SettingsClient() {
   // Profile edit state
   const [editingProfile, setEditingProfile] = useState(false);
   const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{
     type: "success" | "error";
@@ -82,7 +81,6 @@ export default function SettingsClient() {
 
   const startEditing = () => {
     setFullName(profile?.fullName || "");
-    setPhone(profile?.phone || "");
     setEditingProfile(true);
     setProfileMsg(null);
   };
@@ -99,7 +97,7 @@ export default function SettingsClient() {
       const res = await fetch("/api/auth/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: fullName.trim(), phone: phone.trim() }),
+        body: JSON.stringify({ fullName: fullName.trim() }),
       });
       const data = await res.json();
       if (data.success) {
@@ -258,16 +256,6 @@ export default function SettingsClient() {
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">
-                  Phone
-                  <input
-                    className={inputClass}
-                    value={editingProfile ? phone : profile.phone || ""}
-                    placeholder="+966"
-                    onFocus={() => !editingProfile && startEditing()}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink sm:col-span-2">
                   Work email
                   <input className={inputClass} value={profile.email} disabled />
                   <span className="text-[12.5px] font-normal text-ink-muted">Ask an admin if your email needs to change.</span>

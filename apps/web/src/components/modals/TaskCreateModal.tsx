@@ -185,7 +185,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
               type="text"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              placeholder="Enter task title..."
+              placeholder="Task title"
               className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
               autoFocus
             />
@@ -199,7 +199,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
             <textarea
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Add a description..."
+              placeholder="Description (optional)"
               rows={3}
               className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
             />
@@ -219,7 +219,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
                   className="w-full px-3 py-2 border border-line rounded-lg text-sm bg-white text-left flex items-center justify-between hover:border-line transition-colors"
                 >
                   <span className={selectedAssignee ? "text-ink" : "text-ink-muted"}>
-                    {selectedAssignee ? selectedAssignee.fullName : "Myself (no assignment)"}
+                    {selectedAssignee ? selectedAssignee.fullName : "Me"}
                   </span>
                   <ChevronDown className={clsx(
                     "w-4 h-4 text-ink-muted transition-transform",
@@ -308,7 +308,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
                 )}
               >
                 <Flag className={clsx("w-4 h-4", formData.flagged && "fill-current")} />
-                {formData.flagged ? "Flagged" : "Not Flagged"}
+                {formData.flagged ? "Flagged" : "Not flagged"}
               </button>
             </div>
           </div>
@@ -327,7 +327,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
               disabled={isSubmitting}
               className="btn btn-primary"
             >
-              {isSubmitting ? "Creating..." : "Create Task"}
+              {isSubmitting ? "Creating…" : "Create task"}
             </button>
           </div>
         </form>
