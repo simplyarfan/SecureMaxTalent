@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { invalidateCandidateLists } from "@/lib/redis";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -41,6 +42,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       data: { communityId: id, candidateId, addedById: user.id },
     });
 
+    invalidateCandidateLists(user.companyId).catch(() => {});
     return NextResponse.json({ success: true, data: member });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -75,6 +77,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "Member not found" }, { status: 404 });
     }
 
+    invalidateCandidateLists(user.companyId).catch(() => {});
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error removing member:", error);

@@ -10,6 +10,9 @@ import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
 import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
 import type { JobStatus } from "@prisma/client";
 
+const JOB_STATUSES = new Set<string>(["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"]);
+const JOB_SORTS = new Set(["newest", "oldest", "title", "applicants"]);
+
 // GET /api/jobs - List all jobs with filters and pagination
 export async function GET(request: Request) {
   try {
@@ -25,8 +28,12 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search");
-    const status = searchParams.get("status");
+    // Ignore unknown values instead of letting Prisma throw on a bad enum
+    const statusParam = searchParams.get("status");
+    const status = statusParam && JOB_STATUSES.has(statusParam) ? (statusParam as JobStatus) : null;
     const department = searchParams.get("department");
+    const sortParam = searchParams.get("sort");
+    const sort = sortParam && JOB_SORTS.has(sortParam) ? sortParam : "newest";
 
     // Parse pagination params
     const paginationParams = parsePaginationParams(searchParams);
@@ -42,12 +49,12 @@ export async function GET(request: Request) {
           { description: { contains: search, mode: "insensitive" as const } },
         ],
       }),
-      ...(status && { status: status as JobStatus }),
+      ...(status && { status }),
       ...(department && { department }),
     };
 
     // Build cache key based on filters
-    const cacheKey = `${CACHE_KEYS.jobs(companyId)}:${search || "all"}:${status || "all"}:${department || "all"}:${page}:${limit}:${sortOrder}`;
+    const cacheKey = `${CACHE_KEYS.jobs(companyId)}:${search || "all"}:${status || "all"}:${department || "all"}:${page}:${limit}:${sortOrder}:${sort}`;
 
     const jobsWithPipeline = await cacheAside(
       cacheKey,
@@ -95,7 +102,12 @@ export async function GET(request: Request) {
                 select: { applications: true },
               },
             },
-            orderBy: { createdAt: sortOrder },
+            orderBy:
+              sort === "title"
+                ? { title: "asc" as const }
+                : sort === "applicants"
+                  ? { applications: { _count: "desc" as const } }
+                  : { createdAt: sort === "oldest" ? ("asc" as const) : sortOrder },
             skip,
             take: limit,
           }),

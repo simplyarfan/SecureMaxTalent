@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { invalidateCandidateLists } from "@/lib/redis";
 import { notifyApplicationStatusChange } from "@/lib/notifications";
 import type { ApplicationStatus } from "@prisma/client";
 
@@ -423,6 +424,9 @@ export async function PATCH(
         )
       );
     }
+
+    // Stage filters and counts on the candidates list depend on this
+    invalidateCandidateLists(user.companyId).catch(() => {});
 
     return NextResponse.json({
       success: true,

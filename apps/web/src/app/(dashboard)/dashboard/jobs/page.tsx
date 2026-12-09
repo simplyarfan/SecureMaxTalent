@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { clsx } from "clsx";
@@ -20,6 +20,7 @@ import {
   Loader2,
   Clock,
   AlertCircle,
+  ArrowUpDown,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { JobRowSkeleton } from "@/components/ui/Skeleton";
@@ -118,11 +119,22 @@ interface ApprovalsResponse {
   data: ApprovalData[];
 }
 
+const JOB_SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "title", label: "Title A to Z" },
+  { value: "applicants", label: "Most applicants" },
+] as const;
+type JobSort = (typeof JOB_SORT_OPTIONS)[number]["value"];
+const SEARCH_DEBOUNCE_MS = 300;
+
 export default function JobsClient() {
   const router = useRouter();
   const { mutate } = useSWRConfig();
   const { user, canApproveJobs } = useUser();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [sortBy, setSortBy] = useState<JobSort>("newest");
   const [activeFilters, setActiveFilters] = useState<Record<FilterKey, string[]>>({
     status: [],
     department: [],
@@ -133,6 +145,18 @@ export default function JobsClient() {
   const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_LIMIT = 20;
+
+  // Wait for typing to pause before asking the server
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // A new search, filter or sort starts again from page 1
+  const filtersKey = JSON.stringify(activeFilters);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, filtersKey, sortBy]);
 
   // Delete confirmation modal state
   const [deleteModalState, setDeleteModalState] = useState<{
@@ -155,7 +179,8 @@ export default function JobsClient() {
     const params = new URLSearchParams();
     params.set("page", String(currentPage));
     params.set("limit", String(PAGE_LIMIT));
-    if (searchQuery) params.append("search", searchQuery);
+    if (debouncedSearch) params.append("search", debouncedSearch);
+    if (sortBy !== "newest") params.append("sort", sortBy);
     if (activeFilters.status.length === 1) {
       const apiValue = statusDisplayToValue[activeFilters.status[0]] || activeFilters.status[0];
       params.append("status", apiValue);
@@ -168,6 +193,7 @@ export default function JobsClient() {
   const { data: jobsData } = useSWR<JobsResponse>(buildJobsUrl(), {
     refreshInterval: 30000, // Refresh every 30 seconds
     dedupingInterval: 2000,
+    keepPreviousData: true, // keep rows on screen while a new search loads
   });
 
   // Fetch pending approvals count
@@ -175,7 +201,7 @@ export default function JobsClient() {
     refreshInterval: 30000,
   });
 
-  const jobs = jobsData?.success ? jobsData.data : [];
+  const jobs = useMemo(() => (jobsData?.success ? jobsData.data : []), [jobsData]);
   const jobsPagination = jobsData?.pagination;
   const pendingApprovalsCount = approvalsData?.success ? approvalsData.data.length : 0;
 
@@ -454,13 +480,29 @@ export default function JobsClient() {
         <div className="relative w-full flex-1 sm:w-auto sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
-            type="text"
+            type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search"
+            placeholder="Search jobs by title or description"
+            aria-label="Search jobs"
             className="w-full h-10 pl-10 pr-3 rounded-md border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
           />
         </div>
+        <label className="flex items-center gap-2 text-sm text-gray-500">
+          <ArrowUpDown className="w-4 h-4" aria-hidden="true" />
+          <span className="sr-only">Sort jobs</span>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as JobSort)}
+            className="h-10 rounded-md border border-gray-200 bg-white pl-3 pr-8 text-sm text-gray-700 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+          >
+            {JOB_SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <Link
             href="/dashboard/jobs/approvals"

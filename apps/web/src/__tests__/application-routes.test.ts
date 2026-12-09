@@ -16,6 +16,7 @@ vi.mock("@/lib/db", () => ({ default: db }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: vi.fn(async () => currentUser) }));
 vi.mock("@/lib/notifications", () => ({ notifyApplicationStatusChange: vi.fn(async () => null) }));
 vi.mock("@/lib/microsoft-graph", () => ({ sendEmail: vi.fn() }));
+vi.mock("@/lib/redis", () => ({ invalidateCandidateLists: vi.fn(async () => undefined) }));
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   // after() needs a request scope; run the callback immediately in tests

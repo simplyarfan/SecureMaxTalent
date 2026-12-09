@@ -6,7 +6,7 @@ import {
   calculateSkip,
   createPaginatedResponse,
 } from "@/lib/pagination";
-import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL, invalidateCandidateLists } from "@/lib/redis";
 import { uploadFile } from "@/lib/onedrive";
 import type { ApplicationStatus } from "@prisma/client";
 
@@ -30,6 +30,12 @@ export async function GET(request: Request) {
     const source = searchParams.get("source");
     const jobId = searchParams.get("jobId");
     const includeAnonymous = searchParams.get("includeAnonymous") !== "false"; // Include by default
+    // List filters, applied on the server so they cover every page
+    const stage = parseStage(searchParams.get("stage"));
+    const origin = searchParams.get("origin"); // "recruiter" | "careers"
+    const tagIds = parseIdList(searchParams.get("tags"));
+    const communityIds = parseIdList(searchParams.get("communities"));
+    const sort = searchParams.get("sort") === "name" || searchParams.get("sort") === "oldest" ? searchParams.get("sort")! : "newest";
 
     // Parse pagination params
     const paginationParams = parsePaginationParams(searchParams);
@@ -37,14 +43,39 @@ export async function GET(request: Request) {
     const skip = calculateSkip(page!, limit!);
 
     // Build cache key from all filter params
-    const cacheKey = `candidates:${companyId}:${page}:${limit}:${sortOrder}:${search || ""}:${status || ""}:${location || ""}:${source || ""}:${jobId || ""}:${includeAnonymous}`;
+    const cacheKey = `candidates:${companyId}:${page}:${limit}:${sortOrder}:${search || ""}:${status || ""}:${location || ""}:${source || ""}:${jobId || ""}:${includeAnonymous}:${stage || ""}:${origin || ""}:${tagIds.join(",")}:${communityIds.join(",")}:${sort}`;
 
     const result = await cacheAside(
       cacheKey,
       async () => {
+        // Tag and community filters: candidates must match at least one selected value
+        const idFilters: string[][] = [];
+        if (tagIds.length > 0) {
+          const rows = await prisma.candidateTag.findMany({
+            where: { tagId: { in: tagIds }, tag: { companyId } },
+            select: { candidateId: true },
+          });
+          idFilters.push(rows.map((r) => r.candidateId));
+        }
+        if (communityIds.length > 0) {
+          const rows = await prisma.communityMember.findMany({
+            where: { communityId: { in: communityIds }, community: { companyId } },
+            select: { candidateId: true },
+          });
+          idFilters.push(rows.map((r) => r.candidateId));
+        }
+        const idIn =
+          idFilters.length > 0
+            ? idFilters.reduce((acc, ids) => acc.filter((id) => ids.includes(id)))
+            : null;
+
         // Build where clause for registered candidates
         const whereClause = {
           companyId,
+          ...(idIn && { id: { in: idIn } }),
+          ...(stage && { applications: { some: { status: stage } } }),
+          ...(origin === "recruiter" && { addedById: { not: null } }),
+          ...(origin === "careers" && { addedById: null }),
           ...(search && {
             OR: [
               { fullName: { contains: search, mode: "insensitive" as const } },
@@ -112,12 +143,15 @@ export async function GET(request: Request) {
                 },
               },
             },
-            orderBy: { createdAt: sortOrder },
+            orderBy:
+              sort === "name"
+                ? { fullName: "asc" as const }
+                : { createdAt: sort === "oldest" ? ("asc" as const) : sortOrder },
             skip,
             take: limit,
           }),
           // Only fetch guest applicants if we're including anonymous
-          includeAnonymous ? prisma.guestApplicant.findMany({
+          includeAnonymous && page === 1 && !idIn && origin !== "recruiter" ? prisma.guestApplicant.findMany({
             where: guestWhereClause,
             select: {
               id: true,
@@ -233,9 +267,10 @@ export async function GET(request: Request) {
           (g) => !candidateEmails.has(g.email.toLowerCase())
         );
 
-        if (status) {
+        const guestStage = stage || status;
+        if (guestStage) {
           filteredGuestApplicants = filteredGuestApplicants.filter(
-            (g) => g.applications.some((app) => app.status === status)
+            (g) => g.applications.some((app) => app.status === guestStage)
           );
         }
         if (jobId) {
@@ -249,9 +284,24 @@ export async function GET(request: Request) {
 
         const total = candidateCount + (includeAnonymous ? filteredGuestApplicants.length : 0);
 
-        return createPaginatedResponse(allCandidates, total, paginationParams);
+        // Applications per stage across the whole company, for the filter sidebar
+        const [stageGroups, allCount] = await Promise.all([
+          prisma.application.groupBy({
+            by: ["status"],
+            where: { job: { companyId } },
+            _count: { _all: true },
+          }),
+          prisma.candidate.count({ where: { companyId } }),
+        ]);
+        const stageCounts = Object.fromEntries(stageGroups.map((g) => [g.status, g._count._all]));
+
+        return {
+          ...createPaginatedResponse(allCandidates, total, paginationParams),
+          stageCounts,
+          allCount,
+        };
       },
-      CACHE_TTL.MEDIUM // 5 minutes
+      CACHE_TTL.SHORT // 1 minute; writes in this app clear it straight away
     );
 
     return NextResponse.json({ success: true, ...result });
@@ -262,6 +312,18 @@ export async function GET(request: Request) {
       { status: 500 }
     );
   }
+}
+
+const STAGES: ApplicationStatus[] = ["NEW", "SCREENING", "INTERVIEW", "OFFER", "HIRED", "REJECTED", "WITHDRAWN"];
+
+function parseStage(value: string | null): ApplicationStatus | null {
+  return value && (STAGES as string[]).includes(value) ? (value as ApplicationStatus) : null;
+}
+
+/** Comma-separated ids from a query parameter, capped to keep queries small. */
+function parseIdList(value: string | null): string[] {
+  if (!value) return [];
+  return value.split(",").map((v) => v.trim()).filter(Boolean).slice(0, 50);
 }
 
 const MAX_CV_SIZE = 10 * 1024 * 1024; // 10MB
@@ -416,7 +478,8 @@ export async function POST(request: Request) {
       return created;
     });
 
-    cacheDelete(CACHE_KEYS.candidates(companyId), `jobs:${companyId}:*`).catch(() => {});
+    cacheDelete(`jobs:${companyId}:*`).catch(() => {});
+    invalidateCandidateLists(companyId).catch(() => {});
 
     return NextResponse.json({ success: true, data: candidate });
   } catch (error) {

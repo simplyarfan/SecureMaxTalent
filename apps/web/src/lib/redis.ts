@@ -95,3 +95,12 @@ export async function cacheDelete(...keys: string[]): Promise<void> {
   // Clear Redis (fire and forget)
   redisCacheDelete(...keys).catch(() => {});
 }
+
+/**
+ * Every cached candidate list for a company (each search, filter and page has
+ * its own key under this prefix). Clear it whenever a candidate, their tags,
+ * communities or application stages change.
+ */
+export function invalidateCandidateLists(companyId: string): Promise<void> {
+  return cacheDelete(`candidates:${companyId}:*`);
+}

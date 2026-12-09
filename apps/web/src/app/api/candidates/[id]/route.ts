@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL, invalidateCandidateLists } from "@/lib/redis";
 import { getCurrentUser } from "@/lib/auth";
 
 interface TimelineEvent {
@@ -544,9 +544,9 @@ export async function PATCH(
     // Invalidate candidate cache
     cacheDelete(
       CACHE_KEYS.candidate(id),
-      `${CACHE_KEYS.candidate(id)}:${user.companyId}`,
-      CACHE_KEYS.candidates(user.companyId)
+      `${CACHE_KEYS.candidate(id)}:${user.companyId}`
     ).catch(() => {});
+    invalidateCandidateLists(user.companyId).catch(() => {});
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
@@ -607,10 +607,8 @@ export async function DELETE(
 
     // Invalidate caches
     if (candidateToDelete) {
-      cacheDelete(
-        CACHE_KEYS.candidate(id),
-        CACHE_KEYS.candidates(candidateToDelete.companyId)
-      ).catch(() => {});
+      cacheDelete(CACHE_KEYS.candidate(id)).catch(() => {});
+      invalidateCandidateLists(candidateToDelete.companyId).catch(() => {});
     }
 
     return NextResponse.json({ success: true });

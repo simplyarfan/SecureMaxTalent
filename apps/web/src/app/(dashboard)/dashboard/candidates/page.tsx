@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useEffect, useMemo } from "react";
+import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
@@ -17,6 +17,8 @@ import {
   Users,
   Briefcase,
   Filter,
+  Loader2,
+  ArrowUpDown,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CandidateRowSkeleton } from "@/components/ui/Skeleton";
@@ -90,7 +92,21 @@ const pipelineStages = [
   { key: "REJECTED", label: "Rejected" },
 ];
 
-const sourceOptions = ["All Sources", "Recruiter", "Direct"];
+// Where a candidate came from, mapped to the API's `origin` filter
+const sourceOptions = ["All Sources", "Added by recruiter", "Careers site"];
+const sourceToOrigin: Record<string, string> = {
+  "Added by recruiter": "recruiter",
+  "Careers site": "careers",
+};
+
+const sortOptions = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "name", label: "Name A to Z" },
+] as const;
+type SortOption = (typeof sortOptions)[number]["value"];
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 // Colours for the small stage pill shown next to each application
 const stageStyles: Record<string, { label: string; className: string }> = {
@@ -127,6 +143,8 @@ interface CandidatesResponse {
   success: boolean;
   data: Candidate[];
   pagination?: PaginationInfo;
+  stageCounts?: Record<string, number>;
+  allCount?: number;
 }
 
 interface TagsResponse {
@@ -142,6 +160,8 @@ interface CommunitiesResponse {
 function CandidatesContent() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
   // Dashboard shortcuts link here with ?stage=NEW, ?stage=INTERVIEW and so on.
   const searchParams = useSearchParams();
   const stageParam = searchParams.get("stage");
@@ -179,25 +199,42 @@ function CandidatesContent() {
     }
   }, [router]);
 
-  // Reset page when search changes
+  // Wait for typing to pause before hitting the API
   useEffect(() => {
-    setCurrentPage(1);
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // SWR for instant data fetching with caching
+  // Any change to what is being looked at starts again from page 1
+  const selectedTagsKey = selectedTags.join(",");
+  const selectedCommunitiesKey = selectedCommunities.join(",");
+  useEffect(() => {
+    setCurrentPage(1);
+    setSelectedCandidates([]);
+  }, [debouncedSearch, activeStage, selectedSource, selectedTagsKey, selectedCommunitiesKey, sortBy]);
+
+  // Filtering, sorting and paging all happen on the server
   const candidatesParams = new URLSearchParams();
   candidatesParams.set("page", String(currentPage));
   candidatesParams.set("limit", String(PAGE_LIMIT));
-  if (searchQuery) candidatesParams.set("search", searchQuery);
+  if (debouncedSearch) candidatesParams.set("search", debouncedSearch);
+  if (activeStage !== "all") candidatesParams.set("stage", activeStage);
+  const origin = sourceToOrigin[selectedSource];
+  if (origin) candidatesParams.set("origin", origin);
+  if (selectedTagsKey) candidatesParams.set("tags", selectedTagsKey);
+  if (selectedCommunitiesKey) candidatesParams.set("communities", selectedCommunitiesKey);
+  if (sortBy !== "newest") candidatesParams.set("sort", sortBy);
   const candidatesUrl = `/api/candidates?${candidatesParams.toString()}`;
 
-  const { data: candidatesData, mutate: mutateCandidates } = useSWR<CandidatesResponse>(
-    candidatesUrl,
-    {
-      refreshInterval: 30000, // Refresh every 30 seconds
-      dedupingInterval: 2000,
-    }
-  );
+  const {
+    data: candidatesData,
+    mutate: mutateCandidates,
+    isValidating: isRefreshingCandidates,
+  } = useSWR<CandidatesResponse>(candidatesUrl, {
+    refreshInterval: 30000, // Refresh every 30 seconds
+    dedupingInterval: 2000,
+    keepPreviousData: true, // keep the list on screen while a new filter loads
+  });
 
   const { data: tagsData } = useSWR<TagsResponse>("/api/tags", {
     refreshInterval: 60000, // Refresh every minute
@@ -213,40 +250,11 @@ function CandidatesContent() {
   const tags = tagsData?.success ? tagsData.data : [];
   const communities = communitiesData?.success ? communitiesData.data : [];
 
-  // Calculate stage counts
-  const stageCounts = useMemo(() => candidates.reduce((acc, candidate) => {
-    candidate.applications.forEach((app) => {
-      acc[app.status] = (acc[app.status] || 0) + 1;
-    });
-    return acc;
-  }, {} as Record<string, number>), [candidates]);
-
-  const filteredCandidates = useMemo(() => candidates.filter((candidate) => {
-    // Filter by stage
-    if (activeStage !== "all") {
-      const hasMatchingApplication = candidate.applications.some(
-        (app) => app.status === activeStage
-      );
-      if (!hasMatchingApplication) return false;
-    }
-    // Filter by source
-    if (selectedSource !== "All Sources" && candidate.source !== selectedSource) {
-      return false;
-    }
-    // Filter by tags
-    if (selectedTags.length > 0) {
-      const hasMatchingTag = candidate.tags.some((tag) => selectedTags.includes(tag.id));
-      if (!hasMatchingTag) return false;
-    }
-    // Filter by communities
-    if (selectedCommunities.length > 0) {
-      const hasMatchingCommunity = candidate.communities.some((c) =>
-        selectedCommunities.includes(c.id)
-      );
-      if (!hasMatchingCommunity) return false;
-    }
-    return true;
-  }), [candidates, activeStage, selectedSource, selectedTags, selectedCommunities]);
+  // Stage counts cover the whole company, not just the current page
+  const stageCounts = candidatesData?.stageCounts ?? {};
+  const allCount = candidatesData?.allCount ?? pagination?.total ?? candidates.length;
+  const matchingCount = pagination?.total ?? candidates.length;
+  const filteredCandidates = candidates;
 
   const toggleSelect = (id: string) => {
     setSelectedCandidates((prev) =>
@@ -411,7 +419,7 @@ function CandidatesContent() {
                 {pipelineStages.map((stage) => {
                   const count =
                     stage.key === "all"
-                      ? candidates.length
+                      ? allCount
                       : stageCounts[stage.key] || 0;
                   return (
                     <button
@@ -598,7 +606,9 @@ function CandidatesContent() {
           <div>
             <h1 className="text-xl font-semibold text-gray-800">All Candidates</h1>
             <p className="text-sm text-gray-500 mt-1">
-              {filteredCandidates.length} of {candidates.length} candidates
+              {matchingCount === allCount
+                ? `${allCount} ${allCount === 1 ? "candidate" : "candidates"}`
+                : `${matchingCount} of ${allCount} candidates match`}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -621,18 +631,40 @@ function CandidatesContent() {
           </div>
         </div>
 
-        {/* Search */}
-        <div className="mb-4">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        {/* Search and sort */}
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="relative min-w-0 flex-1 basis-64 max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
             <input
-              type="text"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search candidates..."
-              className="w-full h-10 pl-10 pr-3 rounded-lg border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+              placeholder="Search by name or email"
+              aria-label="Search candidates by name or email"
+              className="w-full h-10 pl-10 pr-9 rounded-lg border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
             />
+            {isRefreshingCandidates && candidatesData && (
+              <Loader2
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-gray-400"
+                aria-label="Updating results"
+              />
+            )}
           </div>
+          <label className="flex items-center gap-2 text-sm text-gray-500">
+            <ArrowUpDown className="w-4 h-4" aria-hidden="true" />
+            <span className="sr-only">Sort candidates</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="h-10 rounded-lg border border-gray-200 bg-white pl-3 pr-8 text-sm text-gray-700 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+            >
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {/* Active Filters Pills */}

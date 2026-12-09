@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { invalidateCandidateLists } from "@/lib/redis";
 
 // Preset tags that are always available
 const PRESET_TAGS = [
@@ -122,6 +123,7 @@ export async function POST(
       data: { candidateId, tagId, addedById: user.id },
     });
 
+    invalidateCandidateLists(user.companyId).catch(() => {});
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error adding tag:", error);
@@ -166,6 +168,7 @@ export async function DELETE(
       return NextResponse.json({ success: false, error: "Tag not found on this candidate" }, { status: 404 });
     }
 
+    invalidateCandidateLists(user.companyId).catch(() => {});
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error removing tag:", error);

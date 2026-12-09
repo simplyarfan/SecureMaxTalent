@@ -5,7 +5,7 @@ import {
   calculateSkip,
   createPaginatedResponse,
 } from "@/lib/pagination";
-import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL, invalidateCandidateLists } from "@/lib/redis";
 import { getCurrentUser } from "@/lib/auth";
 import type { ApplicationStatus, Prisma } from "@prisma/client";
 
@@ -346,6 +346,7 @@ export async function POST(
     // Invalidate applicants cache for this job
     cacheDelete(CACHE_KEYS.jobApplicants(jobId)).catch(() => {});
 
+    invalidateCandidateLists(user.companyId).catch(() => {});
     return NextResponse.json({ success: true, data: application });
   } catch (error) {
     console.error("Error adding candidate to job:", error);

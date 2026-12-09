@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { invalidateCandidateLists } from "@/lib/redis";
 import { deleteTeamsMeeting } from "@/lib/microsoft-graph";
 import { removeInterviewFromCalendar } from "@/lib/interview-service";
 
@@ -149,6 +150,8 @@ export async function POST(
         },
       },
     });
+
+    invalidateCandidateLists(user.companyId).catch(() => {});
 
     return NextResponse.json({
       success: true,
