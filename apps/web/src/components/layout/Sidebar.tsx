@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import {
@@ -12,6 +13,8 @@ import {
   Settings,
   BarChart3,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import type { LucideIcon } from "lucide-react";
@@ -46,9 +49,25 @@ export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** The pipeline board needs the width, so the sidebar shrinks to icons there. */
-export function isCompactRoute(pathname: string): boolean {
-  return /^\/dashboard\/jobs\/[^/]+$/.test(pathname) && !/\/(new|drafts|approvals)$/.test(pathname);
+const COLLAPSED_KEY = "sidebar:collapsed";
+
+/** Whether the desktop sidebar is shrunk to icons. Remembered per browser. */
+export function useSidebarCollapsed(): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === "1");
+  }, []);
+
+  const toggle = useCallback(() => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      window.localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+      return next;
+    });
+  }, []);
+
+  return [collapsed, toggle];
 }
 
 function initials(name?: string | null): string {
@@ -68,7 +87,7 @@ function formatRole(role?: string | null): string {
 }
 
 interface SidebarProps {
-  /** Rendered inside the mobile drawer instead of the fixed rail */
+  /** Rendered inside the mobile drawer instead of the floating glass panel */
   variant?: "desktop" | "mobile";
   onNavigate?: () => void;
 }
@@ -76,23 +95,36 @@ interface SidebarProps {
 export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
   const pathname = usePathname() || "";
   const { isAdmin, isHiringManager, user, logout } = useUser();
-  const compact = variant === "desktop" && isCompactRoute(pathname);
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
+  const compact = variant === "desktop" && collapsed;
   const items = NAV_ITEMS.filter((item) => !item.show || item.show({ isAdmin, isHiringManager }));
 
   return (
     <nav
       aria-label="Main"
       className={clsx(
-        "flex h-full flex-col bg-ink text-white",
-        compact ? "w-[76px] px-0 py-5" : "w-[232px] px-3 py-5"
+        "flex h-full flex-col text-white transition-[width] duration-200 ease-out",
+        variant === "desktop"
+          ? // Dark glass: translucent, blurred, with a soft top highlight
+            "relative isolate overflow-hidden rounded-[22px] border border-white/[0.08] bg-[rgba(13,13,17,0.9)] shadow-[0_24px_60px_-24px_rgba(11,11,15,0.6),inset_0_1px_0_rgba(255,255,255,0.09)] backdrop-blur-2xl backdrop-saturate-150"
+          : "bg-ink",
+        compact ? "w-[72px] px-0 py-5" : "w-[232px] px-3 py-5"
       )}
     >
+      {/* Glass sheen: a soft red glow from the top and a faint cool glow from below */}
+      {variant === "desktop" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(140%_45%_at_0%_0%,rgba(227,27,35,0.22),transparent_62%),radial-gradient(120%_40%_at_100%_100%,rgba(120,130,255,0.10),transparent_60%)]"
+        />
+      )}
+
       {/* Brand */}
       <Link
         href="/dashboard"
         onClick={onNavigate}
         aria-label="SecureMax Talent home"
-        className={clsx("mb-7 flex items-center", compact ? "justify-center" : "gap-2.5 px-3")}
+        className={clsx("mb-7 flex h-9 items-center", compact ? "justify-center" : "gap-2.5 px-3")}
       >
         {compact ? (
           <img src="/brand/securemax-logomark.svg" alt="SecureMax" width={34} height={35} className="h-[35px] w-[34px]" />
@@ -126,7 +158,9 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
               className={clsx(
                 "relative flex items-center rounded-lg text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                 compact ? "mx-auto h-11 w-12 justify-center" : "h-10 gap-2.5 px-3",
-                active ? "bg-[#1f1f24] text-white" : "text-[#c6c6cd] hover:bg-white/5 hover:text-white"
+                active
+                  ? "bg-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  : "text-[#c6c6cd] hover:bg-white/[0.05] hover:text-white"
               )}
             >
               <Icon className={compact ? "h-5 w-5" : "h-[18px] w-[18px]"} strokeWidth={1.8} aria-hidden="true" />
@@ -145,8 +179,36 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
         })}
       </div>
 
+      {/* Collapse / expand (desktop only) */}
+      {variant === "desktop" && (
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+          title={compact ? "Expand sidebar" : "Collapse sidebar"}
+          className={clsx(
+            "mt-auto mb-3 flex items-center rounded-lg text-[13px] text-[#9a9aa3] transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+            compact ? "mx-auto h-10 w-12 justify-center" : "h-9 gap-2.5 px-3"
+          )}
+        >
+          {compact ? (
+            <PanelLeftOpen className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+          ) : (
+            <>
+              <PanelLeftClose className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+              Collapse
+            </>
+          )}
+        </button>
+      )}
+
       {/* Signed-in user */}
-      <div className={clsx("mt-auto", compact ? "flex justify-center" : "border-t border-white/10 pt-3")}>
+      <div
+        className={clsx(
+          variant === "desktop" ? "" : "mt-auto",
+          compact ? "flex justify-center" : "border-t border-white/10 pt-3"
+        )}
+      >
         {compact ? (
           <div
             title={user ? `${user.fullName}, ${formatRole(user.role)}` : undefined}

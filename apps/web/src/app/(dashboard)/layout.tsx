@@ -23,9 +23,11 @@ export default function DashboardLayout({
           <DataGate>
             <NavigationProgress />
             <div className="flex min-h-screen bg-surface/60">
-              {/* Dark sidebar, fixed on large screens; a drawer on small ones */}
-              <aside className="sticky top-0 hidden h-screen shrink-0 lg:block">
-                <Sidebar />
+              {/* Floating glass sidebar on large screens; a drawer on small ones */}
+              <aside className="sticky top-0 hidden h-screen shrink-0 p-3 pr-0 lg:block">
+                <div className="relative h-full">
+                  <Sidebar />
+                </div>
               </aside>
               <div className="flex min-w-0 flex-1 flex-col">
                 <Header />
