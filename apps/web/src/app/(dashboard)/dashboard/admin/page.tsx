@@ -5,7 +5,20 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import useSWR from "swr";
 import { clsx } from "clsx";
-import { Loader2, MoreHorizontal, Search, Trash2, UserPlus, UsersRound, X } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  Inbox,
+  Loader2,
+  MoreHorizontal,
+  PartyPopper,
+  Percent,
+  Search,
+  Trash2,
+  UserPlus,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import { useToast } from "@/contexts/ToastContext";
 import { usePresence } from "@/components/PresenceProvider";
@@ -204,12 +217,17 @@ function RolePicker({ value, onChange }: { value: UserRole; onChange: (role: Use
   );
 }
 
-function Kpi({ label, value, note }: { label: string; value: string | number; note: string }) {
+function Kpi({ label, value, note, icon: Icon }: { label: string; value: string | number; note: string; icon: LucideIcon }) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-5">
-      <p className="text-[13px] text-ink-muted">{label}</p>
-      <p className="mt-1.5 text-[30px] font-semibold leading-none tracking-[-0.03em] text-ink">{value}</p>
-      <p className="mt-2 text-[12.5px] text-ink-soft">{note}</p>
+    <div className="flex flex-col rounded-2xl border border-line bg-white p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-medium text-ink-muted">{label}</p>
+        <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-black/[0.045] text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+      </div>
+      <p className="mt-3 text-[34px] font-semibold leading-none tracking-[-0.035em] text-ink tabular-nums">{value}</p>
+      <p className="mt-2 text-[12.5px] text-ink-muted">{note}</p>
     </div>
   );
 }
@@ -383,6 +401,7 @@ export default function AdminPage() {
 
   const visibleStages = funnel?.funnel.filter((s) => s.stage !== "REJECTED") ?? [];
   const maxStage = Math.max(1, ...visibleStages.map((s) => s.count));
+  const rejectedCount = funnel?.funnel.find((s) => s.stage === "REJECTED")?.count ?? 0;
 
   return (
     <div className="mx-auto w-full max-w-[1240px] px-4 py-7 sm:px-8 lg:pb-12">
@@ -577,47 +596,77 @@ export default function AdminPage() {
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Kpi label="Open jobs" value={overview.jobs.active} note={`of ${overview.jobs.total} in total`} />
+                <Kpi icon={BriefcaseBusiness} label="Open jobs" value={overview.jobs.active} note={`${overview.jobs.total} jobs in total`} />
                 <Kpi
-                  label="Applications this month"
+                  icon={Inbox}
+                  label="New applications"
                   value={overview.applications.thisMonth}
-                  note={`${overview.applications.total} all time`}
+                  note={`This month · ${overview.applications.total} all time`}
                 />
-                <Kpi label="Hired this month" value={overview.applications.hiredThisMonth} note={`${overview.candidates.total} candidates in total`} />
-                <Kpi label="Applied to hired" value={`${overview.conversionRate}%`} note={`${overview.team.active} of ${overview.team.total} teammates active`} />
+                <Kpi
+                  icon={PartyPopper}
+                  label="Hired"
+                  value={overview.applications.hiredThisMonth}
+                  note="This month"
+                />
+                <Kpi
+                  icon={Percent}
+                  label="Applied to hired"
+                  value={`${Math.round(overview.conversionRate * 10) / 10}%`}
+                  note="Share of applicants who got hired"
+                />
               </div>
 
-              <div>
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 {funnel && (
                   <section className="rounded-2xl border border-line bg-white p-6">
-                    <h2 className="text-[15px] font-semibold text-ink">Where people are</h2>
-                    <p className="mt-0.5 text-[13px] text-ink-muted">Everyone who applied, by how far they got.</p>
-                    <ul className="mt-5 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h2 className="text-[16px] font-semibold text-ink">Where applicants are</h2>
+                        <p className="mt-0.5 text-[13px] text-ink-muted">{funnel.total} applications, by the stage they reached.</p>
+                      </div>
+                      {rejectedCount > 0 && (
+                        <span className="shrink-0 rounded-lg bg-black/[0.045] px-2.5 py-1 text-[12.5px] text-ink-muted">
+                          {rejectedCount} not moving forward
+                        </span>
+                      )}
+                    </div>
+                    <ul className="mt-6 flex flex-col gap-4">
                       {visibleStages.map((s) => (
-                        <li key={s.stage} className="grid grid-cols-[96px_1fr_64px] items-center gap-3">
-                          <span className="text-[13.5px] text-ink">{stageLabel(s.stage)}</span>
-                          <span className="h-7 overflow-hidden rounded-lg bg-black/[0.04]">
+                        <li key={s.stage}>
+                          <div className="mb-1.5 flex items-baseline justify-between text-[13.5px]">
+                            <span className="font-medium text-ink">{stageLabel(s.stage)}</span>
+                            <span className="tabular-nums text-ink-muted">
+                              <span className="font-semibold text-ink">{s.count}</span>
+                              <span className="ml-1.5">{Math.round(s.percentage)}%</span>
+                            </span>
+                          </div>
+                          <span className="block h-2 overflow-hidden rounded-full bg-black/[0.05]">
                             <span
-                              className={clsx(
-                                "block h-full rounded-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]",
-                                s.stage === "HIRED" ? "bg-emerald-600" : "bg-ink"
-                              )}
-                              style={{ width: `${Math.max((s.count / maxStage) * 100, s.count ? 4 : 0)}%` }}
+                              className={clsx("block h-full rounded-full", s.stage === "HIRED" ? "bg-emerald-600" : "bg-ink")}
+                              style={{ width: `${Math.max((s.count / maxStage) * 100, s.count ? 3 : 0)}%` }}
                             />
-                          </span>
-                          <span className="text-right text-[13px] text-ink-muted">
-                            <span className="font-medium text-ink">{s.count}</span> · {s.percentage}%
                           </span>
                         </li>
                       ))}
                     </ul>
                   </section>
                 )}
+
+                {recruiters.length > 0 && (
+                  <section className="flex flex-col rounded-2xl border border-line bg-white p-6">
+                    <h2 className="text-[16px] font-semibold text-ink">Team at a glance</h2>
+                    <p className="mt-0.5 text-[13px] text-ink-muted">Jobs, candidates and hires by person.</p>
+                    <div className="mt-4 min-h-[220px] flex-1" style={{ height: Math.max(220, recruiters.length * 84) }}>
+                      <TeamBarChart recruiters={recruiters} />
+                    </div>
+                  </section>
+                )}
               </div>
 
               <section className="overflow-hidden rounded-2xl border border-line bg-white">
                 <div className="px-6 pb-3 pt-5">
-                  <h2 className="text-[15px] font-semibold text-ink">By person</h2>
+                  <h2 className="text-[16px] font-semibold text-ink">By person</h2>
                   <p className="mt-0.5 text-[13px] text-ink-muted">Jobs, candidates and hires each teammate is behind.</p>
                 </div>
                 {recruiters.length === 0 ? (
@@ -662,14 +711,6 @@ export default function AdminPage() {
                 )}
               </section>
 
-              {recruiters.length > 0 && (
-                <section className="rounded-2xl border border-line bg-white p-6">
-                  <h2 className="text-[15px] font-semibold text-ink">Team at a glance</h2>
-                  <div className="mt-4 h-[320px]">
-                    <TeamBarChart recruiters={recruiters} />
-                  </div>
-                </section>
-              )}
             </>
           )}
         </div>

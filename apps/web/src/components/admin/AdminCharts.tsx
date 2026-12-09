@@ -29,10 +29,17 @@ export function TeamBarChart({ recruiters }: { recruiters: RecruiterMetric[] }) 
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={2} barCategoryGap="28%">
-        <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="name" tick={{ fontSize: 12, fill: INK_MUTED }} axisLine={false} tickLine={false} />
-        <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: INK_MUTED }} axisLine={false} tickLine={false} />
+      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }} barGap={2} barCategoryGap="22%">
+        <CartesianGrid horizontal={false} stroke={GRID} />
+        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: INK_MUTED }} axisLine={false} tickLine={false} />
+        <YAxis
+          type="category"
+          dataKey="name"
+          width={64}
+          tick={{ fontSize: 13, fill: "#0b0b0f" }}
+          axisLine={false}
+          tickLine={false}
+        />
         <Tooltip
           cursor={{ fill: "rgba(11,11,15,0.035)" }}
           contentStyle={{
@@ -46,13 +53,15 @@ export function TeamBarChart({ recruiters }: { recruiters: RecruiterMetric[] }) 
           itemStyle={{ color: "#0b0b0f" }}
         />
         <Legend
+          verticalAlign="top"
+          align="left"
           iconType="circle"
           iconSize={8}
-          wrapperStyle={{ fontSize: 12.5, paddingTop: 8 }}
+          wrapperStyle={{ fontSize: 12.5, paddingBottom: 12 }}
           formatter={(value: string) => <span style={{ color: INK_MUTED }}>{value}</span>}
         />
         {SERIES.map((s) => (
-          <Bar key={s.key} isAnimationActive={false} dataKey={s.key} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={36} />
+          <Bar key={s.key} isAnimationActive={false} dataKey={s.key} fill={s.color} radius={[0, 4, 4, 0]} maxBarSize={14} />
         ))}
       </BarChart>
     </ResponsiveContainer>

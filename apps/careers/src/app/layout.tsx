@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/geist-mono";
 import "./globals.css";
 import { SWRProvider } from "@/lib/swr-config";
 import { NavigationProgress } from "@/components/NavigationProgress";

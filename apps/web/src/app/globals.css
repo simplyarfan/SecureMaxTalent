@@ -201,3 +201,14 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@layer utilities {
+  /* "font-mono" now means Inter with even-width numbers: tidy counts without a code font */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum", "cv11";
+  }
+  .font-mono.uppercase {
+    font-weight: 600;
+  }
+}

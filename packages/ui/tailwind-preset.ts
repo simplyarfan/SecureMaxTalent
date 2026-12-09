@@ -59,7 +59,8 @@ const preset: Partial<Config> = {
       },
       fontFamily: {
         sans: ["'Inter Variable'", "Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
-        mono: ["'Geist Mono Variable'", "ui-monospace", "'SF Mono'", "Menlo", "monospace"],
+        // Labels and counts use Inter with even-width numbers instead of a monospace font.
+        mono: ["'Inter Variable'", "Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
       },
       fontSize: {
         display: ["56px", { lineHeight: "1.04", letterSpacing: "-0.035em", fontWeight: "600" }],
