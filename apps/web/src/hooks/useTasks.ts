@@ -15,6 +15,8 @@ interface Task {
   dueDate: string | null;
   createdAt: string;
   completedAt: string | null;
+  relatedType?: string | null;
+  relatedId?: string | null;
   assignee?: { id: string; fullName: string; avatarUrl: string | null } | null;
   createdBy: { id: string; fullName: string; avatarUrl: string | null };
 }
@@ -165,7 +167,7 @@ export function useTasks(filters: TaskFilters = {}, enabled: boolean = true, ini
       updates: Partial<{
         title: string;
         description: string;
-        dueDate: string;
+        dueDate: string | null;
         flagged: boolean;
         status: Task["status"];
       }>
