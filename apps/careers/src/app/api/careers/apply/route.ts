@@ -16,6 +16,7 @@ import {
   storeApplicationCv,
   type StoredCv,
 } from "@/lib/application-cv";
+import { cacheDelete } from "@/lib/redis";
 
 const MAX_COVER_LETTER_LENGTH = 5000;
 
@@ -202,6 +203,9 @@ export async function POST(request: Request) {
         hasPortalAccount: true,
       }).catch((err) => console.error("[Portal Apply] Auto-reply email failed:", err))
     );
+
+    // Let the HR app's candidate lists and job pipeline show the new applicant straight away
+    cacheDelete(`candidates:${job.companyId}:*`, `jobs:${job.companyId}:*`, `job:applicants:${job.id}`).catch(() => {});
 
     return NextResponse.json({
       success: true,

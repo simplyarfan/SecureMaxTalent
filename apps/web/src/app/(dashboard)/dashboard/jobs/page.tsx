@@ -656,13 +656,20 @@ export default function JobsClient() {
                   <EmptyState
                     icon={Briefcase}
                     title="No jobs found"
-                    description={hasActiveFilters
-                      ? "No jobs match your current filters. Try adjusting your search criteria."
+                    description={hasActiveFilters || debouncedSearch
+                      ? "No jobs match your search or filters. Try something broader."
                       : "Get started by creating your first job posting to attract candidates."
                     }
-                    actionLabel={hasActiveFilters ? "Clear Filters" : "Create Job"}
-                    onAction={hasActiveFilters ? clearAllFilters : () => router.push("/dashboard/jobs/new")}
-                    actionIcon={hasActiveFilters ? undefined : Plus}
+                    actionLabel={hasActiveFilters || debouncedSearch ? "Clear search and filters" : "Create job"}
+                    onAction={
+                      hasActiveFilters || debouncedSearch
+                        ? () => {
+                            clearAllFilters();
+                            setSearchQuery("");
+                          }
+                        : () => router.push("/dashboard/jobs/new")
+                    }
+                    actionIcon={hasActiveFilters || debouncedSearch ? undefined : Plus}
                   />
                 </td>
               </tr>

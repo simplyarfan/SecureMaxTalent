@@ -405,12 +405,10 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
             <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle2 className="w-10 h-10 text-green-600" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-3">Application Submitted!</h1>
-            <p className="text-slate-600 mb-2">
-              Thank you for applying to <span className="font-semibold">{job.title}</span>
-            </p>
-            <p className="text-slate-500 text-sm mb-8">
-              at {job.company.name}. We&apos;ll review your application and get back to you soon.
+            <h1 className="text-2xl font-bold text-slate-900 mb-3">Application sent</h1>
+            <p className="text-slate-600 mb-8">
+              Thank you for applying for <span className="font-semibold text-slate-900">{job.title}</span> at{" "}
+              {job.company.name}. Our recruiters read every application, and we&apos;ll be in touch about next steps.
             </p>
 
             <div className="bg-slate-50 rounded-lg p-4 mb-8">
@@ -424,13 +422,13 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 href="/portal"
                 className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
               >
-                View My Applications
+                View my applications
               </Link>
               <Link
                 href="/"
                 className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors"
               >
-                Browse More Jobs
+                Browse more roles
               </Link>
             </div>
           </div>
@@ -482,13 +480,11 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
             </div>
 
             <h1 className="text-2xl font-bold text-slate-900 mb-3 animate-slideUp" style={{ animationDelay: '0.2s' }}>
-              Application Submitted!
+              Application sent
             </h1>
-            <p className="text-slate-600 mb-2 animate-slideUp" style={{ animationDelay: '0.3s' }}>
-              Thank you for applying to <span className="font-semibold">{job.title}</span>
-            </p>
-            <p className="text-slate-500 text-sm mb-6 animate-slideUp" style={{ animationDelay: '0.4s' }}>
-              at {job.company.name}. We&apos;ll review your application and get back to you soon.
+            <p className="text-slate-600 mb-6 animate-slideUp" style={{ animationDelay: '0.3s' }}>
+              Thank you for applying for <span className="font-semibold text-slate-900">{job.title}</span> at{" "}
+              {job.company.name}. Our recruiters read every application, and we&apos;ll be in touch about next steps.
             </p>
 
             <div className="bg-primary/5 border border-primary/10 rounded-lg p-4 mb-8 animate-slideUp" style={{ animationDelay: '0.5s' }}>
@@ -506,7 +502,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-hover transition-colors"
               >
                 <UserPlus className="w-4 h-4" />
-                Create Account
+                Create account
               </Link>
             </div>
 
@@ -515,7 +511,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors animate-slideUp"
               style={{ animationDelay: '0.6s' }}
             >
-              Browse More Jobs
+              Browse more roles
             </Link>
           </div>
         </div>

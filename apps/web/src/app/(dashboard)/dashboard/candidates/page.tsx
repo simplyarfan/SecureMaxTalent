@@ -767,17 +767,28 @@ function CandidatesContent() {
               ) : filteredCandidates.length === 0 ? (
                 <tr>
                   <td colSpan={7}>
-                    <EmptyState
-                      icon={Users}
-                      title={candidates.length === 0 ? "No candidates yet" : "No candidates match your filters"}
-                      description={candidates.length === 0
-                        ? "Get started by adding your first candidate to build your talent pipeline."
-                        : "Try adjusting your search criteria or clearing some filters."
-                      }
-                      actionLabel={candidates.length === 0 ? "Add Candidate" : "Clear Filters"}
-                      onAction={candidates.length === 0 ? () => setShowAddModal(true) : clearAllFilters}
-                      actionIcon={candidates.length === 0 ? UserPlus : undefined}
-                    />
+                    {/* Narrowed by filters or search, vs. a company with no candidates at all */}
+                    {hasActiveFilters || debouncedSearch ? (
+                      <EmptyState
+                        icon={Users}
+                        title="No candidates match"
+                        description="Try a different search, or clear the filters to see everyone."
+                        actionLabel="Clear filters and search"
+                        onAction={() => {
+                          clearAllFilters();
+                          setSearchQuery("");
+                        }}
+                      />
+                    ) : (
+                      <EmptyState
+                        icon={Users}
+                        title="No candidates yet"
+                        description="Add your first candidate, or share a job on the careers site to start receiving applications."
+                        actionLabel="Add candidate"
+                        onAction={() => setShowAddModal(true)}
+                        actionIcon={UserPlus}
+                      />
+                    )}
                   </td>
                 </tr>
               ) : (

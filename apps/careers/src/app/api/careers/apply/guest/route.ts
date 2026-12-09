@@ -10,6 +10,7 @@ import {
   RATE_LIMIT_PRESETS,
 } from "@/lib/rate-limit";
 import { CV_STORAGE_ERROR, cvViewPath, readCvUpload, storeApplicationCv } from "@/lib/application-cv";
+import { cacheDelete } from "@/lib/redis";
 
 const MAX_NOTE_LENGTH = 2000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -202,6 +203,9 @@ export async function POST(request: Request) {
         hasPortalAccount: false,
       }).catch((err) => console.error("[Guest Apply] Auto-reply email failed:", err))
     );
+
+    // Let the HR app's candidate lists and job pipeline show the new applicant straight away
+    cacheDelete(`candidates:${job.companyId}:*`, `jobs:${job.companyId}:*`, `job:applicants:${job.id}`).catch(() => {});
 
     return NextResponse.json({
       success: true,
