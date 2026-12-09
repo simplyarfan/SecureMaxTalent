@@ -75,7 +75,7 @@ function FilterSelect({ label, value, onChange, options, format = (v) => v }: Fi
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={clsx(
-          "h-11 w-full cursor-pointer appearance-none rounded-full border bg-white pl-4 pr-10 text-sm font-medium transition-colors focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10",
+          "h-11 w-full cursor-pointer appearance-none rounded-xl border bg-white pl-4 pr-10 text-sm font-medium shadow-[0_1px_2px_rgba(11,11,15,0.04)] transition-colors focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10",
           value ? "border-ink text-ink" : "border-line text-ink-muted hover:border-gray-300"
         )}
       >
@@ -247,7 +247,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by title, team or city"
-                  className="h-11 w-full rounded-full border border-line bg-white pl-11 pr-4 text-sm text-ink placeholder:text-gray-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
+                  className="h-11 w-full rounded-xl border border-line bg-white pl-11 pr-4 text-sm text-ink shadow-[0_1px_2px_rgba(11,11,15,0.04)] placeholder:text-gray-400 focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
                 />
               </label>
               <FilterSelect label="All teams" value={department} onChange={setDepartment} options={filters.departments} />
@@ -260,7 +260,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                 format={formatEmploymentType}
               />
               {hasActiveFilters && (
-                <button type="button" onClick={clearFilters} className="btn-ghost h-11 rounded-full">
+                <button type="button" onClick={clearFilters} className="btn-ghost h-11">
                   <X className="h-4 w-4" aria-hidden /> Clear
                 </button>
               )}
@@ -299,12 +299,12 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                               <span className="inline-flex items-center gap-1.5">
                                 <MapPin className="h-3.5 w-3.5" aria-hidden /> {job.location}
                               </span>
-                              <span>{formatEmploymentType(job.employmentType)}</span>
+                              <span className="rounded-lg bg-black/[0.045] px-2 py-0.5 text-[13px] text-ink">{formatEmploymentType(job.employmentType)}</span>
                               {salary && <span className="font-medium text-ink">{salary}</span>}
                               <span className="text-gray-400">{formatPostedAgo(job.createdAt)}</span>
                             </div>
                           </div>
-                          <span className="hidden h-11 w-11 items-center justify-center rounded-full border border-line text-ink transition-all duration-200 ease-brand group-hover:border-ink group-hover:bg-ink group-hover:text-white sm:inline-flex">
+                          <span className="hidden h-11 w-11 items-center justify-center rounded-xl bg-black/[0.045] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-all duration-200 ease-brand group-hover:bg-[rgba(13,13,17,0.94)] group-hover:text-white group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] sm:inline-flex">
                             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                           </span>
                         </Link>
@@ -396,10 +396,10 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <Link href="/portal/register" className="btn bg-white text-ink hover:bg-gray-100">
+                  <Link href="/portal/register" className="btn bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,1)] hover:bg-white/90">
                     Create an account <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
-                  <Link href="/portal/login" className="btn border-white/35 bg-white/10 text-white backdrop-blur hover:bg-white/20">
+                  <Link href="/portal/login" className="btn-glass">
                     Sign in
                   </Link>
                 </div>

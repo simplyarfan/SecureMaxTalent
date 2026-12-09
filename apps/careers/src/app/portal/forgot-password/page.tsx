@@ -117,8 +117,8 @@ export default function ForgotPasswordPage() {
               type="submit"
               disabled={isLoading}
               className={clsx(
-                "w-full h-12 bg-primary text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2",
-                isLoading ? "opacity-70 cursor-not-allowed" : "hover:bg-primary-hover"
+                "btn-accent w-full h-12",
+                isLoading && "opacity-70"
               )}
             >
               {isLoading ? (

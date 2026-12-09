@@ -306,7 +306,7 @@ export default function PortalJobsClient() {
                 {hasActiveFilters && (
                   <button
                     onClick={clearFilters}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+                    className="btn-accent"
                   >
                     <X className="w-4 h-4" />
                     Clear all filters

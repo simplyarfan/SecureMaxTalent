@@ -361,8 +361,8 @@ export default function ProfileSettingsClient() {
                 type="submit"
                 disabled={isSaving}
                 className={clsx(
-                  "inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white font-medium rounded-lg transition-all",
-                  isSaving ? "opacity-50 cursor-not-allowed" : "hover:bg-primary-hover shadow-sm hover:shadow"
+                  "btn-accent",
+                  isSaving ? "opacity-50 cursor-not-allowed" : ""
                 )}
               >
                 {isSaving ? (

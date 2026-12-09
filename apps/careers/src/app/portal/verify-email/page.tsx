@@ -83,7 +83,7 @@ function VerifyEmailContent() {
               <p className="text-slate-600 mb-6">{message}</p>
               <Link
                 href="/portal"
-                className="inline-flex items-center justify-center px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+                className="btn-accent"
               >
                 Go to Dashboard
               </Link>
@@ -103,13 +103,13 @@ function VerifyEmailContent() {
               <div className="space-y-3">
                 <Link
                   href="/portal"
-                  className="inline-flex items-center justify-center w-full px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+                  className="btn-accent w-full"
                 >
                   Go to Dashboard
                 </Link>
                 <Link
                   href="/portal/login"
-                  className="inline-flex items-center justify-center w-full px-6 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors"
+                  className="btn-secondary w-full"
                 >
                   Sign In
                 </Link>
@@ -132,13 +132,13 @@ function VerifyEmailContent() {
               <div className="space-y-3">
                 <Link
                   href="/portal"
-                  className="inline-flex items-center justify-center w-full px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+                  className="btn-accent w-full"
                 >
                   Go to Dashboard
                 </Link>
                 <Link
                   href="/portal/login"
-                  className="inline-flex items-center justify-center w-full px-6 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors"
+                  className="btn-secondary w-full"
                 >
                   Sign In
                 </Link>

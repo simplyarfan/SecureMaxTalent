@@ -15,22 +15,23 @@ import {
   AlertCircle,
   Globe,
   ChevronRight,
-  Shield,
   Send,
   FileText,
-  Star,
-  Zap,
   X,
   UserPlus,
   Upload,
   Check,
   Link as LinkIcon,
+  LogIn,
+  Sparkles,
+  Users,
+  type LucideIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { clsx } from "clsx";
 import { GuestApplicationForm } from "@/components/GuestApplicationForm";
-import { parseJobDescription } from "@/lib/job-format";
+import { parseJobDescription, type DescriptionBlock } from "@/lib/job-format";
 
 
 interface Job {
@@ -299,7 +300,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
         <div className="flex items-center justify-center min-h-[calc(100vh-64px)]">
           <div className="text-center">
             <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-slate-600">Loading job details...</p>
+            <p className="text-ink-muted">Loading job details...</p>
           </div>
         </div>
       </div>
@@ -312,17 +313,17 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       <div className="min-h-screen bg-white">
         <SiteHeader isLoggedIn={false} />
         <div className="flex items-center justify-center min-h-[calc(100vh-64px)] px-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-md w-full text-center">
+          <div className="bg-white rounded-2xl border border-line p-8 max-w-md w-full text-center">
             <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="w-8 h-8 text-red-500" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Job Not Found</h1>
-            <p className="text-slate-600 mb-6">
+            <h1 className="text-2xl font-bold text-ink mb-2">Job Not Found</h1>
+            <p className="text-ink-muted mb-6">
               {data?.error || "This position may no longer be available."}
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+              className="btn-accent"
             >
               <ArrowLeft className="w-4 h-4" />
               Browse All Jobs
@@ -339,22 +340,22 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       <div className="min-h-screen bg-white">
         <SiteHeader isLoggedIn={!!isLoggedIn} />
         <div className="flex items-center justify-center min-h-[calc(100vh-64px)] px-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-lg w-full text-center">
+          <div className="bg-white rounded-2xl border border-line p-8 max-w-lg w-full text-center">
             <div className="w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <Clock className="w-8 h-8 text-amber-600" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-3">
+            <h1 className="text-2xl font-bold text-ink mb-3">
               Not Accepting Applications
             </h1>
-            <p className="text-slate-600 mb-2">
+            <p className="text-ink-muted mb-2">
               <span className="font-semibold">{job.title}</span> at {job.company.name}
             </p>
-            <p className="text-slate-500 text-sm mb-8">
+            <p className="text-ink-muted text-sm mb-8">
               This position is temporarily paused. Check back later.
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+              className="btn-accent"
             >
               <ArrowLeft className="w-4 h-4" />
               Browse Other Jobs
@@ -371,20 +372,20 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       <div className="min-h-screen bg-white">
         <SiteHeader isLoggedIn={!!isLoggedIn} />
         <div className="flex items-center justify-center min-h-[calc(100vh-64px)] px-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-lg w-full text-center">
+          <div className="bg-white rounded-2xl border border-line p-8 max-w-lg w-full text-center">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <AlertCircle className="w-8 h-8 text-slate-500" />
+              <AlertCircle className="w-8 h-8 text-ink-muted" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-3">Position Closed</h1>
-            <p className="text-slate-600 mb-2">
+            <h1 className="text-2xl font-bold text-ink mb-3">Position Closed</h1>
+            <p className="text-ink-muted mb-2">
               <span className="font-semibold">{job.title}</span> at {job.company.name}
             </p>
-            <p className="text-slate-500 text-sm mb-8">
+            <p className="text-ink-muted text-sm mb-8">
               This role is no longer available. Explore other opportunities below.
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+              className="btn-accent"
             >
               <ArrowLeft className="w-4 h-4" />
               Browse Open Jobs
@@ -401,18 +402,18 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       <div className="min-h-screen bg-white">
         <SiteHeader isLoggedIn={!!isLoggedIn} />
         <div className="flex items-center justify-center min-h-[calc(100vh-64px)] px-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-lg w-full text-center">
+          <div className="bg-white rounded-2xl border border-line p-8 max-w-lg w-full text-center">
             <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle2 className="w-10 h-10 text-green-600" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-3">Application sent</h1>
-            <p className="text-slate-600 mb-8">
-              Thank you for applying for <span className="font-semibold text-slate-900">{job.title}</span> at{" "}
+            <h1 className="text-2xl font-bold text-ink mb-3">Application sent</h1>
+            <p className="text-ink-muted mb-8">
+              Thank you for applying for <span className="font-semibold text-ink">{job.title}</span> at{" "}
               {job.company.name}. Our recruiters read every application, and we&apos;ll be in touch about next steps.
             </p>
 
-            <div className="bg-slate-50 rounded-lg p-4 mb-8">
-              <p className="text-sm text-slate-600">
+            <div className="bg-black/[0.04] rounded-lg p-4 mb-8">
+              <p className="text-sm text-ink-muted">
                 Track your application status in your candidate portal.
               </p>
             </div>
@@ -420,13 +421,13 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
             <div className="flex flex-col sm:flex-row gap-3">
               <Link
                 href="/portal"
-                className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+                className="btn-accent flex-1"
               >
                 View my applications
               </Link>
               <Link
                 href="/"
-                className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors"
+                className="btn-secondary flex-1"
               >
                 Browse more roles
               </Link>
@@ -443,7 +444,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       <div className="min-h-screen bg-white">
         <SiteHeader isLoggedIn={false} />
         <div className="flex items-center justify-center min-h-[calc(100vh-64px)] px-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-lg w-full text-center animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-line p-8 max-w-lg w-full text-center animate-fadeIn">
             {/* Animated Success Checkmark */}
             <div className="relative w-24 h-24 mx-auto mb-6">
               {/* Outer ring animation */}
@@ -479,27 +480,27 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               <div className="absolute top-0 right-1/3 w-1.5 h-1.5 bg-pink-400 rounded-full animate-confetti5" />
             </div>
 
-            <h1 className="text-2xl font-bold text-slate-900 mb-3 animate-slideUp" style={{ animationDelay: '0.2s' }}>
+            <h1 className="text-2xl font-bold text-ink mb-3 animate-slideUp" style={{ animationDelay: '0.2s' }}>
               Application sent
             </h1>
-            <p className="text-slate-600 mb-6 animate-slideUp" style={{ animationDelay: '0.3s' }}>
-              Thank you for applying for <span className="font-semibold text-slate-900">{job.title}</span> at{" "}
+            <p className="text-ink-muted mb-6 animate-slideUp" style={{ animationDelay: '0.3s' }}>
+              Thank you for applying for <span className="font-semibold text-ink">{job.title}</span> at{" "}
               {job.company.name}. Our recruiters read every application, and we&apos;ll be in touch about next steps.
             </p>
 
             <div className="bg-primary/5 border border-primary/10 rounded-lg p-4 mb-8 animate-slideUp" style={{ animationDelay: '0.5s' }}>
               <div className="flex items-center gap-3 mb-2">
                 <UserPlus className="w-5 h-5 text-primary" />
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-ink">
                   Want to track your application?
                 </p>
               </div>
-              <p className="text-sm text-slate-600 mb-4">
+              <p className="text-sm text-ink-muted mb-4">
                 Create a free account to view your application status and apply to more jobs with one click.
               </p>
               <Link
                 href={`/portal/register?returnUrl=${encodeURIComponent(`/jobs/${jobId}`)}`}
-                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+                className="btn-accent btn-sm"
               >
                 <UserPlus className="w-4 h-4" />
                 Create account
@@ -508,7 +509,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 
             <Link
               href="/"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors animate-slideUp"
+              className="btn-secondary animate-slideUp"
               style={{ animationDelay: '0.6s' }}
             >
               Browse more roles
@@ -583,6 +584,23 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
     );
   }
 
+  // Short facts shown as cards at the top of the page
+  const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
+  const facts: { label: string; value: string; icon: LucideIcon }[] = [
+    job.department ? { label: "Team", value: job.department, icon: Users } : null,
+    job.location ? { label: "Location", value: job.location, icon: MapPin } : null,
+    job.employmentType ? { label: "Type", value: formatEmploymentType(job.employmentType), icon: Briefcase } : null,
+    salary ? { label: "Salary per month", value: salary, icon: Banknote } : null,
+  ].filter((f): f is { label: string; value: string; icon: LucideIcon } => f !== null);
+
+  // Each "Heading + list" in the description becomes its own card; text before the first heading is the intro.
+  const sections: { title: string; blocks: DescriptionBlock[] }[] = [];
+  for (const block of job.description ? parseJobDescription(job.description) : []) {
+    if (block.kind === "heading") sections.push({ title: block.text, blocks: [] });
+    else if (sections.length === 0) sections.push({ title: "About the role", blocks: [block] });
+    else sections[sections.length - 1].blocks.push(block);
+  }
+
   return (
     <div className="min-h-screen bg-surface/60">
       <SiteHeader isLoggedIn={!!isLoggedIn} />
@@ -606,20 +624,20 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
           </h1>
           <div className="mt-6 flex flex-wrap items-center gap-2">
             {job.location && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm text-ink">
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-black/[0.045] px-3.5 text-sm text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
                 <MapPin className="h-3.5 w-3.5 text-ink-muted" aria-hidden />
                 {job.location}
               </span>
             )}
             {job.employmentType && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm text-ink">
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-black/[0.045] px-3.5 text-sm text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
                 <Briefcase className="h-3.5 w-3.5 text-ink-muted" aria-hidden />
                 {formatEmploymentType(job.employmentType)}
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 px-2 py-1.5 text-sm text-ink-muted">
+            <span className="inline-flex h-9 items-center gap-1.5 px-2 text-sm text-ink-muted">
               <Clock className="h-3.5 w-3.5" aria-hidden />
-              {getTimeAgo(job.createdAt)}
+              Posted {getTimeAgo(job.createdAt).toLowerCase()}
             </span>
           </div>
         </div>
@@ -630,129 +648,116 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Job Details */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Quick Stats */}
-            {formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency) && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-slate-50 rounded-lg flex items-center justify-center">
-                    <Banknote className="w-6 h-6 text-slate-700" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">Salary range</p>
-                    <p className="text-xl font-bold text-slate-900">
-                      {formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency)}
-                    </p>
-                  </div>
+            {/* Key facts */}
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              {facts.map((f) => (
+                <div key={f.label} className="rounded-2xl border border-line bg-white p-4">
+                  <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-black/[0.045] text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+                    <f.icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <p className="mt-3 text-[12.5px] text-ink-muted">{f.label}</p>
+                  <p className="mt-0.5 text-[15px] font-medium leading-snug text-ink">{f.value}</p>
                 </div>
-              </div>
-            )}
+              ))}
+            </div>
 
-            {/* Job Description */}
-            {job.description && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
-                <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-primary" />
-                  About the role
-                </h2>
-                <div className="space-y-4 text-slate-600 leading-relaxed">
-                  {parseJobDescription(job.description).map((block, index) =>
-                    block.kind === "heading" ? (
-                      <h3 key={index} className="pt-2 text-base font-semibold text-slate-900">
-                        {block.text}
-                      </h3>
-                    ) : block.kind === "list" ? (
-                      <ul key={index} className="space-y-2">
-                        {block.items.map((item, itemIndex) => (
-                          <li key={itemIndex} className="flex gap-3">
-                            <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-                            <span>{item}</span>
+            {/* Description, split into a card per section */}
+            {sections.map((section, i) => (
+              <section key={i} className="rounded-2xl border border-line bg-white p-6 md:p-8">
+                <h2 className="text-[19px] font-semibold tracking-[-0.015em] text-ink">{section.title}</h2>
+                <div className="mt-4 space-y-4 text-[15.5px] leading-relaxed text-ink-muted">
+                  {section.blocks.map((block, j) =>
+                    block.kind === "list" ? (
+                      <ul key={j} className="space-y-2.5">
+                        {block.items.map((item, k) => (
+                          <li key={k} className="flex gap-3">
+                            <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                            <span className="text-ink/85">{item}</span>
                           </li>
                         ))}
                       </ul>
+                    ) : block.kind === "heading" ? (
+                      <h3 key={j} className="pt-1 text-[15px] font-semibold text-ink">
+                        {block.text}
+                      </h3>
                     ) : (
-                      <p key={index}>{block.text}</p>
+                      <p key={j}>{block.text}</p>
                     )
                   )}
                 </div>
-              </div>
-            )}
+              </section>
+            ))}
 
             {/* Requirements */}
             {job.requirements && job.requirements.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
-                <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-primary" />
-                  Requirements
-                </h2>
-                <ul className="space-y-3">
+              <section className="rounded-2xl border border-line bg-white p-6 md:p-8">
+                <h2 className="text-[19px] font-semibold tracking-[-0.015em] text-ink">What we&apos;re looking for</h2>
+                <ul className="mt-4 space-y-3">
                   {job.requirements.map((req, idx) => (
-                    <li key={idx} className="flex items-start gap-3">
-                      <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <CheckCircle2 className="w-3 h-3 text-primary" />
-                      </div>
-                      <span className="text-slate-600">{req}</span>
+                    <li key={idx} className="flex items-start gap-3 text-[15.5px] text-ink/85">
+                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-black/[0.05]">
+                        <Check className="h-3 w-3 text-ink" strokeWidth={2.25} aria-hidden="true" />
+                      </span>
+                      {req}
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             )}
 
             {/* Skills */}
-            {job.requiredSkills && job.requiredSkills.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
-                <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-primary" />
-                  Skills
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {job.requiredSkills.map((skill, idx) => (
-                    <span
-                      key={idx}
-                      className="px-4 py-2 bg-primary/5 text-primary text-sm font-medium rounded-lg border border-primary/10"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Preferred Skills */}
-            {job.preferredSkills && job.preferredSkills.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
-                <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Star className="w-5 h-5 text-amber-500" />
-                  Nice to Have
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {job.preferredSkills.map((skill, idx) => (
-                    <span
-                      key={idx}
-                      className="px-4 py-2 bg-slate-100 text-slate-700 text-sm font-medium rounded-lg"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
+            {((job.requiredSkills?.length ?? 0) > 0 || (job.preferredSkills?.length ?? 0) > 0) && (
+              <section className="rounded-2xl border border-line bg-white p-6 md:p-8">
+                <h2 className="text-[19px] font-semibold tracking-[-0.015em] text-ink">Skills</h2>
+                {job.requiredSkills && job.requiredSkills.length > 0 && (
+                  <div className="mt-4">
+                    <p className="mb-2.5 text-[13px] font-medium text-ink-muted">You&apos;ll use these every day</p>
+                    <div className="flex flex-wrap gap-2">
+                      {job.requiredSkills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="inline-flex h-9 items-center rounded-[10px] bg-black/[0.05] px-3.5 text-[14px] font-medium text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {job.preferredSkills && job.preferredSkills.length > 0 && (
+                  <div className="mt-5">
+                    <p className="mb-2.5 text-[13px] font-medium text-ink-muted">Nice to have</p>
+                    <div className="flex flex-wrap gap-2">
+                      {job.preferredSkills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="inline-flex h-9 items-center rounded-[10px] px-3.5 text-[14px] text-ink-muted shadow-[inset_0_0_0_1px_rgba(11,11,15,0.1)]"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
             )}
 
             {/* Benefits */}
             {job.benefits && job.benefits.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
-                <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-green-500" />
-                  Benefits
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {job.benefits.map((benefit, idx) => (
-                    <div key={idx} className="flex items-center gap-3 p-3 bg-green-50 rounded-lg">
-                      <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
-                      <span className="text-slate-700">{benefit}</span>
+              <section className="rounded-2xl border border-line bg-white p-6 md:p-8">
+                <h2 className="text-[19px] font-semibold tracking-[-0.015em] text-ink">What you get</h2>
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {job.benefits.map((benefit) => (
+                    <div
+                      key={benefit}
+                      className="flex items-center gap-3 rounded-xl bg-black/[0.03] px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+                    >
+                      <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      <span className="text-[15px] text-ink">{benefit}</span>
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
           </div>
 
@@ -760,8 +765,8 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
           <div className="lg:col-span-1">
             {/* Apply Card - Sticky */}
             <div className="sticky top-24 space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h3 className="text-lg font-bold text-slate-900 mb-4">
+            <div className="bg-white rounded-2xl border border-line p-6">
+              <h3 className="mb-4 text-[17px] font-semibold tracking-[-0.01em] text-ink">
                 Interested in this role?
               </h3>
 
@@ -771,12 +776,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               <button
                 onClick={handleApplyClick}
                 disabled={userLoading || profileLoading}
-                className={clsx(
-                  "w-full py-3.5 font-semibold rounded-lg transition-all flex items-center justify-center gap-2",
-                  userLoading || profileLoading
-                    ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                    : "bg-primary text-white hover:bg-primary-hover"
-                )}
+                className="btn-accent w-full"
               >
                 {userLoading || profileLoading ? (
                   <>
@@ -785,12 +785,12 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   </>
                 ) : isLoggedIn ? (
                   <>
-                    <Send className="w-5 h-5" />
+                    <Send className="h-[18px] w-[18px]" />
                     Apply now
                   </>
                 ) : (
                   <>
-                    <Shield className="w-5 h-5" />
+                    <LogIn className="h-[18px] w-[18px]" />
                     Sign in to apply
                   </>
                 )}
@@ -802,23 +802,23 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   {/* Or Divider */}
                   <div className="relative">
                     <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-slate-200" />
+                      <div className="w-full border-t border-line" />
                     </div>
                     <div className="relative flex justify-center text-xs">
-                      <span className="px-2 bg-white text-slate-400">or</span>
+                      <span className="px-2 bg-white text-ink-soft">or</span>
                     </div>
                   </div>
 
                   {/* Apply as a guest */}
                   <button
                     onClick={() => setShowGuestModal(true)}
-                    className="w-full py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
+                    className="btn-secondary w-full"
                   >
-                    <UserPlus className="w-5 h-5" />
+                    <UserPlus className="h-[18px] w-[18px]" />
                     Apply as a guest
                   </button>
 
-                  <p className="text-xs text-slate-500 text-center">
+                  <p className="text-xs text-ink-muted text-center">
                     No account needed. Just upload your CV and apply.
                   </p>
                 </div>
@@ -826,19 +826,14 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 
 
               {/* Share Action */}
-              <div className="flex items-center justify-center mt-6 pt-6 border-t border-slate-100">
+              <div className="flex items-center justify-center mt-6 pt-6 border-t border-line">
                 <button
                   onClick={() => {
                     navigator.clipboard.writeText(window.location.href);
                     setLinkCopied(true);
                     setTimeout(() => setLinkCopied(false), 2000);
                   }}
-                  className={clsx(
-                    "flex items-center gap-1.5 text-sm transition-all",
-                    linkCopied
-                      ? "text-green-600"
-                      : "text-slate-500 hover:text-primary"
-                  )}
+                  className={clsx("btn-ghost", linkCopied && "text-emerald-700")}
                 >
                   {linkCopied ? (
                     <>
@@ -856,13 +851,13 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
             </div>
 
             {/* Company Info Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h3 className="text-lg font-bold text-slate-900 mb-4">
+            <div className="bg-white rounded-2xl border border-line p-6">
+              <h3 className="mb-4 text-[17px] font-semibold tracking-[-0.01em] text-ink">
                 About {job.company.name}
               </h3>
 
               <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 rounded-lg bg-slate-50 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-lg bg-black/[0.04] flex items-center justify-center">
                   <img
                     src="/brand/securemax-logomark.svg"
                     alt={job.company.name}
@@ -870,12 +865,12 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   />
                 </div>
                 <div>
-                  <p className="font-semibold text-slate-900">{job.company.name}</p>
-                  <p className="text-sm text-slate-500">IT Services, Solutions &amp; Consulting</p>
+                  <p className="font-semibold text-ink">{job.company.name}</p>
+                  <p className="text-sm text-ink-muted">IT Services, Solutions &amp; Consulting</p>
                 </div>
               </div>
 
-              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+              <p className="text-sm text-ink-muted leading-relaxed mb-4">
                 SecureMax is an IT Services, Solutions and Consulting company helping businesses
                 modernize their technology infrastructure. We deliver secure, scalable solutions
                 with a focus on innovation and client success.
@@ -899,19 +894,14 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       </main>
 
       {/* Mobile Apply Button */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-line p-4">
         {existingApplication ? (
           <AppliedNotice appliedAt={existingApplication.appliedAt} compact />
         ) : isLoggedIn ? (
           <button
             onClick={handleApplyClick}
             disabled={userLoading || profileLoading}
-            className={clsx(
-              "w-full py-3.5 font-semibold rounded-lg transition-all flex items-center justify-center gap-2",
-              userLoading || profileLoading
-                ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                : "bg-primary text-white hover:bg-primary-hover"
-            )}
+            className="btn-accent w-full"
           >
             {userLoading || profileLoading ? (
               <>
@@ -920,7 +910,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               </>
             ) : (
               <>
-                <Send className="w-5 h-5" />
+                <Send className="h-[18px] w-[18px]" />
                 Apply now
               </>
             )}
@@ -929,14 +919,14 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
           <div className="flex gap-2">
             <button
               onClick={handleApplyClick}
-              className="flex-1 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors flex items-center justify-center gap-2"
+              className="btn-accent flex-1"
             >
-              <Shield className="w-5 h-5" />
+              <LogIn className="h-[18px] w-[18px]" />
               Sign in
             </button>
             <button
               onClick={() => setShowGuestModal(true)}
-              className="flex-1 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
+              className="btn-secondary flex-1"
             >
               <UserPlus className="w-5 h-5" />
               Apply as a guest
@@ -949,16 +939,16 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       {showApplyModal && profileData?.data && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div className="p-6 border-b border-line flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">Apply for {job.title}</h2>
-                <p className="text-sm text-slate-500 mt-1">at {job.company.name}</p>
+                <h2 className="text-xl font-bold text-ink">Apply for {job.title}</h2>
+                <p className="text-sm text-ink-muted mt-1">at {job.company.name}</p>
               </div>
               <button
                 onClick={() => setShowApplyModal(false)}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5 text-slate-400" />
+                <X className="w-5 h-5 text-ink-soft" />
               </button>
             </div>
 
@@ -971,12 +961,12 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               )}
 
               {/* Profile Summary */}
-              <div className="bg-slate-50 rounded-lg p-4">
-                <p className="text-xs text-slate-500 uppercase tracking-wide mb-2">Applying as</p>
-                <p className="font-semibold text-slate-900">{profileData.data.fullName}</p>
-                <p className="text-sm text-slate-600">{profileData.data.email}</p>
+              <div className="bg-black/[0.04] rounded-lg p-4">
+                <p className="text-xs text-ink-muted uppercase tracking-wide mb-2">Applying as</p>
+                <p className="font-semibold text-ink">{profileData.data.fullName}</p>
+                <p className="text-sm text-ink-muted">{profileData.data.email}</p>
                 {profileData.data.currentTitle && (
-                  <p className="text-sm text-slate-500 mt-1">
+                  <p className="text-sm text-ink-muted mt-1">
                     {profileData.data.currentTitle}
                     {profileData.data.currentCompany && ` at ${profileData.data.currentCompany}`}
                   </p>
@@ -985,8 +975,8 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 
               {/* CV Upload Section */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  CV {savedCvName ? <span className="text-slate-400 font-normal">(saved CV is used unless you upload another)</span> : <span className="text-primary-600">*</span>}
+                <label className="block text-sm font-medium text-ink mb-2">
+                  CV {savedCvName ? <span className="text-ink-soft font-normal">(saved CV is used unless you upload another)</span> : <span className="text-primary-600">*</span>}
                 </label>
 
                 {/* Show existing profile resume if no new file selected */}
@@ -1008,7 +998,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                     "relative border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors",
                     cvFile
                       ? "border-primary bg-primary/5"
-                      : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                      : "border-line hover:border-slate-300 hover:bg-black/[0.04]"
                   )}
                   onClick={() => document.getElementById("cv-upload")?.click()}
                 >
@@ -1025,7 +1015,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                       <FileText className="w-5 h-5 text-primary" />
                       <div className="text-left">
                         <p className="text-sm font-medium text-primary">{cvFileName}</p>
-                        <p className="text-xs text-slate-500">Click to change file</p>
+                        <p className="text-xs text-ink-muted">Click to change file</p>
                       </div>
                       <button
                         type="button"
@@ -1036,55 +1026,55 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                         }}
                         className="ml-2 p-1 hover:bg-slate-100 rounded"
                       >
-                        <X className="w-4 h-4 text-slate-400" />
+                        <X className="w-4 h-4 text-ink-soft" />
                       </button>
                     </div>
                   ) : (
                     <div>
-                      <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-                      <p className="text-sm text-slate-600">
+                      <Upload className="w-8 h-8 text-ink-soft mx-auto mb-2" />
+                      <p className="text-sm text-ink-muted">
                         {savedCvName
                           ? "Upload a different CV for this application"
                           : "Upload your CV (PDF, DOC, DOCX)"}
                       </p>
-                      <p className="text-xs text-slate-400 mt-1">Max 10MB</p>
+                      <p className="text-xs text-ink-soft mt-1">Max 10MB</p>
                     </div>
                   )}
                 </div>
 
-                <p className="text-xs text-slate-500 mt-2">
+                <p className="text-xs text-ink-muted mt-2">
                   The hiring team sees your CV exactly as you upload it.
                 </p>
               </div>
 
               {/* Cover Letter */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Cover Letter <span className="text-slate-400 font-normal">(Optional)</span>
+                <label className="block text-sm font-medium text-ink mb-2">
+                  Cover Letter <span className="text-ink-soft font-normal">(Optional)</span>
                 </label>
                 <textarea
                   value={coverLetter}
                   onChange={(e) => setCoverLetter(e.target.value)}
                   rows={5}
                   placeholder="Tell us why you're interested in this role and what makes you a great fit..."
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none transition-all"
+                  className="w-full px-4 py-3 rounded-lg border border-line text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none transition-all"
                 />
               </div>
             </div>
 
-            <div className="p-6 border-t border-slate-100 flex gap-3">
+            <div className="p-6 border-t border-line flex gap-3">
               <button
                 type="button"
                 onClick={() => setShowApplyModal(false)}
                 disabled={isSubmitting}
-                className="flex-1 py-3 border border-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50"
+                className="flex-1 py-3 border border-line text-ink font-medium rounded-lg hover:bg-black/[0.04] transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSubmitApplication}
                 disabled={isSubmitting}
-                className="flex-1 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                className="btn-accent flex-1"
               >
                 {isSubmitting ? (
                   <>
@@ -1093,7 +1083,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   </>
                 ) : (
                   <>
-                    <Send className="w-5 h-5" />
+                    <Send className="h-[18px] w-[18px]" />
                     Submit Application
                   </>
                 )}
@@ -1114,15 +1104,15 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                     <img src="/brand/securemax-logomark.svg" alt="SecureMax" className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-slate-900">Apply for {job.title}</h2>
-                    <p className="text-sm text-slate-500">at {job.company.name}</p>
+                    <h2 className="text-lg font-bold text-ink">Apply for {job.title}</h2>
+                    <p className="text-sm text-ink-muted">at {job.company.name}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowGuestModal(false)}
                   className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors -mt-1 -mr-1"
                 >
-                  <X className="w-5 h-5 text-slate-400" />
+                  <X className="w-5 h-5 text-ink-soft" />
                 </button>
               </div>
             </div>

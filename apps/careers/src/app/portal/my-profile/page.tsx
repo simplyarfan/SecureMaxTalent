@@ -658,7 +658,7 @@ export default function MyProfileClient() {
                         View
                       </a>
                     )}
-                    <label className="cursor-pointer px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors inline-flex items-center gap-2">
+                    <label className="btn-accent btn-sm cursor-pointer">
                       <Upload className="w-4 h-4" />
                       Replace CV
                       <input
@@ -677,7 +677,7 @@ export default function MyProfileClient() {
                   <p className="text-slate-600 mb-4">
                     Upload your CV so recruiters can review it with every application
                   </p>
-                  <label className="cursor-pointer inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-primary-hover transition-colors">
+                  <label className="btn-accent cursor-pointer">
                     <Upload className="w-4 h-4" />
                     Upload CV
                     <input
@@ -876,7 +876,7 @@ export default function MyProfileClient() {
                 />
                 <button
                   onClick={handleAddSkill}
-                  className="px-4 h-11 bg-primary text-white font-medium rounded-lg hover:bg-primary-hover transition-colors"
+                  className="btn-accent h-11"
                 >
                   Add
                 </button>
@@ -1123,8 +1123,8 @@ export default function MyProfileClient() {
               onClick={handleSaveProfile}
               disabled={isSaving}
               className={clsx(
-                "inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-lg transition-all",
-                isSaving ? "opacity-50 cursor-not-allowed" : "hover:bg-primary-hover shadow-sm hover:shadow"
+                "btn-accent",
+                isSaving ? "opacity-50 cursor-not-allowed" : ""
               )}
             >
               {isSaving ? (
@@ -1287,7 +1287,7 @@ function EducationFormModal({
           <button
             onClick={() => onSave(form)}
             disabled={!form.institution}
-            className="px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50"
+            className="btn-accent btn-sm"
           >
             {education ? "Update" : "Add"} Education
           </button>
@@ -1413,7 +1413,7 @@ function ExperienceFormModal({
           <button
             onClick={() => onSave(form)}
             disabled={!form.title || !form.company}
-            className="px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50"
+            className="btn-accent btn-sm"
           >
             {experience ? "Update" : "Add"} Experience
           </button>
@@ -1527,7 +1527,7 @@ function CertificationFormModal({
           <button
             onClick={() => onSave(form)}
             disabled={!form.name}
-            className="px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50"
+            className="btn-accent btn-sm"
           >
             {certification ? "Update" : "Add"} Certification
           </button>

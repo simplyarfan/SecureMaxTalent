@@ -17,6 +17,8 @@ import {
   X,
   AlertTriangle,
   XCircle,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
@@ -303,25 +305,21 @@ function CalendarView({ applications }: { applications: Application[] }) {
         <div className="flex items-center gap-2">
           <button
             onClick={prevMonth}
-            className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+            className="btn-ghost btn-sm w-9 px-0"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <button
             onClick={() => setCurrentDate(new Date())}
-            className="px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5 rounded-lg transition-colors"
+            className="btn-ghost btn-sm text-primary hover:text-primary"
           >
             Today
           </button>
           <button
             onClick={nextMonth}
-            className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+            className="btn-ghost btn-sm w-9 px-0"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -747,7 +745,7 @@ export default function PortalDashboardClient() {
             </p>
             <Link
               href="/portal/jobs"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+              className="btn-accent"
             >
               <Search className="w-5 h-5" />
               Browse Open Positions

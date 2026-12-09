@@ -99,7 +99,7 @@ function ResetPasswordContent() {
             </p>
             <Link
               href="/portal/forgot-password"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+              className="btn-accent"
             >
               Request new link
             </Link>
@@ -124,7 +124,7 @@ function ResetPasswordContent() {
             </p>
             <Link
               href="/portal/login"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+              className="btn-accent"
             >
               Go to login
             </Link>
@@ -241,8 +241,8 @@ function ResetPasswordContent() {
               type="submit"
               disabled={isLoading}
               className={clsx(
-                "w-full h-12 bg-primary text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2",
-                isLoading ? "opacity-70 cursor-not-allowed" : "hover:bg-primary-hover"
+                "btn-accent w-full h-12",
+                isLoading && "opacity-70"
               )}
             >
               {isLoading ? (
