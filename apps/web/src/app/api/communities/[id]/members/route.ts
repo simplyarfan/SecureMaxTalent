@@ -15,7 +15,10 @@ async function findCommunityAndCandidate(communityId: string, candidateId: strin
   return { community, candidate };
 }
 
-// POST /api/communities/[id]/members - Add a candidate to a community
+const MAX_BULK_MEMBERS = 200;
+
+// POST /api/communities/[id]/members - Add one candidate ({ candidateId })
+// or several at once ({ candidateIds: [] }). People already in the pool are skipped.
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const user = await getCurrentUser();
@@ -24,7 +27,39 @@ export async function POST(request: Request, { params }: RouteParams) {
     }
 
     const { id } = await params;
-    const body = (await request.json().catch(() => ({}))) as { candidateId?: unknown };
+    const body = (await request.json().catch(() => ({}))) as { candidateId?: unknown; candidateIds?: unknown };
+
+    // Bulk add
+    if (Array.isArray(body.candidateIds)) {
+      const ids = Array.from(
+        new Set(body.candidateIds.filter((v): v is string => typeof v === "string" && v.length > 0))
+      );
+      if (ids.length === 0 || ids.length > MAX_BULK_MEMBERS) {
+        return NextResponse.json(
+          { success: false, error: `Send between 1 and ${MAX_BULK_MEMBERS} candidates` },
+          { status: 400 }
+        );
+      }
+      const community = await prisma.community.findFirst({
+        where: { id, companyId: user.companyId },
+        select: { id: true },
+      });
+      if (!community) {
+        return NextResponse.json({ success: false, error: "Community not found" }, { status: 404 });
+      }
+      // Only candidates from the user's own company
+      const owned = await prisma.candidate.findMany({
+        where: { id: { in: ids }, companyId: user.companyId },
+        select: { id: true },
+      });
+      const result = await prisma.communityMember.createMany({
+        data: owned.map((c) => ({ communityId: id, candidateId: c.id, addedById: user.id })),
+        skipDuplicates: true,
+      });
+      invalidateCandidateLists(user.companyId).catch(() => {});
+      return NextResponse.json({ success: true, data: { added: result.count, alreadyIn: owned.length - result.count } });
+    }
+
     const candidateId = typeof body.candidateId === "string" ? body.candidateId : "";
     if (!candidateId) {
       return NextResponse.json({ success: false, error: "candidateId is required" }, { status: 400 });

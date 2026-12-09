@@ -7,21 +7,13 @@ import { clsx } from "clsx";
 import useSWR from "swr";
 import {
   Search,
-  ChevronDown,
-  ChevronRight,
-  MapPin,
   X,
   Download,
   UserPlus,
-  Tag,
   Users,
-  Briefcase,
-  Filter,
   Loader2,
-  ArrowUpDown,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { CandidateRowSkeleton } from "@/components/ui/Skeleton";
 import AddCandidateModal from "@/components/modals/AddCandidateModal";
 
 interface AddedByUser {
@@ -83,7 +75,7 @@ interface CommunityItem {
 }
 
 const pipelineStages = [
-  { key: "all", label: "All Candidates" },
+  { key: "all", label: "All" },
   { key: "NEW", label: "New" },
   { key: "SCREENING", label: "Screening" },
   { key: "INTERVIEW", label: "Interview" },
@@ -116,19 +108,20 @@ const stageStyles: Record<string, { label: string; className: string }> = {
   OFFER: { label: "Offer", className: "bg-amber-50 text-amber-700" },
   HIRED: { label: "Hired", className: "bg-emerald-50 text-emerald-700" },
   REJECTED: { label: "Rejected", className: "bg-red-50 text-red-700" },
-  WITHDRAWN: { label: "Withdrawn", className: "bg-gray-100 text-gray-600" },
+  WITHDRAWN: { label: "Withdrew", className: "bg-gray-100 text-gray-600" },
+  HIRED_ELSEWHERE: { label: "Hired elsewhere", className: "bg-gray-100 text-gray-600" },
 };
 
 function StagePill({ status }: { status: string }) {
   const style = stageStyles[status] ?? { label: status, className: "bg-gray-100 text-gray-600" };
   return (
-    <span className={clsx("inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium", style.className)}>
+    <span className={clsx("inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", style.className)}>
       {style.label}
     </span>
   );
 }
 
-import { avatarColors, getAvatarColor, getInitials } from "@/lib/shared-utils";
+import { getInitials } from "@/lib/shared-utils";
 
 interface PaginationInfo {
   page: number;
@@ -179,15 +172,8 @@ function CandidatesContent() {
   const [selectedCommunities, setSelectedCommunities] = useState<string[]>([]);
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
 
-  // Sidebar collapse states - collapsed by default
-  const [showPipeline, setShowPipeline] = useState(false);
-  const [showSources, setShowSources] = useState(false);
-  const [showTagsSection, setShowTagsSection] = useState(false);
-  const [showCommunitiesSection, setShowCommunitiesSection] = useState(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
-  // Filters are collapsed behind a toggle on small screens
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_LIMIT = 20;
 
@@ -276,20 +262,6 @@ function CandidatesContent() {
     }
   };
 
-  const toggleTag = (tagId: string) => {
-    setSelectedTags((prev) =>
-      prev.includes(tagId) ? prev.filter((t) => t !== tagId) : [...prev, tagId]
-    );
-  };
-
-  const toggleCommunity = (communityId: string) => {
-    setSelectedCommunities((prev) =>
-      prev.includes(communityId)
-        ? prev.filter((c) => c !== communityId)
-        : [...prev, communityId]
-    );
-  };
-
   const clearAllFilters = () => {
     setActiveStage("all");
     setSelectedSource("All Sources");
@@ -364,605 +336,374 @@ function CandidatesContent() {
   };
 
   const hasActiveFilters =
-    activeStage !== "all" ||
-    selectedSource !== "All Sources" ||
-    selectedTags.length > 0 ||
-    selectedCommunities.length > 0;
+    selectedSource !== "All Sources" || selectedTags.length > 0 || selectedCommunities.length > 0;
 
+  // Bulk "Add to talent pool"
+  const [poolMenuOpen, setPoolMenuOpen] = useState(false);
+  const [addingToPool, setAddingToPool] = useState(false);
+  const [poolNotice, setPoolNotice] = useState<string | null>(null);
+  // Guest (anonymous) applicants have no candidate record, so they can't join a pool
+  const selectedRealIds = selectedCandidates.filter((id) => !candidates.find((c) => c.id === id)?.isAnonymous);
+
+  const addSelectedToPool = async (community: CommunityItem) => {
+    setPoolMenuOpen(false);
+    setAddingToPool(true);
+    try {
+      const res = await fetch(`/api/communities/${community.id}/members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ candidateIds: selectedRealIds }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error);
+      const { added, alreadyIn } = data.data as { added: number; alreadyIn: number };
+      setPoolNotice(
+        `Added ${added} to ${community.name}` + (alreadyIn ? `. ${alreadyIn} ${alreadyIn === 1 ? "was" : "were"} already in it.` : ".")
+      );
+      setSelectedCandidates([]);
+      mutateCandidates();
+    } catch {
+      setPoolNotice("Couldn't add them to the pool. Please try again.");
+    } finally {
+      setAddingToPool(false);
+    }
+  };
+
+  const selectClass =
+    "h-9 rounded-lg border border-line bg-white pl-3 pr-8 text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-ink/10";
 
   return (
-    <div className="flex min-h-[calc(100vh-56px)] flex-col md:flex-row">
-      {/* Left Sidebar - Filters (collapsible on small screens) */}
-      <aside className="w-full flex-shrink-0 border-b border-gray-200 bg-gray-50 md:w-64 md:overflow-y-auto md:border-b-0 md:border-r">
-        <div className="p-4">
-          {/* Sidebar Header */}
-          <div className={clsx("flex items-center justify-between", showMobileFilters ? "mb-4" : "mb-0 md:mb-4")}>
+    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
+      {/* Title */}
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">Candidates</h1>
+          <p className="text-[15px] text-ink-muted">Everyone who has applied or been added, across all jobs.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowAddModal(true)}
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover"
+        >
+          <UserPlus className="h-4 w-4" /> Add candidate
+        </button>
+      </section>
+
+      {/* Stage chips */}
+      <div role="tablist" aria-label="Stage" className="flex flex-wrap gap-2">
+        {pipelineStages.map((stage) => {
+          const count = stage.key === "all" ? allCount : stageCounts[stage.key] || 0;
+          const active = activeStage === stage.key;
+          return (
             <button
+              key={stage.key}
               type="button"
-              onClick={() => setShowMobileFilters((open) => !open)}
-              className="flex items-center gap-2 text-sm font-semibold text-gray-800 md:pointer-events-none"
-              aria-expanded={showMobileFilters}
-              aria-controls="candidate-filters"
-            >
-              <Filter className="h-4 w-4 text-gray-500 md:hidden" />
-              Filters
-              {hasActiveFilters && (
-                <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-white md:hidden">On</span>
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveStage(stage.key)}
+              className={clsx(
+                "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[14px] font-medium transition-colors",
+                active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink/30"
               )}
-              <ChevronDown
-                className={clsx("h-4 w-4 text-gray-500 transition-transform md:hidden", showMobileFilters && "rotate-180")}
-              />
+            >
+              {stage.label}
+              <span className={clsx("font-mono text-[12px]", active ? "text-white/70" : "text-ink-muted")}>{count}</span>
             </button>
-            {hasActiveFilters && (
-              <button
-                onClick={clearAllFilters}
-                className="text-xs text-primary hover:underline"
-              >
-                Clear all
-              </button>
-            )}
-          </div>
+          );
+        })}
+      </div>
 
-          <div id="candidate-filters" className={clsx(showMobileFilters ? "block" : "hidden", "md:block")}>
-          {/* Pipeline Section */}
-          <div className="mb-4">
-            <button
-              onClick={() => setShowPipeline(!showPipeline)}
-              className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-700"
-            >
-              <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-gray-500" />
-                Pipeline Stage
-              </div>
-              {showPipeline ? (
-                <ChevronDown className="w-4 h-4 text-gray-500" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-gray-500" />
-              )}
-            </button>
-            {showPipeline && (
-              <div className="mt-2 space-y-1">
-                {pipelineStages.map((stage) => {
-                  const count =
-                    stage.key === "all"
-                      ? allCount
-                      : stageCounts[stage.key] || 0;
-                  return (
-                    <button
-                      key={stage.key}
-                      onClick={() => setActiveStage(stage.key)}
-                      className={clsx(
-                        "w-full flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors",
-                        activeStage === stage.key
-                          ? "bg-primary/10 text-primary font-medium"
-                          : "text-gray-500 hover:bg-gray-100"
-                      )}
-                    >
-                      <span>{stage.label}</span>
-                      <span
-                        className={clsx(
-                          "text-xs px-2 py-0.5 rounded-full",
-                          activeStage === stage.key
-                            ? "bg-primary/20 text-primary"
-                            : "bg-gray-200 text-gray-500"
-                        )}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Source Section */}
-          <div className="mb-4">
-            <button
-              onClick={() => setShowSources(!showSources)}
-              className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-700"
-            >
-              <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-gray-500" />
-                Source
-              </div>
-              {showSources ? (
-                <ChevronDown className="w-4 h-4 text-gray-500" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-gray-500" />
-              )}
-            </button>
-            {showSources && (
-              <div className="mt-2 space-y-1">
-                {sourceOptions.map((source) => (
-                  <button
-                    key={source}
-                    onClick={() => setSelectedSource(source)}
-                    className={clsx(
-                      "w-full text-left px-3 py-2 text-sm rounded-md transition-colors",
-                      selectedSource === source
-                        ? "bg-primary/10 text-primary font-medium"
-                        : "text-gray-500 hover:bg-gray-100"
-                    )}
-                  >
-                    {source}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Tags Section */}
-          <div className="mb-4">
-            <button
-              onClick={() => setShowTagsSection(!showTagsSection)}
-              className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-700"
-            >
-              <div className="flex items-center gap-2">
-                <Tag className="w-4 h-4 text-gray-500" />
-                Tags
-              </div>
-              {showTagsSection ? (
-                <ChevronDown className="w-4 h-4 text-gray-500" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-gray-500" />
-              )}
-            </button>
-            {showTagsSection && (
-              <div className="mt-2 space-y-1">
-                {tags.length === 0 ? (
-                  <p className="px-3 py-2 text-xs text-gray-400">No tags available</p>
-                ) : (
-                  tags.map((tag) => (
-                    <button
-                      key={tag.id}
-                      onClick={() => toggleTag(tag.id)}
-                      className={clsx(
-                        "w-full flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors",
-                        selectedTags.includes(tag.id)
-                          ? "bg-primary/10"
-                          : "hover:bg-gray-100"
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="w-3 h-3 rounded-full"
-                          style={{ backgroundColor: tag.color }}
-                        />
-                        <span
-                          className={clsx(
-                            selectedTags.includes(tag.id)
-                              ? "text-primary font-medium"
-                              : "text-gray-500"
-                          )}
-                        >
-                          {tag.name}
-                        </span>
-                      </div>
-                      <span className="text-xs text-gray-400">{tag.candidateCount}</span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Communities Section */}
-          <div className="mb-4">
-            <button
-              onClick={() => setShowCommunitiesSection(!showCommunitiesSection)}
-              className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-700"
-            >
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-gray-500" />
-                Communities
-              </div>
-              {showCommunitiesSection ? (
-                <ChevronDown className="w-4 h-4 text-gray-500" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-gray-500" />
-              )}
-            </button>
-            {showCommunitiesSection && (
-              <div className="mt-2 space-y-1">
-                {communities.length === 0 ? (
-                  <p className="px-3 py-2 text-xs text-gray-400">No communities available</p>
-                ) : (
-                  communities.map((community) => (
-                    <button
-                      key={community.id}
-                      onClick={() => toggleCommunity(community.id)}
-                      className={clsx(
-                        "w-full flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors",
-                        selectedCommunities.includes(community.id)
-                          ? "bg-primary/10"
-                          : "hover:bg-gray-100"
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="w-3 h-3 rounded-full"
-                          style={{ backgroundColor: community.color }}
-                        />
-                        <span
-                          className={clsx(
-                            selectedCommunities.includes(community.id)
-                              ? "text-primary font-medium"
-                              : "text-gray-500"
-                          )}
-                        >
-                          {community.name}
-                        </span>
-                      </div>
-                      <span className="text-xs text-gray-400">{community.memberCount}</span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-          </div>
+      {/* Search and filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by name, email or skill"
+            aria-label="Search candidates"
+            className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[14px] focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
+          />
+          {isRefreshingCandidates && debouncedSearch && (
+            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-soft" />
+          )}
         </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="min-w-0 flex-1 overflow-y-auto bg-white p-4 sm:p-6">
-        {/* Header */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-800">All Candidates</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              {matchingCount === allCount
-                ? `${allCount} ${allCount === 1 ? "candidate" : "candidates"}`
-                : `${matchingCount} of ${allCount} candidates match`}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            {selectedCandidates.length > 0 && (
-              <button
-                onClick={handleExportSelected}
-                className="flex items-center gap-2 px-4 py-2 bg-gray-800 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                Export ({selectedCandidates.length})
-              </button>
-            )}
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors"
-            >
-              <UserPlus className="w-4 h-4" />
-              Add Candidate
-            </button>
-          </div>
-        </div>
-
-        {/* Search and sort */}
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 flex-1 basis-64 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name or email"
-              aria-label="Search candidates by name or email"
-              className="w-full h-10 pl-10 pr-9 rounded-lg border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
-            />
-            {isRefreshingCandidates && candidatesData && (
-              <Loader2
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-gray-400"
-                aria-label="Updating results"
-              />
-            )}
-          </div>
-          <label className="flex items-center gap-2 text-sm text-gray-500">
-            <ArrowUpDown className="w-4 h-4" aria-hidden="true" />
-            <span className="sr-only">Sort candidates</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="h-10 rounded-lg border border-gray-200 bg-white pl-3 pr-8 text-sm text-gray-700 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-            >
-              {sortOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {/* Active Filters Pills */}
-        {hasActiveFilters && (
-          <div className="flex items-center gap-2 mb-4 flex-wrap">
-            {activeStage !== "all" && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">
-                Stage: {pipelineStages.find((s) => s.key === activeStage)?.label}
-                <button onClick={() => setActiveStage("all")} className="ml-1">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-            {selectedSource !== "All Sources" && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">
-                Source: {selectedSource}
-                <button onClick={() => setSelectedSource("All Sources")} className="ml-1">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-            {selectedTags.map((tagId) => {
-              const tag = tags.find((t) => t.id === tagId);
-              return tag ? (
-                <span
-                  key={tagId}
-                  className="inline-flex items-center gap-1 px-3 py-1 text-sm rounded-full text-white"
-                  style={{ backgroundColor: tag.color }}
-                >
-                  {tag.name}
-                  <button onClick={() => toggleTag(tagId)} className="ml-1">
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ) : null;
-            })}
-            {selectedCommunities.map((communityId) => {
-              const community = communities.find((c) => c.id === communityId);
-              return community ? (
-                <span
-                  key={communityId}
-                  className="inline-flex items-center gap-1 px-3 py-1 text-sm rounded-full text-white"
-                  style={{ backgroundColor: community.color }}
-                >
-                  {community.name}
-                  <button onClick={() => toggleCommunity(communityId)} className="ml-1">
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ) : null;
-            })}
-          </div>
+        <select aria-label="Source" value={selectedSource} onChange={(e) => setSelectedSource(e.target.value)} className={selectClass}>
+          {sourceOptions.map((o) => (
+            <option key={o} value={o}>
+              {o === "All Sources" ? "Any source" : o}
+            </option>
+          ))}
+        </select>
+        {communities.length > 0 && (
+          <select
+            aria-label="Talent pool"
+            value={selectedCommunities[0] ?? ""}
+            onChange={(e) => setSelectedCommunities(e.target.value ? [e.target.value] : [])}
+            className={selectClass}
+          >
+            <option value="">Any talent pool</option>
+            {communities.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
         )}
+        {tags.length > 0 && (
+          <select
+            aria-label="Tag"
+            value={selectedTags[0] ?? ""}
+            onChange={(e) => setSelectedTags(e.target.value ? [e.target.value] : [])}
+            className={selectClass}
+          >
+            <option value="">Any tag</option>
+            {tags.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <select aria-label="Sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className={selectClass}>
+          {sortOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {(hasActiveFilters || activeStage !== "all") && (
+          <button type="button" onClick={clearAllFilters} className="h-9 px-2 text-[13.5px] font-medium text-ink-muted hover:text-ink">
+            Clear
+          </button>
+        )}
+      </div>
 
-        {/* Candidates Table */}
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full">
+      {poolNotice && (
+        <div role="status" className="flex items-center justify-between rounded-xl border border-line bg-white px-4 py-3 text-[14px] text-ink">
+          {poolNotice}
+          <button type="button" onClick={() => setPoolNotice(null)} aria-label="Dismiss" className="text-ink-muted hover:text-ink">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Table */}
+      {!candidatesData ? (
+        <div className="overflow-hidden rounded-2xl border border-line bg-white">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-[62px] animate-pulse border-b border-line last:border-0" />
+          ))}
+        </div>
+      ) : filteredCandidates.length === 0 ? (
+        <div className="rounded-2xl border border-line bg-white">
+          {debouncedSearch || hasActiveFilters || activeStage !== "all" ? (
+            <EmptyState
+              icon={Search}
+              title="No one matches"
+              description="Try a different search, or clear the filters to see everyone."
+              actionLabel="Clear filters and search"
+              onAction={() => {
+                clearAllFilters();
+                setSearchQuery("");
+              }}
+            />
+          ) : (
+            <EmptyState
+              icon={Users}
+              title="No candidates yet"
+              description="Add someone yourself, or post a job and applicants will show up here."
+              actionLabel="Add candidate"
+              onAction={() => setShowAddModal(true)}
+            />
+          )}
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+          <table className="w-full min-w-[720px] text-left">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50">
-                <th className="w-12 px-4 py-3">
+              <tr className="border-b border-line text-[12.5px] text-ink-muted">
+                <th scope="col" className="w-12 py-3 pl-5">
                   <input
                     type="checkbox"
-                    checked={
-                      selectedCandidates.length === filteredCandidates.length &&
-                      filteredCandidates.length > 0
-                    }
+                    aria-label="Select all on this page"
+                    checked={selectedCandidates.length > 0 && selectedCandidates.length === filteredCandidates.length}
                     onChange={toggleSelectAll}
-                    aria-label="Select all candidates"
-                    className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-line text-ink focus:ring-ink/20"
                   />
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Candidate
-                </th>
-                <th className="hidden lg:table-cell text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Email
-                </th>
-                <th className="hidden md:table-cell text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Applied To
-                </th>
-                <th className="hidden lg:table-cell text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Source
-                </th>
-                <th className="hidden xl:table-cell text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Tags
-                </th>
-                <th className="w-12 px-4 py-3"></th>
+                <th scope="col" className="px-3 py-3 font-medium">Candidate</th>
+                <th scope="col" className="px-3 py-3 font-medium">Applied to</th>
+                <th scope="col" className="px-3 py-3 font-medium">Talent pools</th>
+                <th scope="col" className="px-5 py-3 font-medium">Added</th>
               </tr>
             </thead>
             <tbody>
-              {!candidatesData ? (
-                // Skeleton loading state
-                <>
-                  <CandidateRowSkeleton />
-                  <CandidateRowSkeleton />
-                  <CandidateRowSkeleton />
-                  <CandidateRowSkeleton />
-                  <CandidateRowSkeleton />
-                </>
-              ) : filteredCandidates.length === 0 ? (
-                <tr>
-                  <td colSpan={7}>
-                    {/* Narrowed by filters or search, vs. a company with no candidates at all */}
-                    {hasActiveFilters || debouncedSearch ? (
-                      <EmptyState
-                        icon={Users}
-                        title="No candidates match"
-                        description="Try a different search, or clear the filters to see everyone."
-                        actionLabel="Clear filters and search"
-                        onAction={() => {
-                          clearAllFilters();
-                          setSearchQuery("");
-                        }}
+              {filteredCandidates.map((candidate) => {
+                const isAnonymous = !!candidate.isAnonymous;
+                const href =
+                  isAnonymous && candidate.applications[0]
+                    ? `/dashboard/jobs/${candidate.applications[0].job.id}/applications/${candidate.applications[0].id}`
+                    : `/dashboard/candidates/${candidate.id}`;
+                const subtitle =
+                  [candidate.currentTitle, candidate.currentCompany].filter(Boolean).join(" at ") ||
+                  candidate.location ||
+                  candidate.email;
+                const selected = selectedCandidates.includes(candidate.id);
+                return (
+                  <tr key={candidate.id} className={clsx("border-b border-line last:border-0", selected ? "bg-surface" : "hover:bg-surface/50")}>
+                    <td className="py-3.5 pl-5">
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => toggleSelect(candidate.id)}
+                        aria-label={`Select ${candidate.fullName}`}
+                        className="h-4 w-4 rounded border-line text-ink focus:ring-ink/20"
                       />
-                    ) : (
-                      <EmptyState
-                        icon={Users}
-                        title="No candidates yet"
-                        description="Add your first candidate, or share a job on the careers site to start receiving applications."
-                        actionLabel="Add candidate"
-                        onAction={() => setShowAddModal(true)}
-                        actionIcon={UserPlus}
-                      />
-                    )}
-                  </td>
-                </tr>
-              ) : (
-                filteredCandidates.map((candidate) => {
-                  // Check if candidate is anonymous (guest applicant)
-                  const isAnonymous = candidate.isAnonymous || candidate.id.startsWith("guest_");
-
-                  return (
-                  <tr
-                      key={candidate.id}
-                      className="border-b border-gray-200 hover:bg-gray-50 transition-colors"
-                    >
-                      <td className="px-4 py-4">
-                        <input
-                          type="checkbox"
-                          checked={selectedCandidates.includes(candidate.id)}
-                          onChange={() => toggleSelect(candidate.id)}
-                          aria-label={`Select ${candidate.fullName}`}
-                          className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
-                        />
-                      </td>
-                      <td className="px-4 py-4">
-                        <Link
-                          href={
-                            isAnonymous && candidate.applications[0]
-                              ? `/dashboard/jobs/${candidate.applications[0].job.id}/applications/${candidate.applications[0].id}`
-                              : `/dashboard/candidates/${candidate.id}`
-                          }
-                          className="flex items-center gap-3"
-                        >
-                          <div
-                            className={clsx(
-                              "w-10 h-10 rounded-full text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
-                              !candidate.accountId ? "bg-amber-700" : getAvatarColor(candidate.id)
-                            )}
-                          >
-                            {getInitials(candidate.fullName)}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-gray-800 hover:text-primary truncate">
-                              {candidate.fullName}
-                            </p>
-                            <p className="text-xs text-gray-500 truncate flex items-center gap-1">
-                              <MapPin className="w-3 h-3 flex-shrink-0" />
-                              {candidate.location || "Location not specified"}
-                            </p>
-                            {/* On small screens the Applied To column is hidden, so show the latest here */}
-                            {candidate.applications[0] && (
-                              <p className="mt-1 flex items-center gap-2 text-xs text-gray-500 md:hidden">
-                                <span className="truncate">{candidate.applications[0].job.title}</span>
-                                <StagePill status={candidate.applications[0].status} />
-                              </p>
-                            )}
-                          </div>
-                        </Link>
-                      </td>
-                      <td className="hidden px-4 py-4 lg:table-cell">
-                        <span className="text-sm text-gray-500">
-                          {candidate.email}
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <Link href={href} className="group flex items-center gap-3">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">
+                          {getInitials(candidate.fullName)}
                         </span>
-                      </td>
-                      <td className="hidden px-4 py-4 md:table-cell">
-                        {candidate.applications.length > 0 ? (
-                          <div className="flex flex-col gap-1">
-                            {candidate.applications.slice(0, 2).map((app) => (
-                              <div key={app.id} className="flex items-center gap-2">
-                                <Link
-                                  href={`/dashboard/jobs/${app.job.id}`}
-                                  className="truncate text-sm text-blue-600 hover:underline"
-                                >
-                                  {app.job.title}
-                                </Link>
-                                <StagePill status={app.status} />
-                              </div>
-                            ))}
-                            {candidate.applications.length > 2 && (
-                              <span className="text-xs text-gray-400">
-                                +{candidate.applications.length - 2} more
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-sm text-gray-400">No application</span>
-                        )}
-                      </td>
-                      <td className="hidden px-4 py-4 lg:table-cell">
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate text-[14.5px] font-medium text-ink group-hover:underline">{candidate.fullName}</span>
+                          <span className="truncate text-[12.5px] text-ink-muted">{subtitle}</span>
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      {candidate.applications.length === 0 ? (
+                        <span className="text-[13px] text-ink-soft">Not applied</span>
+                      ) : (
                         <div className="flex flex-col gap-1">
-                          {/* Source: Careers Portal or Recruiter: [name] */}
-                          <span className="text-sm text-gray-500">
-                            {candidate.addedBy
-                              ? `Added by ${candidate.addedBy.fullName}`
-                              : "Careers site"}
-                          </span>
-                          {/* Registration status: based on accountId */}
-                          {candidate.accountId ? (
-                            <span className="inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[10px] font-medium bg-green-100 text-green-700">
-                              Registered
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-700">
-                              Unregistered
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="hidden px-4 py-4 xl:table-cell">
-                        <div className="flex items-center gap-1 flex-wrap">
-                          {candidate.tags.slice(0, 2).map((tag) => (
-                            <span
-                              key={tag.id}
-                              className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium text-white"
-                              style={{ backgroundColor: tag.color }}
-                            >
-                              {tag.name}
+                          {candidate.applications.slice(0, 2).map((app) => (
+                            <span key={app.id} className="flex items-center gap-2">
+                              <Link href={`/dashboard/jobs/${app.job.id}`} className="truncate text-[13.5px] text-ink hover:underline">
+                                {app.job.title}
+                              </Link>
+                              <StagePill status={app.status} />
                             </span>
                           ))}
-                          {candidate.tags.length > 2 && (
-                            <span className="text-xs text-gray-500">
-                              +{candidate.tags.length - 2}
-                            </span>
+                          {candidate.applications.length > 2 && (
+                            <span className="text-[12px] text-ink-muted">+{candidate.applications.length - 2} more</span>
                           )}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
+                      )}
+                    </td>
+                    <td className="px-3 py-3.5">
+                      {candidate.communities.length === 0 ? (
+                        <span className="text-[13px] text-ink-soft">None</span>
+                      ) : (
+                        <span className="flex flex-wrap gap-1">
+                          {candidate.communities.map((c) => (
+                            <span key={c.id} className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink">
+                              {c.name}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-[13.5px] text-ink-muted">
+                      {new Date(candidate.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+      )}
 
-        {/* Pagination Controls */}
-        {pagination && pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
-            <div className="text-sm text-gray-500">
-              Showing {((pagination.page - 1) * pagination.limit) + 1} to{" "}
-              {Math.min(pagination.page * pagination.limit, pagination.total)} of{" "}
-              {pagination.total} candidates
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={!pagination.hasPrev}
-                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Previous
-              </button>
-              <span className="text-sm text-gray-500">
-                Page {pagination.page} of {pagination.totalPages}
-              </span>
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
-                disabled={!pagination.hasNext}
-                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Next
-              </button>
-            </div>
+      {/* Pagination */}
+      {pagination && pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between text-[13.5px] text-ink-muted">
+          <span>
+            {matchingCount} {matchingCount === 1 ? "candidate" : "candidates"}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!pagination.hasPrev}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
+            >
+              Previous
+            </button>
+            Page {pagination.page} of {pagination.totalPages}
+            <button
+              type="button"
+              disabled={!pagination.hasNext}
+              onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
+            >
+              Next
+            </button>
           </div>
-        )}
-      </main>
+        </div>
+      )}
 
-      {/* Add Candidate Modal */}
-      <AddCandidateModal
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        onSuccess={handleCandidateCreated}
-      />
+      {/* Bulk action bar */}
+      {selectedCandidates.length > 0 && (
+        <div className="fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+          <div className="flex items-center gap-2 rounded-2xl bg-ink py-2 pl-5 pr-2 text-white shadow-modal">
+            <span className="mr-2 text-[14px] font-medium">{selectedCandidates.length} selected</span>
+            <div className="relative">
+              <button
+                type="button"
+                disabled={addingToPool || selectedRealIds.length === 0}
+                onClick={() => setPoolMenuOpen((o) => !o)}
+                aria-haspopup="menu"
+                aria-expanded={poolMenuOpen}
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-white px-3.5 text-[14px] font-semibold text-ink hover:bg-white/90 disabled:opacity-60"
+              >
+                {addingToPool ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />}
+                Add to talent pool
+              </button>
+              {poolMenuOpen && (
+                <div role="menu" className="absolute bottom-full left-0 mb-2 w-60 rounded-xl border border-line bg-white p-1 text-ink shadow-card">
+                  {communities.length === 0 ? (
+                    <Link href="/dashboard/communities" className="block rounded-lg px-3 py-2 text-[14px] hover:bg-surface">
+                      Create a talent pool first
+                    </Link>
+                  ) : (
+                    communities.map((c) => (
+                      <button
+                        key={c.id}
+                        role="menuitem"
+                        type="button"
+                        onClick={() => addSelectedToPool(c)}
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[14px] hover:bg-surface"
+                      >
+                        {c.name}
+                        <span className="font-mono text-[12px] text-ink-muted">{c.memberCount}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleExportSelected}
+              className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[14px] font-medium text-white hover:bg-white/10"
+            >
+              <Download className="h-4 w-4" /> Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedCandidates([])}
+              aria-label="Clear selection"
+              className="grid h-9 w-9 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <AddCandidateModal isOpen={showAddModal} onClose={() => setShowAddModal(false)} onSuccess={handleCandidateCreated} />
     </div>
   );
 }
