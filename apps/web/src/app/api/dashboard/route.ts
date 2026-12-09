@@ -401,7 +401,7 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       type: "interview",
       count: interviewsToday,
       label: interviewsToday === 1 ? "interview today" : "interviews today",
-      href: "/dashboard/interviews",
+      href: "/dashboard/candidates?stage=INTERVIEW",
       priority: "high",
     });
   }
@@ -414,7 +414,7 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
         type: "approval",
         count: pendingJobApprovals,
         label: pendingJobApprovals === 1 ? "job awaiting approval" : "jobs awaiting approval",
-        href: "/dashboard/admin/approvals",
+        href: "/dashboard/jobs/approvals",
         priority: "high",
       });
     }
