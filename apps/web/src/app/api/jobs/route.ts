@@ -166,9 +166,17 @@ export async function GET(request: Request) {
 
     const { total, data: jobs } = jobsWithPipeline as { total: number; data: any[] };
 
+    // Jobs per status for the list's tabs (ignores the status filter itself)
+    const statusRows = await prisma.job.groupBy({
+      by: ["status"],
+      where: { ...whereClause, status: undefined },
+      _count: true,
+    });
+    const statusCounts = Object.fromEntries(statusRows.map((row) => [row.status, row._count]));
+
     // Return paginated response
     const response = createPaginatedResponse(jobs, total, paginationParams);
-    return NextResponse.json({ success: true, ...response });
+    return NextResponse.json({ success: true, ...response, statusCounts });
   } catch (error) {
     console.error("Error fetching jobs:", error);
     return NextResponse.json(

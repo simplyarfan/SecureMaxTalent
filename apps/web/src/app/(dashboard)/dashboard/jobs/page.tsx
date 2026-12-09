@@ -1,945 +1,443 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
 import useSWR, { useSWRConfig } from "swr";
-import {
-  Search,
-  ChevronDown,
-  X,
-  ExternalLink,
-  Briefcase,
-  Plus,
-  Share2,
-  Check,
-  FileText,
-  Trash2,
-  Pencil,
-  Loader2,
-  Clock,
-  AlertCircle,
-  ArrowUpDown,
-} from "lucide-react";
+import { Search, Plus, Link2, Check, Pencil, Trash2, Loader2, ExternalLink, ArrowRight } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { JobRowSkeleton } from "@/components/ui/Skeleton";
 import SuccessModal from "@/components/modals/SuccessModal";
+import { PipelineBar, PipelineLegend, type PipelineCounts } from "@/components/ui/PipelineBar";
 import { useUser } from "@/contexts/UserContext";
 
-// Static filter options (status and jobStatus are fixed)
-const staticFilterOptions = {
-  status: ["Active", "Draft", "Closed", "On Hold"],
-  jobStatus: ["Public", "Private", "Internal"],
-};
-
-// Map display values to API values
-const statusDisplayToValue: Record<string, string> = {
-  "Active": "ACTIVE",
-  "Draft": "DRAFT",
-  "Closed": "CLOSED",
-  "On Hold": "ON_HOLD",
-};
-
-// Pipeline columns
-const pipelineColumns = [
-  { key: "new", label: "New" },
-  { key: "screening", label: "Screening" },
-  { key: "interview", label: "Interview" },
-  { key: "offer", label: "Offered" },
-  { key: "hired", label: "Hired" },
-  { key: "rejected", label: "Rejected" },
-];
-
-// Job type from API
 interface Job {
   id: string;
   title: string;
-  description: string | null;
   location: string | null;
-  employmentType: string;
-  salaryMin: number | null;
-  salaryMax: number | null;
-  salaryCurrency: string | null;
-  requirements: string[];
-  benefits: string[];
   department: string | null;
-  status: string;
+  employmentType: string;
+  status: "DRAFT" | "ACTIVE" | "PAUSED" | "ARCHIVED";
   visibility: string;
   createdAt: string;
   publishedAt: string | null;
-  createdBy: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  } | null;
-  approvedBy: {
-    id: string;
-    fullName: string;
-  } | null;
-  pipeline: {
-    new: number;
-    screening: number;
-    interview: number;
-    offer: number;
-    hired: number;
-    rejected: number;
-  };
+  createdBy: { id: string; fullName: string } | null;
+  pipeline: PipelineCounts & { rejected: number };
   totalApplications: number;
-}
-
-type FilterKey = "status" | "department" | "location" | "jobStatus";
-
-interface PaginationInfo {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-  hasNext: boolean;
-  hasPrev: boolean;
 }
 
 interface JobsResponse {
   success: boolean;
   data: Job[];
-  pagination?: PaginationInfo;
-}
-
-interface ApprovalData {
-  id: string;
-  status: string;
-  job: {
-    id: string;
-    title: string;
-  };
+  pagination?: { page: number; totalPages: number; total: number; hasNext: boolean; hasPrev: boolean };
+  statusCounts?: Partial<Record<Job["status"], number>>;
 }
 
 interface ApprovalsResponse {
   success: boolean;
-  data: ApprovalData[];
+  data: Array<{ id: string; status: string; job: { id: string } }>;
 }
 
-const JOB_SORT_OPTIONS = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "title", label: "Title A to Z" },
-  { value: "applicants", label: "Most applicants" },
+// Tabs map to the real job statuses
+const TABS = [
+  { key: "ACTIVE", label: "Open" },
+  { key: "PAUSED", label: "On hold" },
+  { key: "DRAFT", label: "Drafts" },
+  { key: "ARCHIVED", label: "Closed" },
+  { key: "ALL", label: "All" },
 ] as const;
-type JobSort = (typeof JOB_SORT_OPTIONS)[number]["value"];
-const SEARCH_DEBOUNCE_MS = 300;
+type TabKey = (typeof TABS)[number]["key"];
 
-export default function JobsClient() {
-  const router = useRouter();
+const PAGE_LIMIT = 20;
+const SEARCH_DEBOUNCE_MS = 300;
+const COPIED_RESET_MS = 2000;
+
+const STATUS_LABEL: Record<Job["status"], string> = {
+  ACTIVE: "Open",
+  PAUSED: "On hold",
+  DRAFT: "Draft",
+  ARCHIVED: "Closed",
+};
+
+const careersBaseUrl = process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
+
+function formatDate(value: string | null): string {
+  if (!value) return "Not posted";
+  return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export default function JobsPage() {
   const { mutate } = useSWRConfig();
-  const { user, canApproveJobs } = useUser();
+  const { isHiringManager, canApproveJobs } = useUser();
+  const [tab, setTab] = useState<TabKey>("ACTIVE");
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [sortBy, setSortBy] = useState<JobSort>("newest");
-  const [activeFilters, setActiveFilters] = useState<Record<FilterKey, string[]>>({
-    status: [],
-    department: [],
-    location: [],
-    jobStatus: [],
-  });
+  const [department, setDepartment] = useState("");
+  const [page, setPage] = useState(1);
   const [copiedJobId, setCopiedJobId] = useState<string | null>(null);
-  const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const PAGE_LIMIT = 20;
+  const [deleteTarget, setDeleteTarget] = useState<Job | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [notice, setNotice] = useState<{ title: string; message: string; type: "success" | "error" } | null>(null);
 
-  // Wait for typing to pause before asking the server
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // A new search, filter or sort starts again from page 1
-  const filtersKey = JSON.stringify(activeFilters);
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [debouncedSearch, filtersKey, sortBy]);
+  // Any new filter starts again at page 1
+  useEffect(() => setPage(1), [tab, debouncedSearch, department]);
 
-  // Delete confirmation modal state
-  const [deleteModalState, setDeleteModalState] = useState<{
-    isOpen: boolean;
-    jobId: string | null;
-    jobTitle: string;
-  }>({ isOpen: false, jobId: null, jobTitle: "" });
-  const [isDeleting, setIsDeleting] = useState(false);
+  const jobsUrl = useMemo(() => {
+    const params = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
+    if (tab !== "ALL") params.set("status", tab);
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (department) params.set("department", department);
+    return `/api/jobs?${params}`;
+  }, [page, tab, debouncedSearch, department]);
 
-  // Modal state
-  const [modalState, setModalState] = useState<{
-    isOpen: boolean;
-    title: string;
-    message: string;
-    type: "success" | "error" | "info";
-  }>({ isOpen: false, title: "", message: "", type: "success" });
-
-  // Build URL with query params
-  const buildJobsUrl = () => {
-    const params = new URLSearchParams();
-    params.set("page", String(currentPage));
-    params.set("limit", String(PAGE_LIMIT));
-    if (debouncedSearch) params.append("search", debouncedSearch);
-    if (sortBy !== "newest") params.append("sort", sortBy);
-    if (activeFilters.status.length === 1) {
-      const apiValue = statusDisplayToValue[activeFilters.status[0]] || activeFilters.status[0];
-      params.append("status", apiValue);
-    }
-    if (activeFilters.department.length === 1) params.append("department", activeFilters.department[0]);
-    return `/api/jobs?${params.toString()}`;
-  };
-
-  // SWR for instant data fetching with caching
-  const { data: jobsData } = useSWR<JobsResponse>(buildJobsUrl(), {
-    refreshInterval: 30000, // Refresh every 30 seconds
-    dedupingInterval: 2000,
-    keepPreviousData: true, // keep rows on screen while a new search loads
-  });
-
-  // Fetch pending approvals count
-  const { data: approvalsData } = useSWR<ApprovalsResponse>("/api/jobs/approvals", {
-    refreshInterval: 30000,
-  });
+  const { data: jobsData } = useSWR<JobsResponse>(jobsUrl, { refreshInterval: 30000, keepPreviousData: true });
+  const { data: approvalsData } = useSWR<ApprovalsResponse>(canApproveJobs ? "/api/jobs/approvals" : null, { refreshInterval: 30000 });
 
   const jobs = useMemo(() => (jobsData?.success ? jobsData.data : []), [jobsData]);
-  const jobsPagination = jobsData?.pagination;
-  const pendingApprovalsCount = approvalsData?.success ? approvalsData.data.length : 0;
+  const counts = jobsData?.statusCounts ?? {};
+  const totalAll = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
 
-  // Get job IDs that have changes requested (MORE_INFO_REQUESTED status)
-  const jobsWithChangesRequested = useMemo(() => {
-    if (!approvalsData?.success) return new Set<string>();
-    return new Set(
-      approvalsData.data
-        .filter((approval) => approval.status === "MORE_INFO_REQUESTED")
-        .map((approval) => approval.job.id)
-    );
-  }, [approvalsData]);
+  const awaitingApproval = useMemo(
+    () =>
+      new Set(
+        (approvalsData?.data ?? [])
+          .filter((a) => a.status === "PENDING" || a.status === "REVISION_SUBMITTED")
+          .map((a) => a.job.id)
+      ),
+    [approvalsData]
+  );
+  const pendingApprovals = awaitingApproval.size;
 
-  // Get job IDs that are awaiting approval (PENDING or REVISION_SUBMITTED - cannot be edited)
-  const jobsAwaitingApproval = useMemo(() => {
-    if (!approvalsData?.success) return new Set<string>();
-    return new Set(
-      approvalsData.data
-        .filter((approval) => approval.status === "PENDING" || approval.status === "REVISION_SUBMITTED")
-        .map((approval) => approval.job.id)
-    );
-  }, [approvalsData]);
-
-  // Filter draft jobs - user-specific drafts that are not in approval workflow
-  // Only show drafts that belong to current user and can be edited
-  const draftJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      if (job.status !== "DRAFT") return false;
-      // Must belong to current user
-      if (job.createdBy?.id !== user?.id) return false;
-      // Exclude jobs that are awaiting approval - they appear in the main list
-      if (jobsAwaitingApproval.has(job.id)) return false;
-      return true;
+  // Departments seen so far, for the filter
+  const [departments, setDepartments] = useState<string[]>([]);
+  useEffect(() => {
+    const seen = jobs.map((j) => j.department).filter((d): d is string => !!d);
+    setDepartments((prev) => {
+      const merged = Array.from(new Set([...prev, ...seen])).sort();
+      return merged.length === prev.length ? prev : merged;
     });
-  }, [jobs, user?.id, jobsAwaitingApproval]);
-
-  // Show modal helper
-  const showModal = (title: string, message: string, type: "success" | "error" | "info" = "success") => {
-    setModalState({ isOpen: true, title, message, type });
-  };
-
-  // Derive dynamic filter options from jobs data
-  const filterOptions = useMemo(() => {
-    const locations = [...new Set(jobs.map(j => j.location).filter(Boolean))] as string[];
-    const departments = [...new Set(jobs.map(j => j.department).filter(Boolean))] as string[];
-
-    return {
-      status: staticFilterOptions.status,
-      department: departments.sort(),
-      location: locations.sort(),
-      jobStatus: staticFilterOptions.jobStatus,
-    };
   }, [jobs]);
 
-  // Single-select filter - selecting a value replaces previous selection
-  const selectFilter = (key: FilterKey, value: string) => {
-    setActiveFilters((prev) => {
-      // If already selected, deselect it
-      if (prev[key].includes(value)) {
-        return { ...prev, [key]: [] };
-      }
-      // Otherwise, select this value (replacing any previous)
-      return { ...prev, [key]: [value] };
-    });
-    // Auto-close dropdown after selection
-    setOpenFilter(null);
-  };
-
-  const clearFilter = (key: FilterKey, value: string) => {
-    setActiveFilters((prev) => ({
-      ...prev,
-      [key]: prev[key].filter((v) => v !== value),
-    }));
-  };
-
-  const clearAllFilters = () => {
-    setActiveFilters({
-      status: [],
-      department: [],
-      location: [],
-      jobStatus: [],
-    });
-  };
-
-  const hasActiveFilters = Object.values(activeFilters).some((arr) => arr.length > 0);
-
-  // Client-side filtering for all filters
-  const filteredJobs = jobs.filter((job) => {
-    // Exclude DRAFT jobs from the main table - they go to the dedicated drafts page
-    // Exception: Show DRAFT jobs that are in approval process (awaiting approval)
-    if (job.status === "DRAFT" && !jobsAwaitingApproval.has(job.id)) {
-      return false;
-    }
-
-    // Status filter - need to convert display value to API value
-    if (activeFilters.status.length > 0) {
-      const selectedStatusValue = statusDisplayToValue[activeFilters.status[0]] || activeFilters.status[0];
-      if (job.status !== selectedStatusValue) {
-        return false;
-      }
-    }
-    // Department filter
-    if (activeFilters.department.length > 0) {
-      if (job.department !== activeFilters.department[0]) {
-        return false;
-      }
-    }
-    // Location filter
-    if (activeFilters.location.length > 0) {
-      if (job.location !== activeFilters.location[0]) {
-        return false;
-      }
-    }
-    // Job Status (visibility) filter
-    if (activeFilters.jobStatus.length > 0) {
-      const visibilityMap: Record<string, string> = {
-        "Public": "PUBLIC",
-        "Private": "PRIVATE",
-        "Internal": "INTERNAL",
-      };
-      const selectedVisibility = visibilityMap[activeFilters.jobStatus[0]] || activeFilters.jobStatus[0];
-      if (job.visibility !== selectedVisibility) {
-        return false;
-      }
-    }
-    return true;
-  });
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "ACTIVE":
-        return "text-emerald-700";
-      case "DRAFT":
-        return "text-gray-500";
-      case "CLOSED":
-      case "ARCHIVED":
-        return "text-primary-600";
-      case "ON_HOLD":
-      case "PAUSED":
-        return "text-amber-500";
-      default:
-        return "text-gray-500";
-    }
-  };
-
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return "-";
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  const formatStatus = (status: string) => {
-    // Map internal status values to display names
-    switch (status) {
-      case "ACTIVE":
-        return "Active";
-      case "DRAFT":
-        return "Draft";
-      case "ARCHIVED":
-        return "Closed";
-      case "PAUSED":
-        return "Paused";
-      case "ON_HOLD":
-        return "Paused";
-      default:
-        return status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
-    }
-  };
-
-  const getVisibilityStyle = (visibility: string) => {
-    switch (visibility) {
-      case "PUBLIC":
-        return { bg: "bg-emerald-50", text: "text-emerald-700", label: "Public" };
-      case "PRIVATE":
-        return { bg: "bg-gray-100", text: "text-gray-500", label: "Private" };
-      case "INTERNAL":
-        return { bg: "bg-amber-100", text: "text-amber-800", label: "Internal" };
-      default:
-        return { bg: "bg-gray-100", text: "text-gray-500", label: visibility };
-    }
-  };
-
-  // Careers app URL for job pages
-  const careersBaseUrl = process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
-
-  const handleShareJob = async (jobId: string) => {
-    const url = `${careersBaseUrl}/jobs/${jobId}`;
+  const copyLink = async (jobId: string) => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${careersBaseUrl}/jobs/${jobId}`);
       setCopiedJobId(jobId);
-      setTimeout(() => setCopiedJobId(null), 2000);
-    } catch (err) {
-      console.error("Failed to copy:", err);
+      setTimeout(() => setCopiedJobId(null), COPIED_RESET_MS);
+    } catch {
+      setNotice({ title: "Couldn't copy", message: "Copy the link from the job page instead.", type: "error" });
     }
   };
 
-  // Check if a job can be deleted
-  // Can delete: DRAFT or jobs in approval stages
-  // Cannot delete: ACTIVE, PAUSED, ARCHIVED (need to keep track of applicants)
-  const canDeleteJob = (job: Job) => {
-    const isAwaitingApproval = jobsAwaitingApproval.has(job.id);
-    const hasChangesRequested = jobsWithChangesRequested.has(job.id);
-    return (
-      job.status === "DRAFT" ||
-      isAwaitingApproval ||
-      hasChangesRequested
-    );
-  };
-
-  // Open delete confirmation modal
-  const openDeleteModal = (job: Job) => {
-    setDeleteModalState({
-      isOpen: true,
-      jobId: job.id,
-      jobTitle: job.title,
-    });
-  };
-
-  // Close delete confirmation modal
-  const closeDeleteModal = () => {
-    setDeleteModalState({ isOpen: false, jobId: null, jobTitle: "" });
-  };
-
-  // Handle actual job deletion
-  const handleDeleteJob = async () => {
-    if (!deleteModalState.jobId) return;
-
+  const deleteJob = async () => {
+    if (!deleteTarget) return;
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/jobs/${deleteModalState.jobId}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(`/api/jobs/${deleteTarget.id}`, { method: "DELETE" });
       const data = await res.json();
-
-      if (data.success) {
-        // Close modal and show success
-        closeDeleteModal();
-        setModalState({
-          isOpen: true,
-          title: "Job Deleted",
-          message: data.message || "Job has been deleted successfully.",
-          type: "success",
-        });
-        // Refresh jobs list
-        mutate(buildJobsUrl());
-        mutate("/api/jobs/approvals");
-      } else {
-        setModalState({
-          isOpen: true,
-          title: "Delete Failed",
-          message: data.error || "Failed to delete the job.",
-          type: "error",
-        });
-      }
-    } catch (error) {
-      console.error("Error deleting job:", error);
-      setModalState({
-        isOpen: true,
-        title: "Error",
-        message: "An unexpected error occurred while deleting the job.",
-        type: "error",
-      });
+      setNotice(
+        data.success
+          ? { title: "Job deleted", message: `"${deleteTarget.title}" was deleted.`, type: "success" }
+          : { title: "Couldn't delete", message: data.error || "Please try again.", type: "error" }
+      );
+      mutate(jobsUrl);
+      mutate("/api/jobs/approvals");
+    } catch {
+      setNotice({ title: "Couldn't delete", message: "Please check your connection and try again.", type: "error" });
     } finally {
       setIsDeleting(false);
-      closeDeleteModal();
+      setDeleteTarget(null);
     }
   };
 
-  return (
-    <div className="min-h-[calc(100vh-56px)] bg-white p-4 sm:p-6">
-      {/* Header with Search and Create Button */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-full flex-1 sm:w-auto sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search jobs by title or description"
-            aria-label="Search jobs"
-            className="w-full h-10 pl-10 pr-3 rounded-md border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
-          />
-        </div>
-        <label className="flex items-center gap-2 text-sm text-gray-500">
-          <ArrowUpDown className="w-4 h-4" aria-hidden="true" />
-          <span className="sr-only">Sort jobs</span>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as JobSort)}
-            className="h-10 rounded-md border border-gray-200 bg-white pl-3 pr-8 text-sm text-gray-700 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-          >
-            {JOB_SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <Link
-            href="/dashboard/jobs/approvals"
-            className={clsx(
-              "whitespace-nowrap px-3 py-2 sm:px-4 border rounded-lg text-sm font-medium transition-colors flex items-center gap-2",
-              pendingApprovalsCount > 0
-                ? "border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                : "border-gray-200 text-gray-700 hover:bg-gray-100"
-            )}
-          >
-            <Clock className="w-4 h-4" />
-            Pending Approvals
-            {pendingApprovalsCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 text-xs bg-amber-500 text-white rounded-full">
-                {pendingApprovalsCount}
-              </span>
-            )}
-          </Link>
-          <Link
-            href="/dashboard/jobs/drafts"
-            className="whitespace-nowrap px-3 py-2 sm:px-4 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
-          >
-            <FileText className="w-4 h-4" />
-            Job Drafts
-            {draftJobs.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 text-xs bg-amber-100 text-amber-800 rounded-full">
-                {draftJobs.length}
-              </span>
-            )}
-          </Link>
-          <Link
-            href="/dashboard/jobs/new"
-            className="whitespace-nowrap px-3 py-2 sm:px-4 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Create Job
-          </Link>
-        </div>
-      </div>
+  const tabCount = (key: TabKey) => (key === "ALL" ? totalAll : counts[key] ?? 0);
 
-      {/* Filter Chips */}
-      <div className="flex items-center gap-2 mb-6 flex-wrap">
-        {(Object.keys(filterOptions) as FilterKey[]).map((key) => (
-          <div key={key} className="relative">
+  return (
+    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
+      {/* Title */}
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">Jobs</h1>
+          <p className="text-[15px] text-ink-muted">Every role and where its candidates are.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(canApproveJobs || pendingApprovals > 0) && (
+            <Link
+              href="/dashboard/jobs/approvals"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[14px] font-medium text-ink hover:bg-surface"
+            >
+              Approvals
+              {pendingApprovals > 0 && (
+                <span className="rounded-full bg-primary px-1.5 text-[12px] font-semibold text-white">{pendingApprovals}</span>
+              )}
+            </Link>
+          )}
+          {!isHiringManager && (
+            <Link
+              href="/dashboard/jobs/new"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover"
+            >
+              <Plus className="h-4 w-4" /> Post a job
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* Tabs and filters */}
+      <section className="flex flex-wrap items-center justify-between gap-3 border-b border-line">
+        <div role="tablist" aria-label="Job status" className="-mb-px flex gap-1 overflow-x-auto">
+          {TABS.map((t) => (
             <button
-              onClick={() => setOpenFilter(openFilter === key ? null : key)}
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
               className={clsx(
-                "flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-full transition-colors",
-                activeFilters[key].length > 0
-                  ? "bg-blue-100 border-blue-500 text-blue-800"
-                  : "border-gray-200 text-gray-500 hover:bg-gray-100"
+                "flex h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-[14px] font-medium transition-colors",
+                tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
               )}
             >
-              {activeFilters[key].length > 0 ? (
-                <>
-                  {activeFilters[key][0]}
-                  <X
-                    className="w-3.5 h-3.5 cursor-pointer"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      clearFilter(key, activeFilters[key][0]);
-                    }}
-                  />
-                </>
-              ) : (
-                <>
-                  {key === "jobStatus" ? "Job Status" : key.charAt(0).toUpperCase() + key.slice(1)}
-                  <ChevronDown className="w-4 h-4" />
-                </>
-              )}
+              {t.label}
+              <span className="rounded-full bg-surface px-1.5 font-mono text-[11.5px] text-ink-muted">{tabCount(t.key)}</span>
             </button>
-
-            {/* Dropdown - Single select */}
-            {openFilter === key && (
-              <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
-                <div className="py-1">
-                  {filterOptions[key].map((option) => {
-                    const isSelected = activeFilters[key].includes(option);
-                    return (
-                      <button
-                        key={option}
-                        onClick={() => selectFilter(key, option)}
-                        className={clsx(
-                          "w-full text-left px-3 py-2 text-sm transition-colors",
-                          isSelected
-                            ? "bg-blue-100 text-blue-800 font-medium"
-                            : "text-gray-800 hover:bg-gray-100"
-                        )}
-                      >
-                        {option}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+          ))}
+        </div>
+        <div className="flex w-full items-center gap-2 pb-2 sm:w-auto">
+          <div className="relative flex-1 sm:w-64 sm:flex-none">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search jobs"
+              aria-label="Search jobs"
+              className="h-9 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[14px] focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
+            />
           </div>
-        ))}
-
-        {/* Clear all */}
-        {hasActiveFilters && (
-          <button
-            onClick={clearAllFilters}
-            className="px-3 py-1.5 text-sm text-blue-600 hover:underline"
-          >
-            Clear all
-          </button>
-        )}
-      </div>
-
-      {/* Jobs Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-gray-200 bg-white">
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                Jobs ({filteredJobs.length})
-              </th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                Created By
-              </th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                Approved By
-              </th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                Department
-              </th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                Visibility
-              </th>
-              {pipelineColumns.map((col) => (
-                <th key={col.key} className="text-center px-3 py-3 text-xs font-medium text-gray-500">
-                  {col.label}
-                </th>
+          {departments.length > 0 && (
+            <select
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              aria-label="Department"
+              className="h-9 rounded-lg border border-line bg-white pl-3 pr-8 text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
+            >
+              <option value="">All departments</option>
+              {departments.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
               ))}
-              <th className="w-10 px-2 py-3"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {!jobsData ? (
-              // Skeleton loading state
-              <>
-                <JobRowSkeleton />
-                <JobRowSkeleton />
-                <JobRowSkeleton />
-                <JobRowSkeleton />
-              </>
-            ) : filteredJobs.length === 0 ? (
-              <tr>
-                <td colSpan={11}>
-                  <EmptyState
-                    icon={Briefcase}
-                    title="No jobs found"
-                    description={hasActiveFilters || debouncedSearch
-                      ? "No jobs match your search or filters. Try something broader."
-                      : "Get started by creating your first job posting to attract candidates."
-                    }
-                    actionLabel={hasActiveFilters || debouncedSearch ? "Clear search and filters" : "Create job"}
-                    onAction={
-                      hasActiveFilters || debouncedSearch
-                        ? () => {
-                            clearAllFilters();
-                            setSearchQuery("");
-                          }
-                        : () => router.push("/dashboard/jobs/new")
-                    }
-                    actionIcon={hasActiveFilters || debouncedSearch ? undefined : Plus}
-                  />
-                </td>
+            </select>
+          )}
+        </div>
+      </section>
+
+      {/* Table */}
+      {!jobsData ? (
+        <div className="overflow-hidden rounded-2xl border border-line bg-white">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[76px] animate-pulse border-b border-line last:border-0" />
+          ))}
+        </div>
+      ) : jobs.length === 0 ? (
+        <div className="rounded-2xl border border-line bg-white">
+          <EmptyState
+            icon={Search}
+            title={debouncedSearch || department ? "No jobs match" : tab === "ACTIVE" ? "No open jobs" : "Nothing here yet"}
+            description={
+              debouncedSearch || department
+                ? "Try a different search or department."
+                : tab === "ACTIVE" && !isHiringManager
+                  ? "Post a job to start receiving applications."
+                  : "Jobs with this status will show up here."
+            }
+          />
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+          <table className="w-full min-w-[900px] text-left">
+            <thead>
+              <tr className="border-b border-line text-[12.5px] text-ink-muted">
+                <th scope="col" className="px-6 py-3 font-medium">Role</th>
+                <th scope="col" className="w-[30%] px-4 py-3 font-medium">Pipeline</th>
+                <th scope="col" className="px-4 py-3 font-medium">Owner</th>
+                <th scope="col" className="px-4 py-3 font-medium">Posted</th>
+                <th scope="col" className="px-6 py-3 text-right font-medium"><span className="sr-only">Actions</span></th>
               </tr>
-            ) : (
-            filteredJobs.map((job) => {
-              const isDraft = job.status === "DRAFT";
-              const hasChangesRequested = jobsWithChangesRequested.has(job.id);
-              const isAwaitingApproval = jobsAwaitingApproval.has(job.id);
-              // If awaiting approval, link to view page not edit. If draft with changes requested, go to edit
-              const jobUrl = isDraft && !isAwaitingApproval ? `/dashboard/jobs/${job.id}/edit` : `/dashboard/jobs/${job.id}`;
-
-              return (
-              <tr
-                key={job.id}
-                className="border-b border-gray-200 hover:bg-gray-50"
-              >
-                {/* Job Info */}
-                <td className="px-4 py-4">
-                  <Link href={jobUrl} className="block">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium text-gray-800 hover:text-primary">
-                        {job.title}
-                      </p>
-                      {isAwaitingApproval && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
-                          <Clock className="w-3 h-3" />
-                          Awaiting Approval
+            </thead>
+            <tbody>
+              {jobs.map((job) => {
+                const active = job.pipeline.new + job.pipeline.screening + job.pipeline.interview + job.pipeline.offer;
+                const meta = [job.department, job.location, tab === "ALL" || job.status !== tab ? STATUS_LABEL[job.status] : null]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <tr key={job.id} className="border-b border-line last:border-0 hover:bg-surface/50">
+                    <th scope="row" className="px-6 py-4 align-middle font-normal">
+                      <div className="flex flex-col gap-0.5">
+                        <Link href={`/dashboard/jobs/${job.id}`} className="text-[15px] font-medium text-ink hover:underline">
+                          {job.title}
+                        </Link>
+                        <span className="text-[13px] text-ink-muted">
+                          {meta}
+                          {awaitingApproval.has(job.id) && (
+                            <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-medium text-amber-700">
+                              Waiting for approval
+                            </span>
+                          )}
                         </span>
-                      )}
-                      {hasChangesRequested && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded-full">
-                          <AlertCircle className="w-3 h-3" />
-                          Changes Requested
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-500 mt-0.5">{job.location || "Remote"}</p>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <span className={clsx("flex items-center gap-1 text-xs", getStatusColor(job.status))}>
-                        <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
-                        {formatStatus(job.status)}
-                      </span>
-                      <span className="text-xs text-gray-400">•</span>
-                      <span className="text-xs text-gray-500">{job.department || "General"}</span>
-                      <span className="text-xs text-gray-400">•</span>
-                      <span className="text-xs text-gray-500">{formatDate(job.publishedAt || job.createdAt)}</span>
-                    </div>
-                  </Link>
-                </td>
-
-                {/* Recruiter/Creator */}
-                <td className="px-4 py-4">
-                  <span className="text-sm text-gray-800">{job.createdBy?.fullName || "-"}</span>
-                </td>
-
-                {/* Approved By */}
-                <td className="px-4 py-4">
-                  <span className="text-sm text-gray-800">
-                    {job.approvedBy?.fullName || "-"}
-                  </span>
-                </td>
-
-                {/* Department */}
-                <td className="px-4 py-4">
-                  <div className="text-sm text-gray-800">
-                    {job.department || <span className="text-gray-400">-</span>}
-                  </div>
-                </td>
-
-                {/* Visibility */}
-                <td className="px-4 py-4">
-                  {(() => {
-                    const style = getVisibilityStyle(job.visibility);
-                    return (
-                      <span className={clsx("px-2 py-1 text-xs font-medium rounded-full", style.bg, style.text)}>
-                        {style.label}
-                      </span>
-                    );
-                  })()}
-                </td>
-
-                {/* Pipeline Numbers */}
-                {pipelineColumns.map((col) => {
-                  const count = job.pipeline[col.key as keyof typeof job.pipeline] || 0;
-                  return (
-                    <td key={col.key} className="px-3 py-4 text-center">
-                      {isDraft ? (
-                        <span className="text-sm text-gray-400">-</span>
-                      ) : count > 0 ? (
-                        <button className="inline-flex items-center gap-0.5 text-sm text-gray-800 hover:text-primary">
-                          {count}
-                          <ChevronDown className="w-3 h-3 text-gray-400" />
-                        </button>
+                      </div>
+                    </th>
+                    <td className="px-4 py-4 align-middle">
+                      {active > 0 ? (
+                        <Link href={`/dashboard/jobs/${job.id}`} className="flex flex-col gap-1.5">
+                          <PipelineBar counts={job.pipeline} />
+                          <span className="flex gap-3 text-[12.5px] text-ink-muted">
+                            <span><b className="font-semibold text-ink">{job.pipeline.new}</b> new</span>
+                            <span><b className="font-semibold text-ink">{job.pipeline.screening}</b> screen</span>
+                            <span><b className="font-semibold text-ink">{job.pipeline.interview}</b> interview</span>
+                            <span><b className="font-semibold text-ink">{job.pipeline.offer}</b> offer</span>
+                          </span>
+                        </Link>
                       ) : (
-                        <span className="text-sm text-gray-400">-</span>
+                        <span className="text-[13px] text-ink-muted">
+                          {job.pipeline.hired ? `${job.pipeline.hired} hired` : "No applicants yet"}
+                        </span>
                       )}
                     </td>
-                  );
-                })}
-
-                {/* Actions */}
-                <td className="px-2 py-4">
-                  <div className="flex items-center gap-1">
-                    {isDraft && !isAwaitingApproval ? (
-                      <Link
-                        href={`/dashboard/jobs/${job.id}/edit`}
-                        className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-500"
-                        title="Edit draft"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </Link>
-                    ) : isAwaitingApproval ? (
-                      <Link
-                        href={`/dashboard/jobs/${job.id}`}
-                        className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-500"
-                        title="View (Awaiting approval)"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </Link>
-                    ) : (
-                      <>
-                        {job.visibility === "PUBLIC" && (
-                          <a
-                            href={`${careersBaseUrl}/jobs/${job.id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-500"
-                            title="View on careers page"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
+                    <td className="whitespace-nowrap px-4 py-4 align-middle text-[14px] text-ink">{job.createdBy?.fullName ?? "Unknown"}</td>
+                    <td className="whitespace-nowrap px-4 py-4 align-middle text-[14px] text-ink-muted">
+                      {formatDate(job.publishedAt)}
+                    </td>
+                    <td className="px-6 py-4 align-middle">
+                      <div className="flex items-center justify-end gap-1">
+                        {job.status === "ACTIVE" && job.visibility === "PUBLIC" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => copyLink(job.id)}
+                              title="Copy careers link"
+                              aria-label={`Copy careers link for ${job.title}`}
+                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                            >
+                              {copiedJobId === job.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />}
+                            </button>
+                            <a
+                              href={`${careersBaseUrl}/jobs/${job.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="View on careers site"
+                              aria-label={`View ${job.title} on the careers site`}
+                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                            </a>
+                          </>
                         )}
-                        <button
-                          onClick={() => handleShareJob(job.id)}
-                          className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-500"
-                          title="Copy job link"
+                        {job.status === "DRAFT" && !awaitingApproval.has(job.id) && !isHiringManager && (
+                          <>
+                            <Link
+                              href={`/dashboard/jobs/${job.id}/edit`}
+                              title="Edit draft"
+                              aria-label={`Edit ${job.title}`}
+                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(job)}
+                              title="Delete draft"
+                              aria-label={`Delete ${job.title}`}
+                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-red-50 hover:text-primary-700"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
+                        <Link
+                          href={`/dashboard/jobs/${job.id}`}
+                          className="ml-1 inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-[13.5px] font-medium text-ink hover:bg-surface"
                         >
-                          {copiedJobId === job.id ? (
-                            <Check className="w-4 h-4 text-green-500" />
-                          ) : (
-                            <Share2 className="w-4 h-4" />
-                          )}
-                        </button>
-                      </>
-                    )}
-                    {/* Delete button - only for hiring managers on deletable jobs */}
-                    {canApproveJobs && canDeleteJob(job) && (
-                      <button
-                        onClick={() => openDeleteModal(job)}
-                        className="p-1.5 hover:bg-primary-100 rounded text-gray-400 hover:text-primary-600"
-                        title="Delete job"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-              );
-            })
-            )}
-          </tbody>
-        </table>
-      </div>
+                          Open board <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-      {/* Pagination Controls */}
-      {jobsPagination && jobsPagination.totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
-          <div className="text-sm text-gray-500">
-            Showing {((jobsPagination.page - 1) * jobsPagination.limit) + 1} to{" "}
-            {Math.min(jobsPagination.page * jobsPagination.limit, jobsPagination.total)} of{" "}
-            {jobsPagination.total} jobs
-          </div>
-          <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PipelineLegend />
+        {jobsData?.pagination && jobsData.pagination.totalPages > 1 && (
+          <div className="flex items-center gap-2 text-[13.5px] text-ink-muted">
             <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={!jobsPagination.hasPrev}
-              className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              type="button"
+              disabled={!jobsData.pagination.hasPrev}
+              onClick={() => setPage((p) => p - 1)}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
             >
               Previous
             </button>
-            <span className="text-sm text-gray-500">
-              Page {jobsPagination.page} of {jobsPagination.totalPages}
-            </span>
+            Page {jobsData.pagination.page} of {jobsData.pagination.totalPages}
             <button
-              onClick={() => setCurrentPage((p) => Math.min(jobsPagination.totalPages, p + 1))}
-              disabled={!jobsPagination.hasNext}
-              className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              type="button"
+              disabled={!jobsData.pagination.hasNext}
+              onClick={() => setPage((p) => p + 1)}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
             >
               Next
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Click outside to close filter dropdown */}
-      {openFilter && (
-        <div
-          className="fixed inset-0 z-0"
-          onClick={() => setOpenFilter(null)}
-        />
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {deleteModalState.isOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
-          <div
-            className="fixed inset-0 bg-black/50 transition-opacity"
-            onClick={closeDeleteModal}
-          />
-          <div className="flex min-h-full items-center justify-center p-4">
-            <div className="relative bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden">
-              {/* Modal Header */}
-              <div className="px-6 py-5 border-b border-gray-200">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary-100 rounded-lg">
-                    <Trash2 className="w-5 h-5 text-primary-600" />
-                  </div>
-                  <h2 className="text-lg font-semibold text-gray-800">Delete Job</h2>
-                </div>
-              </div>
-
-              {/* Modal Content */}
-              <div className="px-6 py-5">
-                <p className="text-sm text-gray-500">
-                  Are you sure you want to delete{" "}
-                  <span className="font-medium text-gray-800">&quot;{deleteModalState.jobTitle}&quot;</span>?
-                  This action cannot be undone.
-                </p>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="px-6 py-4 bg-gray-50 flex justify-end gap-3">
-                <button
-                  onClick={closeDeleteModal}
-                  disabled={isDeleting}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleDeleteJob}
-                  disabled={isDeleting}
-                  className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isDeleting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Deleting...
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 className="w-4 h-4" />
-                      Delete
-                    </>
-                  )}
-                </button>
-              </div>
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-job-title">
+          <button type="button" aria-label="Cancel" className="absolute inset-0 bg-black/40" onClick={() => setDeleteTarget(null)} />
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-modal">
+            <h2 id="delete-job-title" className="text-[18px] font-semibold text-ink">Delete this draft?</h2>
+            <p className="mt-2 text-[14.5px] text-ink-muted">
+              &quot;{deleteTarget.title}&quot; will be deleted. This can&apos;t be undone.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={isDeleting}
+                className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={deleteJob}
+                disabled={isDeleting}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+              >
+                {isDeleting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Delete
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Success/Error Modal */}
       <SuccessModal
-        isOpen={modalState.isOpen}
-        onClose={() => setModalState(prev => ({ ...prev, isOpen: false }))}
-        title={modalState.title}
-        message={modalState.message}
-        type={modalState.type}
+        isOpen={!!notice}
+        onClose={() => setNotice(null)}
+        title={notice?.title ?? ""}
+        message={notice?.message ?? ""}
+        type={notice?.type ?? "success"}
       />
     </div>
   );
