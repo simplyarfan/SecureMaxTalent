@@ -7,12 +7,15 @@ import { ArrowRight, CheckCircle2, ChevronDown, Clock, Loader2, MoreHorizontal, 
 import { getInitials } from "@/lib/shared-utils";
 import { useToast } from "@/contexts/ToastContext";
 import { RejectDialog } from "@/components/applications/RejectDialog";
+import { STAGE_TARGET_DAYS, daysBetween, daysOverTarget, stageHealth } from "@/lib/stage-targets";
 
 export interface BoardApplication {
   id: string;
   status: string;
   createdAt: string;
   updatedAt?: string;
+  /** When they entered the current stage (from the job API) */
+  stageEnteredAt?: string;
   isGuest?: boolean;
   candidate: { id: string; fullName: string; email: string; currentTitle?: string; currentCompany?: string };
   aiMatchScore?: { overallScore: number; overallLabel: string } | null;
@@ -36,8 +39,6 @@ const CLOSED_LABELS: Record<string, string> = {
   HIRED_ELSEWHERE: "Hired for another job",
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const STALE_DAYS = 5;
 const STRONG_MATCH = 70;
 const MENU_WIDTH = 220;
 const MENU_GAP = 4;
@@ -50,8 +51,16 @@ function stageAge(days: number, status: string): string {
 }
 
 function daysSince(value?: string): number {
-  if (!value) return 0;
-  return Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / DAY_MS));
+  return value ? daysBetween(value) : 0;
+}
+
+function targetNote(status: string, days: number): string | undefined {
+  const target = STAGE_TARGET_DAYS[status];
+  if (target === undefined) return undefined;
+  const over = daysOverTarget(status, days);
+  return over > 0
+    ? `${over} ${over === 1 ? "day" : "days"} past the ${target}-day target for this stage`
+    : `Target for this stage is ${target} days`;
 }
 
 function profileHref(jobId: string, app: BoardApplication): string {
@@ -117,6 +126,9 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
       .map((a) => (pending[a.id] ? { ...a, status: pending[a.id] } : a))
       .filter((a) => !q || a.candidate.fullName.toLowerCase().includes(q) || a.candidate.email.toLowerCase().includes(q));
   }, [applications, pending, query]);
+
+  const lateCount = (cards: BoardApplication[]) =>
+    cards.filter((a) => stageHealth(a.status, daysSince(a.stageEnteredAt ?? a.updatedAt ?? a.createdAt)) === "overdue").length;
 
   const byStatus = (status: string) => visible.filter((a) => a.status === status);
   const closed = visible.filter((a) => a.status in CLOSED_LABELS);
@@ -216,14 +228,24 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                   <span className={clsx("h-2 w-2 rounded-full", col.dot)} aria-hidden="true" />
                   {col.label}
                 </h2>
-                <span className="rounded-full bg-white px-2 font-mono text-[12px] text-ink-muted">{cards.length}</span>
+                <span className="flex items-center gap-1.5">
+                  {lateCount(cards) > 0 && (
+                    <span
+                      className="rounded-full bg-primary/[0.08] px-2 text-[12px] font-medium text-primary-700"
+                      title={`${lateCount(cards)} past the ${STAGE_TARGET_DAYS[col.status]}-day target`}
+                    >
+                      {lateCount(cards)} late
+                    </span>
+                  )}
+                  <span className="rounded-full bg-white px-2 font-mono text-[12px] text-ink-muted">{cards.length}</span>
+                </span>
               </div>
 
               {cards.map((app) => {
-                const days = daysSince(app.updatedAt ?? app.createdAt);
+                const days = daysSince(app.stageEnteredAt ?? app.updatedAt ?? app.createdAt);
+                const health = stageHealth(app.status, days);
                 const next = nextStage(app.status);
                 const saving = !!pending[app.id];
-                const stale = days >= STALE_DAYS && app.status !== "HIRED";
                 const subtitle = [app.candidate.currentTitle, app.candidate.currentCompany].filter(Boolean).join(" at ");
                 const score = app.aiMatchScore?.overallScore;
                 return (
@@ -269,11 +291,19 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
                       <span
-                        className={clsx("inline-flex items-center gap-1 whitespace-nowrap", stale ? "text-amber-700" : "text-ink-muted")}
-                        title={stale ? "No change for a while. Worth a look." : undefined}
+                        className={clsx(
+                          "inline-flex items-center gap-1 whitespace-nowrap",
+                          health === "overdue"
+                            ? "rounded-full bg-primary/[0.08] px-2 py-0.5 font-medium text-primary-700"
+                            : health === "due-soon"
+                            ? "text-amber-700"
+                            : "text-ink-muted"
+                        )}
+                        title={targetNote(app.status, days)}
                       >
                         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                         {stageAge(days, app.status)}
+                        {health === "overdue" && <span className="sr-only"> (past target)</span>}
                       </span>
                       {score !== undefined && (
                         <span className="inline-flex items-center gap-1 whitespace-nowrap text-ink-muted" title="How well their CV fits this job, scored by AI">
