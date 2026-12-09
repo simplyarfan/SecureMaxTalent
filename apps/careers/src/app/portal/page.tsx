@@ -7,6 +7,7 @@ import useSWR from "swr";
 import { Building2, Loader2, Search, Mail, X, Video, MapPin, Phone, ArrowUpRight, Check } from "lucide-react";
 import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
+import { PickTimeCards } from "@/components/portal/PickTimeCard";
 
 interface Interview {
   id: string;
@@ -212,6 +213,11 @@ export default function PortalDashboardClient() {
   const [withdrawReasonDetail, setWithdrawReasonDetail] = useState("");
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState("");
+  // Set when arriving from a "pick a time" notification
+  const [bookId, setBookId] = useState<string | null>(null);
+  useEffect(() => {
+    setBookId(new URLSearchParams(window.location.search).get("book"));
+  }, []);
 
   const { data, isLoading, error, mutate } = useSWR<{ success: boolean; data: UserData }>("/api/portal/auth/me", {
     revalidateOnFocus: false,
@@ -346,6 +352,9 @@ export default function PortalDashboardClient() {
             </button>
           </div>
         )}
+
+        {/* Times offered by a recruiter */}
+        <PickTimeCards highlightId={bookId} onBooked={() => mutate()} />
 
         {/* Next interview */}
         {nextInterview && (

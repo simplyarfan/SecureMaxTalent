@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import useSWR from "swr";
+import useSWR, { mutate as globalMutate } from "swr";
 import { clsx } from "clsx";
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarClock,
   CalendarPlus,
   Check,
   CheckCircle2,
@@ -30,6 +31,8 @@ import { generateInitialAcknowledgementEmail } from "@/lib/email-templates";
 import { formatSource } from "@/lib/source-label";
 import { getInitials } from "@/lib/shared-utils";
 import { RejectDialog } from "@/components/applications/RejectDialog";
+import { OfferTimesDialog } from "@/components/interviews/OfferTimesDialog";
+import { PendingTimesCard } from "@/components/interviews/PendingTimesCard";
 
 import EditCandidateModal from "./EditCandidateModal";
 import SendEmailModal from "./SendEmailModal";
@@ -80,6 +83,7 @@ export default function ApplicantPage() {
   const [showEmail, setShowEmail] = useState(false);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
+  const [showOfferTimes, setShowOfferTimes] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [reschedule, setReschedule] = useState<Interview | null>(null);
   const [isRescheduling, setIsRescheduling] = useState(false);
@@ -349,6 +353,11 @@ export default function ApplicantPage() {
               <CalendarPlus className="h-4 w-4" aria-hidden="true" /> Schedule interview
             </button>
           )}
+          {isOpen && status !== "OFFER" && (
+            <button type="button" onClick={() => setShowOfferTimes(true)} className="btn btn-secondary">
+              <CalendarClock className="h-4 w-4" aria-hidden="true" /> Offer times
+            </button>
+          )}
           {next && (
             <button
               type="button"
@@ -531,6 +540,7 @@ export default function ApplicantPage() {
               }}
             />
           )}
+          {tab === "interviews" && <PendingTimesCard applicationId={application.id} candidateName={candidate.fullName} />}
           {tab === "interviews" && (
             <ApplicantInterviews
               interviews={application.interviews}
@@ -736,6 +746,19 @@ export default function ApplicantPage() {
           }}
           isScheduling={isScheduling}
           setIsScheduling={setIsScheduling}
+        />
+      )}
+
+      {showOfferTimes && (
+        <OfferTimesDialog
+          applicationId={application.id}
+          candidateName={candidate.fullName}
+          onClose={() => setShowOfferTimes(false)}
+          onOffered={async () => {
+            setShowOfferTimes(false);
+            setTab("interviews");
+            await globalMutate(`/api/applications/${application.id}/interview-proposals`);
+          }}
         />
       )}
 
