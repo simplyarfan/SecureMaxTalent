@@ -8,7 +8,7 @@ interface PerformanceMetric {
   id: string;
   label: string;
   value: number;
-  change: number; // Percentage change from last week
+  change: number | null; // Percentage change from last week; null when last week was zero
   icon: typeof Users;
   color: string;
 }
@@ -18,19 +18,22 @@ interface WeeklyPerformanceProps {
   isLoading?: boolean;
 }
 
-function getTrendIcon(change: number) {
+function getTrendIcon(change: number | null) {
+  if (change === null) return TrendingUp;
   if (change > 0) return TrendingUp;
   if (change < 0) return TrendingDown;
   return Minus;
 }
 
-function getTrendColor(change: number) {
+function getTrendColor(change: number | null) {
+  if (change === null) return "text-emerald-700";
   if (change > 0) return "text-emerald-700";
   if (change < 0) return "text-red-600";
   return "text-gray-500";
 }
 
-function formatChange(change: number) {
+function formatChange(change: number | null) {
+  if (change === null) return "New";
   if (change === 0) return "No change";
   const sign = change > 0 ? "+" : "";
   return `${sign}${change}%`;

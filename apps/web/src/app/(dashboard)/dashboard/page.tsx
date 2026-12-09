@@ -68,10 +68,10 @@ interface DashboardResponse {
       rejected: number;
     };
     weeklyPerformance: {
-      candidatesAdded: { current: number; change: number };
-      interviewsScheduled: { current: number; change: number };
-      offersExtended: { current: number; change: number };
-      hiresMade: { current: number; change: number };
+      candidatesAdded: { current: number; change: number | null };
+      interviewsScheduled: { current: number; change: number | null };
+      offersExtended: { current: number; change: number | null };
+      hiresMade: { current: number; change: number | null };
     };
     todaysFocus: {
       items?: Array<{
@@ -217,7 +217,7 @@ export default function DashboardClient() {
           id: "hires",
           label: "Hires Made",
           value: dashboard.weeklyPerformance.hiresMade?.current ?? 0,
-          change: dashboard.weeklyPerformance.hiresMade?.change ?? 0,
+          change: dashboard.weeklyPerformance.hiresMade ? dashboard.weeklyPerformance.hiresMade.change : 0,
           icon: UserCheck,
           color: "bg-emerald-50 text-emerald-700",
         },

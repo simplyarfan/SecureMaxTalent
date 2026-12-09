@@ -35,7 +35,7 @@ export async function notifyNewApplication(
         data: {
           userId,
           type: NotificationType.APPLICATION_RECEIVED,
-          title: "New Application Received",
+          title: "New application",
           message: `${data.candidateName} applied for ${data.jobTitle}`,
           actionUrl: `/dashboard/jobs/${data.jobId}/applicants/${data.applicationId}`,
           read: false,
@@ -126,7 +126,7 @@ export async function notifyApplicationWithdrawn(
         data: {
           userId,
           type: NotificationType.APPLICATION_WITHDRAWN,
-          title: "Application Withdrawn",
+          title: "Application withdrawn",
           message: `${data.candidateName} has withdrawn their application for ${data.jobTitle}`,
           actionUrl: `/dashboard/jobs/${data.jobId}/applicants/${data.applicationId}`,
           read: false,

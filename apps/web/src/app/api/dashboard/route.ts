@@ -353,8 +353,9 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
   const hiresThisWeek = toNum(s.hires_this_week);
   const hiresLastWeek = toNum(s.hires_last_week);
 
-  const calcChange = (current: number, previous: number): number => {
-    if (previous === 0) return current > 0 ? 100 : 0;
+  // null means there is nothing last week to compare with, so no percentage
+  const calcChange = (current: number, previous: number): number | null => {
+    if (previous === 0) return current > 0 ? null : 0;
     return Math.round(((current - previous) / previous) * 100);
   };
 

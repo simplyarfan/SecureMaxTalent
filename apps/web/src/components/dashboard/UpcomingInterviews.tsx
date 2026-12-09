@@ -96,25 +96,28 @@ const InterviewCard = memo(function InterviewCard({ interview }: { interview: In
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <Link
-          href={interview.candidateId ? `/dashboard/candidates/${interview.candidateId}` : "#"}
-          className="text-sm font-medium text-gray-800 truncate block hover:text-primary transition-colors"
-        >
-          {interview.candidateName}
-        </Link>
+        {interview.candidateId ? (
+          <Link
+            href={`/dashboard/candidates/${interview.candidateId}`}
+            className="text-sm font-medium text-gray-800 truncate block hover:text-primary transition-colors"
+          >
+            {interview.candidateName}
+          </Link>
+        ) : (
+          <p className="text-sm font-medium text-gray-800 truncate">{interview.candidateName}</p>
+        )}
         <p className="text-xs text-gray-500 truncate">for {interview.jobTitle}</p>
-        <div className="flex items-center gap-2 mt-1.5">
-          <TypeIcon className="w-3 h-3 text-gray-400" />
+        {/* Each piece stays on one line; the row wraps between pieces in narrow columns */}
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 whitespace-nowrap">
+          <TypeIcon className="w-3 h-3 text-gray-400" aria-hidden="true" />
           <span className={clsx(
             "text-xs",
             interviewIsToday ? "text-primary font-medium" : "text-gray-500"
           )}>
             {formatDate(interview.scheduledAt)}
           </span>
-          <span className="text-gray-300">•</span>
           <span className="text-xs text-gray-500">{formatTime(interview.scheduledAt)}</span>
-          <span className="text-gray-300">•</span>
-          <span className="text-xs text-gray-500">{interview.duration}min</span>
+          <span className="text-xs text-gray-400">{interview.duration} min</span>
         </div>
       </div>
 

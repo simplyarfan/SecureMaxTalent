@@ -26,6 +26,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { NotificationSkeleton } from "@/components/ui/Skeleton";
+import { safeInternalHref } from "@/lib/shared-utils";
 
 interface Notification {
   id: string;
@@ -323,26 +324,46 @@ export default function NotificationsClient() {
                             {getNotificationIcon(notification.type)}
                           </div>
 
-                          {/* Content */}
-                          <div className="flex-1 min-w-0">
-                            <p className={clsx(
-                              "text-sm text-gray-800",
-                              !notification.read && "font-medium"
-                            )}>
-                              {notification.title}
-                            </p>
-                            <p className="text-sm text-gray-500 mt-0.5">
-                              {notification.message}
-                            </p>
-                            <p className="text-xs text-gray-400 mt-1.5">
-                              {formatTime(notification.createdAt)}
-                            </p>
-                          </div>
+                          {/* Content: opens the related job, applicant or task */}
+                          {(() => {
+                            const href = safeInternalHref(notification.actionUrl);
+                            const body = (
+                              <>
+                                <p className={clsx(
+                                  "text-sm text-gray-800",
+                                  !notification.read && "font-medium",
+                                  href && "group-hover:text-primary transition-colors"
+                                )}>
+                                  {notification.title}
+                                </p>
+                                <p className="text-sm text-gray-500 mt-0.5">
+                                  {notification.message}
+                                </p>
+                                <p className="text-xs text-gray-400 mt-1.5">
+                                  {formatTime(notification.createdAt)}
+                                </p>
+                              </>
+                            );
+                            return href ? (
+                              <Link
+                                href={href}
+                                onClick={() => {
+                                  if (!notification.read) markAsRead(notification.id);
+                                }}
+                                className="group flex-1 min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+                              >
+                                {body}
+                              </Link>
+                            ) : (
+                              <div className="flex-1 min-w-0">{body}</div>
+                            );
+                          })()}
 
                           {/* Mark as read button - only for unread */}
                           {!notification.read && (
                             <button
                               onClick={() => markAsRead(notification.id)}
+                              aria-label={`Mark "${notification.title}" as read`}
                               className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-gray-500 hover:text-primary hover:bg-primary/5 rounded-md transition-colors flex-shrink-0"
                             >
                               <Check className="w-3.5 h-3.5" />

@@ -152,7 +152,7 @@ export async function notifyInterviewCancelled({
 
   return createNotificationsForUsers(notifyUserIds, {
     type: "INTERVIEW_CANCELLED",
-    title: "Interview Cancelled",
+    title: "Interview cancelled",
     message: `Interview with ${candidateName} on ${formattedDate} was cancelled by ${cancelledBy}`,
     actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: { interviewId, applicationId, candidateName, jobTitle, jobId, scheduledAt: scheduledAt.toISOString(), cancelledBy },
@@ -189,7 +189,7 @@ export async function notifyInterviewRescheduled({
 
   return createNotificationsForUsers(notifyUserIds, {
     type: "INTERVIEW_RESCHEDULED",
-    title: "Interview Rescheduled",
+    title: "Interview rescheduled",
     message: `Interview with ${candidateName} rescheduled to ${formattedNewDate}`,
     actionUrl: `/dashboard/jobs/${jobId}/applicants/${applicationId}`,
     metadata: {
@@ -232,7 +232,7 @@ export async function notifyEmailReceived({
 }) {
   return createNotificationsForUsers(notifyUserIds, {
     type: "EMAIL_RECEIVED",
-    title: "Email Reply Received",
+    title: "Email reply received",
     message: `${candidateName} replied: "${subject.substring(0, 50)}${subject.length > 50 ? "..." : ""}"`,
     actionUrl: applicationId && jobId
       ? `/dashboard/jobs/${jobId}/applicants/${applicationId}`
@@ -258,7 +258,7 @@ export async function notifyJobPublished({
 }) {
   return createNotificationsForUsers(notifyUserIds, {
     type: "JOB_PUBLISHED",
-    title: "Job Published",
+    title: "Job published",
     message: `${publishedByName} published "${jobTitle}"`,
     actionUrl: `/dashboard/jobs/${jobId}`,
     metadata: { jobId, jobTitle, publishedByName },
@@ -278,7 +278,7 @@ export async function notifyJobClosed({
 }) {
   return createNotificationsForUsers(notifyUserIds, {
     type: "JOB_CLOSED",
-    title: "Job Closed",
+    title: "Job closed",
     message: `${closedByName} closed "${jobTitle}"`,
     actionUrl: `/dashboard/jobs/${jobId}`,
     metadata: { jobId, jobTitle, closedByName },

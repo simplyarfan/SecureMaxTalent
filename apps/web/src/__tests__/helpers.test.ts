@@ -7,6 +7,7 @@ import { formatSource } from "../lib/source-label";
 import { attachmentError, ATTACHMENT_ACCEPT } from "../lib/attachment-types";
 import { readAttachment, storedFileUrl } from "../lib/attachments";
 import { canApproveJobs } from "../lib/job-approvals";
+import { safeInternalHref } from "../lib/shared-utils";
 
 function file(name: string, content: string | Uint8Array = "hello"): File {
   return new File([content], name);
@@ -85,5 +86,18 @@ describe("email template escaping", () => {
     const data = escapeTemplateData({ meetingUrl: "javascript:alert(1)", companyLogoUrl: "https://a.test/x.png?a=1&b=2" });
     expect(data.meetingUrl).toBeUndefined();
     expect(data.companyLogoUrl).toBe("https://a.test/x.png?a=1&amp;b=2");
+  });
+});
+
+describe("safeInternalHref", () => {
+  it("keeps plain in-app paths", () => {
+    expect(safeInternalHref("/dashboard/jobs/1/applicants/2")).toBe("/dashboard/jobs/1/applicants/2");
+    expect(safeInternalHref("/dashboard/tasks?tab=assigned_to_me")).toBe("/dashboard/tasks?tab=assigned_to_me");
+  });
+
+  it("drops links that could leave the app", () => {
+    for (const url of ["https://evil.test", "//evil.test", "/\\evil.test", "javascript:alert(1)", "", null, undefined]) {
+      expect(safeInternalHref(url)).toBeNull();
+    }
   });
 });

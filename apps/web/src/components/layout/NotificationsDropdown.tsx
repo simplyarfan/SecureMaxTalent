@@ -25,6 +25,7 @@ import { clsx } from "clsx";
 import Link from "next/link";
 import useSWR from "swr";
 import { NotificationSkeleton } from "@/components/ui/Skeleton";
+import { safeInternalHref } from "@/lib/shared-utils";
 
 interface Notification {
   id: string;
@@ -255,18 +256,40 @@ export function NotificationsDropdown() {
                     {getNotificationIcon(notification.type)}
                   </div>
 
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-800">
-                      {notification.title}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
-                      {notification.message}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1">
-                      {formatTime(notification.createdAt)}
-                    </p>
-                  </div>
+                  {/* Content: opens the related job, applicant or task */}
+                  {(() => {
+                    const href = safeInternalHref(notification.actionUrl);
+                    const body = (
+                      <>
+                        <p className="flex items-center gap-1.5 text-sm font-medium text-gray-800">
+                          {!notification.read && (
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />
+                          )}
+                          {notification.title}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
+                          {notification.message}
+                        </p>
+                        <p className="text-xs text-gray-400 mt-1">
+                          {formatTime(notification.createdAt)}
+                        </p>
+                      </>
+                    );
+                    return href ? (
+                      <Link
+                        href={href}
+                        onClick={() => {
+                          if (!notification.read) markAsRead(notification.id);
+                          setIsOpen(false);
+                        }}
+                        className="flex-1 min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+                      >
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="flex-1 min-w-0">{body}</div>
+                    );
+                  })()}
 
                   {/* Actions - only mark as read */}
                   {!notification.read && (
@@ -274,6 +297,7 @@ export function NotificationsDropdown() {
                       onClick={() => markAsRead(notification.id)}
                       className="p-1.5 hover:bg-gray-200 rounded transition-colors flex-shrink-0"
                       title="Mark as read"
+                      aria-label={`Mark "${notification.title}" as read`}
                     >
                       <Check className="w-4 h-4 text-gray-500" />
                     </button>

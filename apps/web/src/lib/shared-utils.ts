@@ -37,3 +37,13 @@ export function getInitials(name: string): string {
     .toUpperCase()
     .slice(0, 2);
 }
+
+/**
+ * Only follow links that stay inside this app. Notification links are stored
+ * in the database, so anything that is not a plain path ("/dashboard/...")
+ * is ignored rather than opened.
+ */
+export function safeInternalHref(url: string | null | undefined): string | null {
+  if (!url || !url.startsWith("/") || url.startsWith("//") || url.includes("\\")) return null;
+  return url;
+}
