@@ -28,7 +28,6 @@ import {
   Wrench,
   Gift,
   Timer,
-  Route,
   type LucideIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -36,7 +35,6 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { clsx } from "clsx";
 import { GuestApplicationForm } from "@/components/GuestApplicationForm";
 import { parseJobDescription, type DescriptionBlock } from "@/lib/job-format";
-import { HIRING_STEPS } from "@/lib/hiring-steps";
 
 
 interface Job {
@@ -720,31 +718,6 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 <p className="mt-1 text-[13px] text-ink-muted">Just your CV (PDF or Word). No account needed.</p>
               </Glance>
             </section>
-
-            {/* What happens next */}
-            <SectionCard icon={Route} title="What happens after you apply" hint="Four steps, start to finish">
-              <ol className="grid gap-4 sm:grid-cols-4 sm:gap-3">
-                {HIRING_STEPS.map((step, i) => (
-                  <li key={step.title} className="relative flex gap-3 sm:block">
-                    <div className="flex items-center gap-2 sm:mb-3">
-                      <span
-                        className={clsx(
-                          "grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12.5px] font-semibold tabular-nums",
-                          i === 0 ? "bg-primary text-white" : "bg-black/[0.06] text-ink"
-                        )}
-                      >
-                        {i + 1}
-                      </span>
-                      {i < HIRING_STEPS.length - 1 && <span className="hidden h-px flex-1 bg-line sm:block" aria-hidden="true" />}
-                    </div>
-                    <div>
-                      <p className="text-[14.5px] font-semibold text-ink">{step.title}</p>
-                      <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{step.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </SectionCard>
 
             {intro.length > 0 && (
               <SectionCard icon={FileText} title="About the role" hint="The short version">
