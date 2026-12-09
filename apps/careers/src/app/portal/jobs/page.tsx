@@ -5,19 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import useSWR from "swr";
 import {
-  Briefcase,
-  MapPin,
-  Clock,
   Building2,
   ChevronDown,
-  Loader2,
-  DollarSign,
-  Filter,
   X,
   ChevronRight,
-  Search,
 } from "lucide-react";
-import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
 
 interface Job {
@@ -98,7 +90,6 @@ export default function PortalJobsClient() {
   const [department, setDepartment] = useState("");
   const [location, setLocation] = useState("");
   const [employmentType, setEmploymentType] = useState("");
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   // Check if user is logged in
   const { error: userError } = useSWR<{ success: boolean; data: UserData }>(
@@ -139,264 +130,106 @@ export default function PortalJobsClient() {
     setEmploymentType("");
   };
 
+  const selectClass =
+    "h-10 w-full appearance-none rounded-[10px] border border-[#c6c6cd] bg-white pl-3.5 pr-9 text-[14px] text-ink outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10 sm:w-auto sm:min-w-[180px]";
+
+  const filterSelects: { label: string; value: string; set: (v: string) => void; all: string; options: { value: string; label: string }[] }[] = [
+    { label: "Department", value: department, set: setDepartment, all: "All departments", options: filters.departments.map((d) => ({ value: d, label: d })) },
+    { label: "Location", value: location, set: setLocation, all: "All locations", options: filters.locations.map((l) => ({ value: l, label: l })) },
+    { label: "Employment type", value: employmentType, set: setEmploymentType, all: "All types", options: filters.employmentTypes.map((t) => ({ value: t, label: formatEmploymentType(t) })) },
+  ];
+
   return (
     <PortalLayout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Page Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Briefcase className="w-5 h-5 text-primary" />
+      <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12">
+        <p className="eyebrow mb-3">Browse jobs</p>
+        <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tightest text-ink sm:text-[40px]">Open roles</h1>
+        <p className="mt-2 text-[15px] text-ink-muted">
+          {isLoading && !data ? "Loading roles…" : `${jobs.length} ${jobs.length === 1 ? "role" : "roles"} open right now. Your saved CV is used when you apply.`}
+        </p>
+
+        {/* Filters */}
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          {filterSelects.map((f) => (
+            <div key={f.label} className="relative">
+              <select aria-label={f.label} value={f.value} onChange={(e) => f.set(e.target.value)} className={selectClass}>
+                <option value="">{f.all}</option>
+                {f.options.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">Browse Open Positions</h1>
-              <p className="text-slate-600">Find your next opportunity</p>
-            </div>
-          </div>
+          ))}
+          {hasActiveFilters && (
+            <button onClick={clearFilters} className="btn-ghost btn-sm">
+              <X className="h-4 w-4" aria-hidden="true" />
+              Clear filters
+            </button>
+          )}
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar Filters */}
-          <aside className="lg:w-72 flex-shrink-0">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 sticky top-24">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-                  <Filter className="w-4 h-4" />
-                  Filter Jobs
-                </h3>
-                {hasActiveFilters && (
-                  <button
-                    onClick={clearFilters}
-                    className="text-sm text-primary hover:text-primary-hover font-medium"
-                  >
-                    Clear all
-                  </button>
-                )}
-              </div>
-
-              {/* Mobile filter toggle */}
-              <button
-                onClick={() => setShowMobileFilters(!showMobileFilters)}
-                className="lg:hidden w-full flex items-center justify-between p-3 bg-slate-50 rounded-lg mb-4"
-              >
-                <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
-                  <Filter className="w-4 h-4" />
-                  Filters
-                  {hasActiveFilters && (
-                    <span className="px-2 py-0.5 bg-primary text-white text-xs rounded-full">
-                      {[department, location, employmentType].filter(Boolean).length}
-                    </span>
-                  )}
-                </span>
-                <ChevronDown className={clsx("w-4 h-4 text-slate-400 transition-transform", showMobileFilters && "rotate-180")} />
-              </button>
-
-              <div className={clsx("space-y-6", !showMobileFilters && "hidden lg:block")}>
-                {/* Department Filter */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Department
-                  </label>
-                  <div className="relative">
-                    <select
-                      value={department}
-                      onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-ink focus:ring-2 focus:ring-ink/10 appearance-none cursor-pointer"
-                    >
-                      <option value="">All Departments</option>
-                      {filters.departments.map((dept) => (
-                        <option key={dept} value={dept}>{dept}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+        <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
+          {isLoading && !data ? (
+            <ul className="divide-y divide-line">
+              {[1, 2, 3, 4].map((i) => (
+                <li key={i} className="flex items-center gap-4 p-5">
+                  <div className="h-11 w-11 animate-pulse rounded-xl bg-line" />
+                  <div className="flex-1">
+                    <div className="h-4 w-56 animate-pulse rounded bg-line" />
+                    <div className="mt-2 h-3.5 w-72 animate-pulse rounded bg-line" />
                   </div>
-                </div>
-
-                {/* Location Filter */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Location
-                  </label>
-                  <div className="relative">
-                    <select
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-ink focus:ring-2 focus:ring-ink/10 appearance-none cursor-pointer"
-                    >
-                      <option value="">All Locations</option>
-                      {filters.locations.map((loc) => (
-                        <option key={loc} value={loc}>{loc}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                  </div>
-                </div>
-
-                {/* Employment Type Filter */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Employment Type
-                  </label>
-                  <div className="relative">
-                    <select
-                      value={employmentType}
-                      onChange={(e) => setEmploymentType(e.target.value)}
-                      className="w-full h-11 pl-4 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:border-ink focus:ring-2 focus:ring-ink/10 appearance-none cursor-pointer"
-                    >
-                      <option value="">All Types</option>
-                      {filters.employmentTypes.map((type) => (
-                        <option key={type} value={type}>{formatEmploymentType(type)}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                  </div>
-                </div>
-              </div>
+                </li>
+              ))}
+            </ul>
+          ) : jobs.length === 0 ? (
+            <div className="px-6 py-14 text-center">
+              <h2 className="text-[18px] font-semibold text-ink">No roles match these filters</h2>
+              <p className="mx-auto mt-2 max-w-md text-[15px] text-ink-muted">Try a different department or location.</p>
+              {hasActiveFilters && (
+                <button onClick={clearFilters} className="btn-secondary mt-6">
+                  Clear filters
+                </button>
+              )}
             </div>
-          </aside>
-
-          {/* Job Listings */}
-          <div className="flex-1">
-            {/* Results Header */}
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <p className="text-sm text-slate-500">
-                  {isLoading && !data ? (
-                    <span className="h-4 w-32 bg-slate-200 rounded animate-pulse inline-block" />
-                  ) : (
-                    <>Showing <span className="font-medium text-slate-900">{jobs.length}</span> {jobs.length === 1 ? "position" : "positions"}</>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            {/* Loading State - Skeleton (only show when no cached data) */}
-            {isLoading && !data && (
-              <div className="space-y-4">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="bg-white rounded-2xl border border-slate-200 p-6">
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-lg bg-slate-200 animate-pulse flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="h-5 w-48 bg-slate-200 rounded animate-pulse" />
-                        <div className="h-4 w-32 bg-slate-200 rounded mt-2 animate-pulse" />
-                        <div className="flex flex-wrap gap-2 mt-4">
-                          <div className="h-8 w-28 bg-slate-200 rounded-md animate-pulse" />
-                          <div className="h-8 w-24 bg-slate-200 rounded-md animate-pulse" />
-                          <div className="h-8 w-20 bg-slate-200 rounded-md animate-pulse" />
-                        </div>
-                      </div>
-                      <div className="hidden sm:block w-10 h-10 rounded-lg bg-slate-200 animate-pulse flex-shrink-0" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Empty State */}
-            {!isLoading && jobs.length === 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
-                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <Search className="w-8 h-8 text-slate-400" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">No positions found</h3>
-                <p className="text-slate-500 mb-6 max-w-md mx-auto">
-                  We couldn&apos;t find any jobs matching your criteria. Try adjusting your filters.
-                </p>
-                {hasActiveFilters && (
-                  <button
-                    onClick={clearFilters}
-                    className="btn-accent"
-                  >
-                    <X className="w-4 h-4" />
-                    Clear all filters
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Job Cards */}
-            {!isLoading && jobs.length > 0 && (
-              <div className="space-y-4">
-                {jobs.map((job) => (
-                  <Link
-                    key={job.id}
-                    href={`/jobs/${job.id}`}
-                    className="group block bg-white rounded-2xl border border-slate-200 p-6 hover:border-primary hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
-                  >
-                    <div className="flex items-start gap-4">
-                      {/* Company Logo */}
-                      <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/5 transition-colors">
-                        {job.company.logoUrl ? (
-                          <img
-                            src={job.company.logoUrl}
-                            alt={job.company.name}
-                            className="w-10 h-10 rounded-lg object-contain"
-                          />
-                        ) : (
-                          <Building2 className="w-6 h-6 text-slate-400" />
-                        )}
-                      </div>
-
-                      {/* Job Info */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <h3 className="text-lg font-semibold text-slate-900 group-hover:text-primary transition-colors">
-                              {job.title}
-                            </h3>
-                            <p className="text-sm text-slate-500 mt-0.5">{job.company.name}</p>
-                          </div>
-                          <span className="hidden sm:flex items-center gap-1 text-xs text-slate-400 flex-shrink-0">
-                            <Clock className="w-3.5 h-3.5" />
-                            {getRelativeTime(job.createdAt)}
-                          </span>
-                        </div>
-
-                        {/* Tags */}
-                        <div className="flex flex-wrap items-center gap-2 mt-4">
-                          {job.location && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-600 text-sm rounded-md">
-                              <MapPin className="w-3.5 h-3.5" />
-                              {job.location}
-                            </span>
-                          )}
-                          {job.employmentType && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 text-primary text-sm font-medium rounded-md">
-                              <Briefcase className="w-3.5 h-3.5" />
-                              {formatEmploymentType(job.employmentType)}
-                            </span>
-                          )}
-                          {job.department && (
-                            <span className="px-3 py-1.5 bg-slate-100 text-slate-600 text-sm rounded-md">
-                              {job.department}
-                            </span>
-                          )}
-                          {formatSalary(job.salaryMin, job.salaryMax, job.currency) && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 text-sm font-medium rounded-md">
-                              <DollarSign className="w-3.5 h-3.5" />
-                              {formatSalary(job.salaryMin, job.salaryMax, job.currency)}
-                            </span>
+          ) : (
+            <ul className="divide-y divide-line">
+              {jobs.map((job) => {
+                const salary = formatSalary(job.salaryMin, job.salaryMax, job.currency);
+                return (
+                  <li key={job.id}>
+                    <Link
+                      href={`/jobs/${job.id}`}
+                      className="group grid gap-3 p-5 transition-colors hover:bg-surface/70 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8"
+                    >
+                      <div className="flex min-w-0 items-center gap-4">
+                        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white">
+                          {job.company.logoUrl ? (
+                            <img src={job.company.logoUrl} alt={job.company.name} className="h-7 w-7 object-contain" />
+                          ) : (
+                            <Building2 className="h-5 w-5 text-ink-soft" aria-hidden="true" />
                           )}
                         </div>
-
-                        {/* Mobile timestamp */}
-                        <div className="flex sm:hidden items-center gap-1.5 mt-3 text-xs text-slate-400">
-                          <Clock className="w-3.5 h-3.5" />
-                          Posted {getRelativeTime(job.createdAt)}
+                        <div className="min-w-0">
+                          <p className="truncate text-[15px] font-semibold text-ink group-hover:underline">{job.title}</p>
+                          <p className="truncate text-[13px] text-ink-muted">
+                            {[job.department, job.location, job.employmentType ? formatEmploymentType(job.employmentType) : null]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
                         </div>
                       </div>
-
-                      {/* Arrow */}
-                      <div className="hidden sm:flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 group-hover:bg-primary text-slate-400 group-hover:text-white transition-all flex-shrink-0">
-                        <ChevronRight className="w-5 h-5" />
+                      <div className="flex items-center gap-6 pl-[60px] md:pl-0">
+                        {salary && <p className="text-[14px] font-medium text-ink">{salary}</p>}
+                        <p className="w-24 text-[13px] text-ink-soft md:text-right">{getRelativeTime(job.createdAt)}</p>
+                        <ChevronRight className="hidden h-4 w-4 text-ink-soft transition-transform group-hover:translate-x-0.5 group-hover:text-ink md:block" aria-hidden="true" />
                       </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </div>
     </PortalLayout>

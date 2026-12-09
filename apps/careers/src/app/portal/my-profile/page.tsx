@@ -4,15 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import {
-  User,
-  Mail,
-  Phone,
-  MapPin,
-  Briefcase,
-  Building2,
-  GraduationCap,
-  Linkedin,
-  Globe,
   FileText,
   Upload,
   Loader2,
@@ -25,7 +16,6 @@ import {
   X,
   AlertTriangle,
   FileSearch,
-  Award,
   ExternalLink,
 } from "lucide-react";
 import { clsx } from "clsx";
@@ -440,69 +430,69 @@ export default function MyProfileClient() {
   if (isLoading) {
     return (
       <PortalLayout>
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12 [&>*]:max-w-3xl">
           {/* Header Skeleton */}
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-lg bg-slate-200 animate-pulse" />
+              <div className="w-10 h-10 rounded-lg bg-line animate-pulse" />
               <div>
-                <div className="h-7 w-32 bg-slate-200 rounded animate-pulse" />
-                <div className="h-4 w-56 bg-slate-200 rounded mt-2 animate-pulse" />
+                <div className="h-7 w-32 bg-line rounded animate-pulse" />
+                <div className="h-4 w-56 bg-line rounded mt-2 animate-pulse" />
               </div>
             </div>
           </div>
 
           {/* Basic Info Card Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
-            <div className="h-5 w-32 bg-slate-200 rounded mb-6 animate-pulse" />
+          <div className="bg-white rounded-2xl border border-line p-6 mb-6">
+            <div className="h-5 w-32 bg-line rounded mb-6 animate-pulse" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[1, 2, 3, 4].map((i) => (
                 <div key={i}>
-                  <div className="h-4 w-24 bg-slate-200 rounded mb-2 animate-pulse" />
-                  <div className="h-11 w-full bg-slate-200 rounded-lg animate-pulse" />
+                  <div className="h-4 w-24 bg-line rounded mb-2 animate-pulse" />
+                  <div className="h-11 w-full bg-line rounded-lg animate-pulse" />
                 </div>
               ))}
             </div>
           </div>
 
           {/* Professional Info Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
-            <div className="h-5 w-40 bg-slate-200 rounded mb-6 animate-pulse" />
+          <div className="bg-white rounded-2xl border border-line p-6 mb-6">
+            <div className="h-5 w-40 bg-line rounded mb-6 animate-pulse" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[1, 2, 3, 4].map((i) => (
                 <div key={i}>
-                  <div className="h-4 w-28 bg-slate-200 rounded mb-2 animate-pulse" />
-                  <div className="h-11 w-full bg-slate-200 rounded-lg animate-pulse" />
+                  <div className="h-4 w-28 bg-line rounded mb-2 animate-pulse" />
+                  <div className="h-11 w-full bg-line rounded-lg animate-pulse" />
                 </div>
               ))}
             </div>
             <div className="mt-6">
-              <div className="h-4 w-20 bg-slate-200 rounded mb-2 animate-pulse" />
-              <div className="h-24 w-full bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-4 w-20 bg-line rounded mb-2 animate-pulse" />
+              <div className="h-24 w-full bg-line rounded-lg animate-pulse" />
             </div>
           </div>
 
           {/* Skills Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
-            <div className="h-5 w-16 bg-slate-200 rounded mb-6 animate-pulse" />
+          <div className="bg-white rounded-2xl border border-line p-6 mb-6">
+            <div className="h-5 w-16 bg-line rounded mb-6 animate-pulse" />
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="h-8 w-20 bg-slate-200 rounded-full animate-pulse" />
+                <div key={i} className="h-8 w-20 bg-line rounded-full animate-pulse" />
               ))}
             </div>
           </div>
 
           {/* Experience Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
+          <div className="bg-white rounded-2xl border border-line p-6 mb-6">
             <div className="flex items-center justify-between mb-6">
-              <div className="h-5 w-24 bg-slate-200 rounded animate-pulse" />
-              <div className="h-9 w-28 bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-5 w-24 bg-line rounded animate-pulse" />
+              <div className="h-9 w-28 bg-line rounded-lg animate-pulse" />
             </div>
             {[1, 2].map((i) => (
-              <div key={i} className="border-b border-slate-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
-                <div className="h-5 w-48 bg-slate-200 rounded mb-2 animate-pulse" />
-                <div className="h-4 w-36 bg-slate-200 rounded mb-2 animate-pulse" />
-                <div className="h-3 w-24 bg-slate-200 rounded animate-pulse" />
+              <div key={i} className="border-b border-line pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
+                <div className="h-5 w-48 bg-line rounded mb-2 animate-pulse" />
+                <div className="h-4 w-36 bg-line rounded mb-2 animate-pulse" />
+                <div className="h-3 w-24 bg-line rounded animate-pulse" />
               </div>
             ))}
           </div>
@@ -515,18 +505,12 @@ export default function MyProfileClient() {
 
   return (
     <PortalLayout>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12 [&>*]:max-w-3xl">
         {/* Page Header */}
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-              <User className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">My profile</h1>
-              <p className="text-slate-600">Manage your candidate profile and CV</p>
-            </div>
-          </div>
+          <p className="eyebrow mb-3">Profile</p>
+          <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tightest text-ink sm:text-[40px]">My profile</h1>
+          <p className="mt-2 text-[15px] text-ink-muted">This is what the hiring team sees when you apply.</p>
         </div>
 
         {/* Save Message */}
@@ -550,11 +534,10 @@ export default function MyProfileClient() {
 
         <div className="space-y-6">
           {/* CV Upload Section */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+            <div className="px-6 pt-5">
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-slate-600" />
-                <h2 className="text-lg font-semibold text-slate-900">CV / Resume</h2>
+                <h2 className="text-[16px] font-semibold text-ink">CV</h2>
               </div>
             </div>
             <div className="p-6">
@@ -565,7 +548,7 @@ export default function MyProfileClient() {
                   cvValidationStatus === 'invalid' ? "border-red-300 bg-red-50" :
                   cvValidationStatus === 'valid' && isUploadingCV ? "border-blue-300 bg-blue-50" :
                   cvValidationStatus === 'valid' ? "border-green-300 bg-green-50" :
-                  "border-slate-200 bg-white"
+                  "border-line bg-white"
                 )}>
                   {/* File info row */}
                   <div className="flex items-center gap-3 p-4">
@@ -579,7 +562,7 @@ export default function MyProfileClient() {
                       <AlertTriangle className="w-6 h-6 text-red-500 flex-shrink-0" />
                     )}
                     <div className="flex-1 min-w-0 overflow-hidden">
-                      <p className="text-sm font-medium text-slate-900 truncate max-w-[280px]" title={cvFileName}>
+                      <p className="text-sm font-medium text-ink truncate max-w-[280px]" title={cvFileName}>
                         {cvFileName}
                       </p>
                       <p className={clsx(
@@ -600,7 +583,7 @@ export default function MyProfileClient() {
                         onClick={handleRemoveCV}
                         aria-label="Remove CV"
                         type="button"
-                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                        className="p-1.5 text-ink-soft hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -609,7 +592,7 @@ export default function MyProfileClient() {
 
                   {/* Progress bar */}
                   {(cvValidationStatus === 'validating' || isUploadingCV) && (
-                    <div className="h-1 bg-slate-200">
+                    <div className="h-1 bg-line">
                       <div
                         className={clsx(
                           "h-full transition-all duration-500",
@@ -639,12 +622,12 @@ export default function MyProfileClient() {
                   )}
                 </div>
               ) : profile?.resumeFileName ? (
-                <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+                <div className="flex items-center justify-between p-4 rounded-xl border border-line">
                   <div className="flex items-center gap-3">
                     <FileText className="w-8 h-8 text-primary" />
                     <div className="overflow-hidden">
-                      <p className="font-medium text-slate-900 truncate max-w-[200px]" title={profile.resumeFileName}>{profile.resumeFileName}</p>
-                      <p className="text-sm text-slate-500">Current CV</p>
+                      <p className="font-medium text-ink truncate max-w-[200px]" title={profile.resumeFileName}>{profile.resumeFileName}</p>
+                      <p className="text-sm text-ink-muted">Current CV</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -653,12 +636,12 @@ export default function MyProfileClient() {
                         href="/api/portal/my-profile/cv/file"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5 rounded-lg transition-colors"
+                        className="btn-ghost btn-sm"
                       >
                         View
                       </a>
                     )}
-                    <label className="btn-accent btn-sm cursor-pointer">
+                    <label className="btn-primary btn-sm cursor-pointer">
                       <Upload className="w-4 h-4" />
                       Replace CV
                       <input
@@ -672,12 +655,12 @@ export default function MyProfileClient() {
                   </div>
                 </div>
               ) : (
-                <div className="border-2 border-dashed border-slate-200 rounded-lg p-8 text-center">
+                <div className="border-2 border-dashed border-line rounded-lg p-8 text-center">
                   <Upload className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                  <p className="text-slate-600 mb-4">
+                  <p className="text-ink-muted mb-4">
                     Upload your CV so recruiters can review it with every application
                   </p>
-                  <label className="btn-accent cursor-pointer">
+                  <label className="btn-primary cursor-pointer">
                     <Upload className="w-4 h-4" />
                     Upload CV
                     <input
@@ -689,26 +672,24 @@ export default function MyProfileClient() {
                       disabled={isUploadingCV}
                     />
                   </label>
-                  <p className="text-xs text-slate-400 mt-3">PDF, DOC, or DOCX (max 10MB)</p>
+                  <p className="text-xs text-ink-soft mt-3">PDF, DOC, or DOCX (max 10MB)</p>
                 </div>
               )}
             </div>
           </div>
 
           {/* Basic Information */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+            <div className="px-6 pt-5">
               <div className="flex items-center gap-2">
-                <User className="w-5 h-5 text-slate-600" />
-                <h2 className="text-lg font-semibold text-slate-900">Basic Information</h2>
+                <h2 className="text-[16px] font-semibold text-ink">Basic information</h2>
               </div>
             </div>
             <div className="p-6 space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label htmlFor="fullName" className="block text-sm font-medium text-slate-700 mb-2">Full Name</label>
+                  <label htmlFor="fullName" className="block text-sm font-medium text-ink mb-2">Full name</label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="text"
                       id="fullName"
@@ -716,14 +697,13 @@ export default function MyProfileClient() {
                       autoComplete="name"
                       value={formData.fullName}
                       onChange={handleInputChange}
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                      className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">Email</label>
+                  <label htmlFor="email" className="block text-sm font-medium text-ink mb-2">Email</label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="email"
                       id="email"
@@ -731,14 +711,13 @@ export default function MyProfileClient() {
                       autoComplete="email"
                       value={profile?.email || ""}
                       disabled
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-500"
+                      className="w-full h-11 rounded-[10px] border border-line bg-surface px-3.5 text-[14px] text-ink-muted"
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="phone" className="block text-sm font-medium text-slate-700 mb-2">Phone</label>
+                  <label htmlFor="phone" className="block text-sm font-medium text-ink mb-2">Phone</label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="tel"
                       id="phone"
@@ -747,14 +726,13 @@ export default function MyProfileClient() {
                       value={formData.phone}
                       onChange={handleInputChange}
                       placeholder="+966 XX XXX XXXX"
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                      className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="location" className="block text-sm font-medium text-slate-700 mb-2">Location</label>
+                  <label htmlFor="location" className="block text-sm font-medium text-ink mb-2">Location</label>
                   <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="text"
                       id="location"
@@ -763,7 +741,7 @@ export default function MyProfileClient() {
                       value={formData.location}
                       onChange={handleInputChange}
                       placeholder="City, Country"
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                      className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                     />
                   </div>
                 </div>
@@ -771,9 +749,8 @@ export default function MyProfileClient() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label htmlFor="currentTitle" className="block text-sm font-medium text-slate-700 mb-2">Current Title</label>
+                  <label htmlFor="currentTitle" className="block text-sm font-medium text-ink mb-2">Current title</label>
                   <div className="relative">
-                    <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="text"
                       id="currentTitle"
@@ -782,14 +759,13 @@ export default function MyProfileClient() {
                       value={formData.currentTitle}
                       onChange={handleInputChange}
                       placeholder="e.g. Software Engineer"
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                      className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="currentCompany" className="block text-sm font-medium text-slate-700 mb-2">Current Company</label>
+                  <label htmlFor="currentCompany" className="block text-sm font-medium text-ink mb-2">Current company</label>
                   <div className="relative">
-                    <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="text"
                       id="currentCompany"
@@ -798,7 +774,7 @@ export default function MyProfileClient() {
                       value={formData.currentCompany}
                       onChange={handleInputChange}
                       placeholder="Company name"
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                      className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                     />
                   </div>
                 </div>
@@ -806,9 +782,8 @@ export default function MyProfileClient() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label htmlFor="linkedinUrl" className="block text-sm font-medium text-slate-700 mb-2">LinkedIn URL</label>
+                  <label htmlFor="linkedinUrl" className="block text-sm font-medium text-ink mb-2">LinkedIn</label>
                   <div className="relative">
-                    <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="url"
                       id="linkedinUrl"
@@ -817,14 +792,13 @@ export default function MyProfileClient() {
                       value={formData.linkedinUrl}
                       onChange={handleInputChange}
                       placeholder="https://linkedin.com/in/..."
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                      className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="portfolioUrl" className="block text-sm font-medium text-slate-700 mb-2">Portfolio URL</label>
+                  <label htmlFor="portfolioUrl" className="block text-sm font-medium text-ink mb-2">Portfolio</label>
                   <div className="relative">
-                    <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="url"
                       id="portfolioUrl"
@@ -833,14 +807,14 @@ export default function MyProfileClient() {
                       value={formData.portfolioUrl}
                       onChange={handleInputChange}
                       placeholder="https://..."
-                      className="w-full h-11 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                      className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="summary" className="block text-sm font-medium text-slate-700 mb-2">Professional Summary</label>
+                <label htmlFor="summary" className="block text-sm font-medium text-ink mb-2">Summary</label>
                 <textarea
                   id="summary"
                   name="summary"
@@ -849,16 +823,16 @@ export default function MyProfileClient() {
                   onChange={handleInputChange}
                   rows={4}
                   placeholder="Brief summary of your professional background..."
-                  className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all resize-none"
+                  className="w-full resize-none rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 py-2.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                 />
               </div>
             </div>
           </div>
 
           {/* Skills */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
-              <h2 className="text-lg font-semibold text-slate-900">Skills</h2>
+          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+            <div className="px-6 pt-5">
+              <h2 className="text-[16px] font-semibold text-ink">Skills</h2>
             </div>
             <div className="p-6">
               <div className="flex gap-2 mb-4">
@@ -872,11 +846,11 @@ export default function MyProfileClient() {
                   onChange={(e) => setSkillInput(e.target.value)}
                   onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), handleAddSkill())}
                   placeholder="Add a skill..."
-                  className="flex-1 h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                  className="flex-1 h-11 px-4 rounded-lg border border-line text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
                 />
                 <button
                   onClick={handleAddSkill}
-                  className="btn-accent h-11"
+                  className="btn-primary h-11"
                 >
                   Add
                 </button>
@@ -885,39 +859,38 @@ export default function MyProfileClient() {
                 {formData.skills.map((skill, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-700 rounded-full text-sm"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/[0.04] text-ink rounded-full text-sm"
                   >
                     {skill}
                     <button
                       onClick={() => handleRemoveSkill(skill)}
                       aria-label={`Remove ${skill}`}
                       type="button"
-                      className="text-slate-400 hover:text-red-500"
+                      className="text-ink-soft hover:text-red-500"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </span>
                 ))}
                 {formData.skills.length === 0 && (
-                  <p className="text-sm text-slate-400">No skills added yet</p>
+                  <p className="text-sm text-ink-soft">No skills added yet</p>
                 )}
               </div>
             </div>
           </div>
 
           {/* Experience */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+            <div className="px-6 pt-5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-slate-600" />
-                <h2 className="text-lg font-semibold text-slate-900">Work Experience</h2>
+                <h2 className="text-[16px] font-semibold text-ink">Work experience</h2>
               </div>
               <button
                 onClick={() => {
                   setEditingExperience(null);
                   setShowExperienceForm(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5 rounded-lg transition-colors"
+                className="btn-ghost btn-sm"
               >
                 <Plus className="w-4 h-4" />
                 Add
@@ -927,12 +900,12 @@ export default function MyProfileClient() {
               {profile?.experience && profile.experience.length > 0 ? (
                 <div className="space-y-4">
                   {profile.experience.map((exp) => (
-                    <div key={exp.id} className="p-4 bg-slate-50 rounded-lg">
+                    <div key={exp.id} className="p-4 rounded-xl border border-line">
                       <div className="flex items-start justify-between">
                         <div>
-                          <h3 className="font-medium text-slate-900">{exp.title}</h3>
-                          <p className="text-sm text-slate-600">{exp.company}</p>
-                          <p className="text-xs text-slate-400 mt-1">
+                          <h3 className="font-medium text-ink">{exp.title}</h3>
+                          <p className="text-sm text-ink-muted">{exp.company}</p>
+                          <p className="text-xs text-ink-soft mt-1">
                             {exp.startDate ? new Date(exp.startDate).getFullYear() : ""} - {" "}
                             {exp.isCurrent ? "Present" : exp.endDate ? new Date(exp.endDate).getFullYear() : ""}
                           </p>
@@ -943,7 +916,7 @@ export default function MyProfileClient() {
                               setEditingExperience(exp);
                               setShowExperienceForm(true);
                             }}
-                            className="p-1.5 text-slate-400 hover:text-primary rounded"
+                            className="p-1.5 text-ink-soft hover:text-primary rounded"
                             aria-label="Edit experience"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -952,7 +925,7 @@ export default function MyProfileClient() {
                             onClick={() => handleDeleteExperience(exp.id)}
                             aria-label="Delete experience"
                             type="button"
-                            className="p-1.5 text-slate-400 hover:text-red-500 rounded"
+                            className="p-1.5 text-ink-soft hover:text-red-500 rounded"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -962,24 +935,23 @@ export default function MyProfileClient() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-slate-400 text-center py-4">No work experience added yet</p>
+                <p className="text-sm text-ink-soft text-center py-4">No work experience added yet</p>
               )}
             </div>
           </div>
 
           {/* Education */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+            <div className="px-6 pt-5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-5 h-5 text-slate-600" />
-                <h2 className="text-lg font-semibold text-slate-900">Education</h2>
+                <h2 className="text-[16px] font-semibold text-ink">Education</h2>
               </div>
               <button
                 onClick={() => {
                   setEditingEducation(null);
                   setShowEducationForm(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5 rounded-lg transition-colors"
+                className="btn-ghost btn-sm"
               >
                 <Plus className="w-4 h-4" />
                 Add
@@ -989,14 +961,14 @@ export default function MyProfileClient() {
               {profile?.education && profile.education.length > 0 ? (
                 <div className="space-y-4">
                   {profile.education.map((edu) => (
-                    <div key={edu.id} className="p-4 bg-slate-50 rounded-lg">
+                    <div key={edu.id} className="p-4 rounded-xl border border-line">
                       <div className="flex items-start justify-between">
                         <div>
-                          <h3 className="font-medium text-slate-900">{edu.institution}</h3>
-                          <p className="text-sm text-slate-600">
+                          <h3 className="font-medium text-ink">{edu.institution}</h3>
+                          <p className="text-sm text-ink-muted">
                             {edu.degree} {edu.field && `in ${edu.field}`}
                           </p>
-                          <p className="text-xs text-slate-400 mt-1">
+                          <p className="text-xs text-ink-soft mt-1">
                             {edu.startDate ? new Date(edu.startDate).getFullYear() : ""} - {" "}
                             {edu.endDate ? new Date(edu.endDate).getFullYear() : ""}
                           </p>
@@ -1007,7 +979,7 @@ export default function MyProfileClient() {
                               setEditingEducation(edu);
                               setShowEducationForm(true);
                             }}
-                            className="p-1.5 text-slate-400 hover:text-primary rounded"
+                            className="p-1.5 text-ink-soft hover:text-primary rounded"
                             aria-label="Edit education"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -1016,7 +988,7 @@ export default function MyProfileClient() {
                             onClick={() => handleDeleteEducation(edu.id)}
                             aria-label="Delete education"
                             type="button"
-                            className="p-1.5 text-slate-400 hover:text-red-500 rounded"
+                            className="p-1.5 text-ink-soft hover:text-red-500 rounded"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1026,24 +998,23 @@ export default function MyProfileClient() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-slate-400 text-center py-4">No education added yet</p>
+                <p className="text-sm text-ink-soft text-center py-4">No education added yet</p>
               )}
             </div>
           </div>
 
           {/* Certifications */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+            <div className="px-6 pt-5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Award className="w-5 h-5 text-slate-600" />
-                <h2 className="text-lg font-semibold text-slate-900">Certifications</h2>
+                <h2 className="text-[16px] font-semibold text-ink">Certifications</h2>
               </div>
               <button
                 onClick={() => {
                   setEditingCertification(null);
                   setShowCertificationForm(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5 rounded-lg transition-colors"
+                className="btn-ghost btn-sm"
               >
                 <Plus className="w-4 h-4" />
                 Add
@@ -1053,25 +1024,25 @@ export default function MyProfileClient() {
               {profile?.certifications && profile.certifications.length > 0 ? (
                 <div className="space-y-4">
                   {profile.certifications.map((cert) => (
-                    <div key={cert.id} className="p-4 bg-slate-50 rounded-lg">
+                    <div key={cert.id} className="p-4 rounded-xl border border-line">
                       <div className="flex items-start justify-between">
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-medium text-slate-900">{cert.name}</h3>
-                          {cert.issuer && <p className="text-sm text-slate-600">{cert.issuer}</p>}
+                          <h3 className="font-medium text-ink">{cert.name}</h3>
+                          {cert.issuer && <p className="text-sm text-ink-muted">{cert.issuer}</p>}
                           <div className="flex items-center gap-3 mt-1">
                             {cert.issueDate && (
-                              <p className="text-xs text-slate-400">
+                              <p className="text-xs text-ink-soft">
                                 Issued: {new Date(cert.issueDate).toLocaleDateString("en-US", { month: "short", year: "numeric" })}
                               </p>
                             )}
                             {cert.expiryDate && (
-                              <p className="text-xs text-slate-400">
+                              <p className="text-xs text-ink-soft">
                                 Expires: {new Date(cert.expiryDate).toLocaleDateString("en-US", { month: "short", year: "numeric" })}
                               </p>
                             )}
                           </div>
                           {cert.credentialId && (
-                            <p className="text-xs text-slate-400 mt-1">
+                            <p className="text-xs text-ink-soft mt-1">
                               Credential ID: {cert.credentialId}
                             </p>
                           )}
@@ -1093,7 +1064,7 @@ export default function MyProfileClient() {
                               setEditingCertification(cert);
                               setShowCertificationForm(true);
                             }}
-                            className="p-1.5 text-slate-400 hover:text-primary rounded"
+                            className="p-1.5 text-ink-soft hover:text-primary rounded"
                             aria-label="Edit certification"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -1102,7 +1073,7 @@ export default function MyProfileClient() {
                             onClick={() => handleDeleteCertification(cert.id)}
                             aria-label="Delete certification"
                             type="button"
-                            className="p-1.5 text-slate-400 hover:text-red-500 rounded"
+                            className="p-1.5 text-ink-soft hover:text-red-500 rounded"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1112,7 +1083,7 @@ export default function MyProfileClient() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-slate-400 text-center py-4">No certifications added yet</p>
+                <p className="text-sm text-ink-soft text-center py-4">No certifications added yet</p>
               )}
             </div>
           </div>
@@ -1123,7 +1094,7 @@ export default function MyProfileClient() {
               onClick={handleSaveProfile}
               disabled={isSaving}
               className={clsx(
-                "btn-accent",
+                "btn-primary",
                 isSaving ? "opacity-50 cursor-not-allowed" : ""
               )}
             >
@@ -1135,7 +1106,7 @@ export default function MyProfileClient() {
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  Save Profile
+                  Save profile
                 </>
               )}
             </button>
@@ -1205,89 +1176,89 @@ function EducationFormModal({
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-ink">
             {education ? "Edit Education" : "Add Education"}
           </h3>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded">
+          <button onClick={onClose} className="p-2 text-ink-soft hover:text-ink-muted rounded">
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Institution *</label>
+            <label className="block text-sm font-medium text-ink mb-1">Institution *</label>
             <input
               type="text"
               value={form.institution}
               onChange={(e) => setForm((p) => ({ ...p, institution: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="University or School name"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Degree</label>
+              <label className="block text-sm font-medium text-ink mb-1">Degree</label>
               <input
                 type="text"
                 value={form.degree}
                 onChange={(e) => setForm((p) => ({ ...p, degree: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                 placeholder="e.g. Bachelor's"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Field of Study</label>
+              <label className="block text-sm font-medium text-ink mb-1">Field of Study</label>
               <input
                 type="text"
                 value={form.field}
                 onChange={(e) => setForm((p) => ({ ...p, field: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                 placeholder="e.g. Computer Science"
               />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Start Date</label>
+              <label className="block text-sm font-medium text-ink mb-1">Start date</label>
               <input
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">End Date</label>
+              <label className="block text-sm font-medium text-ink mb-1">End date</label>
               <input
                 type="date"
                 value={form.endDate}
                 onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Grade/GPA</label>
+            <label className="block text-sm font-medium text-ink mb-1">Grade/GPA</label>
             <input
               type="text"
               value={form.grade}
               onChange={(e) => setForm((p) => ({ ...p, grade: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="e.g. 3.8 GPA"
             />
           </div>
         </div>
-        <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+        <div className="px-6 py-4 border-t border-line flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+            className="btn-secondary btn-sm"
           >
             Cancel
           </button>
           <button
             onClick={() => onSave(form)}
             disabled={!form.institution}
-            className="btn-accent btn-sm"
+            className="btn-primary btn-sm"
           >
             {education ? "Update" : "Add"} Education
           </button>
@@ -1320,63 +1291,63 @@ function ExperienceFormModal({
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-ink">
             {experience ? "Edit Experience" : "Add Experience"}
           </h3>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded">
+          <button onClick={onClose} className="p-2 text-ink-soft hover:text-ink-muted rounded">
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Job Title *</label>
+            <label className="block text-sm font-medium text-ink mb-1">Job Title *</label>
             <input
               type="text"
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="e.g. Software Engineer"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Company *</label>
+            <label className="block text-sm font-medium text-ink mb-1">Company *</label>
             <input
               type="text"
               value={form.company}
               onChange={(e) => setForm((p) => ({ ...p, company: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="Company name"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Location</label>
+            <label className="block text-sm font-medium text-ink mb-1">Location</label>
             <input
               type="text"
               value={form.location}
               onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="City, Country"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Start Date</label>
+              <label className="block text-sm font-medium text-ink mb-1">Start date</label>
               <input
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">End Date</label>
+              <label className="block text-sm font-medium text-ink mb-1">End date</label>
               <input
                 type="date"
                 value={form.endDate}
                 onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
                 disabled={form.isCurrent}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:bg-surface disabled:text-ink-soft"
               />
             </div>
           </div>
@@ -1388,32 +1359,32 @@ function ExperienceFormModal({
               onChange={(e) => setForm((p) => ({ ...p, isCurrent: e.target.checked, endDate: "" }))}
               className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary"
             />
-            <label htmlFor="isCurrent" className="text-sm text-slate-600">
+            <label htmlFor="isCurrent" className="text-sm text-ink-muted">
               I currently work here
             </label>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+            <label className="block text-sm font-medium text-ink mb-1">Description</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
               rows={3}
-              className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
+              className="w-full resize-none rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 py-2.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="Describe your role and responsibilities..."
             />
           </div>
         </div>
-        <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+        <div className="px-6 py-4 border-t border-line flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+            className="btn-secondary btn-sm"
           >
             Cancel
           </button>
           <button
             onClick={() => onSave(form)}
             disabled={!form.title || !form.company}
-            className="btn-accent btn-sm"
+            className="btn-primary btn-sm"
           >
             {experience ? "Update" : "Add"} Experience
           </button>
@@ -1445,89 +1416,89 @@ function CertificationFormModal({
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-ink">
             {certification ? "Edit Certification" : "Add Certification"}
           </h3>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded">
+          <button onClick={onClose} className="p-2 text-ink-soft hover:text-ink-muted rounded">
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Certification Name *</label>
+            <label className="block text-sm font-medium text-ink mb-1">Certification Name *</label>
             <input
               type="text"
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="e.g. AWS Solutions Architect Professional"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Issuing Organization</label>
+            <label className="block text-sm font-medium text-ink mb-1">Issuing Organization</label>
             <input
               type="text"
               value={form.issuer}
               onChange={(e) => setForm((p) => ({ ...p, issuer: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="e.g. Amazon Web Services"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Issue Date</label>
+              <label className="block text-sm font-medium text-ink mb-1">Issue Date</label>
               <input
                 type="date"
                 value={form.issueDate}
                 onChange={(e) => setForm((p) => ({ ...p, issueDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Expiry Date</label>
+              <label className="block text-sm font-medium text-ink mb-1">Expiry Date</label>
               <input
                 type="date"
                 value={form.expiryDate}
                 onChange={(e) => setForm((p) => ({ ...p, expiryDate: e.target.value }))}
-                className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               />
-              <p className="text-xs text-slate-400 mt-1">Leave empty if no expiry</p>
+              <p className="text-xs text-ink-soft mt-1">Leave empty if no expiry</p>
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Credential ID</label>
+            <label className="block text-sm font-medium text-ink mb-1">Credential ID</label>
             <input
               type="text"
               value={form.credentialId}
               onChange={(e) => setForm((p) => ({ ...p, credentialId: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="e.g. ABC123XYZ"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Credential URL</label>
+            <label className="block text-sm font-medium text-ink mb-1">Credential URL</label>
             <input
               type="url"
               value={form.credentialUrl}
               onChange={(e) => setForm((p) => ({ ...p, credentialUrl: e.target.value }))}
-              className="w-full h-11 px-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+              className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
               placeholder="https://..."
             />
-            <p className="text-xs text-slate-400 mt-1">Link to verify the credential</p>
+            <p className="text-xs text-ink-soft mt-1">Link to verify the credential</p>
           </div>
         </div>
-        <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+        <div className="px-6 py-4 border-t border-line flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+            className="btn-secondary btn-sm"
           >
             Cancel
           </button>
           <button
             onClick={() => onSave(form)}
             disabled={!form.name}
-            className="btn-accent btn-sm"
+            className="btn-primary btn-sm"
           >
             {certification ? "Update" : "Add"} Certification
           </button>

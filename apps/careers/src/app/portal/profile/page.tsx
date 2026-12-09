@@ -4,15 +4,10 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import {
-  User,
-  Mail,
-  Phone,
   Loader2,
   Save,
   AlertCircle,
   CheckCircle2,
-  Settings,
-  Shield,
   Key,
   Trash2,
   X,
@@ -198,61 +193,61 @@ export default function ProfileSettingsClient() {
   if (isLoading) {
     return (
       <PortalLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12 [&>*]:max-w-3xl">
           {/* Page Header Skeleton */}
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-lg bg-slate-200 animate-pulse" />
+              <div className="w-10 h-10 rounded-lg bg-line animate-pulse" />
               <div>
-                <div className="h-7 w-40 bg-slate-200 rounded animate-pulse" />
-                <div className="h-4 w-56 bg-slate-200 rounded mt-2 animate-pulse" />
+                <div className="h-7 w-40 bg-line rounded animate-pulse" />
+                <div className="h-4 w-56 bg-line rounded mt-2 animate-pulse" />
               </div>
             </div>
           </div>
 
           {/* Personal Information Card Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden mb-6">
+            <div className="px-6 pt-5">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
-                <div className="h-5 w-40 bg-slate-200 rounded animate-pulse" />
+                <div className="w-5 h-5 bg-line rounded animate-pulse" />
+                <div className="h-5 w-40 bg-line rounded animate-pulse" />
               </div>
             </div>
             <div className="p-6 space-y-5">
               {[1, 2, 3].map((i) => (
                 <div key={i}>
-                  <div className="h-4 w-24 bg-slate-200 rounded mb-2 animate-pulse" />
-                  <div className="h-12 w-full bg-slate-200 rounded-lg animate-pulse" />
+                  <div className="h-4 w-24 bg-line rounded mb-2 animate-pulse" />
+                  <div className="h-12 w-full bg-line rounded-lg animate-pulse" />
                 </div>
               ))}
-              <div className="h-10 w-32 bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-10 w-32 bg-line rounded-lg animate-pulse" />
             </div>
           </div>
 
           {/* Email Verification Card Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden mb-6">
+            <div className="px-6 pt-5">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
-                <div className="h-5 w-36 bg-slate-200 rounded animate-pulse" />
+                <div className="w-5 h-5 bg-line rounded animate-pulse" />
+                <div className="h-5 w-36 bg-line rounded animate-pulse" />
               </div>
             </div>
             <div className="p-6">
-              <div className="h-16 w-full bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-16 w-full bg-line rounded-lg animate-pulse" />
             </div>
           </div>
 
           {/* Password Card Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+            <div className="px-6 pt-5">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
-                <div className="h-5 w-24 bg-slate-200 rounded animate-pulse" />
+                <div className="w-5 h-5 bg-line rounded animate-pulse" />
+                <div className="h-5 w-24 bg-line rounded animate-pulse" />
               </div>
             </div>
             <div className="p-6">
-              <div className="h-4 w-72 bg-slate-200 rounded mb-4 animate-pulse" />
-              <div className="h-10 w-48 bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-4 w-72 bg-line rounded mb-4 animate-pulse" />
+              <div className="h-10 w-48 bg-line rounded-lg animate-pulse" />
             </div>
           </div>
         </div>
@@ -268,26 +263,19 @@ export default function ProfileSettingsClient() {
 
   return (
     <PortalLayout>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12 [&>*]:max-w-3xl">
         {/* Page Header */}
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
-              <Settings className="w-5 h-5 text-slate-600" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">Account Settings</h1>
-              <p className="text-slate-600">Manage your profile and preferences</p>
-            </div>
-          </div>
+          <p className="eyebrow mb-3">Account</p>
+          <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tightest text-ink sm:text-[40px]">Account settings</h1>
+          <p className="mt-2 text-[15px] text-ink-muted">Your sign-in details and account options.</p>
         </div>
 
         {/* Profile Form */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <div className="bg-white rounded-2xl border border-line overflow-hidden mb-6">
+          <div className="px-6 pt-5">
             <div className="flex items-center gap-2">
-              <User className="w-5 h-5 text-slate-600" />
-              <h2 className="text-lg font-semibold text-slate-900">Personal Information</h2>
+              <h2 className="text-[16px] font-semibold text-ink">Personal information</h2>
             </div>
           </div>
 
@@ -307,51 +295,48 @@ export default function ProfileSettingsClient() {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Full Name
+              <label className="block text-sm font-medium text-ink mb-2">
+                Full name
               </label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
                   type="text"
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleInputChange}
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                  className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                   placeholder="Your full name"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Email Address
+              <label className="block text-sm font-medium text-ink mb-2">
+                Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
                   type="email"
                   value={user.email}
                   disabled
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-500"
+                  className="w-full h-11 rounded-[10px] border border-line bg-surface px-3.5 text-[14px] text-ink-muted"
                 />
               </div>
-              <p className="mt-1.5 text-xs text-slate-400">Email address cannot be changed</p>
+              <p className="mt-1.5 text-xs text-ink-soft">Email address cannot be changed</p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Phone Number
+              <label className="block text-sm font-medium text-ink mb-2">
+                Phone
               </label>
               <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
                   type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleInputChange}
                   placeholder="+966 XX XXX XXXX"
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
+                  className="w-full h-11 rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
                 />
               </div>
             </div>
@@ -361,7 +346,7 @@ export default function ProfileSettingsClient() {
                 type="submit"
                 disabled={isSaving}
                 className={clsx(
-                  "btn-accent",
+                  "btn-primary",
                   isSaving ? "opacity-50 cursor-not-allowed" : ""
                 )}
               >
@@ -373,7 +358,7 @@ export default function ProfileSettingsClient() {
                 ) : (
                   <>
                     <Save className="w-4 h-4" />
-                    Save Changes
+                    Save changes
                   </>
                 )}
               </button>
@@ -382,29 +367,25 @@ export default function ProfileSettingsClient() {
         </div>
 
         {/* Email Verification */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <div className="bg-white rounded-2xl border border-line overflow-hidden mb-6">
+          <div className="px-6 pt-5">
             <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-slate-600" />
-              <h2 className="text-lg font-semibold text-slate-900">Email Verification</h2>
+              <h2 className="text-[16px] font-semibold text-ink">Email verification</h2>
             </div>
           </div>
 
           <div className="p-6">
             {user.isEmailVerified ? (
-              <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
-                <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0" />
-                <div>
-                  <p className="font-medium text-green-800">Email Verified</p>
-                  <p className="text-sm text-green-600">Your email address has been verified successfully.</p>
-                </div>
-              </div>
+              <p className="flex items-center gap-2 text-[14px] text-ink">
+                <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-600" aria-hidden="true" />
+                Verified. Status updates and interview invites go to {user.email}.
+              </p>
             ) : (
               <div className="space-y-4">
                 <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
                   <AlertCircle className="w-6 h-6 text-amber-600 flex-shrink-0" />
                   <div className="flex-1">
-                    <p className="font-medium text-amber-800">Email Not Verified</p>
+                    <p className="font-medium text-amber-800">Email not verified</p>
                     <p className="text-sm text-amber-600">Please verify your email to receive application updates.</p>
                   </div>
                 </div>
@@ -431,7 +412,7 @@ export default function ProfileSettingsClient() {
                   className={clsx(
                     "inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors",
                     resendingEmail
-                      ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                      ? "bg-black/[0.04] text-ink-soft cursor-not-allowed"
                       : "bg-amber-100 text-amber-700 hover:bg-amber-200"
                   )}
                 >
@@ -444,51 +425,38 @@ export default function ProfileSettingsClient() {
         </div>
 
         {/* Password */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <div className="bg-white rounded-2xl border border-line overflow-hidden">
+          <div className="px-6 pt-5">
             <div className="flex items-center gap-2">
-              <Key className="w-5 h-5 text-slate-600" />
-              <h2 className="text-lg font-semibold text-slate-900">Password</h2>
+              <h2 className="text-[16px] font-semibold text-ink">Password</h2>
             </div>
           </div>
 
           <div className="p-6">
-            <p className="text-sm text-slate-600 mb-4">
+            <p className="text-sm text-ink-muted mb-4">
               Want to change your password? Request a password reset link.
             </p>
             <a
               href="/portal/forgot-password"
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-black/[0.04] text-ink rounded-lg hover:bg-line transition-colors"
             >
               <Key className="w-4 h-4" />
-              Request Password Reset
+              Send reset link
             </a>
           </div>
         </div>
 
-        {/* Danger Zone - Delete Account */}
-        <div className="bg-white rounded-2xl border border-red-200 overflow-hidden mt-6">
-          <div className="px-6 py-4 border-b border-red-100 bg-red-50">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-red-600" />
-              <h2 className="text-lg font-semibold text-red-900">Danger Zone</h2>
-            </div>
-          </div>
-
-          <div className="p-6">
-            <h3 className="font-medium text-slate-900 mb-2">Delete Account</h3>
-            <p className="text-sm text-slate-600 mb-4">
-              Once you delete your account, there is no going back. Your profile information will be removed.
-              You can choose to withdraw all your active applications before deletion.
+        {/* Delete account */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-white p-6">
+          <div className="max-w-md">
+            <h2 className="text-[16px] font-semibold text-ink">Delete account</h2>
+            <p className="mt-1 text-[14px] text-ink-muted">
+              Removes your profile for good. You can withdraw your open applications as part of this.
             </p>
-            <button
-              onClick={() => setShowDeleteModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              Delete Account
-            </button>
           </div>
+          <button onClick={() => setShowDeleteModal(true)} className="btn-danger btn-sm">
+            Delete account
+          </button>
         </div>
       </div>
 
@@ -505,16 +473,16 @@ export default function ProfileSettingsClient() {
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl">
               {/* Header */}
-              <div className="flex items-center justify-between p-6 border-b border-slate-200">
+              <div className="flex items-center justify-between p-6 border-b border-line">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
                     <AlertTriangle className="w-5 h-5 text-red-600" />
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-900">Delete Account</h3>
+                  <h3 className="text-lg font-semibold text-ink">Delete Account</h3>
                 </div>
                 <button
                   onClick={closeDeleteModal}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="p-2 text-ink-soft hover:text-ink-muted hover:bg-black/[0.04] rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -564,7 +532,7 @@ export default function ProfileSettingsClient() {
                   {withdrawOnDelete && (
                     <>
                       <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-3">
+                        <label className="block text-sm font-medium text-ink mb-3">
                           Why are you withdrawing your applications? <span className="text-red-500">*</span>
                         </label>
                         <div className="space-y-2">
@@ -575,7 +543,7 @@ export default function ProfileSettingsClient() {
                                 "flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors",
                                 deleteReason === reason
                                   ? "border-primary bg-primary/5"
-                                  : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                                  : "border-line hover:border-slate-300 hover:bg-surface"
                               )}
                             >
                               <input
@@ -589,7 +557,7 @@ export default function ProfileSettingsClient() {
                                 }}
                                 className="w-4 h-4 text-primary focus:ring-primary border-slate-300"
                               />
-                              <span className="text-sm text-slate-700">{reason}</span>
+                              <span className="text-sm text-ink">{reason}</span>
                             </label>
                           ))}
                         </div>
@@ -598,7 +566,7 @@ export default function ProfileSettingsClient() {
                       {/* Text input for "Other" reason */}
                       {deleteReason === "Other" && (
                         <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-2">
+                          <label className="block text-sm font-medium text-ink mb-2">
                             Please provide details <span className="text-red-500">*</span>
                           </label>
                           <textarea
@@ -609,7 +577,7 @@ export default function ProfileSettingsClient() {
                             }}
                             placeholder="Please tell us why you're leaving..."
                             rows={3}
-                            className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors resize-none"
+                            className="w-full px-4 py-3 border border-line rounded-lg text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors resize-none"
                           />
                         </div>
                       )}
@@ -626,11 +594,11 @@ export default function ProfileSettingsClient() {
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-line bg-surface rounded-b-2xl">
                 <button
                   onClick={closeDeleteModal}
                   disabled={isDeleting}
-                  className="px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="px-4 py-2.5 text-sm font-medium text-ink hover:text-ink hover:bg-black/[0.04] rounded-lg transition-colors"
                 >
                   Cancel
                 </button>
