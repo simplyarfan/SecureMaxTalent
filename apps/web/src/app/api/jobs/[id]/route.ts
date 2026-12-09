@@ -67,6 +67,9 @@ export async function GET(
                     cvFileName: true,
                   },
                 },
+                aiMatchScore: {
+                  select: { overallScore: true, overallLabel: true },
+                },
                 interviews: {
                   select: {
                     id: true,

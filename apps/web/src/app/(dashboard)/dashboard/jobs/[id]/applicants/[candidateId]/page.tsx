@@ -491,6 +491,15 @@ export default function ApplicantDetailClient() {
 
   // Derived state for UI logic
   const isRejected = application?.status === "REJECTED";
+
+  // The pipeline board's "Reject…" links here with ?action=reject
+  const [rejectFromLink, setRejectFromLink] = useState(false);
+  useEffect(() => {
+    if (rejectFromLink || !application) return;
+    if (new URLSearchParams(window.location.search).get("action") !== "reject") return;
+    setRejectFromLink(true);
+    if (["NEW", "SCREENING", "INTERVIEW", "OFFER"].includes(application.status)) setShowRejectModal(true);
+  }, [application, rejectFromLink]);
   const isWithdrawn = application?.status === "WITHDRAWN";
   const isClosedStatus = isRejected || isWithdrawn; // Can't add notes, attachments, or schedule interviews
   const isHired = application?.status === "HIRED";

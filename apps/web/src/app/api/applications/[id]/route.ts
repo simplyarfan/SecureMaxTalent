@@ -1,9 +1,12 @@
 import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { invalidateCandidateLists } from "@/lib/redis";
+import { invalidateCandidateLists, cacheDelete, CACHE_KEYS } from "@/lib/redis";
 import { notifyApplicationStatusChange } from "@/lib/notifications";
 import type { ApplicationStatus } from "@prisma/client";
+
+// Applications still moving through a pipeline
+const OPEN_STATUSES: ApplicationStatus[] = ["NEW", "SCREENING", "INTERVIEW", "OFFER"];
 
 // GET /api/applications/[id] - Get application by ID (supports both guest and registered candidates)
 export async function GET(
@@ -352,7 +355,7 @@ export async function PATCH(
     // Verify company isolation - user can only update applications for their company's jobs
     const application = await prisma.application.findUnique({
       where: { id },
-      select: { status: true, job: { select: { companyId: true } } },
+      select: { status: true, jobId: true, candidateId: true, job: { select: { companyId: true } } },
     });
 
     if (!application) {
@@ -393,6 +396,7 @@ export async function PATCH(
     }
 
     // Update the application and record who changed it, together
+    let closedJobIds: string[] = [];
     const updatedApplication = await prisma.$transaction(async (tx) => {
       const updated = await tx.application.update({
         where: { id },
@@ -413,8 +417,51 @@ export async function PATCH(
         },
       });
 
+      // Hiring someone closes their other open applications and marks them hired
+      if (nextStatus === "HIRED" && application.status !== "HIRED" && application.candidateId) {
+        const now = new Date();
+        await tx.candidate.update({
+          where: { id: application.candidateId },
+          data: { isHired: true, hiredAt: now, hiredJobId: application.jobId },
+        });
+
+        const others = await tx.application.findMany({
+          where: {
+            candidateId: application.candidateId,
+            id: { not: id },
+            status: { in: OPEN_STATUSES },
+          },
+          select: { id: true, status: true, jobId: true },
+        });
+
+        if (others.length > 0) {
+          await tx.application.updateMany({
+            where: { id: { in: others.map((o) => o.id) } },
+            data: { status: "HIRED_ELSEWHERE", hiredElsewhereAt: now },
+          });
+          await tx.activity.createMany({
+            data: others.map((o) => ({
+              applicationId: o.id,
+              userId: user.id,
+              action: "STATUS_CHANGED_TO_HIRED_ELSEWHERE",
+              entityType: "APPLICATION",
+              entityId: o.id,
+              metadata: { oldStatus: o.status, newStatus: "HIRED_ELSEWHERE", hiredForJobId: application.jobId },
+            })),
+          });
+        }
+        closedJobIds = others.map((o) => o.jobId);
+      }
+
       return updated;
     });
+
+    // Job boards and counts for every job that changed
+    cacheDelete(
+      ...[application.jobId, ...closedJobIds].map((jobId) => CACHE_KEYS.job(jobId)),
+      `${CACHE_KEYS.jobs(user.companyId)}*`,
+      `${CACHE_KEYS.dashboardStats(user.companyId)}*`
+    ).catch(() => {});
 
     // Let the candidate see the update in their portal (non-blocking)
     if (application.status !== nextStatus) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import { clsx } from "clsx";
 import useSWR from "swr";
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { JobDetailSkeleton } from "@/components/ui/Skeleton";
 import AddExistingCandidateModal from "@/components/modals/AddExistingCandidateModal";
-import { formatSource } from "@/lib/source-label";
+import { PipelineBoard } from "./PipelineBoard";
 
 // Types
 interface Candidate {
@@ -84,13 +84,12 @@ interface JobData {
 
 // Tabs for job detail page
 const tabs = [
-  { key: "applicants", label: "Applicants" },
+  { key: "applicants", label: "Pipeline" },
   { key: "jobAd", label: "Job ad" },
   { key: "jobDetails", label: "Job details" },
   { key: "interviews", label: "Interviews" },
 ];
 
-import { getAvatarColor, getInitials } from "@/lib/shared-utils";
 
 interface JobResponse {
   success: boolean;
@@ -132,12 +131,9 @@ interface ApprovalResponse {
 
 export default function JobDetailClient() {
   const params = useParams();
-  const router = useRouter();
   const jobId = params?.id as string;
 
   const [activeTab, setActiveTab] = useState("applicants");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [showVisibilityDropdown, setShowVisibilityDropdown] = useState(false);
 
@@ -166,36 +162,8 @@ export default function JobDetailClient() {
   const isAwaitingApproval = approvalRequest?.status === "PENDING" || approvalRequest?.status === "REVISION_SUBMITTED";
 
   // Get avatar initials from full name
-  // Filter applications
-  const filteredApplications =
-    job?.applications.filter((app) => {
-      if (statusFilter && app.status !== statusFilter) {
-        return false;
-      }
-      if (searchQuery) {
-        const searchName = app.candidate.fullName.toLowerCase();
-        const query = searchQuery.toLowerCase();
-        if (
-          !searchName.includes(query) &&
-          !app.candidate.email.toLowerCase().includes(query)
-        ) {
-          return false;
-        }
-      }
-      return true;
-    }) || [];
-
   // Format date like "Jun 17, 2025"
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  // Format date short like "Jun 18, 2025"
-  const formatDateShort = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -303,34 +271,6 @@ export default function JobDetailClient() {
     }
   };
 
-  // Pipeline metrics - clickable boxes to filter applicants
-  const getPipelineMetrics = () => {
-    if (!job) return [];
-    return [
-      { key: "allActive", label: "All active", count: job.totalApplications, status: null },
-      { key: "new", label: "New", count: job.pipeline.new, status: "NEW" },
-      { key: "in_review", label: "In-review", count: job.pipeline.screening, status: "SCREENING" },
-      { key: "interview", label: "Interview", count: job.pipeline.interview, status: "INTERVIEW" },
-      { key: "offered", label: "Offered", count: job.pipeline.offer, status: "OFFER" },
-      { key: "hired", label: "Hired", count: job.pipeline.hired, status: "HIRED" },
-      { key: "withdrawn", label: "Withdrawn", count: job.pipeline.withdrawn || 0, status: "WITHDRAWN" },
-      { key: "rejected", label: "Rejected", count: job.pipeline.rejected, status: "REJECTED" },
-    ];
-  };
-
-  // Get status display text
-  const getStatusDisplay = (status: string) => {
-    switch (status) {
-      case "NEW": return "New";
-      case "SCREENING": return "In-Review";
-      case "INTERVIEW": return "Interview";
-      case "OFFER": return "Offered";
-      case "HIRED": return "Hired";
-      case "REJECTED": return "Rejected";
-      case "WITHDRAWN": return "Withdrawn";
-      default: return status;
-    }
-  };
 
   // Get source display text
 
@@ -357,7 +297,6 @@ export default function JobDetailClient() {
     );
   }
 
-  const pipelineMetrics = getPipelineMetrics();
 
   // Format date for banner
   const formatApprovalDate = (dateString: string) => {
@@ -427,7 +366,7 @@ export default function JobDetailClient() {
         {/* Title Row */}
         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-gray-800 mb-1">{job.title}</h1>
+            <h1 className="mb-1.5 text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">{job.title}</h1>
             <div className="flex items-center gap-3">
               {/* Job Status - Dropdown only if not awaiting approval */}
               {isAwaitingApproval ? (
@@ -577,33 +516,9 @@ export default function JobDetailClient() {
           )}
         </div>
 
-        {/* Pipeline Metrics - Clickable Boxes */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2">
-          {pipelineMetrics.map((metric) => (
-            <button
-              key={metric.key}
-              onClick={() =>
-                setStatusFilter(
-                  statusFilter === metric.status ? null : metric.status
-                )
-              }
-              className={clsx(
-                "flex min-w-[90px] shrink-0 flex-col items-center whitespace-nowrap rounded-lg border px-5 py-3 transition-all sm:px-6",
-                statusFilter === metric.status
-                  ? "border-gray-800 bg-gray-50"
-                  : "border-gray-200 hover:bg-gray-50"
-              )}
-            >
-              <span className={clsx("text-lg font-semibold tabular-nums", metric.count > 0 ? "text-gray-800" : "text-gray-300")}>
-                {metric.count}
-              </span>
-              <span className="text-xs text-gray-500 mt-0.5">{metric.label}</span>
-            </button>
-          ))}
-        </div>
       </div>
 
-      {/* Tabs - SmartRecruiters Style with Green Underline */}
+      {/* Tabs */}
       <div className="border-b border-gray-200 px-4 sm:px-6">
         <div className="flex items-center gap-6 overflow-x-auto sm:gap-8">
           {tabs.map((tab) => (
@@ -613,7 +528,7 @@ export default function JobDetailClient() {
               className={clsx(
                 "-mb-[1px] whitespace-nowrap border-b-2 py-3 text-sm font-medium transition-colors",
                 activeTab === tab.key
-                  ? "border-emerald-500 text-gray-800"
+                  ? "border-ink text-ink"
                   : "border-transparent text-gray-500 hover:text-gray-800"
               )}
             >
@@ -626,251 +541,7 @@ export default function JobDetailClient() {
       {/* Content */}
       <div className="p-4 sm:p-6">
         {activeTab === "applicants" && (
-          <>
-            {/* Search Bar - Full Width */}
-            <div className="mb-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search"
-                  className="w-full h-10 pl-10 pr-3 rounded-md border border-gray-200 text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Results Info */}
-            <div className="mb-4">
-              <span className="text-sm text-gray-500">
-                Showing {filteredApplications.length} of {job.totalApplications} applicants
-              </span>
-            </div>
-
-            {/* Applicants Table - SmartRecruiters Style */}
-            {filteredApplications.length === 0 ? (
-              <div className="text-center py-12 border border-gray-200 rounded-lg">
-                <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-800 mb-2">No applicants yet</h3>
-                <p className="text-gray-500 mb-4">
-                  {searchQuery || statusFilter
-                    ? "Try adjusting your filters"
-                    : "Add candidates or share this job to start receiving applications"}
-                </p>
-                {!searchQuery && !statusFilter && !isAwaitingApproval && job.status === "ACTIVE" && (
-                  <button
-                    onClick={() => setShowAddCandidateModal(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    Add Candidate
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="overflow-x-auto rounded-lg border border-gray-200">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-gray-200 bg-white">
-                      <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                        Applicant
-                      </th>
-                      <th className="hidden px-4 py-3 text-left text-xs font-medium text-gray-500 md:table-cell">
-                        Source
-                      </th>
-                      <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">
-                        Stage
-                      </th>
-                      <th className="hidden px-4 py-3 text-left text-xs font-medium text-gray-500 lg:table-cell">
-                        Location
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredApplications.map((application, index) => (
-                      <tr
-                        key={application.id}
-                        className="border-b border-gray-200 hover:bg-green-50 cursor-pointer transition-colors"
-                        onClick={() => {
-                          // Guest applicants view their application details, not a candidate profile
-                          if (application.isGuest) {
-                            router.push(`/dashboard/jobs/${jobId}/applications/${application.id}`);
-                          } else {
-                            router.push(`/dashboard/jobs/${jobId}/applicants/${application.candidate.id}`);
-                          }
-                        }}
-                      >
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-3">
-                            {/* Avatar */}
-                            <div
-                              className={clsx(
-                                "w-9 h-9 rounded-full text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
-                                application.isGuest ? "bg-gray-500" : getAvatarColor(application.candidate.id)
-                              )}
-                            >
-                              {getInitials(application.candidate.fullName)}
-                            </div>
-                            {/* Name and Title */}
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium text-sm text-gray-800">
-                                  {application.candidate.fullName}
-                                </span>
-                                {!application.isRegistered ? (
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                                    Unregistered
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
-                                    Registered
-                                  </span>
-                                )}
-                                {application.otherApplicationsCount && application.otherApplicationsCount > 0 && (
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-600 border border-blue-100">
-                                    +{application.otherApplicationsCount} other job{application.otherApplicationsCount > 1 ? 's' : ''}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-xs text-gray-500 truncate">
-                                {application.isGuest
-                                  ? application.candidate.email
-                                  : (application.candidate.currentTitle || application.candidate.email)}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="hidden px-4 py-4 md:table-cell">
-                          <span className="text-sm text-gray-800">
-                            {formatSource(application.source)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          {/* Visual Pipeline Stage Indicator with Labels */}
-                          <div className="min-w-[200px]">
-                            {/* Progress bars */}
-                            <div className="flex items-center gap-0.5 mb-1">
-                              {["NEW", "SCREENING", "INTERVIEW", "OFFER", "HIRED"].map((stage, idx) => {
-                                const stageOrder = { NEW: 0, SCREENING: 1, INTERVIEW: 2, OFFER: 3, HIRED: 4 };
-                                const isRejected = application.status === "REJECTED";
-                                const isWithdrawn = application.status === "WITHDRAWN";
-
-                                // Get the stage at which rejection happened (default to NEW if not set)
-                                const rejectedAtStageIdx = isRejected
-                                  ? (application.rejectedAtStage
-                                      ? stageOrder[application.rejectedAtStage as keyof typeof stageOrder] ?? 0
-                                      : 0) // Default to NEW (0) if rejectedAtStage is not set
-                                  : -1;
-
-                                // Get the stage at which withdrawal happened (default to NEW if not set)
-                                const withdrawnAtStageIdx = isWithdrawn
-                                  ? (application.withdrawnAtStage
-                                      ? stageOrder[application.withdrawnAtStage as keyof typeof stageOrder] ?? 0
-                                      : 0) // Default to NEW (0) if withdrawnAtStage is not set
-                                  : -1;
-
-                                const currentStageIdx = isRejected
-                                  ? rejectedAtStageIdx
-                                  : isWithdrawn
-                                    ? withdrawnAtStageIdx
-                                    : stageOrder[application.status as keyof typeof stageOrder] ?? 0;
-
-                                // For rejected: green up to rejection stage, red at rejection stage, gray after
-                                // For withdrawn: green up to withdrawal stage, yellow at withdrawal stage, gray after
-                                // For normal: green up to current, gray after
-                                const isBeforeRejection = isRejected && idx < rejectedAtStageIdx;
-                                const isRejectionStage = isRejected && idx === rejectedAtStageIdx;
-                                const isBeforeWithdrawal = isWithdrawn && idx < withdrawnAtStageIdx;
-                                const isWithdrawalStage = isWithdrawn && idx === withdrawnAtStageIdx;
-                                const isActive = !isRejected && !isWithdrawn && idx <= currentStageIdx;
-
-                                return (
-                                  <div
-                                    key={stage}
-                                    className={clsx(
-                                      "h-1.5 flex-1 rounded-full",
-                                      isRejectionStage ? "bg-red-500" :
-                                      isBeforeRejection ? "bg-emerald-500" :
-                                      isWithdrawalStage ? "bg-amber-500" :
-                                      isBeforeWithdrawal ? "bg-emerald-500" :
-                                      isActive ? "bg-emerald-500" : "bg-gray-200"
-                                    )}
-                                  />
-                                );
-                              })}
-                            </div>
-                            {/* Labels */}
-                            <div className="flex items-center gap-0.5">
-                              {[
-                                { key: "NEW", label: "New" },
-                                { key: "SCREENING", label: "Review" },
-                                { key: "INTERVIEW", label: "Interview" },
-                                { key: "OFFER", label: "Offered" },
-                                { key: "HIRED", label: "Hired" },
-                              ].map((stage, idx) => {
-                                const stageOrder = { NEW: 0, SCREENING: 1, INTERVIEW: 2, OFFER: 3, HIRED: 4 };
-                                const isRejected = application.status === "REJECTED";
-                                const isWithdrawn = application.status === "WITHDRAWN";
-
-                                // Get the stage at which rejection happened (default to NEW if not set)
-                                const rejectedAtStageIdx = isRejected
-                                  ? (application.rejectedAtStage
-                                      ? stageOrder[application.rejectedAtStage as keyof typeof stageOrder] ?? 0
-                                      : 0) // Default to NEW (0) if rejectedAtStage is not set
-                                  : -1;
-
-                                // Get the stage at which withdrawal happened (default to NEW if not set)
-                                const withdrawnAtStageIdx = isWithdrawn
-                                  ? (application.withdrawnAtStage
-                                      ? stageOrder[application.withdrawnAtStage as keyof typeof stageOrder] ?? 0
-                                      : 0) // Default to NEW (0) if withdrawnAtStage is not set
-                                  : -1;
-
-                                const currentStageIdx = isRejected
-                                  ? rejectedAtStageIdx
-                                  : isWithdrawn
-                                    ? withdrawnAtStageIdx
-                                    : stageOrder[application.status as keyof typeof stageOrder] ?? 0;
-
-                                const isCurrentStage = idx === currentStageIdx;
-                                const isRejectionStage = isRejected && idx === rejectedAtStageIdx;
-                                const isWithdrawalStage = isWithdrawn && idx === withdrawnAtStageIdx;
-
-                                return (
-                                  <span
-                                    key={stage.key}
-                                    className={clsx(
-                                      "flex-1 text-center text-[9px]",
-                                      isRejectionStage ? "font-medium text-red-500" :
-                                      isWithdrawalStage ? "font-medium text-amber-500" :
-                                      isCurrentStage ? "font-medium text-gray-800" : "text-gray-400"
-                                    )}
-                                  >
-                                    {isRejectionStage ? "Rejected" : isWithdrawalStage ? "Withdrawn" : stage.label}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="hidden px-4 py-4 lg:table-cell">
-                          <div>
-                            <div className={clsx("text-sm", application.candidate.location ? "text-gray-800" : "text-gray-400")}>
-                              {application.candidate.location?.split(",")[0] || "Not given"}
-                            </div>
-                            <div className="text-xs text-gray-500">
-                              {application.candidate.location?.split(",").slice(1).join(",").trim() || ""}
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
+          <PipelineBoard jobId={jobId} applications={job.applications} onChanged={() => mutate()} />
         )}
 
         {activeTab === "jobDetails" && (
