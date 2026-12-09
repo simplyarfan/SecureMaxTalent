@@ -80,12 +80,12 @@ export function JobInterviewsTab({ jobId }: { jobId: string }) {
   const past = all.filter((iv) => !upcoming.includes(iv)).reverse();
 
   if (isLoading && !data) {
-    return <div className="h-40 max-w-4xl animate-pulse rounded-2xl bg-white" />;
+    return <div className="h-40 w-full animate-pulse rounded-2xl bg-white" />;
   }
 
   if (all.length === 0) {
     return (
-      <div className="max-w-4xl rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
+      <div className="w-full rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
         <CalendarDays className="mx-auto h-8 w-8 text-ink-soft" />
         <p className="mt-3 font-medium text-ink">No interviews yet</p>
         <p className="mt-1 text-sm text-ink-muted">
@@ -96,7 +96,7 @@ export function JobInterviewsTab({ jobId }: { jobId: string }) {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="w-full space-y-6">
       {upcoming.length > 0 && (
         <section>
           <h2 className="mb-2 text-sm font-medium text-ink-muted">Coming up</h2>
