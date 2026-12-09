@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { cacheDelete, invalidateJobCaches, CACHE_KEYS } from "@/lib/redis";
 import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
+import { notifyJobAlerts } from "@/lib/job-alerts";
 import type { Job, Prisma } from "@prisma/client";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -178,6 +179,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         return { job: updatedJob, publishRequest };
       });
       invalidateCaches(true);
+      after(() => notifyJobAlerts(id).catch((err) => console.error("Job alerts failed:", err)));
       return NextResponse.json({ success: true, data: result });
     }
 
@@ -243,6 +245,9 @@ export async function POST(request: Request, { params }: RouteParams) {
         return updated;
       });
       invalidateCaches(action === "approve");
+      if (action === "approve") {
+        after(() => notifyJobAlerts(id).catch((err) => console.error("Job alerts failed:", err)));
+      }
       return NextResponse.json({ success: true, data: result });
     }
 

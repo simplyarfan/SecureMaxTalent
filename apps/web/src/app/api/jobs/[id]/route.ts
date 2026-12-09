@@ -9,6 +9,7 @@ import {
 import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
 import { canApproveJobs } from "@/lib/job-approvals";
 import { STAGE_CHANGE_ACTION_PREFIX, stageEnteredAt } from "@/lib/stage-targets";
+import { notifyJobAlerts } from "@/lib/job-alerts";
 
 // GET /api/jobs/[id] - Get job details
 export async function GET(
@@ -269,6 +270,7 @@ export async function PATCH(
           const notifyUserIds = userIds.filter((uid) => uid !== authUser.id);
 
           if (body.status === "ACTIVE" && previousStatus !== "ACTIVE") {
+            notifyJobAlerts(id).catch((err) => console.error("Job alerts failed:", err));
             notifyJobPublished({
               jobId: id,
               jobTitle: job.title,

@@ -11,6 +11,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { PortalLayout } from "@/components/PortalLayout";
+import { JobAlerts } from "@/components/portal/JobAlerts";
 
 interface Job {
   id: string;
@@ -168,6 +169,8 @@ export default function PortalJobsClient() {
             </button>
           )}
         </div>
+
+        <JobAlerts current={{ department, location, employmentType }} />
 
         <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
           {isLoading && !data ? (

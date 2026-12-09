@@ -116,6 +116,7 @@ model CandidateAccount {
 
   // Relations
   notifications  CandidateNotification[]
+  jobAlerts      JobAlert[]
   candidates     Candidate[]
   education      CandidateAccountEducation[]
   experience     CandidateAccountExperience[]
@@ -129,6 +130,22 @@ model CandidateAccount {
 }
 
 // Guest applicant - anonymous job application without creating an account
+// Saved searches: a candidate is told when a matching job goes live.
+model JobAlert {
+  id                 String           @id @default(uuid())
+  candidateAccountId String           @map("candidate_account_id")
+  department         String?
+  location           String?
+  employmentType     EmploymentType?  @map("employment_type")
+  keywords           String?
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  candidateAccount   CandidateAccount @relation(fields: [candidateAccountId], references: [id], onDelete: Cascade)
+
+  @@index([candidateAccountId])
+  @@map("job_alerts")
+}
+
 model GuestApplicant {
   id String @id @default(uuid())
 
