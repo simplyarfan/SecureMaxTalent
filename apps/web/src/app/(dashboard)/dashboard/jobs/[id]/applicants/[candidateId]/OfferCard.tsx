@@ -134,7 +134,7 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
     "h-10 w-full rounded-lg border border-line bg-white px-3 text-[14px] text-ink focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10";
 
   return (
-    <div className="mt-4 rounded-xl border border-line p-4">
+    <div className="rounded-2xl border border-line bg-white p-5">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
           <FileSignature className="h-4 w-4 text-ink-muted" /> Offer
