@@ -86,7 +86,8 @@ export async function POST(request: Request) {
       });
 
       // Invalidate notifications cache for this user
-      cacheDelete(`notifications:${user.id}:unread:20`, `notifications:${user.id}:all:20`).catch(() => {});
+      // Every cached list for this user (bell menu and page use different sizes)
+      cacheDelete(`notifications:${user.id}:*`).catch(() => {});
 
       return NextResponse.json({
         success: true,
