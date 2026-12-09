@@ -74,79 +74,50 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const isDev = process.env.NODE_ENV === "development";
 
       return (
-        <div className="min-h-[400px] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white rounded-xl shadow-lg border border-red-100 overflow-hidden">
-            <div className="bg-red-50 px-6 py-4 border-b border-red-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-                  <AlertCircle className="w-5 h-5 text-red-600" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900">
-                    Something went wrong
-                  </h2>
-                  <p className="text-sm text-gray-600">
-                    An unexpected error occurred
-                  </p>
-                </div>
-              </div>
+        <div className="flex min-h-[400px] items-center justify-center p-6">
+          <div className="w-full max-w-md rounded-[20px] border border-line bg-white p-7 shadow-[0_1px_2px_rgba(11,11,15,0.04),0_12px_32px_-12px_rgba(11,11,15,0.12)]">
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/[0.08]">
+              <AlertCircle className="h-5 w-5 text-primary" aria-hidden="true" />
             </div>
+            <h2 className="mt-5 text-[20px] font-semibold tracking-[-0.02em] text-ink">Something went wrong</h2>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">
+              This part of the page didn&apos;t load. Try again, or head back to open roles.
+            </p>
 
-            <div className="px-6 py-5 space-y-4">
-              <p className="text-gray-600">
-                We apologize for the inconvenience. Please try again or return to the home page.
+            {this.state.errorId && (
+              <p className="mt-4 text-[12px] text-ink-soft">
+                Reference <code className="font-mono text-ink-muted">{this.state.errorId}</code>
               </p>
+            )}
 
-              {this.state.errorId && (
-                <div className="bg-gray-50 rounded-lg px-4 py-3">
-                  <p className="text-xs text-gray-500 mb-1">Error Reference</p>
-                  <code className="text-sm font-mono text-gray-700">
-                    {this.state.errorId}
-                  </code>
+            {isDev && this.state.error && (
+              <details className="mt-4 overflow-hidden rounded-xl border border-line">
+                <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-medium text-ink-muted hover:text-ink">
+                  Technical details
+                </summary>
+                <div className="border-t border-line px-4 py-3">
+                  <p className="mb-2 text-[13px] font-medium text-primary">{this.state.error.message}</p>
+                  {this.state.error.stack && (
+                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-[12px] text-ink-muted">
+                      {this.state.error.stack}
+                    </pre>
+                  )}
                 </div>
-              )}
+              </details>
+            )}
 
-              {isDev && this.state.error && (
-                <details className="bg-gray-50 rounded-lg overflow-hidden">
-                  <summary className="px-4 py-3 cursor-pointer text-sm font-medium text-gray-700 hover:bg-gray-100">
-                    Technical Details
-                  </summary>
-                  <div className="px-4 py-3 border-t border-gray-100">
-                    <p className="text-sm font-medium text-red-600 mb-2">
-                      {this.state.error.message}
-                    </p>
-                    {this.state.error.stack && (
-                      <pre className="text-xs text-gray-600 overflow-x-auto whitespace-pre-wrap max-h-40 overflow-y-auto">
-                        {this.state.error.stack}
-                      </pre>
-                    )}
-                  </div>
-                </details>
-              )}
-
-              <div className="flex flex-wrap gap-3 pt-2">
-                <button
-                  onClick={this.handleRetry}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  Try Again
-                </button>
-                <button
-                  onClick={this.handleReload}
-                  className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  Reload Page
-                </button>
-                <button
-                  onClick={this.handleGoHome}
-                  className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium"
-                >
-                  <Home className="w-4 h-4" />
-                  Go to Jobs
-                </button>
-              </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button type="button" onClick={this.handleRetry} className="btn-primary">
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Try again
+              </button>
+              <button type="button" onClick={this.handleReload} className="btn-secondary">
+                Reload page
+              </button>
+              <button type="button" onClick={this.handleGoHome} className="btn-ghost">
+                <Home className="h-4 w-4" aria-hidden="true" />
+                Open roles
+              </button>
             </div>
           </div>
         </div>

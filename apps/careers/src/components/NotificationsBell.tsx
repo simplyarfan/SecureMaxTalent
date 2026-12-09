@@ -158,7 +158,7 @@ export function NotificationsBell() {
                         {n.title}
                       </span>
                       <span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">{n.message}</span>
-                      <span className="mt-1 block font-mono text-[11px] text-gray-400">{timeAgo(n.createdAt)}</span>
+                      <span className="mt-1 block font-mono text-[11px] text-ink-soft">{timeAgo(n.createdAt)}</span>
                     </span>
                     {!n.read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
                   </>

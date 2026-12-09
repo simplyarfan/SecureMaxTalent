@@ -143,7 +143,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <div className="bg-red-50 px-6 py-4 border-b border-red-100">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-                  <AlertCircle className="w-5 h-5 text-red-600" />
+                  <AlertCircle className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold text-ink">
@@ -181,7 +181,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                     Technical Details
                   </summary>
                   <div className="px-4 py-3 border-t border-line">
-                    <p className="text-sm font-medium text-red-600 mb-2">
+                    <p className="text-sm font-medium text-primary mb-2">
                       {this.state.error.message}
                     </p>
                     {this.state.error.stack && (

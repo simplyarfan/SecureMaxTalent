@@ -72,7 +72,7 @@ function FilterSelect({ label, value, onChange, options, format = (v) => v }: Fi
         onChange={(e) => onChange(e.target.value)}
         className={clsx(
           "h-11 w-full cursor-pointer appearance-none rounded-xl border bg-white pl-4 pr-10 text-sm font-medium shadow-[0_1px_2px_rgba(11,11,15,0.04)] transition-colors focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10",
-          value ? "border-ink text-ink" : "border-line text-ink-muted hover:border-gray-300"
+          value ? "border-ink text-ink" : "border-line text-ink-muted hover:border-[#c6c6cd]"
         )}
       >
         <option value="">{label}</option>
@@ -82,7 +82,7 @@ function FilterSelect({ label, value, onChange, options, format = (v) => v }: Fi
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
     </label>
   );
 }
@@ -154,7 +154,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
               </p>
               <h1 className="text-[40px] font-semibold leading-[1.04] tracking-tightest text-ink sm:text-[56px] lg:text-[68px]">
                 Build what&apos;s <em className="mark">next</em>.{" "}
-                <span className="text-gray-400">Grow with the Kingdom&apos;s IT team.</span>
+                <span className="text-ink-soft">Grow with the Kingdom&apos;s IT team.</span>
               </h1>
               <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-ink-muted">
                 Our commitment to excellence drives everything we do. We deliver solutions that protect what
@@ -259,13 +259,13 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
             <div className="mt-8 grid gap-3 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))_auto]">
               <label className="relative block">
                 <span className="sr-only">Search roles</span>
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by title, team or city"
-                  className="h-11 w-full rounded-xl border border-line bg-white pl-11 pr-4 text-sm text-ink shadow-[0_1px_2px_rgba(11,11,15,0.04)] placeholder:text-gray-400 focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
+                  className="h-11 w-full rounded-xl border border-line bg-white pl-11 pr-4 text-sm text-ink shadow-[0_1px_2px_rgba(11,11,15,0.04)] placeholder:text-ink-soft focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
                 />
               </label>
               <FilterSelect label="All teams" value={department} onChange={setDepartment} options={filters.departments} />
@@ -287,7 +287,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
             {/* List */}
             <div className="mt-8">
               {jobs.length === 0 && !isFiltering ? (
-                <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
+                <div className="rounded-2xl border border-dashed border-[#c6c6cd] bg-white px-6 py-16 text-center">
                   <h3 className="text-xl font-semibold text-ink">No roles match that search</h3>
                   <p className="mx-auto mt-2 max-w-md text-ink-muted">
                     Try another team or location, or clear the filters to see every open role.
@@ -306,7 +306,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                       <li key={job.id}>
                         <Link
                           href={`/jobs/${job.id}`}
-                          className="group grid items-center gap-4 rounded-2xl border border-line bg-white p-5 transition-all duration-200 ease-brand hover:border-gray-300 hover:shadow-card sm:grid-cols-[minmax(0,1fr)_auto] sm:p-6"
+                          className="group grid items-center gap-4 rounded-2xl border border-line bg-white p-5 transition-all duration-200 ease-brand hover:border-[#c6c6cd] hover:shadow-card sm:grid-cols-[minmax(0,1fr)_auto] sm:p-6"
                         >
                           <div className="min-w-0">
                             <p className="font-mono text-eyebrow text-ink-muted">{job.department}</p>
@@ -319,7 +319,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                               </span>
                               <span className="rounded-lg bg-black/[0.045] px-2 py-0.5 text-[13px] text-ink">{formatEmploymentType(job.employmentType)}</span>
                               {salary && <span className="font-medium text-ink">{salary}</span>}
-                              <span className="text-gray-400">{formatPostedAgo(job.createdAt)}</span>
+                              <span className="text-ink-soft">{formatPostedAgo(job.createdAt)}</span>
                             </div>
                           </div>
                           <span className="hidden h-11 w-11 items-center justify-center rounded-xl bg-black/[0.045] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-all duration-200 ease-brand group-hover:bg-[rgba(13,13,17,0.94)] group-hover:text-white group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] sm:inline-flex">
@@ -383,7 +383,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
             <div className="max-w-2xl">
               <p className="eyebrow mb-4">How we hire</p>
               <h2 className="text-[32px] font-semibold leading-[1.06] tracking-tightest text-ink sm:text-[44px]">
-                A clear process, <span className="text-gray-400">start to finish.</span>
+                A clear process, <span className="text-ink-soft">start to finish.</span>
               </h2>
             </div>
             <ol className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-4">

@@ -186,3 +186,29 @@
     font-weight: 600;
   }
 }
+
+/* Privacy and terms body text */
+@layer components {
+  .legal-body section + section {
+    @apply mt-12 border-t border-line pt-12;
+  }
+  .legal-body h2 {
+    @apply mb-4 text-[22px] font-semibold tracking-[-0.02em] text-ink;
+  }
+  .legal-body h3 {
+    @apply mb-2 mt-6 text-[16px] font-semibold text-ink;
+  }
+  .legal-body p {
+    @apply mb-4 text-[16px] leading-[1.7] text-ink-muted;
+  }
+  .legal-body ul {
+    @apply mb-4 space-y-2 pl-5 text-[16px] leading-[1.7] text-ink-muted;
+    list-style: disc;
+  }
+  .legal-body li::marker {
+    @apply text-ink-soft;
+  }
+  .legal-body strong {
+    @apply font-medium text-ink;
+  }
+}

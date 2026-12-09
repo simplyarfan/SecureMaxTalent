@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { clsx } from "clsx";
 
 // Shared frame for the candidate sign-in, sign-up and password screens.
@@ -142,6 +142,44 @@ export function AuthDivider({ label }: { label: string }) {
       <div className="h-px flex-1 bg-line" />
       {label}
       <div className="h-px flex-1 bg-line" />
+    </div>
+  );
+}
+
+// Icon tile + heading used by the end states (bad link, done)
+export function AuthStatus({
+  tone,
+  title,
+  body,
+  children,
+}: {
+  tone: "done" | "problem" | "working";
+  title: string;
+  body: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div>
+      <div
+        className={
+          tone === "done"
+            ? "grid h-11 w-11 place-items-center rounded-xl bg-ink text-white"
+            : tone === "working"
+            ? "grid h-11 w-11 place-items-center rounded-xl bg-black/[0.04] text-ink-muted"
+            : "grid h-11 w-11 place-items-center rounded-xl bg-primary/[0.08] text-primary"
+        }
+      >
+        {tone === "done" ? (
+          <Check className="h-5 w-5" />
+        ) : tone === "working" ? (
+          <Loader2 className="h-5 w-5 animate-spin" />
+        ) : (
+          <AlertCircle className="h-5 w-5" />
+        )}
+      </div>
+      <h2 className="mt-5 text-[28px] font-semibold tracking-[-0.03em] text-ink">{title}</h2>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{body}</p>
+      {children && <div className="mt-8">{children}</div>}
     </div>
   );
 }

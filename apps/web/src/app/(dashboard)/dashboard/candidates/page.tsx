@@ -520,7 +520,7 @@ function CandidatesContent() {
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
           <table className="w-full min-w-[720px] text-left">
             <thead>
               <tr className="border-b border-line text-[12.5px] text-ink-muted">

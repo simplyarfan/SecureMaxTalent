@@ -289,7 +289,7 @@ export default function TalentPoolsPage() {
       </section>
 
       {!data ? (
-        <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           <div className="h-64 animate-pulse rounded-2xl border border-line bg-white" />
           <div className="h-64 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
@@ -309,7 +309,7 @@ export default function TalentPoolsPage() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           {/* Pool list */}
           <div className="flex flex-col gap-3 self-start">
             {showCreate && (

@@ -149,10 +149,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 autoFocus
                 onClick={() => closeConfirm(true)}
-                className={clsx(
-                  "rounded-lg px-4 py-2 text-sm font-medium text-white",
-                  pendingConfirm.danger ? "bg-red-600 hover:bg-red-700" : "bg-ink hover:bg-ink/85"
-                )}
+                className={clsx("btn", pendingConfirm.danger ? "btn-destructive" : "btn-primary")}
               >
                 {pendingConfirm.confirmLabel || "Confirm"}
               </button>

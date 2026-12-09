@@ -376,7 +376,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
         <SiteHeader isLoggedIn={!!isLoggedIn} />
         <div className="flex items-center justify-center min-h-[calc(100vh-64px)] px-4">
           <div className="bg-white rounded-2xl border border-line p-8 max-w-lg w-full text-center">
-            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <div className="w-16 h-16 bg-black/[0.04] rounded-full flex items-center justify-center mx-auto mb-6">
               <AlertCircle className="w-8 h-8 text-ink-muted" />
             </div>
             <h1 className="text-2xl font-bold text-ink mb-3">Position Closed</h1>
@@ -656,7 +656,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               <ArrowLeft className="h-4 w-4" aria-hidden />
               All roles
             </Link>
-            <ChevronRight className="h-4 w-4 text-gray-300" aria-hidden />
+            <ChevronRight className="h-4 w-4 text-ink-soft" aria-hidden />
             <span className="truncate font-medium text-ink">{job.title}</span>
           </nav>
 
@@ -1001,7 +1001,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               </div>
               <button
                 onClick={() => setShowApplyModal(false)}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                className="p-2 hover:bg-black/[0.04] rounded-lg transition-colors"
               >
                 <X className="w-5 h-5 text-ink-soft" />
               </button>
@@ -1053,7 +1053,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                     "relative border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors",
                     cvFile
                       ? "border-primary bg-primary/5"
-                      : "border-line hover:border-slate-300 hover:bg-black/[0.04]"
+                      : "border-line hover:border-[#c6c6cd] hover:bg-black/[0.04]"
                   )}
                   onClick={() => document.getElementById("cv-upload")?.click()}
                 >
@@ -1079,7 +1079,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                           setCvFile(null);
                           setCvFileName("");
                         }}
-                        className="ml-2 p-1 hover:bg-slate-100 rounded"
+                        className="ml-2 p-1 hover:bg-black/[0.04] rounded"
                       >
                         <X className="w-4 h-4 text-ink-soft" />
                       </button>
@@ -1165,7 +1165,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 </div>
                 <button
                   onClick={() => setShowGuestModal(false)}
-                  className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors -mt-1 -mr-1"
+                  className="p-1.5 hover:bg-black/[0.04] rounded-lg transition-colors -mt-1 -mr-1"
                 >
                   <X className="w-5 h-5 text-ink-soft" />
                 </button>
