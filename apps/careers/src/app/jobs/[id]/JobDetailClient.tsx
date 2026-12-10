@@ -93,12 +93,6 @@ interface CandidateProfile {
   currentTitle?: string;
   currentCompany?: string;
   resumeFileName?: string;
-  attachments?: Array<{
-    id: string;
-    fileName: string;
-    fileType: string;
-    fileUrl: string;
-  }>;
 }
 
 export interface JobDetailClientProps {

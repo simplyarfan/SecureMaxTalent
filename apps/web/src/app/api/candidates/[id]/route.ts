@@ -377,9 +377,6 @@ export async function GET(
             education: {
               orderBy: { startDate: "desc" },
             },
-            certifications: {
-              orderBy: { issueDate: "desc" },
-            },
             addedBy: {
               select: { id: true, fullName: true, role: true },
             },
@@ -646,21 +643,6 @@ export async function DELETE(
       return NextResponse.json(
         { success: false, error: "Candidate not found" },
         { status: 404 }
-      );
-    }
-
-    // Check if candidate is linked to an employee
-    const employee = await prisma.employee.findFirst({
-      where: { candidateId: id, companyId: user.companyId },
-    });
-
-    if (employee) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Cannot delete candidate. This candidate has been hired and has an associated employee record.",
-        },
-        { status: 400 }
       );
     }
 
