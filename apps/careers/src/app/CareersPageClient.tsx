@@ -146,7 +146,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="bg-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,#000_40%,transparent)]" aria-hidden />
-          <div className="relative mx-auto grid max-w-content items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:px-12 lg:pb-24 lg:pt-24">
+          <div className="relative mx-auto grid max-w-content grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:px-12 lg:pb-24 lg:pt-24">
             <div className="animate-rise">
               <p className="eyebrow mb-5 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />

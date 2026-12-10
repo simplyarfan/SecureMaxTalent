@@ -280,7 +280,7 @@ export default function ProfileSettingsClient() {
             <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-white/10 text-[17px] font-semibold">
               {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : initialsText}
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-48">
               <p className="truncate text-[18px] font-semibold">{user.fullName}</p>
               <p className="truncate text-[14px] text-[#c6c6cd]">{user.email}</p>
             </div>
