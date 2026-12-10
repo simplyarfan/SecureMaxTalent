@@ -18,10 +18,16 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const verified = searchParams.get("verified") === "true";
   const errorParam = searchParams.get("error");
+  const signedOut = searchParams.get("signedOut") === "1";
+  const expired = searchParams.get("expired") === "1";
+  // Only ever send people back inside the dashboard, never to another site
+  const redirectParam = searchParams.get("redirect");
+  const nextPath = redirectParam && redirectParam.startsWith("/dashboard") && !redirectParam.startsWith("//") ? redirectParam : "/dashboard";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState(errorParam ? (MICROSOFT_ERRORS[errorParam] ?? "Microsoft sign-in failed. Please try again.") : "");
   const [loading, setLoading] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
@@ -47,7 +53,7 @@ function LoginForm() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, remember }),
       });
 
       const data = await response.json();
@@ -63,8 +69,8 @@ function LoginForm() {
         return;
       }
 
-      // Redirect to dashboard on success
-      router.push("/dashboard");
+      // Back to where they were going; replace so Back doesn't return to the sign-in form
+      router.replace(nextPath);
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
       setLoading(false);
@@ -113,6 +119,15 @@ function LoginForm() {
         <p className="text-[15px] text-ink-muted">Use your SecureMax work account.</p>
       </div>
 
+      {(signedOut || expired) && !error && (
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-line bg-surface p-3.5">
+          <CheckCircle className="h-5 w-5 flex-shrink-0 text-ink-muted" />
+          <p className="text-sm text-ink">
+            {expired ? "Your session ended. Sign in again to carry on." : "You've signed out."}
+          </p>
+        </div>
+      )}
+
       {verified && (
         <div role="status" className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5">
           <CheckCircle className="h-5 w-5 flex-shrink-0 text-emerald-600" />
@@ -149,7 +164,7 @@ function LoginForm() {
 
       <button
         type="button"
-        onClick={() => (window.location.href = "/api/auth/microsoft/login")}
+        onClick={() => (window.location.href = `/api/auth/microsoft/login${remember ? "?remember=1" : ""}`)}
         className="btn btn-outline btn-lg w-full gap-2.5"
       >
         <svg className="h-[18px] w-[18px]" viewBox="0 0 21 21" aria-hidden="true">
@@ -213,6 +228,19 @@ function LoginForm() {
             </button>
           </div>
         </div>
+
+        <label className="-mt-1 flex cursor-pointer items-start gap-2.5 text-[14px] text-ink">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-line text-ink focus:ring-ink/20"
+          />
+          <span>
+            Keep me signed in
+            <span className="block text-[13px] text-ink-muted">For 30 days on this device. Leave it off on shared computers.</span>
+          </span>
+        </label>
 
         <button
           type="submit"

@@ -287,7 +287,7 @@ export async function saveMicrosoftTokens(
     },
   });
   // The signed-in user is cached for a minute; drop it so "Connected" shows straight away
-  memDelete(`auth_user:${userId}`);
+  memDelete(`auth_user:${userId}:*`);
 }
 
 /**
@@ -304,7 +304,7 @@ export async function disconnectMicrosoftAccount(userId: string): Promise<void> 
       microsoftTokenExpiry: null,
     },
   });
-  memDelete(`auth_user:${userId}`);
+  memDelete(`auth_user:${userId}:*`);
 }
 
 // ============================================

@@ -131,17 +131,19 @@ export async function GET(request: NextRequest) {
       await saveMicrosoftTokens(user.id, tokens);
 
       // Generate JWT and set auth cookie (includes fullName for zero-DB auth)
+      const remember = cookieStore.get("oauth_remember")?.value === "1";
       const jwtToken = await generateToken({
         userId: user.id,
         email: user.email,
         role: user.role,
         companyId: user.companyId,
         fullName: user.fullName,
-      });
-      await setAuthCookie(jwtToken);
+      }, { remember });
+      await setAuthCookie(jwtToken, remember);
 
       const response = NextResponse.redirect(new URL("/dashboard", process.env.NEXT_PUBLIC_APP_URL));
       response.cookies.delete("oauth_state");
+      response.cookies.delete("oauth_remember");
       return response;
     }
 

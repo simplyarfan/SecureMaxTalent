@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
 import prisma from "./db";
 import { sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail, sendNewUserRegistrationNotification } from "./smtp-email";
-import { memGet, memSet } from "./memory-cache";
+import { randomUUID } from "crypto";
+import { memDelete, memGet, memSet } from "./memory-cache";
+import { cacheGet, cacheSet } from "./redis";
 import {
   createJWT, verifyJWT, validateJWTSecret,
   hashPassword as _hashPassword, verifyPassword,
@@ -17,7 +19,15 @@ import type { UserRole } from "@prisma/client";
 // Configuration
 // ============================================
 
-const JWT_EXPIRES_IN = "7d"; // 7 days
+// "Keep me signed in" stays signed in for 30 days on this device. Without it the
+// cookie ends when the browser closes, and the session can't outlast a working day.
+const REMEMBER_DAYS = 30;
+const SHORT_SESSION_HOURS = 12;
+const REMEMBER_SECONDS = REMEMBER_DAYS * 24 * 60 * 60;
+// A signed-out session is remembered as revoked until it would have expired anyway
+const REVOKED_KEY = (jti: string) => `revoked_session:${jti}`;
+// How long one server instance trusts a session before checking it again
+const SESSION_CHECK_SECONDS = 60;
 
 // ============================================
 // Types
@@ -25,6 +35,10 @@ const JWT_EXPIRES_IN = "7d"; // 7 days
 
 export interface JWTPayload {
   userId: string;
+  /** Session id, so one session can be signed out without the others */
+  jti?: string;
+  /** True when the person ticked "Keep me signed in" */
+  remember?: boolean;
   email: string;
   role: string;
   companyId: string;
@@ -80,9 +94,16 @@ export function validatePassword(password: string): { valid: boolean; message?: 
 /**
  * Generate a JWT token for a user (async, edge-compatible via jose)
  */
-export async function generateToken(payload: Omit<JWTPayload, "iat" | "exp">): Promise<string> {
+export async function generateToken(
+  payload: Pick<JWTPayload, "userId" | "email" | "role" | "companyId" | "fullName">,
+  options: { remember?: boolean } = {}
+): Promise<string> {
   const secret = validateJWTSecret(process.env.JWT_SECRET);
-  return createJWT(payload as HRSessionPayload, { secret, expiresIn: JWT_EXPIRES_IN });
+  const remember = options.remember ?? false;
+  return createJWT({ ...payload, jti: randomUUID(), remember } as HRSessionPayload, {
+    secret,
+    expiresIn: remember ? `${REMEMBER_DAYS}d` : `${SHORT_SESSION_HOURS}h`,
+  });
 }
 
 /**
@@ -97,10 +118,23 @@ export async function verifyToken(token: string): Promise<JWTPayload | null> {
 /**
  * Set the auth cookie
  */
-export async function setAuthCookie(token: string): Promise<void> {
+export async function setAuthCookie(token: string, remember = false): Promise<void> {
   const cookieStore = await cookies();
   const { name, ...options } = HR_AUTH_COOKIE;
-  cookieStore.set(name, token, options);
+  // Without "Keep me signed in" this is a browser-session cookie: no maxAge, gone when the browser closes
+  cookieStore.set(name, token, { ...options, maxAge: remember ? REMEMBER_SECONDS : undefined });
+}
+
+/** Signs one session out everywhere, not just in this browser. */
+export async function revokeToken(token: string): Promise<void> {
+  const payload = await verifyToken(token);
+  if (!payload?.jti || !payload.exp) return;
+  const secondsLeft = payload.exp - Math.floor(Date.now() / 1000);
+  if (secondsLeft <= 0) return;
+  // Remember it here first (instant), then for every other server instance
+  memSet(REVOKED_KEY(payload.jti), true, secondsLeft);
+  memDelete(`auth_user:${payload.userId}:${payload.jti}`);
+  await cacheSet(REVOKED_KEY(payload.jti), true, secondsLeft);
 }
 
 /**
@@ -134,9 +168,15 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const payload = await verifyToken(token);
   if (!payload) return null;
 
-  const cacheKey = `auth_user:${payload.userId}`;
+  // Checked before the cached user, so a request that was in flight during sign-out can't revive it
+  if (payload.jti && memGet<boolean>(REVOKED_KEY(payload.jti))) return null;
+
+  const cacheKey = `auth_user:${payload.userId}:${payload.jti ?? "legacy"}`;
   const cached = memGet<AuthUser>(cacheKey);
   if (cached) return cached;
+
+  // A session that was signed out stays signed out, even if someone kept a copy of the cookie
+  if (payload.jti && (await cacheGet<boolean>(REVOKED_KEY(payload.jti)))) return null;
 
   // Security-critical: always verify the live DB user is active and still matches
   // token company/role context before treating the request as authenticated.
@@ -172,7 +212,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     microsoftEmail: dbUser.microsoftEmail,
   };
 
-  memSet(cacheKey, authUser, 60);
+  memSet(cacheKey, authUser, SESSION_CHECK_SECONDS);
   return authUser;
 }
 
@@ -377,7 +417,8 @@ export async function registerUser(data: {
  */
 export async function loginUser(
   email: string,
-  password: string
+  password: string,
+  remember = false
 ): Promise<{ success: boolean; error?: string; user?: AuthUser; token?: string }> {
   try {
     // Find user
@@ -429,10 +470,10 @@ export async function loginUser(
       role: user.role,
       companyId: user.companyId,
       fullName: user.fullName,
-    });
+    }, { remember });
 
     // Set auth cookie
-    await setAuthCookie(token);
+    await setAuthCookie(token, remember);
 
     return {
       success: true,

@@ -34,6 +34,7 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const password = body.password;
+    const remember = body.remember === true;
     email = body.email;
 
     if (!email || !password) {
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await loginUser(email, password);
+    const result = await loginUser(email, password, remember);
 
     if (!result.success) {
       logger.authEvent("login", false, { email, reason: result.error });
