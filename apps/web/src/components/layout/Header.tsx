@@ -7,7 +7,6 @@ import { Plus, Search, Menu, X, Briefcase, UserPlus, CheckSquare } from "lucide-
 import { NotificationsDropdown } from "./NotificationsDropdown";
 import { Sidebar } from "./Sidebar";
 import { TaskCreateModal } from "@/components/modals/TaskCreateModal";
-import { useUser } from "@/contexts/UserContext";
 
 /**
  * Top bar: global candidate search, notifications and the Create menu.
@@ -16,7 +15,6 @@ import { useUser } from "@/contexts/UserContext";
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isHiringManager } = useUser();
   const [query, setQuery] = useState("");
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -89,24 +87,20 @@ export function Header() {
           </button>
           {isCreateOpen && (
             <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-line bg-white p-1.5 shadow-card">
-              {!isHiringManager && (
-                <Link
+                              <Link
                   role="menuitem"
                   href="/dashboard/jobs/new"
                   className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] text-ink hover:bg-surface"
                 >
                   <Briefcase className="h-4 w-4 text-ink-muted" /> New job
                 </Link>
-              )}
-              {!isHiringManager && (
-                <Link
+                              <Link
                   role="menuitem"
                   href="/dashboard/candidates?addCandidate=true"
                   className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] text-ink hover:bg-surface"
                 >
                   <UserPlus className="h-4 w-4 text-ink-muted" /> Add candidate
                 </Link>
-              )}
               <button
                 role="menuitem"
                 type="button"

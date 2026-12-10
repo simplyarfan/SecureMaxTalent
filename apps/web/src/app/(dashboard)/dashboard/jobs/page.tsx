@@ -68,7 +68,7 @@ function formatDate(value: string | null): string {
 
 export default function JobsPage() {
   const { mutate, fetcher, cache } = useSWRConfig();
-  const { isHiringManager, canApproveJobs } = useUser();
+  const { canApproveJobs } = useUser();
   // ?tab=DRAFT opens a tab directly (the old drafts page links here)
   const [tab, setTab] = useState<TabKey>("ACTIVE");
   useEffect(() => {
@@ -225,6 +225,7 @@ export default function JobsPage() {
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">Jobs</h1>
           <p className="text-[15px] text-ink-muted">Every role and where its candidates are.</p>
+          <PipelineLegend className="mt-1.5" />
         </div>
         <div className="flex flex-wrap gap-2">
           {(canApproveJobs || pendingApprovals > 0) && (
@@ -238,14 +239,12 @@ export default function JobsPage() {
               )}
             </Link>
           )}
-          {!isHiringManager && (
-            <Link
+                      <Link
               href="/dashboard/jobs/new"
               className="btn btn-primary"
             >
               <Plus className="h-4 w-4" /> Post a job
             </Link>
-          )}
         </div>
       </section>
 
@@ -310,7 +309,7 @@ export default function JobsPage() {
             description={
               debouncedSearch || department
                 ? "Try a different search or department."
-                : tab === "ACTIVE" && !isHiringManager
+                : tab === "ACTIVE"
                   ? "Post a job to start receiving applications."
                   : "Jobs with this status will show up here."
             }
@@ -402,7 +401,7 @@ export default function JobsPage() {
                             </a>
                           </>
                         )}
-                        {job.status === "DRAFT" && !awaitingApproval.has(job.id) && (!isHiringManager || canApproveJobs) && (
+                        {job.status === "DRAFT" && !awaitingApproval.has(job.id) && (
                           <>
                             {!changesRequested.has(job.id) && (
                               <button
@@ -450,8 +449,7 @@ export default function JobsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PipelineLegend />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {jobsData?.pagination && jobsData.pagination.totalPages > 1 && (
           <div className="flex items-center gap-2 text-[13.5px] text-ink-muted">
             <button

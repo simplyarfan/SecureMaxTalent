@@ -1,904 +1,149 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { clsx } from "clsx";
-import {
-  X,
-  Loader2,
-  User,
-  Briefcase,
-  Linkedin,
-  Globe,
-  GraduationCap,
-  Plus,
-  Trash2,
-  ChevronDown,
-  ChevronUp,
-} from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { AlertCircle, Loader2, X } from "lucide-react";
 import { useDialog } from "@/hooks/useDialog";
+import { LinkedInField, PhoneField, TextField } from "@/components/forms/ContactFields";
+import { linkedInHandle, normalizeLinkedInUrl } from "@/lib/linkedin";
+import { isInternationalPhone, joinPhone, phoneHint, splitPhone } from "@/lib/phone";
 
-// Types
-interface Experience {
-  id?: string;
-  title: string;
-  company: string;
-  location: string;
-  startDate: string;
-  endDate: string;
-  isCurrent: boolean;
-  description: string;
-}
-
-interface Education {
-  id?: string;
-  institution: string;
-  degree: string;
-  field: string;
-  startDate: string;
-  endDate: string;
-  grade: string;
-}
-
-interface EditCandidateData {
+export interface EditableCandidate {
   id: string;
   fullName: string;
   email: string;
   phone: string | null;
   location: string | null;
+  currentTitle: string | null;
   linkedinUrl: string | null;
-  portfolioUrl: string | null;
-  skills: string[];
-  experience: {
-    id: string;
-    title: string;
-    company: string;
-    location: string | null;
-    startDate: string | null;
-    endDate: string | null;
-    isCurrent: boolean;
-    description: string | null;
-  }[];
-  education: {
-    id: string;
-    institution: string;
-    degree: string | null;
-    field: string | null;
-    startDate: string | null;
-    endDate: string | null;
-    grade: string | null;
-  }[];
 }
 
 interface EditCandidateModalProps {
-  isOpen: boolean;
+  candidate: EditableCandidate;
   onClose: () => void;
-  candidate: EditCandidateData;
-  onSuccess: () => void;
+  onSaved: () => void;
 }
 
-// Helper to format date for input
-const formatDateForInput = (dateStr: string | null): string => {
-  if (!dateStr) return "";
-  try {
-    return new Date(dateStr).toISOString().split("T")[0];
-  } catch {
-    return "";
-  }
-};
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_LOCATION_LENGTH = 2;
 
-export default function EditCandidateModal({
-  isOpen,
-  onClose,
-  candidate,
-  onSuccess,
-}: EditCandidateModalProps) {
-  const dialogRef = useDialog(onClose, { open: isOpen });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+type FieldKey = "fullName" | "email" | "phone" | "location" | "linkedinUrl";
+
+/**
+ * Edit a candidate's contact details. The same fields and rules as Add candidate:
+ * name, email, phone with country code and location are required; title and LinkedIn are optional.
+ */
+export default function EditCandidateModal({ candidate, onClose, onSaved }: EditCandidateModalProps) {
+  const [saving, setSaving] = useState(false);
+  const dialogRef = useDialog(onClose, { preventClose: saving });
+  const initialPhone = splitPhone(candidate.phone);
+  const [callingCode, setCallingCode] = useState(initialPhone.callingCode);
+  const [form, setForm] = useState({
+    fullName: candidate.fullName,
+    email: candidate.email,
+    phone: initialPhone.localNumber,
+    location: candidate.location ?? "",
+    currentTitle: candidate.currentTitle ?? "",
+    linkedinUrl: linkedInHandle(candidate.linkedinUrl),
+  });
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [error, setError] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<string>("basic");
 
-  // Basic info state
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [location, setLocation] = useState("");
-
-
-  // Links state
-  const [linkedinUrl, setLinkedinUrl] = useState("");
-  const [portfolioUrl, setPortfolioUrl] = useState("");
-
-  // Skills state
-  const [skills, setSkills] = useState<string[]>([]);
-  const [newSkill, setNewSkill] = useState("");
-
-  // Experience state
-  const [experiences, setExperiences] = useState<Experience[]>([]);
-
-  // Education state
-  const [educations, setEducations] = useState<Education[]>([]);
-
-  // Expanded sections for experience/education
-  const [expandedExp, setExpandedExp] = useState<number | null>(null);
-  const [expandedEdu, setExpandedEdu] = useState<number | null>(null);
-
-  // Reset form when candidate changes
-  useEffect(() => {
-    if (isOpen && candidate) {
-      setFullName(candidate.fullName || "");
-      setEmail(candidate.email || "");
-      setPhone(candidate.phone || "");
-      setLocation(candidate.location || "");
-      setLinkedinUrl(candidate.linkedinUrl || "");
-      setPortfolioUrl(candidate.portfolioUrl || "");
-      setSkills(candidate.skills || []);
-
-      // Convert experience data
-      setExperiences(
-        candidate.experience?.map((exp) => ({
-          id: exp.id,
-          title: exp.title || "",
-          company: exp.company || "",
-          location: exp.location || "",
-          startDate: formatDateForInput(exp.startDate),
-          endDate: formatDateForInput(exp.endDate),
-          isCurrent: exp.isCurrent || false,
-          description: exp.description || "",
-        })) || []
-      );
-
-      // Convert education data
-      setEducations(
-        candidate.education?.map((edu) => ({
-          id: edu.id,
-          institution: edu.institution || "",
-          degree: edu.degree || "",
-          field: edu.field || "",
-          startDate: formatDateForInput(edu.startDate),
-          endDate: formatDateForInput(edu.endDate),
-          grade: edu.grade || "",
-        })) || []
-      );
-
-      setError(null);
-      setActiveSection("basic");
-      setExpandedExp(null);
-      setExpandedEdu(null);
-    }
-  }, [isOpen, candidate]);
-
-  if (!isOpen) return null;
-
-  // Skills handlers
-  const addSkill = () => {
-    const trimmed = newSkill.trim();
-    if (trimmed && !skills.includes(trimmed)) {
-      setSkills([...skills, trimmed]);
-      setNewSkill("");
-    }
+  const set = (key: keyof typeof form, value: string) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
   };
 
-  const removeSkill = (index: number) => {
-    setSkills(skills.filter((_, i) => i !== index));
-  };
-
-  // Experience handlers
-  const addExperience = () => {
-    const newExp: Experience = {
-      title: "",
-      company: "",
-      location: "",
-      startDate: "",
-      endDate: "",
-      isCurrent: false,
-      description: "",
-    };
-    setExperiences([...experiences, newExp]);
-    setExpandedExp(experiences.length);
-  };
-
-  const updateExperience = (index: number, field: keyof Experience, value: string | boolean) => {
-    const updated = [...experiences];
-    updated[index] = { ...updated[index], [field]: value };
-    // If current is checked, clear end date AND uncheck all other experiences
-    if (field === "isCurrent" && value === true) {
-      updated[index].endDate = "";
-      // Only one experience can be marked as current - uncheck others
-      for (let i = 0; i < updated.length; i++) {
-        if (i !== index) {
-          updated[i] = { ...updated[i], isCurrent: false };
-        }
-      }
-    }
-    setExperiences(updated);
-  };
-
-  const removeExperience = (index: number) => {
-    setExperiences(experiences.filter((_, i) => i !== index));
-    if (expandedExp === index) setExpandedExp(null);
-  };
-
-  // Education handlers
-  const addEducation = () => {
-    const newEdu: Education = {
-      institution: "",
-      degree: "",
-      field: "",
-      startDate: "",
-      endDate: "",
-      grade: "",
-    };
-    setEducations([...educations, newEdu]);
-    setExpandedEdu(educations.length);
-  };
-
-  const updateEducation = (index: number, field: keyof Education, value: string) => {
-    const updated = [...educations];
-    updated[index] = { ...updated[index], [field]: value };
-    setEducations(updated);
-  };
-
-  const removeEducation = (index: number) => {
-    setEducations(educations.filter((_, i) => i !== index));
-    if (expandedEdu === index) setExpandedEdu(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    const phone = joinPhone(callingCode, form.phone);
+    const linkedinUrl = form.linkedinUrl ? normalizeLinkedInUrl(form.linkedinUrl) : null;
+    const problems: Partial<Record<FieldKey, string>> = {};
+    if (form.fullName.trim().length < 2) problems.fullName = "Enter their full name.";
+    if (!EMAIL_PATTERN.test(form.email.trim())) problems.email = "Enter a valid email address.";
+    if (!isInternationalPhone(phone)) problems.phone = phoneHint(callingCode);
+    if (form.location.trim().length < MIN_LOCATION_LENGTH) problems.location = "Enter the city and country they live in.";
+    if (form.linkedinUrl && !linkedinUrl) problems.linkedinUrl = "Enter their LinkedIn name, the part after linkedin.com/in/.";
+    setErrors(problems);
+    if (Object.keys(problems).length > 0) return;
+
+    setSaving(true);
     setError(null);
-
-    // Validate required fields
-    if (!fullName.trim()) {
-      setError("Full name is required");
-      setIsSubmitting(false);
-      return;
-    }
-    if (!email.trim()) {
-      setError("Email is required");
-      setIsSubmitting(false);
-      return;
-    }
-
-    // Validate experiences have required fields
-    for (let i = 0; i < experiences.length; i++) {
-      const exp = experiences[i];
-      if (!exp.title.trim() || !exp.company.trim()) {
-        setError(`Experience ${i + 1}: Title and Company are required`);
-        setIsSubmitting(false);
-        setActiveSection("experience");
-        setExpandedExp(i);
-        return;
-      }
-    }
-
-    // Validate educations have required fields
-    for (let i = 0; i < educations.length; i++) {
-      const edu = educations[i];
-      if (!edu.institution.trim()) {
-        setError(`Education ${i + 1}: Institution is required`);
-        setIsSubmitting(false);
-        setActiveSection("education");
-        setExpandedEdu(i);
-        return;
-      }
-    }
-
-    // Derive current title and company from the current experience
-    const currentExp = experiences.find((exp) => exp.isCurrent);
-    const derivedCurrentTitle = currentExp?.title.trim() || null;
-    const derivedCurrentCompany = currentExp?.company.trim() || null;
-
     try {
-      const response = await fetch(`/api/candidates/${candidate.id}`, {
+      const res = await fetch(`/api/candidates/${candidate.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fullName: fullName.trim(),
-          email: email.trim(),
-          phone: phone.trim() || null,
-          location: location.trim() || null,
-          linkedinUrl: linkedinUrl.trim() || null,
-          portfolioUrl: portfolioUrl.trim() || null,
-          currentTitle: derivedCurrentTitle,
-          currentCompany: derivedCurrentCompany,
-          experienceYears: null, // No longer manually set
-          skills,
-          experience: experiences.map((exp) => ({
-            title: exp.title.trim(),
-            company: exp.company.trim(),
-            location: exp.location.trim() || null,
-            startDate: exp.startDate || null,
-            endDate: exp.isCurrent ? null : exp.endDate || null,
-            isCurrent: exp.isCurrent,
-            description: exp.description.trim() || null,
-          })),
-          education: educations.map((edu) => ({
-            institution: edu.institution.trim(),
-            degree: edu.degree.trim() || null,
-            field: edu.field.trim() || null,
-            startDate: edu.startDate || null,
-            endDate: edu.endDate || null,
-            grade: edu.grade.trim() || null,
-          })),
+          fullName: form.fullName.trim(),
+          email: form.email.trim().toLowerCase(),
+          phone,
+          location: form.location.trim(),
+          currentTitle: form.currentTitle.trim() || null,
+          linkedinUrl,
         }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || "Failed to update candidate");
-      }
-
-      onSuccess();
+      const json: { success?: boolean; error?: string } = await res.json();
+      if (!res.ok || json.success === false) throw new Error(json.error || "Couldn't save the changes.");
+      onSaved();
       onClose();
     } catch (err) {
-      console.error("Error updating candidate:", err);
-      setError(err instanceof Error ? err.message : "Failed to update candidate");
+      setError(err instanceof Error ? err.message : "Couldn't save the changes.");
     } finally {
-      setIsSubmitting(false);
+      setSaving(false);
     }
   };
 
-  const sections = [
-    { key: "basic", label: "Basic Info", icon: User },
-    { key: "links", label: "Links", icon: Globe },
-    { key: "skills", label: "Skills", icon: User },
-    { key: "experience", label: "Experience", icon: Briefcase },
-    { key: "education", label: "Education", icon: GraduationCap },
-  ];
-
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" ref={dialogRef} role="dialog" aria-modal="true">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-ink/40 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
-
-      {/* Modal */}
-      <div className="fixed inset-4 md:inset-8 lg:inset-12 flex items-center justify-center">
-        <div className="relative bg-white rounded-2xl shadow-modal w-full h-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-line shrink-0">
-            <h2 className="text-xl font-semibold text-ink">
-              Edit Candidate Profile
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="edit-cand-title" className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button type="button" aria-label="Close" className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={() => !saving && onClose()} />
+      <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-modal">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-7 py-5">
+          <div>
+            <h2 id="edit-cand-title" className="text-[20px] font-semibold tracking-tight text-ink">
+              Edit details
             </h2>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-lg hover:bg-surface transition-colors"
-            >
-              <X className="w-5 h-5 text-ink-muted" />
-            </button>
+            <p className="text-[14px] text-ink-muted">Changes show everywhere {candidate.fullName.split(" ")[0]} appears.</p>
           </div>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Close" className="btn btn-ghost btn-icon">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
-          {/* Error banner */}
+        <form onSubmit={submit} noValidate className="flex flex-col gap-5 overflow-y-auto px-7 py-6">
           {error && (
-            <div className="mx-6 mt-4 p-3 bg-primary-50 border border-red-200 rounded-lg text-sm text-ink shrink-0">
-              {error}
+            <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
-
-          {/* Content */}
-          <div className="flex flex-1 overflow-hidden">
-            {/* Sidebar Navigation */}
-            <div className="w-48 border-r border-line p-4 shrink-0 overflow-y-auto">
-              <nav className="space-y-1">
-                {sections.map((section) => {
-                  const Icon = section.icon;
-                  return (
-                    <button
-                      key={section.key}
-                      onClick={() => setActiveSection(section.key)}
-                      className={clsx(
-                        "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                        activeSection === section.key
-                          ? "bg-primary text-white"
-                          : "text-ink-muted hover:bg-surface"
-                      )}
-                    >
-                      <Icon className="w-4 h-4" />
-                      {section.label}
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-
-            {/* Main Content */}
-            <div className="flex-1 p-6 overflow-y-auto">
-              <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Basic Info Section */}
-                {activeSection === "basic" && (
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-ink mb-4">Basic Information</h3>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-ink mb-1">
-                          Full Name *
-                        </label>
-                        <input
-                          type="text"
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-ink mb-1">
-                          Email *
-                        </label>
-                        <input
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-ink mb-1">
-                          Phone
-                        </label>
-                        <input
-                          type="tel"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-ink mb-1">
-                          Location
-                        </label>
-                        <input
-                          type="text"
-                          value={location}
-                          onChange={(e) => setLocation(e.target.value)}
-                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                          placeholder="e.g., Riyadh, Saudi Arabia"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-
-                {/* Links Section */}
-                {activeSection === "links" && (
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-ink mb-4">Profile Links</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-ink mb-1 flex items-center gap-2">
-                          <Linkedin className="w-4 h-4 text-[#0077B5]" />
-                          LinkedIn URL
-                        </label>
-                        <input
-                          type="url"
-                          value={linkedinUrl}
-                          onChange={(e) => setLinkedinUrl(e.target.value)}
-                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                          placeholder="https://linkedin.com/in/username"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-ink mb-1 flex items-center gap-2">
-                          <Globe className="w-4 h-4 text-ink-muted" />
-                          Portfolio / Website URL
-                        </label>
-                        <input
-                          type="url"
-                          value={portfolioUrl}
-                          onChange={(e) => setPortfolioUrl(e.target.value)}
-                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                          placeholder="https://yourwebsite.com"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Skills Section */}
-                {activeSection === "skills" && (
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-ink mb-4">Skills</h3>
-                    <div className="flex gap-2 mb-4">
-                      <input
-                        type="text"
-                        value={newSkill}
-                        onChange={(e) => setNewSkill(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            addSkill();
-                          }
-                        }}
-                        placeholder="e.g., React, TypeScript, Node.js..."
-                        className="flex-1 px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={addSkill}
-                        className="btn btn-secondary"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Add
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {skills.length === 0 ? (
-                        <p className="text-sm text-ink-soft">No skills added yet</p>
-                      ) : (
-                        skills.map((skill, index) => (
-                          <span
-                            key={index}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary/10 text-primary text-sm rounded-full"
-                          >
-                            {skill}
-                            <button
-                              type="button"
-                              onClick={() => removeSkill(index)}
-                              className="ml-1 hover:bg-primary/20 rounded-full p-0.5"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </span>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Experience Section */}
-                {activeSection === "experience" && (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-semibold text-ink">Work Experience</h3>
-                      <button
-                        type="button"
-                        onClick={addExperience}
-                        className="btn btn-primary btn-sm"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Add Experience
-                      </button>
-                    </div>
-                    {experiences.length === 0 ? (
-                      <div className="text-center py-8 border-2 border-dashed border-line rounded-lg">
-                        <Briefcase className="w-8 h-8 text-ink-soft mx-auto mb-2" />
-                        <p className="text-sm text-ink-muted">No experience added yet</p>
-                        <button
-                          type="button"
-                          onClick={addExperience}
-                          className="mt-2 text-sm text-primary hover:underline"
-                        >
-                          Add your first experience
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {experiences.map((exp, index) => (
-                          <div
-                            key={index}
-                            className="border border-line rounded-lg overflow-hidden"
-                          >
-                            {/* Header - always visible */}
-                            <div
-                              className="flex items-center justify-between p-4 bg-surface cursor-pointer"
-                              onClick={() => setExpandedExp(expandedExp === index ? null : index)}
-                            >
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                                  <Briefcase className="w-4 h-4 text-primary" />
-                                </div>
-                                <div>
-                                  <p className="font-medium text-ink">
-                                    {exp.title || "New Experience"}
-                                  </p>
-                                  <p className="text-sm text-ink-muted">
-                                    {exp.company || "Company"}{exp.isCurrent && " (Current)"}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeExperience(index);
-                                  }}
-                                  className="p-1.5 text-red-500 hover:bg-primary-100 rounded-lg transition-colors"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                                {expandedExp === index ? (
-                                  <ChevronUp className="w-5 h-5 text-ink-muted" />
-                                ) : (
-                                  <ChevronDown className="w-5 h-5 text-ink-muted" />
-                                )}
-                              </div>
-                            </div>
-                            {/* Expanded content */}
-                            {expandedExp === index && (
-                              <div className="p-4 border-t border-line space-y-4">
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Job Title *
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={exp.title}
-                                      onChange={(e) => updateExperience(index, "title", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                      placeholder="e.g., Software Engineer"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Company *
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={exp.company}
-                                      onChange={(e) => updateExperience(index, "company", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                      placeholder="e.g., Google"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Location
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={exp.location}
-                                      onChange={(e) => updateExperience(index, "location", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                      placeholder="e.g., San Francisco, CA"
-                                    />
-                                  </div>
-                                  <div className="flex items-center gap-4">
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                      <input
-                                        type="checkbox"
-                                        checked={exp.isCurrent}
-                                        onChange={(e) => updateExperience(index, "isCurrent", e.target.checked)}
-                                        className="w-4 h-4 text-primary border-line rounded focus:ring-primary"
-                                      />
-                                      <span className="text-sm text-ink">Currently working here</span>
-                                    </label>
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Start Date
-                                    </label>
-                                    <input
-                                      type="date"
-                                      value={exp.startDate}
-                                      onChange={(e) => updateExperience(index, "startDate", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      End Date
-                                    </label>
-                                    <input
-                                      type="date"
-                                      value={exp.endDate}
-                                      onChange={(e) => updateExperience(index, "endDate", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none disabled:bg-surface disabled:cursor-not-allowed"
-                                      disabled={exp.isCurrent}
-                                    />
-                                  </div>
-                                </div>
-                                <div>
-                                  <label className="block text-sm font-medium text-ink mb-1">
-                                    Description
-                                  </label>
-                                  <textarea
-                                    value={exp.description}
-                                    onChange={(e) => updateExperience(index, "description", e.target.value)}
-                                    rows={3}
-                                    className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
-                                    placeholder="Describe your responsibilities and achievements..."
-                                  />
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Education Section */}
-                {activeSection === "education" && (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-semibold text-ink">Education</h3>
-                      <button
-                        type="button"
-                        onClick={addEducation}
-                        className="btn btn-primary btn-sm"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Add Education
-                      </button>
-                    </div>
-                    {educations.length === 0 ? (
-                      <div className="text-center py-8 border-2 border-dashed border-line rounded-lg">
-                        <GraduationCap className="w-8 h-8 text-ink-soft mx-auto mb-2" />
-                        <p className="text-sm text-ink-muted">No education added yet</p>
-                        <button
-                          type="button"
-                          onClick={addEducation}
-                          className="mt-2 text-sm text-primary hover:underline"
-                        >
-                          Add your first education
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {educations.map((edu, index) => (
-                          <div
-                            key={index}
-                            className="border border-line rounded-lg overflow-hidden"
-                          >
-                            {/* Header - always visible */}
-                            <div
-                              className="flex items-center justify-between p-4 bg-surface cursor-pointer"
-                              onClick={() => setExpandedEdu(expandedEdu === index ? null : index)}
-                            >
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-ink/10 rounded-lg flex items-center justify-center">
-                                  <GraduationCap className="w-4 h-4 text-ink" />
-                                </div>
-                                <div>
-                                  <p className="font-medium text-ink">
-                                    {edu.institution || "New Education"}
-                                  </p>
-                                  <p className="text-sm text-ink-muted">
-                                    {edu.degree && edu.field
-                                      ? `${edu.degree} in ${edu.field}`
-                                      : edu.degree || edu.field || "Degree"}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeEducation(index);
-                                  }}
-                                  className="p-1.5 text-red-500 hover:bg-primary-100 rounded-lg transition-colors"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                                {expandedEdu === index ? (
-                                  <ChevronUp className="w-5 h-5 text-ink-muted" />
-                                ) : (
-                                  <ChevronDown className="w-5 h-5 text-ink-muted" />
-                                )}
-                              </div>
-                            </div>
-                            {/* Expanded content */}
-                            {expandedEdu === index && (
-                              <div className="p-4 border-t border-line space-y-4">
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div className="col-span-2">
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Institution *
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={edu.institution}
-                                      onChange={(e) => updateEducation(index, "institution", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                      placeholder="e.g., Stanford University"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Degree
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={edu.degree}
-                                      onChange={(e) => updateEducation(index, "degree", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                      placeholder="e.g., Bachelor's, Master's"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Field of Study
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={edu.field}
-                                      onChange={(e) => updateEducation(index, "field", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                      placeholder="e.g., Computer Science"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Start Date
-                                    </label>
-                                    <input
-                                      type="date"
-                                      value={edu.startDate}
-                                      onChange={(e) => updateEducation(index, "startDate", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      End Date
-                                    </label>
-                                    <input
-                                      type="date"
-                                      value={edu.endDate}
-                                      onChange={(e) => updateEducation(index, "endDate", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-sm font-medium text-ink mb-1">
-                                      Grade / GPA
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={edu.grade}
-                                      onChange={(e) => updateEducation(index, "grade", e.target.value)}
-                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
-                                      placeholder="e.g., 3.8 GPA"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </form>
-            </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField id="edit-name" label="Full name" required value={form.fullName} onChange={(e) => set("fullName", e.target.value)} autoComplete="off" error={errors.fullName} />
+            <TextField id="edit-email" label="Email" required type="email" value={form.email} onChange={(e) => set("email", e.target.value)} autoComplete="off" error={errors.email} />
+            <PhoneField
+              id="edit-phone"
+              callingCode={callingCode}
+              onCallingCodeChange={(code) => {
+                setCallingCode(code);
+                setErrors((prev) => ({ ...prev, phone: undefined }));
+              }}
+              value={form.phone}
+              onChange={(v) => set("phone", v)}
+              error={errors.phone}
+            />
+            <TextField id="edit-location" label="Location" required placeholder="Riyadh, Saudi Arabia" value={form.location} onChange={(e) => set("location", e.target.value)} error={errors.location} />
+            <TextField id="edit-title" label="Current title" hint="Optional" value={form.currentTitle} onChange={(e) => set("currentTitle", e.target.value)} />
+            <LinkedInField id="edit-linkedin" value={form.linkedinUrl} onChange={(v) => set("linkedinUrl", v)} error={errors.linkedinUrl} />
           </div>
 
-          {/* Footer */}
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-line bg-surface shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-ink hover:bg-line rounded-lg transition-colors"
-              disabled={isSubmitting}
-            >
+          <div className="flex justify-end gap-3 border-t border-line pt-5">
+            <button type="button" onClick={onClose} disabled={saving} className="btn btn-secondary">
               Cancel
             </button>
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className={clsx(
-                "px-6 py-2 text-sm font-medium text-white rounded-lg transition-colors flex items-center gap-2",
-                isSubmitting
-                  ? "bg-primary/70 cursor-not-allowed"
-                  : "bg-primary hover:bg-primary-hover"
-              )}
-            >
-              {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isSubmitting ? "Saving..." : "Save Changes"}
+            <button type="submit" disabled={saving} className="btn btn-primary">
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              {saving ? "Saving…" : "Save changes"}
             </button>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   );

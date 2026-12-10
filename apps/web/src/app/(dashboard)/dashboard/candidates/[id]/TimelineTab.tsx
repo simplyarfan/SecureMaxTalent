@@ -57,19 +57,15 @@ const formatTimelineDate = (dateString: string) => {
 export default function TimelineTab({ events }: { events: TimelineEvent[] }) {
   if (events.length === 0) {
     return (
-      <div className="bg-white border border-line rounded-lg p-8 text-center">
-        <Activity className="w-8 h-8 text-ink-soft mx-auto mb-2" />
-        <p className="text-ink-muted">No timeline events yet</p>
+      <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center">
+        <Activity className="mb-3 h-6 w-6 text-ink-soft" />
+        <p className="text-[15px] font-medium text-ink">Nothing has happened yet</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white border border-line rounded-lg p-6">
-      <h3 className="text-sm font-medium text-ink mb-4 flex items-center gap-2">
-        <Activity className="w-4 h-4 text-ink-muted" />
-        Activity Timeline
-      </h3>
+    <div className="rounded-2xl border border-line bg-white p-6">
       <div className="relative">
         {/* Timeline line */}
         <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-line" />
