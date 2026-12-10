@@ -17,6 +17,7 @@ import {
   type StoredCv,
 } from "@/lib/application-cv";
 import { cacheDelete } from "@/lib/redis";
+import { readApplicantDetails } from "@/lib/applicant-details";
 
 const MAX_COVER_LETTER_LENGTH = 5000;
 
@@ -28,7 +29,10 @@ const MAX_COVER_LETTER_LENGTH = 5000;
  * extracted from it) and the application gets its own copy, so it always
  * shows the CV it was sent with.
  *
- * Body (FormData): jobId, cv? (File), coverLetter?, source?
+ * Body (FormData): jobId, phone, location, linkedinUrl?, cv? (File), coverLetter?, source?
+ *
+ * Phone and location are required, as in Talent. They are saved back to the
+ * candidate's profile so the next application is already filled in.
  */
 export async function POST(request: Request) {
   try {
@@ -39,7 +43,7 @@ export async function POST(request: Request) {
 
     const account = await prisma.candidateAccount.findUnique({
       where: { id: session.accountId },
-      select: { id: true, email: true, fullName: true, phone: true, resumeFileName: true, resumeStoragePath: true },
+      select: { id: true, email: true, fullName: true, resumeFileName: true, resumeStoragePath: true },
     });
     if (!account) {
       return NextResponse.json({ success: false, error: "Account not found" }, { status: 401 });
@@ -52,6 +56,9 @@ export async function POST(request: Request) {
     const cv = formData.get("cv");
 
     if (!jobId) return badRequest("Job ID is required");
+    const details = readApplicantDetails(formData);
+    if ("errors" in details) return badRequest(Object.values(details.errors)[0] ?? "Please check your details");
+    const { phone, location, linkedinUrl } = details.data;
     if (coverLetter && coverLetter.length > MAX_COVER_LETTER_LENGTH) {
       return badRequest(`Your cover letter must be ${MAX_COVER_LETTER_LENGTH} characters or less`);
     }
@@ -103,12 +110,20 @@ export async function POST(request: Request) {
     const candidateDetails = {
       fullName: account.fullName,
       email: account.email.toLowerCase(),
-      phone: account.phone,
+      phone,
+      location,
+      ...(linkedinUrl ? { linkedinUrl } : {}),
       resumeUrl,
       resumeFileName: storedCv.fileName,
     };
 
     const { application, candidate } = await prisma.$transaction(async (tx) => {
+      // Keep the profile in step with what they just applied with.
+      await tx.candidateAccount.update({
+        where: { id: account.id },
+        data: { phone, location, ...(linkedinUrl ? { linkedinUrl } : {}) },
+      });
+
       // One candidate record per company, linked to the account.
       const candidate = existingCandidate
         ? await tx.candidate.update({
@@ -136,7 +151,9 @@ export async function POST(request: Request) {
           profileSnapshot: {
             fullName: account.fullName,
             email: account.email,
-            phone: account.phone,
+            phone,
+            location,
+            linkedinUrl,
             resumeFileName: storedCv.fileName,
             snapshotAt: new Date().toISOString(),
           },

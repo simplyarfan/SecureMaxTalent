@@ -10,6 +10,7 @@ import {
   RATE_LIMIT_PRESETS,
 } from "@/lib/rate-limit";
 import { CV_STORAGE_ERROR, cvViewPath, readCvUpload, storeApplicationCv } from "@/lib/application-cv";
+import { readApplicantDetails } from "@/lib/applicant-details";
 import { cacheDelete } from "@/lib/redis";
 
 const MAX_NOTE_LENGTH = 2000;
@@ -18,12 +19,12 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * POST /api/careers/apply/guest - Apply without an account.
  *
- * The candidate gives their name, email, optional phone and note, and their
+ * The candidate gives their name, email, phone, location, optional LinkedIn and note, and their
  * CV. The CV is stored as uploaded; nothing is read or extracted from it.
  * If the CV can't be stored, nothing is created and the candidate is asked
  * to retry, so an application never exists without its CV.
  *
- * Body (FormData): jobId, fullName, email, phone?, cv, additionalNote?, source?
+ * Body (FormData): jobId, fullName, email, phone, location, linkedinUrl?, cv, additionalNote?, source?
  */
 export async function POST(request: Request) {
   try {
@@ -39,7 +40,6 @@ export async function POST(request: Request) {
     const jobId = (formData.get("jobId") as string | null)?.trim();
     const fullName = (formData.get("fullName") as string | null)?.trim() || "";
     const email = (formData.get("email") as string | null)?.trim().toLowerCase() || "";
-    const phone = (formData.get("phone") as string | null)?.trim() || null;
     const additionalNote = (formData.get("additionalNote") as string | null)?.trim() || null;
     const source = (formData.get("source") as string | null)?.trim() || null;
     const cv = formData.get("cv");
@@ -47,7 +47,9 @@ export async function POST(request: Request) {
     if (!jobId) return badRequest("Job ID is required");
     if (fullName.length < 2) return badRequest("Please enter your full name");
     if (!EMAIL_PATTERN.test(email)) return badRequest("Please enter a valid email address");
-    if (phone && phone.length > 40) return badRequest("Please enter a valid phone number");
+    const details = readApplicantDetails(formData);
+    if ("errors" in details) return badRequest(Object.values(details.errors)[0] ?? "Please check your details");
+    const { phone, location, linkedinUrl } = details.data;
     if (additionalNote && additionalNote.length > MAX_NOTE_LENGTH) {
       return badRequest(`Your note must be ${MAX_NOTE_LENGTH} characters or less`);
     }
@@ -105,7 +107,7 @@ export async function POST(request: Request) {
       // Reuse the company's existing record for this email, or create one.
       const existing = await tx.candidate.findFirst({
         where: { email, companyId: job.companyId },
-        select: { id: true, fullName: true, phone: true },
+        select: { id: true, fullName: true, phone: true, location: true, linkedinUrl: true },
       });
 
       const candidate =
@@ -115,22 +117,26 @@ export async function POST(request: Request) {
             fullName,
             email,
             phone,
+            location,
+            linkedinUrl,
             companyId: job.companyId,
             source: "Guest",
             resumeUrl,
             resumeFileName: storedCv.fileName,
           },
-          select: { id: true, fullName: true, phone: true },
+          select: { id: true, fullName: true, phone: true, location: true, linkedinUrl: true },
         }));
 
       if (existing) {
-        // Keep the newest CV and fill in a phone number if we didn't have one.
+        // Keep the newest CV and the contact details they just gave us.
         await tx.candidate.update({
           where: { id: existing.id },
           data: {
             resumeUrl,
             resumeFileName: storedCv.fileName,
-            ...(phone && !existing.phone ? { phone } : {}),
+            phone,
+            location,
+            ...(linkedinUrl ? { linkedinUrl } : {}),
           },
         });
       }
@@ -145,7 +151,9 @@ export async function POST(request: Request) {
           profileSnapshot: {
             fullName,
             email,
-            phone: phone ?? candidate.phone,
+            phone,
+            location,
+            linkedinUrl: linkedinUrl ?? candidate.linkedinUrl,
             resumeFileName: storedCv.fileName,
             snapshotAt: new Date().toISOString(),
           },
