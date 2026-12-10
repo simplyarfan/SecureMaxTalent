@@ -23,6 +23,7 @@ export async function GET() {
         fullName: true,
         role: true,
         isActive: true,
+        emailVerified: true,
         avatarUrl: true,
         createdAt: true,
         updatedAt: true,

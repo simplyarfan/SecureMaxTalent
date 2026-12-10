@@ -18,26 +18,26 @@ export default function NotificationsError({
   return (
     <div className="flex items-center justify-center min-h-[60vh] p-8">
       <div className="max-w-md w-full text-center">
-        <div className="mx-auto w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mb-4">
-          <AlertCircle className="w-6 h-6 text-red-600" />
+        <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-primary/[0.08] mb-4">
+          <AlertCircle className="w-6 h-6 text-primary" />
         </div>
-        <h2 className="text-lg font-semibold text-gray-800 mb-2">
+        <h2 className="text-lg font-semibold text-ink mb-2">
           Failed to load notifications
         </h2>
-        <p className="text-sm text-gray-500 mb-6">
+        <p className="text-sm text-ink-muted mb-6">
           An error occurred while loading notifications. Please try again.
         </p>
         <div className="flex items-center justify-center gap-3">
           <button
             onClick={reset}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
+            className="btn btn-primary"
           >
             <RefreshCw className="w-4 h-4" />
             Try again
           </button>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+            className="btn btn-secondary"
           >
             <Home className="w-4 h-4" />
             Dashboard

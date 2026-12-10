@@ -47,7 +47,7 @@ const preset: Partial<Config> = {
         slate: neutral,
         gray: neutral,
         primary: red,
-        ink: { DEFAULT: neutral[900], muted: neutral[600], soft: neutral[400] },
+        ink: { DEFAULT: neutral[900], muted: neutral[600], soft: neutral[500] },
         line: neutral[200],
         surface: neutral[50],
         charcoal: neutral[900],
@@ -56,10 +56,13 @@ const preset: Partial<Config> = {
         "success-green": "#10B981",
         "alert-amber": "#F59E0B",
         "error-red": "#EF4444",
+        // LinkedIn's own brand blue, only for the LinkedIn profile button
+        linkedin: { DEFAULT: "#0A66C2", hover: "#004182" },
       },
       fontFamily: {
         sans: ["'Inter Variable'", "Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
-        mono: ["'Geist Mono Variable'", "ui-monospace", "'SF Mono'", "Menlo", "monospace"],
+        // Labels and counts use Inter with even-width numbers instead of a monospace font.
+        mono: ["'Inter Variable'", "Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
       },
       fontSize: {
         display: ["56px", { lineHeight: "1.04", letterSpacing: "-0.035em", fontWeight: "600" }],

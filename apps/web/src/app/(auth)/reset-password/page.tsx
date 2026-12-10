@@ -84,13 +84,13 @@ function ResetPasswordForm() {
             <AlertCircle className="h-8 w-8 text-red-600" />
           </div>
           <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Invalid reset link</h2>
-          <p className="text-gray-600 mt-4">
+          <p className="text-ink-muted mt-4">
             This password reset link is invalid or has expired.
           </p>
         </div>
         <Link
           href="/forgot-password"
-          className="mt-8 w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full mt-8"
         >
           Request new reset link
         </Link>
@@ -102,17 +102,17 @@ function ResetPasswordForm() {
     return (
       <div className="bg-white">
         <div className="text-center">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
-            <CheckCircle className="h-8 w-8 text-green-600" />
+          <div className="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
+            <CheckCircle className="h-8 w-8 text-emerald-600" />
           </div>
           <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Password reset successful</h2>
-          <p className="text-gray-600 mt-4">
+          <p className="text-ink-muted mt-4">
             Your password has been reset successfully. You can now sign in with your new password.
           </p>
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full mt-8"
         >
           Sign in
         </Link>
@@ -124,7 +124,7 @@ function ResetPasswordForm() {
     <div className="bg-white">
       <div className="text-center mb-8">
         <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Reset your password</h2>
-        <p className="text-gray-600 mt-2">Enter your new password below.</p>
+        <p className="text-ink-muted mt-2">Enter your new password below.</p>
       </div>
 
       {error && (
@@ -136,17 +136,17 @@ function ResetPasswordForm() {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="password" className="block text-sm font-medium text-ink mb-1">
             New password
           </label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="password"
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              className="w-full pl-10 pr-12 py-3 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 transition-colors"
               placeholder="Create a strong password"
               required
             />
@@ -154,7 +154,7 @@ function ResetPasswordForm() {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft hover:text-ink-muted"
             >
               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
@@ -163,21 +163,21 @@ function ResetPasswordForm() {
           {/* Password requirements */}
           {password && (
             <div className="mt-3 space-y-2">
-              <p className="text-xs font-medium text-gray-700">Password requirements:</p>
+              <p className="text-xs font-medium text-ink">Password requirements:</p>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className={`flex items-center gap-1.5 ${passwordChecks.length ? "text-green-600" : "text-gray-500"}`}>
+                <div className={`flex items-center gap-1.5 ${passwordChecks.length ? "text-emerald-600" : "text-ink-muted"}`}>
                   {passwordChecks.length ? <CheckCircle className="h-3.5 w-3.5" /> : <div className="h-3.5 w-3.5 border border-current rounded-full" />}
                   8+ characters
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.uppercase ? "text-green-600" : "text-gray-500"}`}>
+                <div className={`flex items-center gap-1.5 ${passwordChecks.uppercase ? "text-emerald-600" : "text-ink-muted"}`}>
                   {passwordChecks.uppercase ? <CheckCircle className="h-3.5 w-3.5" /> : <div className="h-3.5 w-3.5 border border-current rounded-full" />}
                   Uppercase letter
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.lowercase ? "text-green-600" : "text-gray-500"}`}>
+                <div className={`flex items-center gap-1.5 ${passwordChecks.lowercase ? "text-emerald-600" : "text-ink-muted"}`}>
                   {passwordChecks.lowercase ? <CheckCircle className="h-3.5 w-3.5" /> : <div className="h-3.5 w-3.5 border border-current rounded-full" />}
                   Lowercase letter
                 </div>
-                <div className={`flex items-center gap-1.5 ${passwordChecks.number ? "text-green-600" : "text-gray-500"}`}>
+                <div className={`flex items-center gap-1.5 ${passwordChecks.number ? "text-emerald-600" : "text-ink-muted"}`}>
                   {passwordChecks.number ? <CheckCircle className="h-3.5 w-3.5" /> : <div className="h-3.5 w-3.5 border border-current rounded-full" />}
                   Number
                 </div>
@@ -187,20 +187,20 @@ function ResetPasswordForm() {
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="confirmPassword" className="block text-sm font-medium text-ink mb-1">
             Confirm new password
           </label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="confirmPassword"
               type={showPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${
+              className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 transition-colors ${
                 confirmPassword && password !== confirmPassword
                   ? "border-red-300 bg-red-50"
-                  : "border-gray-300"
+                  : "border-line"
               }`}
               placeholder="Confirm your password"
               required
@@ -214,7 +214,7 @@ function ResetPasswordForm() {
         <button
           type="submit"
           disabled={loading || !allPasswordChecksPassed}
-          className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full"
         >
           {loading ? (
             <>
@@ -255,7 +255,7 @@ export default function ResetPasswordPage() {
       <div className="bg-white">
         <div className="flex items-center justify-center py-8">
           <svg
-            className="animate-spin h-8 w-8 text-blue-600"
+            className="animate-spin h-8 w-8 text-ink"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"

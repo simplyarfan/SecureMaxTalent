@@ -1,270 +1,96 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Loader2, AlertCircle, Lock, CheckCircle, Eye, EyeOff, Shield } from "lucide-react";
-import { clsx } from "clsx";
+import { AlertCircle, Loader2 } from "lucide-react";
 import useSWR from "swr";
+
+import { AuthShell, AuthStatus } from "@/components/portal/AuthShell";
+import { PasswordFields, passwordProblem } from "@/components/portal/PasswordFields";
+
+const REDIRECT_DELAY_MS = 1500;
+const NEXT_STEP = "/portal/onboarding";
+
+const SHELL = {
+  eyebrow: "Almost done",
+  headline: "One login for every application.",
+  copy: "Add a password so you can sign in with your email too, not just Google or Microsoft.",
+};
 
 export default function SetPasswordPage() {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [done, setDone] = useState(false);
 
-  const [formData, setFormData] = useState({
-    password: "",
-    confirmPassword: "",
-  });
-
-  // Check if user is logged in and needs to set password
-  const { data: userData, isLoading: isLoadingUser } = useSWR("/api/portal/auth/me");
+  // Only signed-in candidates can set a password here
+  const { data: userData, isLoading: isLoadingUser } = useSWR<{ success?: boolean }>("/api/portal/auth/me");
 
   useEffect(() => {
-    if (!isLoadingUser && !userData?.success) {
-      // Not logged in, redirect to login
-      router.push("/portal/login");
-    }
+    if (!isLoadingUser && !userData?.success) router.push("/portal/login");
   }, [userData, isLoadingUser, router]);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    setError("");
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const problem = passwordProblem(password, confirm);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setError("");
-
-    // Validate passwords match
-    if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-
-    // Validate password strength
-    if (formData.password.length < 8) {
-      setError("Password must be at least 8 characters");
-      return;
-    }
-
-    if (!/[A-Z]/.test(formData.password)) {
-      setError("Password must contain at least one uppercase letter");
-      return;
-    }
-
-    if (!/[a-z]/.test(formData.password)) {
-      setError("Password must contain at least one lowercase letter");
-      return;
-    }
-
-    if (!/[0-9]/.test(formData.password)) {
-      setError("Password must contain at least one number");
-      return;
-    }
-
     setIsLoading(true);
-
     try {
       const response = await fetch("/api/portal/auth/set-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: formData.password }),
+        body: JSON.stringify({ password }),
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Failed to set password");
-      }
-
-      setSuccess(true);
-
-      // Redirect to onboarding or portal after short delay
-      setTimeout(() => {
-        router.push("/portal/onboarding");
-      }, 1500);
+      const result: { error?: string } = await response.json();
+      if (!response.ok) throw new Error(result.error || "We couldn't save your password");
+      setDone(true);
+      setTimeout(() => router.push(NEXT_STEP), REDIRECT_DELAY_MS);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to set password");
+      setError(err instanceof Error ? err.message : "We couldn't save your password");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleSkip = () => {
-    router.push("/portal/onboarding");
-  };
+  if (isLoadingUser) return <div className="min-h-screen bg-white" />;
 
-  if (isLoadingUser) {
+  if (done) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
-      </div>
-    );
-  }
-
-  // Success state
-  if (success) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-8 h-8 text-green-600" />
-            </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Password set successfully!</h1>
-            <p className="text-slate-600 mb-4">
-              Redirecting you to complete your profile...
-            </p>
-            <Loader2 className="w-6 h-6 text-primary animate-spin mx-auto" />
-          </div>
-        </div>
-      </div>
+      <AuthShell {...SHELL}>
+        <AuthStatus tone="done" title="Password saved" body="Taking you to your profile now." />
+      </AuthShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center justify-center">
-            <img
-              src="/brand/securemax-logo.svg"
-              alt="SecureMax"
-              className="h-10 w-auto"
-            />
-          </Link>
-        </div>
+    <AuthShell {...SHELL}>
+      <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-ink">Set a password</h2>
+      <p className="mt-2 text-[15px] text-ink-muted">You can skip this and do it later from Account settings.</p>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-8">
-          <div className="text-center mb-8">
-            <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Shield className="w-6 h-6 text-primary" />
-            </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Set your password</h1>
-            <p className="text-slate-600">
-              Create a password so you can also sign in with email next time.
-            </p>
+      <form onSubmit={handleSubmit} className="mt-8 space-y-6" noValidate>
+        {error && (
+          <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3 text-[14px] text-primary-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {error}
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {error && (
-              <div className="p-4 bg-red-50 border border-red-100 rounded-lg flex items-center gap-3 text-sm text-red-600">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                {error}
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  required
-                  autoComplete="new-password"
-                  className="w-full h-12 pl-11 pr-12 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
-                  placeholder="Create a password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Confirm password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type={showConfirmPassword ? "text" : "password"}
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                  required
-                  autoComplete="new-password"
-                  className="w-full h-12 pl-11 pr-12 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
-                  placeholder="Confirm password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                >
-                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Password requirements */}
-            <div className="bg-slate-50 rounded-lg p-4">
-              <p className="text-sm font-medium text-slate-700 mb-2">Password requirements:</p>
-              <ul className="text-sm text-slate-600 space-y-1">
-                <li className={clsx(formData.password.length >= 8 && "text-green-600")}>
-                  {formData.password.length >= 8 ? "✓" : "•"} At least 8 characters
-                </li>
-                <li className={clsx(/[A-Z]/.test(formData.password) && "text-green-600")}>
-                  {/[A-Z]/.test(formData.password) ? "✓" : "•"} One uppercase letter
-                </li>
-                <li className={clsx(/[a-z]/.test(formData.password) && "text-green-600")}>
-                  {/[a-z]/.test(formData.password) ? "✓" : "•"} One lowercase letter
-                </li>
-                <li className={clsx(/[0-9]/.test(formData.password) && "text-green-600")}>
-                  {/[0-9]/.test(formData.password) ? "✓" : "•"} One number
-                </li>
-              </ul>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={clsx(
-                "w-full h-12 bg-primary text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2",
-                isLoading ? "opacity-70 cursor-not-allowed" : "hover:bg-primary-hover"
-              )}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Setting password...
-                </>
-              ) : (
-                "Set password & continue"
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSkip}
-              className="w-full h-12 text-slate-600 font-medium rounded-lg hover:bg-slate-100 transition-colors"
-            >
-              Skip for now
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-xs text-slate-500">
-            You can always set a password later in your account settings.
-          </p>
+        )}
+        <PasswordFields password={password} confirm={confirm} onPasswordChange={setPassword} onConfirmChange={setConfirm} />
+        <div className="flex flex-col gap-2">
+          <button type="submit" disabled={isLoading} className="btn-primary h-[46px] w-full">
+            {isLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {isLoading ? "Saving" : "Save password"}
+          </button>
+          <button type="button" onClick={() => router.push(NEXT_STEP)} className="btn-ghost h-[46px] w-full">
+            Skip for now
+          </button>
         </div>
-      </div>
-    </div>
+      </form>
+    </AuthShell>
   );
 }

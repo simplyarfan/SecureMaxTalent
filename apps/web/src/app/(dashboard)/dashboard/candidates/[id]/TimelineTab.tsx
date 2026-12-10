@@ -57,22 +57,22 @@ const formatTimelineDate = (dateString: string) => {
 export default function TimelineTab({ events }: { events: TimelineEvent[] }) {
   if (events.length === 0) {
     return (
-      <div className="bg-white border border-gray-200 rounded-lg p-8 text-center">
-        <Activity className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-        <p className="text-gray-500">No timeline events yet</p>
+      <div className="bg-white border border-line rounded-lg p-8 text-center">
+        <Activity className="w-8 h-8 text-ink-soft mx-auto mb-2" />
+        <p className="text-ink-muted">No timeline events yet</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-6">
-      <h3 className="text-sm font-medium text-gray-800 mb-4 flex items-center gap-2">
-        <Activity className="w-4 h-4 text-gray-500" />
+    <div className="bg-white border border-line rounded-lg p-6">
+      <h3 className="text-sm font-medium text-ink mb-4 flex items-center gap-2">
+        <Activity className="w-4 h-4 text-ink-muted" />
         Activity Timeline
       </h3>
       <div className="relative">
         {/* Timeline line */}
-        <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-gray-200" />
+        <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-line" />
 
         <div className="space-y-4">
           {events.map((event) => {
@@ -92,18 +92,18 @@ export default function TimelineTab({ events }: { events: TimelineEvent[] }) {
                 {/* Content */}
                 <div className="flex-1 min-w-0 pt-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-medium text-gray-800">
+                    <p className="text-sm font-medium text-ink">
                       {event.title}
                     </p>
-                    <span className="text-xs text-gray-400">
+                    <span className="text-xs text-ink-soft">
                       {formatTimelineDate(event.timestamp)}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-500 mt-0.5">
+                  <p className="text-sm text-ink-muted mt-0.5">
                     {event.description}
                   </p>
                   {event.user && (
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="text-xs text-ink-soft mt-1">
                       by {event.user.fullName}
                     </p>
                   )}

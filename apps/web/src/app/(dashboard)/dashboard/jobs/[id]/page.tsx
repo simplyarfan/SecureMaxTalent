@@ -1,95 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { clsx } from "clsx";
 import useSWR from "swr";
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
-  Search,
-  Users,
-  UserPlus,
-  ExternalLink,
-  Copy,
-  Share2,
   Clock,
+  ExternalLink,
+  Link2,
+  Pencil,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import { JobDetailSkeleton } from "@/components/ui/Skeleton";
 import AddExistingCandidateModal from "@/components/modals/AddExistingCandidateModal";
+import { useToast } from "@/contexts/ToastContext";
 import { PipelineBoard } from "./PipelineBoard";
+import { JobDetailsTab } from "./JobDetailsTab";
+import { JobInterviewsTab } from "./JobInterviewsTab";
+import { formatJobDate as formatDate, formatSalary } from "./job-types";
+import type { JobData } from "./job-types";
 
-// Types
-interface Candidate {
-  id: string;
-  fullName: string;
-  email: string;
-  phone?: string;
-  location?: string;
-  avatarUrl?: string;
-  skills?: string[];
-  currentTitle?: string;
-  currentCompany?: string;
-}
-
-interface Application {
-  id: string;
-  status: string;
-  source?: string;
-  rejectedAtStage?: string;
-  withdrawnAtStage?: string;
-  createdAt: string;
-  candidate: Candidate;
-  isGuest?: boolean;
-  isRegistered?: boolean;
-  otherApplicationsCount?: number;
-}
-
-interface JobData {
-  id: string;
-  title: string;
-  description?: string;
-  location?: string;
-  employmentType?: string;
-  salaryMin?: number;
-  salaryMax?: number;
-  requirements?: string[];
-  requiredSkills?: string[];
-  preferredSkills?: string[];
-  benefits?: string[];
-  department?: string;
-  status: string;
-  visibility?: string;
-  createdAt: string;
-  publishedAt?: string;
-  closedAt?: string;
-  createdBy?: {
-    id: string;
-    fullName: string;
-    avatarUrl?: string;
-  };
-  applications: Application[];
-  pipeline: {
-    new: number;
-    screening: number;
-    interview: number;
-    offer: number;
-    hired: number;
-    rejected: number;
-    withdrawn: number;
-  };
-  totalApplications: number;
-}
-
-// Tabs for job detail page
-const tabs = [
-  { key: "applicants", label: "Pipeline" },
-  { key: "jobAd", label: "Job ad" },
-  { key: "jobDetails", label: "Job details" },
-  { key: "interviews", label: "Interviews" },
-];
-
+type Tab = "pipeline" | "details" | "interviews";
 
 interface JobResponse {
   success: boolean;
@@ -97,623 +33,371 @@ interface JobResponse {
   error?: string;
 }
 
-interface ApprovalComment {
-  id: string;
-  content: string;
-  actionType: string;
-  createdAt: string;
-  user: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-    role: string;
-  };
-}
-
-interface ApprovalRequest {
-  id: string;
-  status: string;
-  createdAt: string;
-  updatedAt: string;
-  requestedBy: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-    role: string;
-  };
-  comments: ApprovalComment[];
-}
-
 interface ApprovalResponse {
   success: boolean;
-  data: ApprovalRequest | null;
+  data: {
+    status: string;
+    createdAt: string;
+    requestedBy?: { fullName: string } | null;
+  } | null;
 }
 
-export default function JobDetailClient() {
+// What each job status means, in plain words
+const STATUS_OPTIONS = [
+  { value: "ACTIVE", label: "Open", hint: "Taking applications", dot: "bg-emerald-500" },
+  { value: "PAUSED", label: "On hold", hint: "Hidden, keeps applicants", dot: "bg-amber-500" },
+  { value: "ARCHIVED", label: "Closed", hint: "No longer hiring", dot: "bg-ink-soft" },
+] as const;
+
+const VISIBILITY_OPTIONS = [
+  { value: "PUBLIC", label: "Public", hint: "Listed on the careers site" },
+  { value: "INTERNAL", label: "Internal", hint: "Only people with the link" },
+  { value: "PRIVATE", label: "Private", hint: "Not shown anywhere" },
+] as const;
+
+const COPIED_RESET_MS = 2000;
+
+function statusInfo(status: string) {
+  if (status === "DRAFT") return { label: "Draft", hint: "Not published yet", dot: "bg-ink-soft" };
+  return STATUS_OPTIONS.find((s) => s.value === status) ?? { label: status, hint: "", dot: "bg-ink-soft" };
+}
+
+/** A small menu anchored to a button; closes on outside click or Escape. */
+function Menu({
+  label,
+  children,
+  disabled,
+}: {
+  label: React.ReactNode;
+  children: (close: () => void) => React.ReactNode;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="btn btn-outline btn-sm disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100"
+      >
+        {label}
+        {!disabled && <ChevronDown className="h-3.5 w-3.5 text-ink-muted" />}
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full z-30 mt-1.5 w-60 overflow-hidden rounded-xl border border-line bg-white p-1 shadow-modal">
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuOption({
+  selected,
+  onClick,
+  title,
+  hint,
+  dot,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  title: string;
+  hint: string;
+  dot?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={clsx(
+        "flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-surface",
+        selected && "bg-surface"
+      )}
+    >
+      {dot && <span className={clsx("mt-1.5 h-2 w-2 shrink-0 rounded-full", dot)} />}
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium text-ink">{title}</span>
+        <span className="block text-xs text-ink-muted">{hint}</span>
+      </span>
+      {selected && <Check className="mt-0.5 h-4 w-4 text-ink" />}
+    </button>
+  );
+}
+
+export default function JobPage() {
   const params = useParams();
   const jobId = params?.id as string;
+  const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState("applicants");
-  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
-  const [showVisibilityDropdown, setShowVisibilityDropdown] = useState(false);
-
-  // Add Candidate Modal
-  const [showAddCandidateModal, setShowAddCandidateModal] = useState(false);
-
-  // Share button copied state
+  const [tab, setTabState] = useState<Tab>("pipeline");
+  // Keep the open tab in the URL (?tab=details) so it survives refresh and can be shared
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    if (fromUrl === "details" || fromUrl === "interviews") setTabState(fromUrl);
+  }, []);
+  const setTab = (next: Tab) => {
+    setTabState(next);
+    const url = new URL(window.location.href);
+    if (next === "pipeline") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url.toString());
+  };
+  const [showAddCandidate, setShowAddCandidate] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // SWR for instant data fetching with caching
-  const { data: jobData, mutate } = useSWR<JobResponse>(
-    jobId ? `/api/jobs/${jobId}` : null,
-    undefined
-  );
-
-  // Fetch approval status
-  const { data: approvalData } = useSWR<ApprovalResponse>(
-    jobId ? `/api/jobs/${jobId}/approval` : null
+  const { data: jobData, mutate } = useSWR<JobResponse>(jobId ? `/api/jobs/${jobId}` : null);
+  const { data: approvalData } = useSWR<ApprovalResponse>(jobId ? `/api/jobs/${jobId}/approval` : null);
+  const { data: interviewsData } = useSWR<{ success: boolean; data: unknown[] }>(
+    jobId ? `/api/jobs/${jobId}/interviews` : null
   );
 
   const job = jobData?.success ? jobData.data : null;
-  const error = jobData && !jobData.success ? jobData.error : null;
-  const approvalRequest = approvalData?.success ? approvalData.data : null;
+  const approval = approvalData?.success ? approvalData.data : null;
+  const awaitingApproval = approval?.status === "PENDING" || approval?.status === "REVISION_SUBMITTED";
+  const interviewCount = interviewsData?.success ? interviewsData.data.length : undefined;
 
-  // Check if job is awaiting approval (locked from editing)
-  const isAwaitingApproval = approvalRequest?.status === "PENDING" || approvalRequest?.status === "REVISION_SUBMITTED";
+  const careersUrl = `${process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001"}/jobs/${jobId}`;
 
-  // Get avatar initials from full name
-  // Format date like "Jun 17, 2025"
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
+  const update = async (body: Record<string, string>, success: string) => {
+    const res = await fetch(`/api/jobs/${jobId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
     });
-  };
-
-  // Format salary range
-  const formatSalary = (min?: number, max?: number) => {
-    if (!min && !max) return null;
-    const formatter = new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "SAR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    });
-    if (min && max) {
-      return `${formatter.format(min)} - ${formatter.format(max)}`;
+    if (res.ok) {
+      toast.success(success);
+      mutate();
+    } else {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      toast.error(data.error || "That didn't save. Try again.");
     }
-    if (min) return `From ${formatter.format(min)}`;
-    if (max) return `Up to ${formatter.format(max)}`;
-    return null;
   };
 
-  // Handle candidate added from modal
-  const handleCandidateCreated = () => {
-    mutate(); // Refresh job data to show new applicant
-  };
-
-  // Careers app URL for job page
-  const careersBaseUrl = process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001";
-  const jobPageUrl = `${careersBaseUrl}/jobs/${jobId}`;
-
-  // Handle share button - copy job link to clipboard
-  const handleShare = async () => {
+  const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(jobPageUrl);
+      await navigator.clipboard.writeText(careersUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy link:", err);
+      setTimeout(() => setCopied(false), COPIED_RESET_MS);
+    } catch {
+      toast.error("Couldn't copy the link");
     }
   };
 
-  // Format visibility display
-  const formatVisibility = (visibility?: string) => {
-    if (!visibility) return "Private";
-    return visibility.charAt(0) + visibility.slice(1).toLowerCase();
-  };
+  if (!jobData) return <JobDetailSkeleton />;
 
-
-  // Update job status
-  const updateJobStatus = async (newStatus: string) => {
-    try {
-      const res = await fetch(`/api/jobs/${jobId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
-      });
-      if (res.ok) {
-        mutate();
-      }
-    } catch (error) {
-      console.error("Failed to update job status:", error);
-    }
-    setShowStatusDropdown(false);
-  };
-
-  // Update job visibility
-  const updateJobVisibility = async (newVisibility: string) => {
-    try {
-      const res = await fetch(`/api/jobs/${jobId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ visibility: newVisibility }),
-      });
-      if (res.ok) {
-        mutate();
-      }
-    } catch (error) {
-      console.error("Failed to update job visibility:", error);
-    }
-    setShowVisibilityDropdown(false);
-  };
-
-  // Get job status display
-  const getJobStatusDisplay = (status: string) => {
-    switch (status) {
-      case "DRAFT": return "Draft";
-      case "ACTIVE": return "Active";
-      case "PAUSED": return "Paused";
-      case "ARCHIVED": return "Closed";
-      default: return status;
-    }
-  };
-
-  // Get status color
-  const getJobStatusColor = (status: string) => {
-    switch (status) {
-      case "ACTIVE": return "bg-emerald-500";
-      case "DRAFT": return "bg-gray-400";
-      case "PAUSED": return "bg-amber-500";
-      case "ARCHIVED": return "bg-red-500";
-      default: return "bg-gray-500";
-    }
-  };
-
-
-  // Get source display text
-
-  // Show skeleton while loading
-  if (!jobData) {
-    return <JobDetailSkeleton />;
-  }
-
-  if (error || !job) {
+  if (!job) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-56px)] gap-4">
-        <div className="text-center">
-          <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-lg font-semibold text-gray-800 mb-2">Job not found</h2>
-          <p className="text-gray-500 mb-4">{error || "The job you're looking for doesn't exist."}</p>
-          <Link
-            href="/dashboard/jobs"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
-          >
-            Back to Jobs
-          </Link>
-        </div>
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
+        <Users className="h-10 w-10 text-ink-soft" />
+        <h2 className="text-lg font-semibold text-ink">Job not found</h2>
+        <p className="text-sm text-ink-muted">{jobData.error || "It may have been deleted."}</p>
+        <Link href="/dashboard/jobs" className="btn btn-dark mt-2">
+          Back to jobs
+        </Link>
       </div>
     );
   }
 
+  const status = statusInfo(job.status);
+  const visibility = VISIBILITY_OPTIONS.find((v) => v.value === (job.visibility || "PRIVATE")) ?? VISIBILITY_OPTIONS[2];
+  const salary = formatSalary(job.salaryMin, job.salaryMax);
+  const isLive = job.status === "ACTIVE" && job.visibility !== "PRIVATE";
+  const activeCount = job.applications.filter((a) =>
+    ["NEW", "SCREENING", "INTERVIEW", "OFFER"].includes(a.status)
+  ).length;
 
-  // Format date for banner
-  const formatApprovalDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  };
+  const tabs: { key: Tab; label: string; count?: number }[] = [
+    { key: "pipeline", label: "Pipeline", count: activeCount },
+    { key: "details", label: "Details" },
+    { key: "interviews", label: "Interviews", count: interviewCount },
+  ];
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-white pb-32">
-      {/* Awaiting Approval Banner */}
-      {isAwaitingApproval && (
-        <div className="bg-blue-100 border-b border-[#93C5FD] px-6 py-4">
-          <div className="flex items-start gap-4">
-            <div className="p-2 bg-blue-500 rounded-lg flex-shrink-0">
-              <Clock className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1">
-              <h3 className="text-base font-semibold text-blue-800 mb-1">
-                Awaiting Approval
-              </h3>
-              <p className="text-sm text-[#1E3A8A]">
-                This job is pending approval. Editing is locked until approval is granted or changes are requested.
-              </p>
-              {approvalRequest && (
-                <div className="flex items-center gap-4 mt-2 text-sm text-[#1E3A8A]">
-                  <span className="flex items-center gap-1.5">
-                    <span className="font-medium">Submitted by:</span>
-                    {approvalRequest.requestedBy?.fullName || "Unknown"}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="font-medium">Status:</span>
-                    {approvalRequest.status === "REVISION_SUBMITTED" ? "Revision Submitted" : "Pending Review"}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="font-medium">Submitted:</span>
-                    {formatApprovalDate(approvalRequest.createdAt)}
-                  </span>
-                </div>
-              )}
-              <Link
-                href="/dashboard/jobs/approvals"
-                className="inline-flex items-center gap-1.5 mt-3 text-sm font-medium text-blue-800 hover:text-[#1E3A8A] transition-colors"
-              >
-                View in Approvals
-                <ExternalLink className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+    <div className="min-h-[calc(100vh-64px)] pb-24">
+      {awaitingApproval && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 sm:px-8">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-amber-900">
+            <Clock className="h-4 w-4" />
+            <span className="font-medium">Waiting for approval.</span>
+            <span>
+              Sent by {approval?.requestedBy?.fullName || "a recruiter"} on {formatDate(approval!.createdAt)}. Editing is
+              paused until it&apos;s approved or sent back.
+            </span>
+            <Link href="/dashboard/jobs/approvals" className="font-medium underline underline-offset-2">
+              Open approvals
+            </Link>
           </div>
         </div>
       )}
 
       {/* Header */}
-      <div className="border-b border-gray-200 px-4 py-4 sm:px-6">
-        {/* Back Link */}
+      <div className="border-b border-line bg-white px-4 pt-6 sm:px-8">
         <Link
           href="/dashboard/jobs"
-          className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-3 transition-colors"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Jobs
+          <ArrowLeft className="h-4 w-4" />
+          Jobs
         </Link>
 
-        {/* Title Row */}
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="mb-1.5 text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">{job.title}</h1>
-            <div className="flex items-center gap-3">
-              {/* Job Status - Dropdown only if not awaiting approval */}
-              {isAwaitingApproval ? (
-                <div className="flex items-center gap-1.5 text-sm text-gray-800">
-                  <span className={clsx("w-2 h-2 rounded-full", getJobStatusColor(job.status))}></span>
-                  <span>{getJobStatusDisplay(job.status)}</span>
-                </div>
-              ) : (
-                <div className="relative">
-                  <button
-                    onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-                    className="flex items-center gap-1.5 text-sm text-gray-800"
-                  >
-                    <span className={clsx("w-2 h-2 rounded-full", getJobStatusColor(job.status))}></span>
-                    <span>{getJobStatusDisplay(job.status)}</span>
-                    <ChevronDown className="w-4 h-4 text-gray-500" />
-                  </button>
-                  {showStatusDropdown && (
-                    <div className="absolute top-full left-0 mt-1 w-36 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
-                      <div className="py-1">
-                        {[
-                          { value: "DRAFT", label: "Draft", color: "bg-gray-400" },
-                          { value: "ACTIVE", label: "Active", color: "bg-emerald-500" },
-                          { value: "PAUSED", label: "Paused", color: "bg-amber-500" },
-                          { value: "ARCHIVED", label: "Closed", color: "bg-red-500" },
-                        ]
-                          // Don't allow changing to DRAFT if job has been published
-                          .filter((status) => status.value !== "DRAFT" || job.status === "DRAFT")
-                          .map((status) => (
-                          <button
-                            key={status.value}
-                            onClick={() => updateJobStatus(status.value)}
-                            className={clsx(
-                              "w-full px-3 py-2 text-sm text-left text-gray-800 hover:bg-gray-100 flex items-center gap-2",
-                              job.status === status.value && "bg-gray-100"
-                            )}
-                          >
-                            <span className={clsx("w-2 h-2 rounded-full", status.color)}></span>
-                            {status.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Visibility - Dropdown only if not awaiting approval */}
-              {isAwaitingApproval ? (
-                <span className="text-sm text-gray-500">{formatVisibility(job.visibility)}</span>
-              ) : (
-                <div className="relative">
-                  <button
-                    onClick={() => setShowVisibilityDropdown(!showVisibilityDropdown)}
-                    className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800"
-                  >
-                    <span>{formatVisibility(job.visibility)}</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-                  {showVisibilityDropdown && (
-                    <div className="absolute top-full left-0 mt-1 w-32 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
-                      <div className="py-1">
-                        {["PUBLIC", "PRIVATE", "INTERNAL"].map((vis) => (
-                          <button
-                            key={vis}
-                            onClick={() => updateJobVisibility(vis)}
-                            className={clsx(
-                              "w-full px-3 py-2 text-sm text-left text-gray-800 hover:bg-gray-100",
-                              (job.visibility || "PRIVATE") === vis && "bg-gray-100"
-                            )}
-                          >
-                            {formatVisibility(vis)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">{job.title}</h1>
+            <p className="mt-1.5 text-sm text-ink-muted">
+              {[job.department, job.location, salary, job.publishedAt ? `Posted ${formatDate(job.publishedAt)}` : `Created ${formatDate(job.createdAt)}`]
+                .filter(Boolean)
+                .join("  ·  ")}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Menu
+                disabled={awaitingApproval || job.status === "DRAFT"}
+                label={
+                  <>
+                    <span className={clsx("h-2 w-2 rounded-full", status.dot)} />
+                    {status.label}
+                  </>
+                }
+              >
+                {(close) =>
+                  STATUS_OPTIONS.map((s) => (
+                    <MenuOption
+                      key={s.value}
+                      selected={job.status === s.value}
+                      title={s.label}
+                      hint={s.hint}
+                      dot={s.dot}
+                      onClick={() => {
+                        close();
+                        if (s.value !== job.status) update({ status: s.value }, `Job is now ${s.label.toLowerCase()}`);
+                      }}
+                    />
+                  ))
+                }
+              </Menu>
+              <Menu disabled={awaitingApproval} label={visibility.label}>
+                {(close) =>
+                  VISIBILITY_OPTIONS.map((v) => (
+                    <MenuOption
+                      key={v.value}
+                      selected={visibility.value === v.value}
+                      title={v.label}
+                      hint={v.hint}
+                      onClick={() => {
+                        close();
+                        if (v.value !== visibility.value) update({ visibility: v.value }, `Visibility set to ${v.label.toLowerCase()}`);
+                      }}
+                    />
+                  ))
+                }
+              </Menu>
+              {isLive && (
+                <a
+                  href={careersUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open the live job post on the careers site"
+                  className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-lg border border-line bg-white px-2.5 text-[13px] transition-colors hover:border-ink/20"
+                >
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+                  <span className="shrink-0 font-medium text-ink">Live</span>
+                  <span className="truncate text-ink-muted">{careersUrl.replace(/^https?:\/\//, "")}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                </a>
               )}
             </div>
           </div>
 
-          {/* Action Buttons - Hide for jobs awaiting approval */}
-          {!isAwaitingApproval && job.status === "ACTIVE" && (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowAddCandidateModal(true)}
-                className="flex items-center gap-2 whitespace-nowrap px-3 py-1.5 text-sm font-medium text-gray-800 border border-gray-200 rounded-md hover:bg-gray-100 transition-colors"
+          <div className="flex flex-wrap items-center gap-2">
+            {!awaitingApproval && (
+              <Link
+                href={`/dashboard/jobs/${jobId}/edit`}
+                className="btn btn-secondary"
               >
-                <UserPlus className="w-4 h-4" />
+                <Pencil className="h-4 w-4" />
+                Edit job
+              </Link>
+            )}
+            {isLive && (
+              <button
+                type="button"
+                onClick={copyLink}
+                className="btn btn-secondary"
+              >
+                {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />}
+                {copied ? "Link copied" : "Copy job link"}
+              </button>
+            )}
+            {job.status === "ACTIVE" && !awaitingApproval && (
+              <button
+                type="button"
+                onClick={() => setShowAddCandidate(true)}
+                className="btn btn-primary"
+              >
+                <UserPlus className="h-4 w-4" />
                 Add candidate
               </button>
-              <button
-                onClick={handleShare}
-                className={clsx(
-                  "flex items-center gap-2 whitespace-nowrap px-3 py-1.5 text-sm font-medium rounded-md transition-colors",
-                  copied
-                    ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
-                    : "text-gray-800 border border-gray-200 hover:bg-gray-100"
-                )}
-              >
-                {copied ? (
-                  <>
-                    <Copy className="w-4 h-4" />
-                    Copied to Clipboard
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-4 h-4" />
-                    Share
-                  </>
-                )}
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Job Meta Info */}
-        <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-500">
-          {job.location && (
-            <>
-              <span>{job.location}</span>
-              <span>•</span>
-            </>
-          )}
-          {formatSalary(job.salaryMin, job.salaryMax) && (
-            <>
-              <span className="whitespace-nowrap font-medium text-emerald-700">{formatSalary(job.salaryMin, job.salaryMax)}</span>
-              <span>•</span>
-            </>
-          )}
-          <span className="whitespace-nowrap">Created: {formatDate(job.createdAt)}</span>
-          {/* Only show Careers Page Link for ACTIVE jobs that are visible */}
-          {job.status === "ACTIVE" && (
-            <>
-              <span>•</span>
-              <a
-                href={jobPageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 whitespace-nowrap text-blue-600 hover:underline"
-              >
-                View on careers site
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </>
-          )}
-        </div>
-
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-gray-200 px-4 sm:px-6">
-        <div className="flex items-center gap-6 overflow-x-auto sm:gap-8">
-          {tabs.map((tab) => (
+        {/* Tabs */}
+        <div className="mt-6 flex gap-7" role="tablist">
+          {tabs.map((t) => (
             <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
               className={clsx(
-                "-mb-[1px] whitespace-nowrap border-b-2 py-3 text-sm font-medium transition-colors",
-                activeTab === tab.key
-                  ? "border-ink text-ink"
-                  : "border-transparent text-gray-500 hover:text-gray-800"
+                "-mb-px flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors",
+                tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
               )}
             >
-              {tab.label}
+              {t.label}
+              {t.count !== undefined && (
+                <span
+                  className={clsx(
+                    "rounded-full px-1.5 text-xs tabular-nums",
+                    tab === t.key ? "bg-ink text-white" : "bg-surface text-ink-muted"
+                  )}
+                >
+                  {t.count}
+                </span>
+              )}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Content */}
-      <div className="p-4 sm:p-6">
-        {activeTab === "applicants" && (
-          <PipelineBoard jobId={jobId} applications={job.applications} onChanged={() => mutate()} />
-        )}
-
-        {activeTab === "jobDetails" && (
-          <div className="max-w-4xl space-y-6">
-            {/* Job Overview Card - Enhanced */}
-            <div className="bg-gradient-to-br from-slate-50 to-blue-50 border border-slate-200 rounded-xl p-6">
-              <h3 className="text-base font-semibold text-gray-800 mb-5 flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Users className="w-4 h-4 text-primary" />
-                </div>
-                Job Overview
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                {job.department && (
-                  <div className="bg-white rounded-lg p-4 border border-slate-100 shadow-sm">
-                    <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Department</p>
-                    <p className="text-sm font-semibold text-gray-800">{job.department}</p>
-                  </div>
-                )}
-                {job.employmentType && (
-                  <div className="bg-white rounded-lg p-4 border border-slate-100 shadow-sm">
-                    <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Type</p>
-                    <p className="text-sm font-semibold text-gray-800">
-                      {job.employmentType.replace("_", "-")}
-                    </p>
-                  </div>
-                )}
-                {job.location && (
-                  <div className="bg-white rounded-lg p-4 border border-slate-100 shadow-sm">
-                    <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Location</p>
-                    <p className="text-sm font-semibold text-gray-800">{job.location}</p>
-                  </div>
-                )}
-                {(job.salaryMin || job.salaryMax) && (
-                  <div className="bg-white rounded-lg p-4 border border-slate-100 shadow-sm">
-                    <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Salary</p>
-                    <p className="text-sm font-semibold text-emerald-700">
-                      {formatSalary(job.salaryMin, job.salaryMax)}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Description */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-              <h3 className="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
-                  <Search className="w-4 h-4 text-amber-600" />
-                </div>
-                About the Role
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">
-                {job.description || "No description provided."}
-              </p>
-            </div>
-
-            {/* Requirements */}
-            {job.requirements && job.requirements.length > 0 && (
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-                <h3 className="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-                    <Clock className="w-4 h-4 text-blue-600" />
-                  </div>
-                  Requirements
-                </h3>
-                <ul className="space-y-3">
-                  {job.requirements.map((req, idx) => (
-                    <li key={idx} className="flex items-start gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 flex-shrink-0" />
-                      <span className="text-sm text-gray-600">{req}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Skills Section */}
-            {((job.requiredSkills && job.requiredSkills.length > 0) || (job.preferredSkills && job.preferredSkills.length > 0)) && (
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-                <h3 className="text-base font-semibold text-gray-800 mb-5 flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center">
-                    <Users className="w-4 h-4 text-purple-600" />
-                  </div>
-                  Skills
-                </h3>
-                <div className="space-y-5">
-                  {job.requiredSkills && job.requiredSkills.length > 0 && (
-                    <div>
-                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Required Skills</p>
-                      <div className="flex flex-wrap gap-2">
-                        {job.requiredSkills.map((skill, idx) => (
-                          <span
-                            key={idx}
-                            className="px-3 py-1.5 bg-purple-50 text-purple-700 text-sm font-medium rounded-full border border-purple-100"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {job.preferredSkills && job.preferredSkills.length > 0 && (
-                    <div>
-                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Nice to Have</p>
-                      <div className="flex flex-wrap gap-2">
-                        {job.preferredSkills.map((skill, idx) => (
-                          <span
-                            key={idx}
-                            className="px-3 py-1.5 bg-cyan-50 text-cyan-700 text-sm font-medium rounded-full border border-cyan-100"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Benefits */}
-            {job.benefits && job.benefits.length > 0 && (
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-                <h3 className="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
-                    <ExternalLink className="w-4 h-4 text-green-600" />
-                  </div>
-                  Benefits & Perks
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {job.benefits.map((benefit, idx) => (
-                    <div key={idx} className="flex items-center gap-3 p-3 bg-green-50 rounded-lg border border-green-100">
-                      <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                      <span className="text-sm text-gray-800">{benefit}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab !== "applicants" && activeTab !== "jobDetails" && (
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-8 text-center">
-            <p className="text-gray-500">
-              {tabs.find((t) => t.key === activeTab)?.label} content coming soon...
-            </p>
-          </div>
-        )}
+      <div className="px-4 py-6 sm:px-8">
+        {tab === "pipeline" && <PipelineBoard jobId={jobId} applications={job.applications} onChanged={() => mutate()} />}
+        {tab === "details" && <JobDetailsTab job={job} />}
+        {tab === "interviews" && <JobInterviewsTab jobId={jobId} />}
       </div>
 
-      {/* Click outside handlers */}
-      {(showStatusDropdown || showVisibilityDropdown) && (
-        <div
-          className="fixed inset-0 z-0"
-          onClick={() => {
-            setShowStatusDropdown(false);
-            setShowVisibilityDropdown(false);
-          }}
-        />
-      )}
-
-      {/* Add Candidate Modal */}
       <AddExistingCandidateModal
-        isOpen={showAddCandidateModal}
-        onClose={() => setShowAddCandidateModal(false)}
-        onSuccess={handleCandidateCreated}
+        isOpen={showAddCandidate}
+        onClose={() => setShowAddCandidate(false)}
+        onSuccess={() => mutate()}
         jobId={jobId}
         existingCandidateIds={job.applications.map((a) => a.candidate.id)}
       />

@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { useDialog } from "@/hooks/useDialog";
 
 // Types
 interface Experience {
@@ -91,6 +92,7 @@ export default function EditCandidateModal({
   candidate,
   onSuccess,
 }: EditCandidateModalProps) {
+  const dialogRef = useDialog(onClose, { open: isOpen });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<string>("basic");
@@ -347,32 +349,32 @@ export default function EditCandidateModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-50 overflow-hidden" ref={dialogRef} role="dialog" aria-modal="true">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-ink/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal */}
       <div className="fixed inset-4 md:inset-8 lg:inset-12 flex items-center justify-center">
-        <div className="relative bg-white rounded-xl shadow-2xl w-full h-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="relative bg-white rounded-2xl shadow-modal w-full h-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 shrink-0">
-            <h2 className="text-xl font-semibold text-gray-800">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-line shrink-0">
+            <h2 className="text-xl font-semibold text-ink">
               Edit Candidate Profile
             </h2>
             <button
               onClick={onClose}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              className="p-2 rounded-lg hover:bg-surface transition-colors"
             >
-              <X className="w-5 h-5 text-gray-500" />
+              <X className="w-5 h-5 text-ink-muted" />
             </button>
           </div>
 
           {/* Error banner */}
           {error && (
-            <div className="mx-6 mt-4 p-3 bg-primary-50 border border-red-200 rounded-lg text-sm text-primary-600 shrink-0">
+            <div className="mx-6 mt-4 p-3 bg-primary-50 border border-red-200 rounded-lg text-sm text-ink shrink-0">
               {error}
             </div>
           )}
@@ -380,7 +382,7 @@ export default function EditCandidateModal({
           {/* Content */}
           <div className="flex flex-1 overflow-hidden">
             {/* Sidebar Navigation */}
-            <div className="w-48 border-r border-gray-200 p-4 shrink-0 overflow-y-auto">
+            <div className="w-48 border-r border-line p-4 shrink-0 overflow-y-auto">
               <nav className="space-y-1">
                 {sections.map((section) => {
                   const Icon = section.icon;
@@ -392,7 +394,7 @@ export default function EditCandidateModal({
                         "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                         activeSection === section.key
                           ? "bg-primary text-white"
-                          : "text-gray-500 hover:bg-gray-100"
+                          : "text-ink-muted hover:bg-surface"
                       )}
                     >
                       <Icon className="w-4 h-4" />
@@ -409,52 +411,52 @@ export default function EditCandidateModal({
                 {/* Basic Info Section */}
                 {activeSection === "basic" && (
                   <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Basic Information</h3>
+                    <h3 className="text-lg font-semibold text-ink mb-4">Basic Information</h3>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-ink mb-1">
                           Full Name *
                         </label>
                         <input
                           type="text"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           required
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-ink mb-1">
                           Email *
                         </label>
                         <input
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           required
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-ink mb-1">
                           Phone
                         </label>
                         <input
                           type="tel"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-ink mb-1">
                           Location
                         </label>
                         <input
                           type="text"
                           value={location}
                           onChange={(e) => setLocation(e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="e.g., Riyadh, Saudi Arabia"
                         />
                       </div>
@@ -466,10 +468,10 @@ export default function EditCandidateModal({
                 {/* Links Section */}
                 {activeSection === "links" && (
                   <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Profile Links</h3>
+                    <h3 className="text-lg font-semibold text-ink mb-4">Profile Links</h3>
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-2">
+                        <label className="block text-sm font-medium text-ink mb-1 flex items-center gap-2">
                           <Linkedin className="w-4 h-4 text-[#0077B5]" />
                           LinkedIn URL
                         </label>
@@ -477,20 +479,20 @@ export default function EditCandidateModal({
                           type="url"
                           value={linkedinUrl}
                           onChange={(e) => setLinkedinUrl(e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="https://linkedin.com/in/username"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-2">
-                          <Globe className="w-4 h-4 text-gray-500" />
+                        <label className="block text-sm font-medium text-ink mb-1 flex items-center gap-2">
+                          <Globe className="w-4 h-4 text-ink-muted" />
                           Portfolio / Website URL
                         </label>
                         <input
                           type="url"
                           value={portfolioUrl}
                           onChange={(e) => setPortfolioUrl(e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                          className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                           placeholder="https://yourwebsite.com"
                         />
                       </div>
@@ -501,7 +503,7 @@ export default function EditCandidateModal({
                 {/* Skills Section */}
                 {activeSection === "skills" && (
                   <div className="space-y-4">
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Skills</h3>
+                    <h3 className="text-lg font-semibold text-ink mb-4">Skills</h3>
                     <div className="flex gap-2 mb-4">
                       <input
                         type="text"
@@ -514,12 +516,12 @@ export default function EditCandidateModal({
                           }
                         }}
                         placeholder="e.g., React, TypeScript, Node.js..."
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                        className="flex-1 px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                       />
                       <button
                         type="button"
                         onClick={addSkill}
-                        className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1"
+                        className="btn btn-secondary"
                       >
                         <Plus className="w-4 h-4" />
                         Add
@@ -527,7 +529,7 @@ export default function EditCandidateModal({
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {skills.length === 0 ? (
-                        <p className="text-sm text-gray-400">No skills added yet</p>
+                        <p className="text-sm text-ink-soft">No skills added yet</p>
                       ) : (
                         skills.map((skill, index) => (
                           <span
@@ -553,20 +555,20 @@ export default function EditCandidateModal({
                 {activeSection === "experience" && (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-semibold text-gray-800">Work Experience</h3>
+                      <h3 className="text-lg font-semibold text-ink">Work Experience</h3>
                       <button
                         type="button"
                         onClick={addExperience}
-                        className="px-3 py-1.5 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-1"
+                        className="btn btn-primary btn-sm"
                       >
                         <Plus className="w-4 h-4" />
                         Add Experience
                       </button>
                     </div>
                     {experiences.length === 0 ? (
-                      <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-lg">
-                        <Briefcase className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                        <p className="text-sm text-gray-500">No experience added yet</p>
+                      <div className="text-center py-8 border-2 border-dashed border-line rounded-lg">
+                        <Briefcase className="w-8 h-8 text-ink-soft mx-auto mb-2" />
+                        <p className="text-sm text-ink-muted">No experience added yet</p>
                         <button
                           type="button"
                           onClick={addExperience}
@@ -580,11 +582,11 @@ export default function EditCandidateModal({
                         {experiences.map((exp, index) => (
                           <div
                             key={index}
-                            className="border border-gray-200 rounded-lg overflow-hidden"
+                            className="border border-line rounded-lg overflow-hidden"
                           >
                             {/* Header - always visible */}
                             <div
-                              className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer"
+                              className="flex items-center justify-between p-4 bg-surface cursor-pointer"
                               onClick={() => setExpandedExp(expandedExp === index ? null : index)}
                             >
                               <div className="flex items-center gap-3">
@@ -592,10 +594,10 @@ export default function EditCandidateModal({
                                   <Briefcase className="w-4 h-4 text-primary" />
                                 </div>
                                 <div>
-                                  <p className="font-medium text-gray-800">
+                                  <p className="font-medium text-ink">
                                     {exp.title || "New Experience"}
                                   </p>
-                                  <p className="text-sm text-gray-500">
+                                  <p className="text-sm text-ink-muted">
                                     {exp.company || "Company"}{exp.isCurrent && " (Current)"}
                                   </p>
                                 </div>
@@ -612,49 +614,49 @@ export default function EditCandidateModal({
                                   <Trash2 className="w-4 h-4" />
                                 </button>
                                 {expandedExp === index ? (
-                                  <ChevronUp className="w-5 h-5 text-gray-500" />
+                                  <ChevronUp className="w-5 h-5 text-ink-muted" />
                                 ) : (
-                                  <ChevronDown className="w-5 h-5 text-gray-500" />
+                                  <ChevronDown className="w-5 h-5 text-ink-muted" />
                                 )}
                               </div>
                             </div>
                             {/* Expanded content */}
                             {expandedExp === index && (
-                              <div className="p-4 border-t border-gray-200 space-y-4">
+                              <div className="p-4 border-t border-line space-y-4">
                                 <div className="grid grid-cols-2 gap-4">
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Job Title *
                                     </label>
                                     <input
                                       type="text"
                                       value={exp.title}
                                       onChange={(e) => updateExperience(index, "title", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                       placeholder="e.g., Software Engineer"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Company *
                                     </label>
                                     <input
                                       type="text"
                                       value={exp.company}
                                       onChange={(e) => updateExperience(index, "company", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                       placeholder="e.g., Google"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Location
                                     </label>
                                     <input
                                       type="text"
                                       value={exp.location}
                                       onChange={(e) => updateExperience(index, "location", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                       placeholder="e.g., San Francisco, CA"
                                     />
                                   </div>
@@ -664,44 +666,44 @@ export default function EditCandidateModal({
                                         type="checkbox"
                                         checked={exp.isCurrent}
                                         onChange={(e) => updateExperience(index, "isCurrent", e.target.checked)}
-                                        className="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary"
+                                        className="w-4 h-4 text-primary border-line rounded focus:ring-primary"
                                       />
-                                      <span className="text-sm text-gray-700">Currently working here</span>
+                                      <span className="text-sm text-ink">Currently working here</span>
                                     </label>
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Start Date
                                     </label>
                                     <input
                                       type="date"
                                       value={exp.startDate}
                                       onChange={(e) => updateExperience(index, "startDate", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       End Date
                                     </label>
                                     <input
                                       type="date"
                                       value={exp.endDate}
                                       onChange={(e) => updateExperience(index, "endDate", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none disabled:bg-surface disabled:cursor-not-allowed"
                                       disabled={exp.isCurrent}
                                     />
                                   </div>
                                 </div>
                                 <div>
-                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                  <label className="block text-sm font-medium text-ink mb-1">
                                     Description
                                   </label>
                                   <textarea
                                     value={exp.description}
                                     onChange={(e) => updateExperience(index, "description", e.target.value)}
                                     rows={3}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
+                                    className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
                                     placeholder="Describe your responsibilities and achievements..."
                                   />
                                 </div>
@@ -718,20 +720,20 @@ export default function EditCandidateModal({
                 {activeSection === "education" && (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-semibold text-gray-800">Education</h3>
+                      <h3 className="text-lg font-semibold text-ink">Education</h3>
                       <button
                         type="button"
                         onClick={addEducation}
-                        className="px-3 py-1.5 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-1"
+                        className="btn btn-primary btn-sm"
                       >
                         <Plus className="w-4 h-4" />
                         Add Education
                       </button>
                     </div>
                     {educations.length === 0 ? (
-                      <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-lg">
-                        <GraduationCap className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                        <p className="text-sm text-gray-500">No education added yet</p>
+                      <div className="text-center py-8 border-2 border-dashed border-line rounded-lg">
+                        <GraduationCap className="w-8 h-8 text-ink-soft mx-auto mb-2" />
+                        <p className="text-sm text-ink-muted">No education added yet</p>
                         <button
                           type="button"
                           onClick={addEducation}
@@ -745,22 +747,22 @@ export default function EditCandidateModal({
                         {educations.map((edu, index) => (
                           <div
                             key={index}
-                            className="border border-gray-200 rounded-lg overflow-hidden"
+                            className="border border-line rounded-lg overflow-hidden"
                           >
                             {/* Header - always visible */}
                             <div
-                              className="flex items-center justify-between p-4 bg-gray-50 cursor-pointer"
+                              className="flex items-center justify-between p-4 bg-surface cursor-pointer"
                               onClick={() => setExpandedEdu(expandedEdu === index ? null : index)}
                             >
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-indigo-500/10 rounded-lg flex items-center justify-center">
-                                  <GraduationCap className="w-4 h-4 text-indigo-500" />
+                                <div className="w-8 h-8 bg-ink/10 rounded-lg flex items-center justify-center">
+                                  <GraduationCap className="w-4 h-4 text-ink" />
                                 </div>
                                 <div>
-                                  <p className="font-medium text-gray-800">
+                                  <p className="font-medium text-ink">
                                     {edu.institution || "New Education"}
                                   </p>
-                                  <p className="text-sm text-gray-500">
+                                  <p className="text-sm text-ink-muted">
                                     {edu.degree && edu.field
                                       ? `${edu.degree} in ${edu.field}`
                                       : edu.degree || edu.field || "Degree"}
@@ -779,83 +781,83 @@ export default function EditCandidateModal({
                                   <Trash2 className="w-4 h-4" />
                                 </button>
                                 {expandedEdu === index ? (
-                                  <ChevronUp className="w-5 h-5 text-gray-500" />
+                                  <ChevronUp className="w-5 h-5 text-ink-muted" />
                                 ) : (
-                                  <ChevronDown className="w-5 h-5 text-gray-500" />
+                                  <ChevronDown className="w-5 h-5 text-ink-muted" />
                                 )}
                               </div>
                             </div>
                             {/* Expanded content */}
                             {expandedEdu === index && (
-                              <div className="p-4 border-t border-gray-200 space-y-4">
+                              <div className="p-4 border-t border-line space-y-4">
                                 <div className="grid grid-cols-2 gap-4">
                                   <div className="col-span-2">
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Institution *
                                     </label>
                                     <input
                                       type="text"
                                       value={edu.institution}
                                       onChange={(e) => updateEducation(index, "institution", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                       placeholder="e.g., Stanford University"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Degree
                                     </label>
                                     <input
                                       type="text"
                                       value={edu.degree}
                                       onChange={(e) => updateEducation(index, "degree", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                       placeholder="e.g., Bachelor's, Master's"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Field of Study
                                     </label>
                                     <input
                                       type="text"
                                       value={edu.field}
                                       onChange={(e) => updateEducation(index, "field", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                       placeholder="e.g., Computer Science"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Start Date
                                     </label>
                                     <input
                                       type="date"
                                       value={edu.startDate}
                                       onChange={(e) => updateEducation(index, "startDate", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       End Date
                                     </label>
                                     <input
                                       type="date"
                                       value={edu.endDate}
                                       onChange={(e) => updateEducation(index, "endDate", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label className="block text-sm font-medium text-ink mb-1">
                                       Grade / GPA
                                     </label>
                                     <input
                                       type="text"
                                       value={edu.grade}
                                       onChange={(e) => updateEducation(index, "grade", e.target.value)}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
+                                      className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none"
                                       placeholder="e.g., 3.8 GPA"
                                     />
                                   </div>
@@ -873,11 +875,11 @@ export default function EditCandidateModal({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 shrink-0">
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-line bg-surface shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-medium text-ink hover:bg-line rounded-lg transition-colors"
               disabled={isSubmitting}
             >
               Cancel

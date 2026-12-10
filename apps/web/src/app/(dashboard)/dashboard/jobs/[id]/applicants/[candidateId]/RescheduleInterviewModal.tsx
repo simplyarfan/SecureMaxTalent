@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { X, Mail, Loader2, RotateCcw } from "lucide-react";
 import type { Interview } from "./types";
+import { useDialog } from "@/hooks/useDialog";
+import { Select } from "@/components/ui/Select";
 
 export default function RescheduleInterviewModal({
   interview,
@@ -21,6 +23,7 @@ export default function RescheduleInterviewModal({
   isRescheduling: boolean;
   setIsRescheduling: (value: boolean) => void;
 }) {
+  const dialogRef = useDialog(onClose);
   const currentDate = new Date(interview.scheduledAt);
   // Date and time inputs work in the browser's local time, so build both from local parts
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -111,18 +114,18 @@ export default function RescheduleInterviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white rounded-lg shadow-xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line flex-shrink-0">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">
+            <h2 className="text-lg font-semibold text-ink">
               Reschedule Interview
             </h2>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-ink-muted">
               {candidateName} - {jobTitle}
             </p>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-ink-soft mt-1">
               {interviewTypeLabels[interview.type] || interview.type} •{" "}
               Currently: {currentDate.toLocaleDateString("en-US", {
                 weekday: "short",
@@ -136,7 +139,7 @@ export default function RescheduleInterviewModal({
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
+            className="text-ink-soft hover:text-ink-muted p-1"
           >
             <X className="h-5 w-5" />
           </button>
@@ -150,7 +153,7 @@ export default function RescheduleInterviewModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               New Date <span className="text-red-500">*</span>
             </label>
             <input
@@ -158,12 +161,12 @@ export default function RescheduleInterviewModal({
               value={scheduledDate}
               onChange={(e) => setScheduledDate(e.target.value)}
               min={today}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               New Time <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-4 gap-2">
@@ -180,8 +183,8 @@ export default function RescheduleInterviewModal({
                   onClick={() => setScheduledTime(time)}
                   className={`py-2 px-2 text-sm rounded-lg border transition-colors ${
                     scheduledTime === time
-                      ? "border-blue-500 bg-blue-50 text-blue-700 font-medium"
-                      : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                      ? "border-ink bg-surface text-ink font-medium"
+                      : "border-line hover:border-line hover:bg-surface"
                   }`}
                 >
                   {new Date(`2000-01-01T${time}`).toLocaleTimeString("en-US", {
@@ -192,37 +195,33 @@ export default function RescheduleInterviewModal({
                 </button>
               ))}
             </div>
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-ink-muted mt-2">
               Need a different time?{" "}
               <input
                 type="time"
                 value={scheduledTime}
                 onChange={(e) => setScheduledTime(e.target.value)}
-                className="inline-block w-24 px-2 py-1 ml-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="inline-block w-24 px-2 py-1 ml-1 text-xs border border-line rounded focus:ring-1 focus:ring-ink/10 focus:border-ink/30"
               />
             </p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Duration
             </label>
-            <select
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              {durationOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              aria-label="Duration"
+              value={String(durationMinutes)}
+              onChange={(v) => setDurationMinutes(Number(v))}
+              options={durationOptions.map((o) => ({ value: String(o.value), label: o.label }))}
+              className="w-full"
+            />
           </div>
 
           {interview.type === "IN_PERSON" && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Location
               </label>
               <input
@@ -230,13 +229,13 @@ export default function RescheduleInterviewModal({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Office address or meeting room..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Reason for Rescheduling
             </label>
             <textarea
@@ -244,11 +243,11 @@ export default function RescheduleInterviewModal({
               onChange={(e) => setReason(e.target.value)}
               placeholder="Optional: Let the candidate know why you're rescheduling..."
               rows={2}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 resize-none"
             />
           </div>
 
-          <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700 flex items-center gap-2">
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-700 flex items-center gap-2">
             <Mail className="h-4 w-4 flex-shrink-0" />
             <span>A notification email will be sent to the candidate with the updated schedule.</span>
           </div>
@@ -257,15 +256,15 @@ export default function RescheduleInterviewModal({
             <button
               type="button"
               onClick={() => setShowCcBcc(!showCcBcc)}
-              className="text-sm text-primary-700 hover:text-primary-800 flex items-center gap-1"
+              className="text-sm text-ink hover:text-ink flex items-center gap-1"
             >
               {showCcBcc ? "Hide" : "Add"} CC/BCC
             </button>
 
             {showCcBcc && (
-              <div className="space-y-3 p-3 bg-gray-50 rounded-lg">
+              <div className="space-y-3 p-3 bg-surface rounded-lg">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-ink mb-1">
                     CC (separate multiple emails with commas)
                   </label>
                   <input
@@ -273,11 +272,11 @@ export default function RescheduleInterviewModal({
                     value={ccEmails}
                     onChange={(e) => setCcEmails(e.target.value)}
                     placeholder="manager@company.com, hr@company.com"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                    className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-ink mb-1">
                     BCC (separate multiple emails with commas)
                   </label>
                   <input
@@ -285,7 +284,7 @@ export default function RescheduleInterviewModal({
                     value={bccEmails}
                     onChange={(e) => setBccEmails(e.target.value)}
                     placeholder="records@company.com"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                    className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 text-sm"
                   />
                 </div>
               </div>
@@ -293,24 +292,24 @@ export default function RescheduleInterviewModal({
           </div>
 
           {interview.type === "VIDEO" && (
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+            <div className="p-3 bg-surface border border-line rounded-lg text-sm text-ink">
               The existing Microsoft Teams meeting will be updated with the new time.
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg flex-shrink-0">
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-line bg-surface rounded-b-lg flex-shrink-0">
           <button
             onClick={onClose}
             disabled={isRescheduling}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
           <button
             onClick={handleReschedule}
             disabled={!scheduledDate || !scheduledTime || isRescheduling}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="btn btn-dark"
           >
             {isRescheduling ? (
               <>

@@ -39,29 +39,83 @@
 }
 
 @layer components {
-  /* Buttons: 46px, radius 8px, 15px/500 like the company site */
+  /* Buttons: glassy tiles that match the sidebar's selected item.
+     Soft see-through fill, rounded-xl corners, a faint top highlight.
+     Use .btn with one variant, e.g. "btn btn-primary". */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 h-[46px] px-5 rounded-lg border border-transparent text-[15px] font-medium whitespace-nowrap transition-colors duration-150 ease-brand disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-10 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-[14px] font-medium tracking-[-0.01em] backdrop-blur-xl backdrop-saturate-150 transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45;
   }
 
+  /* Main action: brand red with a glassy top highlight */
   .btn-primary {
-    @apply btn bg-ink text-white hover:bg-gray-800 active:bg-gray-700;
+    @apply bg-primary/95 text-white shadow-[0_1px_2px_rgba(227,27,35,0.22),0_4px_12px_-4px_rgba(227,27,35,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-primary;
   }
 
-  .btn-accent {
-    @apply btn bg-primary text-white hover:bg-primary-800;
+  /* Strong but not the main action: same tile as the dark sidebar */
+  .btn-dark {
+    @apply bg-[rgba(13,13,17,0.92)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.1)] hover:bg-[rgba(30,30,36,0.95)];
   }
 
+  /* Everyday action: soft see-through grey, white top highlight */
   .btn-secondary {
-    @apply btn bg-white text-ink border-line hover:border-ink;
+    @apply bg-black/[0.05] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_0_0_1px_rgba(11,11,15,0.04)] hover:bg-black/[0.08];
+  }
+
+  /* On white cards: frosted white with a hairline */
+  .btn-outline {
+    @apply bg-white/80 text-ink shadow-[0_1px_2px_rgba(11,11,15,0.05),inset_0_0_0_1px_rgba(11,11,15,0.1),inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-black/[0.03];
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-small font-medium text-ink-muted hover:text-ink hover:bg-surface transition-colors duration-150;
+    @apply bg-transparent text-ink-muted backdrop-blur-none hover:bg-black/[0.05] hover:text-ink hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7)];
   }
 
+  /* Destructive but calm: tinted red glass */
   .btn-danger {
-    @apply btn bg-primary-700 text-white hover:bg-primary-800;
+    @apply bg-primary/[0.08] text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_0_0_1px_rgba(227,27,35,0.08)] hover:bg-primary/[0.13];
+  }
+
+  /* Destructive confirm: solid red */
+  .btn-destructive {
+    @apply bg-primary text-white shadow-[0_1px_2px_rgba(227,27,35,0.22),inset_0_1px_0_rgba(255,255,255,0.2)] hover:bg-primary-hover;
+  }
+
+  /* LinkedIn profile: LinkedIn blue glass with the same highlight as the primary button */
+  .btn-linkedin {
+    @apply bg-linkedin/95 text-white shadow-[0_1px_2px_rgba(10,102,194,0.22),0_4px_12px_-4px_rgba(10,102,194,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-linkedin-hover;
+  }
+
+  .btn-success {
+    @apply bg-emerald-700 text-white shadow-[0_1px_2px_rgba(4,120,87,0.22),0_4px_12px_-4px_rgba(4,120,87,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-emerald-800;
+  }
+
+  .btn-sm {
+    @apply h-8 gap-1 rounded-lg px-3 text-[13px];
+  }
+
+  .btn-lg {
+    @apply h-12 rounded-[14px] px-6 text-[15px];
+  }
+
+  /* Square icon-only tile; pair with a variant */
+  .btn-icon {
+    @apply w-10 px-0;
+  }
+
+  .btn-icon.btn-sm {
+    @apply w-8 px-0;
+  }
+
+  /* Segmented control: a glass tray with a raised white tile for the chosen option */
+  .segmented {
+    @apply inline-flex rounded-xl bg-black/[0.05] p-[3px] shadow-[inset_0_0_0_1px_rgba(11,11,15,0.03)];
+  }
+  .segmented-item {
+    @apply h-8 rounded-[9px] px-3.5 text-[13.5px] font-medium text-ink-muted transition-[background-color,color,box-shadow] duration-150 hover:text-ink;
+  }
+  .segmented-item[aria-selected="true"],
+  .segmented-item[aria-checked="true"] {
+    @apply bg-white text-ink shadow-[0_1px_3px_rgba(11,11,15,0.1),inset_0_1px_0_rgba(255,255,255,0.9)];
   }
 
   /* Cards: white, hairline border, 20px radius */
@@ -70,12 +124,12 @@
   }
 
   .card-interactive {
-    @apply card transition-all duration-200 ease-brand hover:border-gray-300 hover:shadow-card cursor-pointer;
+    @apply card transition-all duration-200 ease-brand hover:border-ink/20 hover:shadow-card cursor-pointer;
   }
 
   /* Inputs */
   .input {
-    @apply h-12 px-md w-full border border-line rounded-lg text-body text-ink bg-white transition-colors duration-150 placeholder:text-gray-400;
+    @apply h-12 px-md w-full border border-line rounded-lg text-body text-ink bg-white transition-colors duration-150 placeholder:text-ink-soft;
   }
 
   .input:focus {
@@ -116,12 +170,19 @@
   }
 
   .badge-archived {
-    @apply bg-surface text-gray-400;
+    @apply bg-surface text-ink-soft;
   }
 
   /* Tag styles */
   .tag {
     @apply inline-flex items-center gap-2 px-3 py-1.5 bg-surface text-ink-muted rounded-full text-small font-medium;
+  }
+}
+
+@layer base {
+  /* Thinner, calmer icon strokes everywhere */
+  svg.lucide {
+    stroke-width: 1.75;
   }
 }
 
@@ -144,5 +205,34 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@layer utilities {
+  /* "font-mono" now means Inter with even-width numbers: tidy counts without a code font */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum", "cv11";
+  }
+  .font-mono.uppercase {
+    font-weight: 600;
+  }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Our dropdown menu (components/ui/Select) opens with a quick fade and grow, like macOS menus.
+   Uses the separate `scale` property so it doesn't fight the menu's own transform. */
+@keyframes select-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
   }
 }

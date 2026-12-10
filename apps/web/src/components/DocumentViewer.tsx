@@ -34,6 +34,10 @@ function resolveEndpoints(documentId?: string, url?: string | null) {
     const base = url.split("?")[0];
     return { viewUrl: `${base}?view=true`, downloadUrl: `${base}?download=true` };
   }
+  // Files the app serves itself (same origin) can be previewed directly
+  if (url?.startsWith("/") && !url.startsWith("//")) {
+    return { viewUrl: url, downloadUrl: url };
+  }
   return null;
 }
 

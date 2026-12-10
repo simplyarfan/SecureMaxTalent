@@ -4,22 +4,16 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import {
-  User,
-  Mail,
-  Phone,
   Loader2,
-  Save,
   AlertCircle,
   CheckCircle2,
-  Settings,
-  Shield,
-  Key,
   Trash2,
   X,
   AlertTriangle,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
+import { useDialog } from "@/hooks/useDialog";
 
 interface UserData {
   id: string;
@@ -70,14 +64,12 @@ export default function ProfileSettingsClient() {
 
   const [formData, setFormData] = useState({
     fullName: "",
-    phone: "",
   });
 
   useEffect(() => {
     if (data?.data) {
       setFormData({
         fullName: data.data.fullName || "",
-        phone: data.data.phone || "",
       });
     }
   }, [data]);
@@ -194,65 +186,66 @@ export default function ProfileSettingsClient() {
     setDeleteReason("");
     setDeleteReasonDetail("");
   };
+  const deleteDialogRef = useDialog(closeDeleteModal, { open: showDeleteModal, preventClose: isDeleting });
 
   if (isLoading) {
     return (
       <PortalLayout>
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12 [&>*]:max-w-3xl">
           {/* Page Header Skeleton */}
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-lg bg-slate-200 animate-pulse" />
+              <div className="w-10 h-10 rounded-lg bg-line animate-pulse" />
               <div>
-                <div className="h-7 w-40 bg-slate-200 rounded animate-pulse" />
-                <div className="h-4 w-56 bg-slate-200 rounded mt-2 animate-pulse" />
+                <div className="h-7 w-40 bg-line rounded animate-pulse" />
+                <div className="h-4 w-56 bg-line rounded mt-2 animate-pulse" />
               </div>
             </div>
           </div>
 
           {/* Personal Information Card Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden mb-6">
+            <div className="px-6 pt-5">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
-                <div className="h-5 w-40 bg-slate-200 rounded animate-pulse" />
+                <div className="w-5 h-5 bg-line rounded animate-pulse" />
+                <div className="h-5 w-40 bg-line rounded animate-pulse" />
               </div>
             </div>
             <div className="p-6 space-y-5">
               {[1, 2, 3].map((i) => (
                 <div key={i}>
-                  <div className="h-4 w-24 bg-slate-200 rounded mb-2 animate-pulse" />
-                  <div className="h-12 w-full bg-slate-200 rounded-lg animate-pulse" />
+                  <div className="h-4 w-24 bg-line rounded mb-2 animate-pulse" />
+                  <div className="h-12 w-full bg-line rounded-lg animate-pulse" />
                 </div>
               ))}
-              <div className="h-10 w-32 bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-10 w-32 bg-line rounded-lg animate-pulse" />
             </div>
           </div>
 
           {/* Email Verification Card Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden mb-6">
+            <div className="px-6 pt-5">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
-                <div className="h-5 w-36 bg-slate-200 rounded animate-pulse" />
+                <div className="w-5 h-5 bg-line rounded animate-pulse" />
+                <div className="h-5 w-36 bg-line rounded animate-pulse" />
               </div>
             </div>
             <div className="p-6">
-              <div className="h-16 w-full bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-16 w-full bg-line rounded-lg animate-pulse" />
             </div>
           </div>
 
           {/* Password Card Skeleton */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+            <div className="px-6 pt-5">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 bg-slate-200 rounded animate-pulse" />
-                <div className="h-5 w-24 bg-slate-200 rounded animate-pulse" />
+                <div className="w-5 h-5 bg-line rounded animate-pulse" />
+                <div className="h-5 w-24 bg-line rounded animate-pulse" />
               </div>
             </div>
             <div className="p-6">
-              <div className="h-4 w-72 bg-slate-200 rounded mb-4 animate-pulse" />
-              <div className="h-10 w-48 bg-slate-200 rounded-lg animate-pulse" />
+              <div className="h-4 w-72 bg-line rounded mb-4 animate-pulse" />
+              <div className="h-10 w-48 bg-line rounded-lg animate-pulse" />
             </div>
           </div>
         </div>
@@ -266,235 +259,113 @@ export default function ProfileSettingsClient() {
 
   const user = data.data;
 
+  const initialsText = user.fullName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
+  const inputClass =
+    "h-11 w-full rounded-[10px] border border-[#c6c6cd] bg-white px-3.5 text-[14px] text-ink placeholder:text-ink-soft outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10";
+
   return (
     <PortalLayout>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Page Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
-              <Settings className="w-5 h-5 text-slate-600" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">Account Settings</h1>
-              <p className="text-slate-600">Manage your profile and preferences</p>
-            </div>
-          </div>
-        </div>
+      <div className="mx-auto w-full max-w-content px-5 py-10 sm:px-8 lg:px-12">
+        <div className="max-w-4xl">
+          <p className="eyebrow mb-3">Account</p>
+          <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tightest text-ink sm:text-[40px]">Account settings</h1>
+          <p className="mt-2 text-[15px] text-ink-muted">How you sign in, and how we reach you.</p>
 
-        {/* Profile Form */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
-            <div className="flex items-center gap-2">
-              <User className="w-5 h-5 text-slate-600" />
-              <h2 className="text-lg font-semibold text-slate-900">Personal Information</h2>
+          {/* Identity */}
+          <div className="mt-8 flex flex-wrap items-center gap-4 rounded-2xl bg-ink p-5 text-white sm:p-6">
+            <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-white/10 text-[17px] font-semibold">
+              {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : initialsText}
+            </span>
+            <div className="min-w-0 flex-1 basis-48">
+              <p className="truncate text-[18px] font-semibold">{user.fullName}</p>
+              <p className="truncate text-[14px] text-[#c6c6cd]">{user.email}</p>
             </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
-            {saveError && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3 text-sm text-red-600">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                {saveError}
-              </div>
-            )}
-
-            {saveSuccess && (
-              <div className="p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3 text-sm text-green-600">
-                <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-                Profile updated successfully
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Full Name
-              </label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type="text"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleInputChange}
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
-                  placeholder="Your full name"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type="email"
-                  value={user.email}
-                  disabled
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-500"
-                />
-              </div>
-              <p className="mt-1.5 text-xs text-slate-400">Email address cannot be changed</p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Phone Number
-              </label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleInputChange}
-                  placeholder="+966 XX XXX XXXX"
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-all"
-                />
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isSaving}
-                className={clsx(
-                  "inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white font-medium rounded-lg transition-all",
-                  isSaving ? "opacity-50 cursor-not-allowed" : "hover:bg-primary-hover shadow-sm hover:shadow"
-                )}
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4" />
-                    Save Changes
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Email Verification */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
-            <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-slate-600" />
-              <h2 className="text-lg font-semibold text-slate-900">Email Verification</h2>
-            </div>
+            <span
+              className={clsx(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium",
+                user.isEmailVerified ? "bg-white/10 text-white" : "bg-amber-400/15 text-amber-200"
+              )}
+            >
+              {user.isEmailVerified ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+              {user.isEmailVerified ? "Email verified" : "Email not verified"}
+            </span>
           </div>
 
-          <div className="p-6">
-            {user.isEmailVerified ? (
-              <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
-                <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0" />
-                <div>
-                  <p className="font-medium text-green-800">Email Verified</p>
-                  <p className="text-sm text-green-600">Your email address has been verified successfully.</p>
-                </div>
+          <div className="mt-6 divide-y divide-line rounded-2xl border border-line bg-white">
+            {/* Personal details */}
+            <form onSubmit={handleSubmit} className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:gap-10">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">Personal details</h2>
+                <p className="mt-1 text-[13.5px] text-ink-muted">Shown to the hiring team on every application.</p>
               </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                  <AlertCircle className="w-6 h-6 text-amber-600 flex-shrink-0" />
-                  <div className="flex-1">
-                    <p className="font-medium text-amber-800">Email Not Verified</p>
-                    <p className="text-sm text-amber-600">Please verify your email to receive application updates.</p>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                    <label htmlFor="fullName" className="text-[14px] font-medium text-ink">Full name</label>
+                    <input id="fullName" type="text" name="fullName" value={formData.fullName} onChange={handleInputChange} required className={inputClass} />
                   </div>
-                </div>
-
-                {emailResendMessage && (
-                  <div className={clsx(
-                    "p-4 rounded-lg flex items-center gap-3 text-sm",
-                    emailResendMessage.type === "success"
-                      ? "bg-green-50 border border-green-200 text-green-600"
-                      : "bg-red-50 border border-red-200 text-red-600"
-                  )}>
-                    {emailResendMessage.type === "success" ? (
-                      <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-                    ) : (
-                      <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                    )}
-                    {emailResendMessage.text}
-                  </div>
-                )}
-
-                <button
-                  onClick={handleResendVerification}
-                  disabled={resendingEmail}
-                  className={clsx(
-                    "inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors",
-                    resendingEmail
-                      ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                      : "bg-amber-100 text-amber-700 hover:bg-amber-200"
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  {saveError && <p role="alert" className="mr-auto text-[13px] text-red-700">{saveError}</p>}
+                  {saveSuccess && (
+                    <p role="status" className="mr-auto flex items-center gap-1.5 text-[13px] text-ink-muted">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Saved
+                    </p>
                   )}
-                >
-                  {resendingEmail && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {resendingEmail ? "Sending..." : "Resend Verification Email"}
-                </button>
+                  <button type="submit" disabled={isSaving} className="btn-primary btn-sm">
+                    {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {isSaving ? "Saving…" : "Save changes"}
+                  </button>
+                </div>
               </div>
-            )}
-          </div>
-        </div>
+            </form>
 
-        {/* Password */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
-            <div className="flex items-center gap-2">
-              <Key className="w-5 h-5 text-slate-600" />
-              <h2 className="text-lg font-semibold text-slate-900">Password</h2>
+            {/* Email */}
+            <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:gap-10">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">Email</h2>
+                <p className="mt-1 text-[13.5px] text-ink-muted">Where status updates and interview invites go. It can&apos;t be changed.</p>
+              </div>
+              <div className="flex flex-col gap-3">
+                <input type="email" value={user.email} disabled aria-label="Email" className={clsx(inputClass, "bg-surface text-ink-muted")} />
+                {!user.isEmailVerified && (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-[13.5px] text-ink-muted">Verify your email so you don&apos;t miss updates.</p>
+                    <button onClick={handleResendVerification} disabled={resendingEmail} className="btn-secondary btn-sm">
+                      {resendingEmail && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {resendingEmail ? "Sending…" : "Resend verification email"}
+                    </button>
+                  </div>
+                )}
+                {emailResendMessage && (
+                  <p role="status" className={clsx("text-[13px]", emailResendMessage.type === "success" ? "text-emerald-700" : "text-red-700")}>
+                    {emailResendMessage.text}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="p-6">
-            <p className="text-sm text-slate-600 mb-4">
-              Want to change your password? Request a password reset link.
-            </p>
-            <a
-              href="/portal/forgot-password"
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors"
-            >
-              <Key className="w-4 h-4" />
-              Request Password Reset
-            </a>
-          </div>
-        </div>
-
-        {/* Danger Zone - Delete Account */}
-        <div className="bg-white rounded-2xl border border-red-200 overflow-hidden mt-6">
-          <div className="px-6 py-4 border-b border-red-100 bg-red-50">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-red-600" />
-              <h2 className="text-lg font-semibold text-red-900">Danger Zone</h2>
+            {/* Delete account */}
+            <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:gap-10">
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink">Delete account</h2>
+                <p className="mt-1 text-[13.5px] text-ink-muted">Removes your profile for good. You can withdraw open applications at the same time.</p>
+              </div>
+              <div className="flex md:justify-end">
+                <button onClick={() => setShowDeleteModal(true)} className="btn-danger btn-sm">Delete account</button>
+              </div>
             </div>
-          </div>
-
-          <div className="p-6">
-            <h3 className="font-medium text-slate-900 mb-2">Delete Account</h3>
-            <p className="text-sm text-slate-600 mb-4">
-              Once you delete your account, there is no going back. Your profile information will be removed.
-              You can choose to withdraw all your active applications before deletion.
-            </p>
-            <button
-              onClick={() => setShowDeleteModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              Delete Account
-            </button>
           </div>
         </div>
       </div>
 
       {/* Delete Account Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
+        <div ref={deleteDialogRef} className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-black/50 transition-opacity"
@@ -505,16 +376,16 @@ export default function ProfileSettingsClient() {
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl">
               {/* Header */}
-              <div className="flex items-center justify-between p-6 border-b border-slate-200">
+              <div className="flex items-center justify-between p-6 border-b border-line">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-                    <AlertTriangle className="w-5 h-5 text-red-600" />
+                    <AlertTriangle className="w-5 h-5 text-primary" />
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-900">Delete Account</h3>
+                  <h3 className="text-lg font-semibold text-ink">Delete Account</h3>
                 </div>
                 <button
                   onClick={closeDeleteModal}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="p-2 text-ink-soft hover:text-ink-muted hover:bg-black/[0.04] rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -523,10 +394,10 @@ export default function ProfileSettingsClient() {
               {/* Content */}
               <div className="p-6 max-h-[60vh] overflow-y-auto">
                 <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg mb-4">
-                  <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium text-red-800">This action cannot be undone</p>
-                    <p className="text-sm text-red-600 mt-0.5">
+                    <p className="text-sm text-primary mt-0.5">
                       Your profile information will be permanently deleted.
                     </p>
                   </div>
@@ -547,7 +418,7 @@ export default function ProfileSettingsClient() {
                             setDeleteReasonDetail("");
                           }
                         }}
-                        className="mt-1 w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
+                        className="mt-1 w-4 h-4 rounded border-[#c6c6cd] text-primary focus:ring-red-500"
                       />
                       <div>
                         <span className="text-sm font-medium text-amber-800">
@@ -564,7 +435,7 @@ export default function ProfileSettingsClient() {
                   {withdrawOnDelete && (
                     <>
                       <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-3">
+                        <label className="block text-sm font-medium text-ink mb-3">
                           Why are you withdrawing your applications? <span className="text-red-500">*</span>
                         </label>
                         <div className="space-y-2">
@@ -575,7 +446,7 @@ export default function ProfileSettingsClient() {
                                 "flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors",
                                 deleteReason === reason
                                   ? "border-primary bg-primary/5"
-                                  : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                                  : "border-line hover:border-[#c6c6cd] hover:bg-surface"
                               )}
                             >
                               <input
@@ -587,9 +458,9 @@ export default function ProfileSettingsClient() {
                                   setDeleteReason(e.target.value);
                                   setDeleteError("");
                                 }}
-                                className="w-4 h-4 text-primary focus:ring-primary border-slate-300"
+                                className="w-4 h-4 text-primary focus:ring-primary border-[#c6c6cd]"
                               />
-                              <span className="text-sm text-slate-700">{reason}</span>
+                              <span className="text-sm text-ink">{reason}</span>
                             </label>
                           ))}
                         </div>
@@ -598,7 +469,7 @@ export default function ProfileSettingsClient() {
                       {/* Text input for "Other" reason */}
                       {deleteReason === "Other" && (
                         <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-2">
+                          <label className="block text-sm font-medium text-ink mb-2">
                             Please provide details <span className="text-red-500">*</span>
                           </label>
                           <textarea
@@ -609,7 +480,7 @@ export default function ProfileSettingsClient() {
                             }}
                             placeholder="Please tell us why you're leaving..."
                             rows={3}
-                            className="w-full px-4 py-3 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors resize-none"
+                            className="w-full px-4 py-3 border border-line rounded-lg text-sm focus:ring-2 focus:ring-ink/10 focus:border-ink transition-colors resize-none"
                           />
                         </div>
                       )}
@@ -619,25 +490,25 @@ export default function ProfileSettingsClient() {
                   {/* Error message */}
                   {deleteError && (
                     <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                      <p className="text-sm text-red-600">{deleteError}</p>
+                      <p className="text-sm text-primary">{deleteError}</p>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-line bg-surface rounded-b-2xl">
                 <button
                   onClick={closeDeleteModal}
                   disabled={isDeleting}
-                  className="px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleDeleteAccount}
                   disabled={(withdrawOnDelete && (!deleteReason || (deleteReason === "Other" && !deleteReasonDetail.trim()))) || isDeleting}
-                  className="px-4 py-2.5 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="btn-danger"
                 >
                   {isDeleting ? (
                     <>

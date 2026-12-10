@@ -34,9 +34,9 @@ const MAX_VISIBLE_TOASTS = 4;
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TONE_STYLES: Record<ToastTone, { icon: typeof Info; className: string }> = {
-  success: { icon: CheckCircle2, className: "text-green-600" },
+  success: { icon: CheckCircle2, className: "text-emerald-600" },
   error: { icon: AlertTriangle, className: "text-red-600" },
-  info: { icon: Info, className: "text-blue-600" },
+  info: { icon: Info, className: "text-ink" },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -106,14 +106,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={toast.id}
               role={toast.tone === "error" ? "alert" : "status"}
-              className="pointer-events-auto flex items-start gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-lg"
+              className="pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 shadow-lg"
             >
               <Icon className={clsx("mt-0.5 h-5 w-5 flex-shrink-0", className)} aria-hidden="true" />
-              <p className="flex-1 whitespace-pre-line text-sm text-gray-800">{toast.message}</p>
+              <p className="flex-1 whitespace-pre-line text-sm text-ink">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="rounded p-0.5 text-gray-400 hover:text-gray-600"
+                className="rounded p-0.5 text-ink-soft hover:text-ink-muted"
                 aria-label="Dismiss"
               >
                 <X className="h-4 w-4" />
@@ -124,24 +124,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       </div>
 
       {pendingConfirm && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-ink/40 backdrop-blur-[2px] p-4">
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirm-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-modal"
           >
-            <h2 id="confirm-title" className="text-lg font-semibold text-gray-900">
+            <h2 id="confirm-title" className="text-lg font-semibold text-ink">
               {pendingConfirm.title}
             </h2>
             {pendingConfirm.message && (
-              <p className="mt-2 text-sm text-gray-600">{pendingConfirm.message}</p>
+              <p className="mt-2 text-sm text-ink-muted">{pendingConfirm.message}</p>
             )}
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => closeConfirm(false)}
-                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>
@@ -149,10 +149,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 autoFocus
                 onClick={() => closeConfirm(true)}
-                className={clsx(
-                  "rounded-lg px-4 py-2 text-sm font-medium text-white",
-                  pendingConfirm.danger ? "bg-red-600 hover:bg-red-700" : "bg-gray-900 hover:bg-gray-800"
-                )}
+                className={clsx("btn", pendingConfirm.danger ? "btn-destructive" : "btn-primary")}
               >
                 {pendingConfirm.confirmLabel || "Confirm"}
               </button>

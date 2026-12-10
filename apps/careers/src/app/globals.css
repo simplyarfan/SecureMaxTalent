@@ -9,6 +9,11 @@
  */
 
 @layer base {
+  /* Thinner, calmer icons everywhere */
+  svg.lucide {
+    stroke-width: 1.75;
+  }
+
   html {
     font-family: theme("fontFamily.sans");
     -webkit-font-smoothing: antialiased;
@@ -39,29 +44,53 @@
 }
 
 @layer components {
-  /* Buttons: 46px, radius 8px, 15px/500 like the company site */
+  /* Buttons: glass tiles, same family as the HR app.
+     Soft see-through fill, rounded-xl corners, faint top highlight. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 h-[46px] px-5 rounded-lg border border-transparent text-[15px] font-medium whitespace-nowrap transition-colors duration-150 ease-brand disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-[46px] select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 text-[15px] font-medium tracking-[-0.01em] transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45;
   }
 
+  /* Dark tile, like the HR sidebar */
   .btn-primary {
-    @apply btn bg-ink text-white hover:bg-gray-800 active:bg-gray-700;
+    @apply btn bg-[rgba(13,13,17,0.94)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[rgba(32,32,38,0.96)];
   }
 
+  /* Brand red with a glassy highlight */
   .btn-accent {
-    @apply btn bg-primary text-white hover:bg-primary-800;
+    @apply btn bg-primary/95 text-white shadow-[0_1px_2px_rgba(227,27,35,0.22),0_6px_16px_-6px_rgba(227,27,35,0.4),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-primary;
   }
 
+  /* Soft see-through grey */
   .btn-secondary {
-    @apply btn bg-white text-ink border-line hover:border-ink;
+    @apply btn bg-black/[0.05] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_0_0_1px_rgba(11,11,15,0.04)] hover:bg-black/[0.08];
+  }
+
+  /* Frosted white, for dark or busy backgrounds */
+  .btn-glass {
+    @apply btn bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_0_0_1px_rgba(255,255,255,0.14)] backdrop-blur-xl hover:bg-white/[0.22];
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-small font-medium text-ink-muted hover:text-ink hover:bg-surface transition-colors duration-150;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-small font-medium text-ink-muted transition-colors duration-150 hover:bg-black/[0.05] hover:text-ink;
   }
 
   .btn-danger {
-    @apply btn bg-primary-700 text-white hover:bg-primary-800;
+    @apply btn bg-primary/[0.08] text-primary-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_0_0_1px_rgba(227,27,35,0.08)] hover:bg-primary/[0.13];
+  }
+
+  .btn-sm {
+    @apply h-9 rounded-[10px] px-3.5 text-[14px];
+  }
+
+  /* Segmented control */
+  .segmented {
+    @apply inline-flex rounded-xl bg-black/[0.05] p-[3px];
+  }
+  .segmented-item {
+    @apply h-8 rounded-[9px] px-3.5 text-[13.5px] font-medium text-ink-muted transition-[background-color,color,box-shadow] duration-150 hover:text-ink;
+  }
+  .segmented-item[aria-selected="true"] {
+    @apply bg-white text-ink shadow-[0_1px_3px_rgba(11,11,15,0.1),inset_0_1px_0_rgba(255,255,255,0.9)];
   }
 
   /* Cards: white, hairline border, 20px radius */
@@ -144,5 +173,42 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@layer utilities {
+  /* "font-mono" now means Inter with even-width numbers: tidy counts without a code font */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum", "cv11";
+  }
+  .font-mono.uppercase {
+    font-weight: 600;
+  }
+}
+
+/* Privacy and terms body text */
+@layer components {
+  .legal-body section + section {
+    @apply mt-12 border-t border-line pt-12;
+  }
+  .legal-body h2 {
+    @apply mb-4 text-[22px] font-semibold tracking-[-0.02em] text-ink;
+  }
+  .legal-body h3 {
+    @apply mb-2 mt-6 text-[16px] font-semibold text-ink;
+  }
+  .legal-body p {
+    @apply mb-4 text-[16px] leading-[1.7] text-ink-muted;
+  }
+  .legal-body ul {
+    @apply mb-4 space-y-2 pl-5 text-[16px] leading-[1.7] text-ink-muted;
+    list-style: disc;
+  }
+  .legal-body li::marker {
+    @apply text-ink-soft;
+  }
+  .legal-body strong {
+    @apply font-medium text-ink;
   }
 }

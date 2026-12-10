@@ -225,13 +225,14 @@ export interface ApplicationData {
 
 // Helper functions used by multiple components
 
+/** Same names as the pipeline board. `action` labels the button that moves someone into the stage. */
 export const PIPELINE_STAGES = [
-  { key: "NEW", label: "NEW" },
-  { key: "SCREENING", label: "IN REVIEW" },
-  { key: "INTERVIEW", label: "INTERVIEW" },
-  { key: "OFFER", label: "OFFERED" },
-  { key: "HIRED", label: "HIRED" },
-];
+  { key: "NEW", label: "New", action: "Move to New" },
+  { key: "SCREENING", label: "Screening", action: "Start screening" },
+  { key: "INTERVIEW", label: "Interview", action: "Move to interview" },
+  { key: "OFFER", label: "Offer", action: "Move to offer" },
+  { key: "HIRED", label: "Hired", action: "Mark as hired" },
+] as const;
 
 export function getStageIndex(status: string) {
   const idx = PIPELINE_STAGES.findIndex((s) => s.key === status);

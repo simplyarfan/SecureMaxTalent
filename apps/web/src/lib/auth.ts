@@ -11,6 +11,7 @@ import {
   HR_AUTH_COOKIE,
   type HRSessionPayload,
 } from "@apex-talent/auth";
+import type { UserRole } from "@prisma/client";
 
 // ============================================
 // Configuration
@@ -196,6 +197,63 @@ export function generateResetToken(): { token: string; expires: Date } {
 /**
  * Register a new user
  */
+// Only these email domains can create a hiring team account (register page or first Microsoft sign-in).
+// Comma separated, e.g. "securemaxtech.com,securemax.sa". Existing accounts are not affected.
+const DEFAULT_STAFF_EMAIL_DOMAINS = "securemaxtech.com";
+
+export function getStaffEmailDomains(): string[] {
+  return (process.env.STAFF_EMAIL_DOMAINS || DEFAULT_STAFF_EMAIL_DOMAINS)
+    .split(",")
+    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+    .filter(Boolean);
+}
+
+export function isStaffEmail(email: string): boolean {
+  const domain = email.trim().toLowerCase().split("@").pop() ?? "";
+  return getStaffEmailDomains().includes(domain);
+}
+
+/**
+ * Create a hiring team account from a first "Continue with Microsoft" sign-in.
+ * Microsoft has already proved the email, so there is no password and no verification email.
+ * Joins the same company the register page would use, and admins are told as they are for sign-ups.
+ */
+export async function createUserFromMicrosoft(data: {
+  email: string;
+  fullName: string;
+}): Promise<{ id: string; email: string; fullName: string; role: UserRole; companyId: string }> {
+  if (!isStaffEmail(data.email)) throw new Error("Email domain not allowed");
+  const company = await prisma.company.findFirst({ select: { id: true } });
+  if (!company) throw new Error("No company found");
+
+  const user = await prisma.user.create({
+    data: {
+      email: data.email.toLowerCase(),
+      fullName: data.fullName,
+      companyId: company.id,
+      emailVerified: true,
+    },
+    select: { id: true, email: true, fullName: true, role: true, companyId: true },
+  });
+
+  try {
+    const admins = await prisma.user.findMany({
+      where: { companyId: company.id, role: "ADMIN", isActive: true },
+      select: { email: true },
+    });
+    const adminEmails = admins.map((admin) => admin.email);
+    if (adminEmails.length > 0) {
+      sendNewUserRegistrationNotification(adminEmails, user.fullName, user.email).catch((err) =>
+        console.error("Failed to send admin notification:", err)
+      );
+    }
+  } catch (notifyError) {
+    console.error("Failed to notify admins:", notifyError);
+  }
+
+  return user;
+}
+
 export async function registerUser(data: {
   email: string;
   password: string;
@@ -207,6 +265,10 @@ export async function registerUser(data: {
     const passwordValidation = validatePassword(data.password);
     if (!passwordValidation.valid) {
       return { success: false, error: passwordValidation.message };
+    }
+
+    if (!isStaffEmail(data.email)) {
+      return { success: false, error: "Use your SecureMax work email to create an account." };
     }
 
     // Check if user already exists

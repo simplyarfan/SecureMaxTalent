@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import useSWR, { useSWRConfig } from "swr";
+import useSWR, { preload, useSWRConfig } from "swr";
 import { Search, Plus, Link2, Check, Pencil, Trash2, Loader2, ExternalLink, ArrowRight, Send } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import SuccessModal from "@/components/modals/SuccessModal";
 import { PipelineBar, PipelineLegend, type PipelineCounts } from "@/components/ui/PipelineBar";
 import { useUser } from "@/contexts/UserContext";
+import { Select } from "@/components/ui/Select";
 
 interface Job {
   id: string;
@@ -66,7 +67,7 @@ function formatDate(value: string | null): string {
 }
 
 export default function JobsPage() {
-  const { mutate } = useSWRConfig();
+  const { mutate, fetcher, cache } = useSWRConfig();
   const { isHiringManager, canApproveJobs } = useUser();
   // ?tab=DRAFT opens a tab directly (the old drafts page links here)
   const [tab, setTab] = useState<TabKey>("ACTIVE");
@@ -89,21 +90,48 @@ export default function JobsPage() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Any new filter starts again at page 1
-  useEffect(() => setPage(1), [tab, debouncedSearch, department]);
+  // A new search or department starts again at page 1 (tab clicks reset it themselves)
+  useEffect(() => setPage(1), [debouncedSearch, department]);
 
-  const jobsUrl = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
-    if (tab !== "ALL") params.set("status", tab);
-    if (debouncedSearch) params.set("search", debouncedSearch);
-    if (department) params.set("department", department);
-    return `/api/jobs?${params}`;
-  }, [page, tab, debouncedSearch, department]);
+  const urlFor = useCallback(
+    (tabKey: TabKey, pageNumber: number) => {
+      const params = new URLSearchParams({ page: String(pageNumber), limit: String(PAGE_LIMIT) });
+      if (tabKey !== "ALL") params.set("status", tabKey);
+      if (debouncedSearch) params.set("search", debouncedSearch);
+      if (department) params.set("department", department);
+      return `/api/jobs?${params}`;
+    },
+    [debouncedSearch, department]
+  );
+  const jobsUrl = urlFor(tab, page);
 
   const { data: jobsData } = useSWR<JobsResponse>(jobsUrl, { refreshInterval: 30000, keepPreviousData: true });
+
+  // Load every tab's first page in the background, so switching tabs is instant
+  const prefetchTab = useCallback(
+    (tabKey: TabKey) => {
+      const url = urlFor(tabKey, 1);
+      if (fetcher && cache.get(url) === undefined) preload(url, fetcher);
+    },
+    [cache, fetcher, urlFor]
+  );
+  const firstPageLoaded = jobsData !== undefined;
+  useEffect(() => {
+    if (firstPageLoaded) TABS.forEach((t) => prefetchTab(t.key));
+  }, [firstPageLoaded, prefetchTab]);
+
+  const selectTab = (tabKey: TabKey) => {
+    setPage(1);
+    setTab(tabKey);
+  };
   const { data: approvalsData } = useSWR<ApprovalsResponse>("/api/jobs/approvals", { refreshInterval: 30000 });
 
-  const jobs = useMemo(() => (jobsData?.success ? jobsData.data : []), [jobsData]);
+  // While another tab's list is still on screen, show only the jobs that belong to this tab,
+  // so the old list never shows under the new tab
+  const jobs = useMemo(() => {
+    const list = jobsData?.success ? jobsData.data : [];
+    return tab === "ALL" ? list : list.filter((job) => job.status === tab);
+  }, [jobsData, tab]);
   const counts = jobsData?.statusCounts ?? {};
   const totalAll = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
 
@@ -202,7 +230,7 @@ export default function JobsPage() {
           {(canApproveJobs || pendingApprovals > 0) && (
             <Link
               href="/dashboard/jobs/approvals"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[14px] font-medium text-ink hover:bg-surface"
+              className="btn btn-secondary"
             >
               Approvals
               {pendingApprovals > 0 && (
@@ -213,7 +241,7 @@ export default function JobsPage() {
           {!isHiringManager && (
             <Link
               href="/dashboard/jobs/new"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover"
+              className="btn btn-primary"
             >
               <Plus className="h-4 w-4" /> Post a job
             </Link>
@@ -230,7 +258,9 @@ export default function JobsPage() {
               type="button"
               role="tab"
               aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
+              onClick={() => selectTab(t.key)}
+              onMouseEnter={() => prefetchTab(t.key)}
+              onFocus={() => prefetchTab(t.key)}
               className={clsx(
                 "flex h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-[14px] font-medium transition-colors",
                 tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
@@ -254,19 +284,13 @@ export default function JobsPage() {
             />
           </div>
           {departments.length > 0 && (
-            <select
+            <Select
               value={department}
-              onChange={(e) => setDepartment(e.target.value)}
+              onChange={setDepartment}
               aria-label="Department"
-              className="h-9 rounded-lg border border-line bg-white pl-3 pr-8 text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
-            >
-              <option value="">All departments</option>
-              {departments.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
+              options={[{ value: "", label: "All departments" }, ...departments.map((d) => ({ value: d, label: d }))]}
+              className="!h-9"
+            />
           )}
         </div>
       </section>
@@ -293,7 +317,7 @@ export default function JobsPage() {
           />
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
           <table className="w-full min-w-[900px] text-left">
             <thead>
               <tr className="border-b border-line text-[12.5px] text-ink-muted">
@@ -362,7 +386,7 @@ export default function JobsPage() {
                               onClick={() => copyLink(job.id)}
                               title="Copy careers link"
                               aria-label={`Copy careers link for ${job.title}`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                              className="btn btn-ghost btn-sm btn-icon"
                             >
                               {copiedJobId === job.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />}
                             </button>
@@ -372,7 +396,7 @@ export default function JobsPage() {
                               rel="noopener noreferrer"
                               title="View on careers site"
                               aria-label={`View ${job.title} on the careers site`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                              className="btn btn-ghost btn-sm btn-icon"
                             >
                               <ExternalLink className="h-4 w-4" />
                             </a>
@@ -385,7 +409,7 @@ export default function JobsPage() {
                                 type="button"
                                 disabled={submittingId === job.id}
                                 onClick={() => submitDraft(job)}
-                                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md bg-ink px-2.5 text-[13px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                                className="btn btn-dark btn-sm"
                               >
                                 {submittingId === job.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                                 {canApproveJobs ? "Publish" : "Send for approval"}
@@ -395,7 +419,7 @@ export default function JobsPage() {
                               href={`/dashboard/jobs/${job.id}/edit`}
                               title="Edit draft"
                               aria-label={`Edit ${job.title}`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface hover:text-ink"
+                              className="btn btn-ghost btn-sm btn-icon"
                             >
                               <Pencil className="h-4 w-4" />
                             </Link>
@@ -404,7 +428,7 @@ export default function JobsPage() {
                               onClick={() => setDeleteTarget(job)}
                               title="Delete draft"
                               aria-label={`Delete ${job.title}`}
-                              className="grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-red-50 hover:text-primary-700"
+                              className="btn btn-ghost btn-sm btn-icon"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -412,7 +436,7 @@ export default function JobsPage() {
                         )}
                         <Link
                           href={`/dashboard/jobs/${job.id}`}
-                          className="ml-1 inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-[13.5px] font-medium text-ink hover:bg-surface"
+                          className="btn btn-ghost btn-sm ml-1"
                         >
                           Open board <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
@@ -434,7 +458,7 @@ export default function JobsPage() {
               type="button"
               disabled={!jobsData.pagination.hasPrev}
               onClick={() => setPage((p) => p - 1)}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
+              className="btn btn-secondary btn-sm"
             >
               Previous
             </button>
@@ -443,7 +467,7 @@ export default function JobsPage() {
               type="button"
               disabled={!jobsData.pagination.hasNext}
               onClick={() => setPage((p) => p + 1)}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 font-medium text-ink disabled:opacity-40"
+              className="btn btn-secondary btn-sm"
             >
               Next
             </button>
@@ -454,7 +478,7 @@ export default function JobsPage() {
       {/* Delete confirmation */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-job-title">
-          <button type="button" aria-label="Cancel" className="absolute inset-0 bg-black/40" onClick={() => setDeleteTarget(null)} />
+          <button type="button" aria-label="Cancel" className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={() => setDeleteTarget(null)} />
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-modal">
             <h2 id="delete-job-title" className="text-[18px] font-semibold text-ink">Delete this draft?</h2>
             <p className="mt-2 text-[14.5px] text-ink-muted">
@@ -465,7 +489,7 @@ export default function JobsPage() {
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={isDeleting}
-                className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface"
+                className="btn btn-secondary"
               >
                 Cancel
               </button>
@@ -473,7 +497,7 @@ export default function JobsPage() {
                 type="button"
                 onClick={deleteJob}
                 disabled={isDeleting}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {isDeleting && <Loader2 className="h-4 w-4 animate-spin" />}
                 Delete

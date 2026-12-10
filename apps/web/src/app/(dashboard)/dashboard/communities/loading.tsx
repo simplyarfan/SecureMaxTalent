@@ -4,8 +4,8 @@ export default function CommunitiesLoading() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div className="h-7 w-40 bg-gray-200 rounded animate-pulse" />
-        <div className="h-9 w-36 bg-gray-200 rounded-lg animate-pulse" />
+        <div className="h-7 w-40 bg-line rounded animate-pulse" />
+        <div className="h-9 w-36 bg-line rounded-lg animate-pulse" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

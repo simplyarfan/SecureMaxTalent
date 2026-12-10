@@ -11,7 +11,6 @@ import {
   Phone,
   MapPin,
   FileText,
-  Calendar,
   Clock,
   ChevronDown,
   X,
@@ -40,6 +39,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { ATTACHMENT_ACCEPT, attachmentError } from "@/lib/attachment-types";
 import TimelineTab from "./TimelineTab";
 import { DocumentViewer } from "@/components/DocumentViewer";
+import { FeedbackPanel } from "@/components/interviews/FeedbackPanel";
 import type {
   Application,
   CandidateResponse,
@@ -331,7 +331,7 @@ export default function CandidateDetailClient() {
   if (error || !candidate) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-56px)]">
-        <p className="text-gray-500 mb-4">{error || "Candidate not found"}</p>
+        <p className="text-ink-muted mb-4">{error || "Candidate not found"}</p>
         <Link
           href="/dashboard/candidates"
           className="text-primary hover:underline"
@@ -345,14 +345,14 @@ export default function CandidateDetailClient() {
   const primaryApp = getPrimaryApplication();
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-gray-50">
+    <div className="min-h-[calc(100vh-56px)] bg-surface">
       {/* Header */}
-      <div className="border-b border-gray-200 bg-white px-4 py-4 sm:px-6">
+      <div className="border-b border-line bg-white px-4 py-4 sm:px-6">
         <div className="mb-4 flex flex-wrap items-center gap-3 sm:gap-4">
           <Link
             href="/dashboard/candidates"
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors" aria-label="Back to candidates">
-            <ArrowLeft className="w-5 h-5 text-gray-500" />
+            className="p-2 hover:bg-surface rounded-lg transition-colors" aria-label="Back to candidates">
+            <ArrowLeft className="w-5 h-5 text-ink-muted" />
           </Link>
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
             <div
@@ -364,13 +364,13 @@ export default function CandidateDetailClient() {
               {getInitials(candidate.fullName)}
             </div>
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold text-gray-800">{candidate.fullName}</h1>
-              <div className="flex items-center gap-2 text-sm text-gray-500">
+              <h1 className="text-xl font-semibold text-ink">{candidate.fullName}</h1>
+              <div className="flex items-center gap-2 text-sm text-ink-muted">
                 {candidate.currentTitle || candidate.currentCompany ? (
                   <>
                     {candidate.currentTitle && <span>{candidate.currentTitle}</span>}
                     {candidate.currentTitle && candidate.currentCompany && (
-                      <span className="text-gray-300">•</span>
+                      <span className="text-ink-soft">•</span>
                     )}
                     {candidate.currentCompany && <span>{candidate.currentCompany}</span>}
                   </>
@@ -383,7 +383,7 @@ export default function CandidateDetailClient() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowEditModal(true)}
-              className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 sm:px-4"
+              className="btn btn-secondary"
               aria-label="Edit candidate"
             >
               <Pencil className="w-4 h-4" />
@@ -391,7 +391,7 @@ export default function CandidateDetailClient() {
             </button>
             <a
               href={`mailto:${candidate.email}`}
-              className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 sm:px-4"
+              className="btn btn-secondary"
               aria-label={`Email ${candidate.fullName}`}
             >
               <Mail className="w-4 h-4" />
@@ -407,7 +407,7 @@ export default function CandidateDetailClient() {
         {/* Main Content - Full width */}
         <div className="min-w-0 flex-1 p-4 sm:p-6">
           {/* Tabs */}
-          <div className="mb-6 flex items-center gap-6 overflow-x-auto border-b border-gray-200">
+          <div className="mb-6 flex items-center gap-6 overflow-x-auto border-b border-line">
             {candidateTabs.map((tab) => (
               <button
                 key={tab.key}
@@ -415,13 +415,13 @@ export default function CandidateDetailClient() {
                 className={clsx(
                   "flex items-center gap-2 whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition-colors",
                   activeTab === tab.key
-                    ? "border-primary text-gray-800"
-                    : "border-transparent text-gray-500 hover:text-gray-800"
+                    ? "border-primary text-ink"
+                    : "border-transparent text-ink-muted hover:text-ink"
                 )}
               >
                 {tab.label}
                 {tab.key === "applications" && candidate.applications.length > 0 && (
-                  <span className="px-1.5 py-0.5 bg-primary text-white text-xs rounded-full">
+                  <span className="rounded-full bg-surface px-1.5 text-[12px] tabular-nums text-ink-muted">
                     {candidate.applications.length}
                   </span>
                 )}
@@ -438,14 +438,14 @@ export default function CandidateDetailClient() {
                   url={candidate.resumeUrl}
                   documentId={candidate.resumeUrl ? undefined : candidate.resumeStoragePath || undefined}
                   fileName={candidate.resumeFileName || undefined}
-                  className="rounded-lg border border-gray-200 bg-white"
+                  className="rounded-lg border border-line bg-white"
                   height="75vh"
                 />
               ) : (
-                <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center">
-                  <FileText className="mx-auto mb-3 h-8 w-8 text-gray-300" />
-                  <p className="text-sm font-medium text-gray-800">No CV on file</p>
-                  <p className="mt-1 text-sm text-gray-500">
+                <div className="rounded-lg border border-dashed border-line bg-white p-8 text-center">
+                  <FileText className="mx-auto mb-3 h-8 w-8 text-ink-soft" />
+                  <p className="text-sm font-medium text-ink">No CV on file</p>
+                  <p className="mt-1 text-sm text-ink-muted">
                     When the candidate uploads a CV, it will appear here.
                   </p>
                 </div>
@@ -453,13 +453,13 @@ export default function CandidateDetailClient() {
 
               {/* Skills */}
               {candidate.skills.length > 0 && (
-                <div className="bg-white border border-gray-200 rounded-lg p-4">
-                  <h3 className="text-sm font-medium text-gray-800 mb-3">Skills</h3>
+                <div className="bg-white border border-line rounded-lg p-4">
+                  <h3 className="text-sm font-medium text-ink mb-3">Skills</h3>
                   <div className="flex flex-wrap gap-2">
                     {candidate.skills.map((skill, idx) => (
                       <span
                         key={idx}
-                        className="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full"
+                        className="px-3 py-1 bg-surface text-ink text-sm rounded-full"
                       >
                         {skill}
                       </span>
@@ -470,18 +470,18 @@ export default function CandidateDetailClient() {
 
               {/* Experience */}
               {candidate.experience && candidate.experience.length > 0 && (
-                <div className="bg-white border border-gray-200 rounded-lg p-4">
-                  <h3 className="text-sm font-medium text-gray-800 mb-3 flex items-center gap-2">
-                    <Briefcase className="w-4 h-4 text-gray-500" />
+                <div className="bg-white border border-line rounded-lg p-4">
+                  <h3 className="text-sm font-medium text-ink mb-3 flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-ink-muted" />
                     Experience
                   </h3>
                   <div className="space-y-4">
                     {candidate.experience.map((exp) => (
-                      <div key={exp.id} className="border-l-2 border-gray-200 pl-4">
+                      <div key={exp.id} className="border-l-2 border-line pl-4">
                         <div className="flex items-start justify-between">
                           <div>
-                            <p className="text-sm font-medium text-gray-800">{exp.title}</p>
-                            <p className="text-sm text-gray-500">{exp.company}</p>
+                            <p className="text-sm font-medium text-ink">{exp.title}</p>
+                            <p className="text-sm text-ink-muted">{exp.company}</p>
                           </div>
                           {exp.isCurrent && (
                             <span className="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-700 rounded-full">
@@ -489,20 +489,20 @@ export default function CandidateDetailClient() {
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-400 mt-1">
+                        <p className="text-xs text-ink-soft mt-1">
                           {exp.startDate ? formatDate(exp.startDate) : ""}
                           {exp.startDate && (exp.endDate || exp.isCurrent) ? " - " : ""}
                           {exp.isCurrent ? "Present" : exp.endDate ? formatDate(exp.endDate) : ""}
                           {exp.location && ` • ${exp.location}`}
                         </p>
                         {exp.description && (
-                          <p className="text-sm text-gray-500 mt-2">{exp.description}</p>
+                          <p className="text-sm text-ink-muted mt-2">{exp.description}</p>
                         )}
                         {exp.achievements && exp.achievements.length > 0 && (
                           <ul className="mt-2 space-y-1">
                             {exp.achievements.map((achievement, idx) => (
-                              <li key={idx} className="text-sm text-gray-500 flex items-start gap-2">
-                                <span className="text-gray-400 mt-1.5">•</span>
+                              <li key={idx} className="text-sm text-ink-muted flex items-start gap-2">
+                                <span className="text-ink-soft mt-1.5">•</span>
                                 {achievement}
                               </li>
                             ))}
@@ -516,23 +516,23 @@ export default function CandidateDetailClient() {
 
               {/* Education */}
               {candidate.education && candidate.education.length > 0 && (
-                <div className="bg-white border border-gray-200 rounded-lg p-4">
-                  <h3 className="text-sm font-medium text-gray-800 mb-3 flex items-center gap-2">
-                    <GraduationCap className="w-4 h-4 text-gray-500" />
+                <div className="bg-white border border-line rounded-lg p-4">
+                  <h3 className="text-sm font-medium text-ink mb-3 flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4 text-ink-muted" />
                     Education
                   </h3>
                   <div className="space-y-4">
                     {candidate.education.map((edu) => (
-                      <div key={edu.id} className="border-l-2 border-gray-200 pl-4">
-                        <p className="text-sm font-medium text-gray-800">{edu.institution}</p>
+                      <div key={edu.id} className="border-l-2 border-line pl-4">
+                        <p className="text-sm font-medium text-ink">{edu.institution}</p>
                         {(edu.degree || edu.field) && (
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-ink-muted">
                             {edu.degree}
                             {edu.degree && edu.field && " in "}
                             {edu.field}
                           </p>
                         )}
-                        <p className="text-xs text-gray-400 mt-1">
+                        <p className="text-xs text-ink-soft mt-1">
                           {edu.startDate ? formatDate(edu.startDate) : ""}
                           {edu.startDate && edu.endDate ? " - " : ""}
                           {edu.endDate ? formatDate(edu.endDate) : ""}
@@ -541,8 +541,8 @@ export default function CandidateDetailClient() {
                         {edu.achievements && edu.achievements.length > 0 && (
                           <ul className="mt-2 space-y-1">
                             {edu.achievements.map((achievement, idx) => (
-                              <li key={idx} className="text-sm text-gray-500 flex items-start gap-2">
-                                <span className="text-gray-400 mt-1.5">•</span>
+                              <li key={idx} className="text-sm text-ink-muted flex items-start gap-2">
+                                <span className="text-ink-soft mt-1.5">•</span>
                                 {achievement}
                               </li>
                             ))}
@@ -566,8 +566,8 @@ export default function CandidateDetailClient() {
           {activeTab === "applications" && (
             <div className="space-y-4">
               {candidate.applications.length === 0 ? (
-                <div className="bg-white border border-gray-200 rounded-lg p-8 text-center">
-                  <p className="text-gray-500">No applications yet</p>
+                <div className="bg-white border border-line rounded-lg p-8 text-center">
+                  <p className="text-ink-muted">No applications yet</p>
                 </div>
               ) : (
                 candidate.applications.map((app) => {
@@ -603,7 +603,7 @@ export default function CandidateDetailClient() {
                   return (
                     <div
                       key={app.id}
-                      className="bg-white border border-gray-200 rounded-lg p-4"
+                      className="bg-white border border-line rounded-lg p-4"
                     >
                       {/* Single row: Job info + Pipeline */}
                       <div className="flex items-center justify-between gap-4">
@@ -611,11 +611,11 @@ export default function CandidateDetailClient() {
                         <div className="min-w-0 flex-shrink">
                           <Link
                             href={`/dashboard/jobs/${app.job.id}`}
-                            className="text-sm font-medium text-gray-800 hover:text-primary"
+                            className="text-sm font-medium text-ink hover:text-primary"
                           >
                             {app.job.title}
                           </Link>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-ink-muted">
                             {app.job.department || "General"} • {app.job.location} • {sourceText} • {formatDate(app.createdAt)}
                           </p>
                         </div>
@@ -639,7 +639,7 @@ export default function CandidateDetailClient() {
                                       index === stages.length - 1 && "rounded-r-full",
                                       status === "active" && "bg-primary text-white",
                                       status === "completed" && "bg-emerald-600 text-white",
-                                      status === "pending" && "bg-gray-100 text-gray-400"
+                                      status === "pending" && "bg-surface text-ink-soft"
                                     )}>
                                       {stage.label}
                                     </div>
@@ -657,56 +657,25 @@ export default function CandidateDetailClient() {
             </div>
           )}
 
-          {/* Interviews Tab */}
+          {/* Interviews Tab: one feedback panel per application that has interviews */}
           {activeTab === "interviews" && (
             <div className="space-y-4">
-              {candidate.applications.flatMap((app) => app.interviews).length === 0 ? (
-                <div className="bg-white border border-gray-200 rounded-lg p-8 text-center">
-                  <p className="text-gray-500">No interviews scheduled</p>
+              {candidate.applications.every((app) => app.interviews.length === 0) ? (
+                <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
+                  <p className="font-medium text-ink">No interviews yet</p>
+                  <p className="mt-1 text-sm text-ink-muted">Scheduled interviews and their scorecards show here.</p>
                 </div>
               ) : (
-                candidate.applications.flatMap((app) =>
-                  app.interviews.map((interview) => (
-                    <div
-                      key={interview.id}
-                      className="bg-white border border-gray-200 rounded-lg p-4"
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <p className="text-sm font-medium text-gray-800">
-                            {interview.type.replace(/_/g, " ")}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            for {app.job.title}
-                          </p>
-                        </div>
-                        <span
-                          className={clsx(
-                            "px-2.5 py-1 text-xs font-medium rounded-full",
-                            interview.status === "COMPLETED" && "bg-emerald-100 text-emerald-700",
-                            interview.status === "SCHEDULED" && "bg-blue-100 text-blue-600",
-                            interview.status === "CANCELLED" && "bg-primary-100 text-primary-600"
-                          )}
-                        >
-                          {interview.status}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-4 text-sm text-gray-500">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          {formatDate(interview.scheduledAt)}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          {new Date(interview.scheduledAt).toLocaleTimeString("en-US", {
-                            hour: "numeric",
-                            minute: "2-digit",
-                          })}
-                        </div>
-                      </div>
+                candidate.applications
+                  .filter((app) => app.interviews.length > 0)
+                  .map((app) => (
+                    <div key={app.id}>
+                      {candidate.applications.length > 1 && (
+                        <p className="mb-2 text-sm font-medium text-ink-muted">{app.job.title}</p>
+                      )}
+                      <FeedbackPanel applicationId={app.id} candidateName={candidate.fullName} />
                     </div>
                   ))
-                )
               )}
             </div>
           )}
@@ -716,18 +685,18 @@ export default function CandidateDetailClient() {
             <div>
               {/* Add Note - Hidden when all applications are rejected */}
               {!allApplicationsRejected && (
-                <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
+                <div className="bg-white border border-line rounded-lg p-4 mb-4">
                   <textarea
                     value={newNote}
                     onChange={(e) => setNewNote(e.target.value)}
                     placeholder="Add a note..."
-                    className="w-full h-24 p-3 border border-gray-200 rounded-lg text-sm placeholder:text-gray-400 focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
+                    className="w-full h-24 p-3 border border-line rounded-lg text-sm placeholder:text-ink-soft focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none"
                   />
                   <div className="flex items-center justify-end mt-3">
                     <button
                       onClick={handleAddNote}
                       disabled={!newNote.trim() || addingNote}
-                      className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50"
+                      className="btn btn-primary"
                     >
                       {addingNote ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -746,7 +715,7 @@ export default function CandidateDetailClient() {
                   app.notes.map((note) => (
                     <div
                       key={note.id}
-                      className="bg-white border border-gray-200 rounded-lg p-4"
+                      className="bg-white border border-line rounded-lg p-4"
                     >
                       <div className="flex items-start gap-3">
                         <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-semibold">
@@ -754,14 +723,14 @@ export default function CandidateDetailClient() {
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center justify-between mb-1">
-                            <p className="text-sm font-medium text-gray-800">
+                            <p className="text-sm font-medium text-ink">
                               {note.user.fullName}
                             </p>
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-ink-muted">
                               {formatDate(note.createdAt)}
                             </span>
                           </div>
-                          <p className="text-sm text-gray-500">{note.content}</p>
+                          <p className="text-sm text-ink-muted">{note.content}</p>
                         </div>
                       </div>
                     </div>
@@ -773,9 +742,9 @@ export default function CandidateDetailClient() {
         </div>
 
         {/* Right Sidebar */}
-        <div className="order-first w-full shrink-0 border-b border-gray-200 bg-white p-4 sm:p-6 lg:order-none lg:ml-auto lg:w-[340px] lg:border-b-0 lg:border-l">
+        <div className="order-first w-full shrink-0 border-b border-line bg-white p-4 sm:p-6 lg:order-none lg:ml-auto lg:w-[340px] lg:border-b-0 lg:border-l">
           {/* Applicant Card */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
+          <div className="mb-6 pb-6 border-b border-line">
             <div className="flex items-center gap-3 mb-4">
               <div
                 className={clsx(
@@ -786,8 +755,8 @@ export default function CandidateDetailClient() {
                 {getInitials(candidate.fullName)}
               </div>
               <div className="flex-1">
-                <h3 className="text-base font-semibold text-gray-800">{candidate.fullName}</h3>
-                <p className="text-xs text-gray-500">
+                <h3 className="text-base font-semibold text-ink">{candidate.fullName}</h3>
+                <p className="text-xs text-ink-muted">
                   {`Source: ${formatSource(candidate.source)}`}
                 </p>
               </div>
@@ -797,7 +766,7 @@ export default function CandidateDetailClient() {
             <div className="space-y-2 mb-4">
               <a
                 href={`mailto:${candidate.email}`}
-                className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
+                className="flex items-center gap-2 text-sm text-ink hover:underline"
               >
                 <Mail className="w-4 h-4" />
                 {candidate.email}
@@ -805,14 +774,14 @@ export default function CandidateDetailClient() {
               {candidate.phone && (
                 <a
                   href={`tel:${candidate.phone}`}
-                  className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
+                  className="flex items-center gap-2 text-sm text-ink hover:underline"
                 >
                   <Phone className="w-4 h-4" />
                   {candidate.phone}
                 </a>
               )}
               {candidate.location && (
-                <div className="flex items-center gap-2 text-sm text-gray-500">
+                <div className="flex items-center gap-2 text-sm text-ink-muted">
                   <MapPin className="w-4 h-4" />
                   {candidate.location}
                 </div>
@@ -822,7 +791,7 @@ export default function CandidateDetailClient() {
                   href={ensureAbsoluteUrl(candidate.linkedinUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
+                  className="flex items-center gap-2 text-sm text-ink hover:underline"
                 >
                   <Linkedin className="w-4 h-4" />
                   LinkedIn Profile
@@ -833,7 +802,7 @@ export default function CandidateDetailClient() {
                   href={ensureAbsoluteUrl(candidate.portfolioUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-sm text-blue-600 hover:underline"
+                  className="flex items-center gap-2 text-sm text-ink hover:underline"
                 >
                   {isGitHubUrl(candidate.portfolioUrl) ? (
                     <>
@@ -858,12 +827,12 @@ export default function CandidateDetailClient() {
               className="w-full flex items-center justify-between py-2"
             >
               <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-800">Details</span>
+                <User className="w-4 h-4 text-ink-muted" />
+                <span className="text-sm font-medium text-ink">Details</span>
               </div>
               <ChevronDown
                 className={clsx(
-                  "w-4 h-4 text-gray-500 transition-transform",
+                  "w-4 h-4 text-ink-muted transition-transform",
                   expandedSections.applicationFields && "rotate-180"
                 )}
               />
@@ -872,28 +841,28 @@ export default function CandidateDetailClient() {
               <div className="mt-2 space-y-3">
                 {candidate.currentCompany && (
                   <div className="flex items-start gap-2">
-                    <Briefcase className="w-4 h-4 text-gray-400 mt-0.5" />
+                    <Briefcase className="w-4 h-4 text-ink-soft mt-0.5" />
                     <div>
-                      <p className="text-xs text-gray-500">Current Company</p>
-                      <p className="text-sm text-gray-800">{candidate.currentCompany}</p>
+                      <p className="text-xs text-ink-muted">Current Company</p>
+                      <p className="text-sm text-ink">{candidate.currentCompany}</p>
                     </div>
                   </div>
                 )}
                 {candidate.currentTitle && (
                   <div className="flex items-start gap-2">
-                    <User className="w-4 h-4 text-gray-400 mt-0.5" />
+                    <User className="w-4 h-4 text-ink-soft mt-0.5" />
                     <div>
-                      <p className="text-xs text-gray-500">Current Title</p>
-                      <p className="text-sm text-gray-800">{candidate.currentTitle}</p>
+                      <p className="text-xs text-ink-muted">Current Title</p>
+                      <p className="text-sm text-ink">{candidate.currentTitle}</p>
                     </div>
                   </div>
                 )}
                 {candidate.experienceYears !== null && (
                   <div className="flex items-start gap-2">
-                    <Clock className="w-4 h-4 text-gray-400 mt-0.5" />
+                    <Clock className="w-4 h-4 text-ink-soft mt-0.5" />
                     <div>
-                      <p className="text-xs text-gray-500">Experience</p>
-                      <p className="text-sm text-gray-800">{candidate.experienceYears} years</p>
+                      <p className="text-xs text-ink-muted">Experience</p>
+                      <p className="text-sm text-ink">{candidate.experienceYears} years</p>
                     </div>
                   </div>
                 )}
@@ -908,79 +877,45 @@ export default function CandidateDetailClient() {
               className="w-full flex items-center justify-between py-2"
             >
               <div className="flex items-center gap-2">
-                <Paperclip className="w-4 h-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-800">Attachments</span>
-                <span className="px-1.5 py-0.5 bg-gray-100 text-gray-500 text-xs rounded-full">
+                <Paperclip className="w-4 h-4 text-ink-muted" />
+                <span className="text-sm font-medium text-ink">Attachments</span>
+                <span className="px-1.5 py-0.5 bg-surface text-ink-muted text-xs rounded-full">
                   {candidate.attachments.length + (candidate.resumeUrl ? 1 : 0)}
                 </span>
               </div>
               <ChevronDown
                 className={clsx(
-                  "w-4 h-4 text-gray-500 transition-transform",
+                  "w-4 h-4 text-ink-muted transition-transform",
                   expandedSections.attachments && "rotate-180"
                 )}
               />
             </button>
             {expandedSections.attachments && (
               <div className="mt-2 space-y-2">
-                {/* Show resume from resumeUrl if exists */}
+                {/* The CV first, then any other files */}
                 {candidate.resumeUrl && (
-                  <a
+                  <FileRow
+                    name={candidate.resumeFileName || "CV"}
+                    meta="CV"
                     href={getFileDownloadUrl(candidate.resumeUrl, candidate.resumeStoragePath)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50"
-                  >
-                    <FileText className="w-5 h-5 text-red-500" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-gray-800 truncate">
-                        {candidate.resumeFileName || "Resume"}
-                      </p>
-                      <p className="text-xs text-gray-500">CV/Resume</p>
-                    </div>
-                    <Download className="w-4 h-4 text-gray-500" />
-                  </a>
+                  />
                 )}
-                {/* Show other attachments with delete option */}
                 {candidate.attachments.map((attachment) => (
-                  <div
+                  <FileRow
                     key={attachment.id}
-                    className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 group"
-                  >
-                    <FileText className="w-5 h-5 text-red-500" />
-                    <a
-                      href={getFileDownloadUrl(attachment.fileUrl, attachment.storagePath)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 min-w-0"
-                    >
-                      <p className="text-sm text-gray-800 truncate">{attachment.fileName}</p>
-                      <p className="text-xs text-gray-500">{formatFileSize(attachment.fileSize)}</p>
-                    </a>
-                    <a
-                      href={getFileDownloadUrl(attachment.fileUrl, attachment.storagePath)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-1 hover:bg-gray-100 rounded"
-                    >
-                      <Download className="w-4 h-4 text-gray-500" />
-                    </a>
-                    <button
-                      onClick={() => handleDeleteAttachment(attachment.id)}
-                      className="p-1 hover:bg-primary-100 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="Delete attachment"
-                    >
-                      <Trash2 className="w-4 h-4 text-red-500" />
-                    </button>
-                  </div>
+                    name={attachment.fileName}
+                    meta={formatFileSize(attachment.fileSize)}
+                    href={getFileDownloadUrl(attachment.fileUrl, attachment.storagePath)}
+                    onDelete={() => handleDeleteAttachment(attachment.id)}
+                  />
                 ))}
                 {/* Show no attachments message if neither resume nor attachments exist */}
                 {!candidate.resumeUrl && candidate.attachments.length === 0 && (
-                  <p className="text-sm text-gray-400">No attachments</p>
+                  <p className="text-sm text-ink-soft">No attachments</p>
                 )}
                 {/* Upload button - only show if under 5 attachments */}
                 {(candidate.attachments.length + (candidate.resumeUrl ? 1 : 0)) < 5 && (
-                  <label className="flex items-center gap-2 px-3 py-2 border border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-primary hover:bg-gray-50 transition-colors">
+                  <label className="flex items-center gap-2 px-3 py-2 border border-dashed border-line rounded-lg cursor-pointer hover:border-primary hover:bg-surface transition-colors">
                     <input
                       type="file"
                       className="hidden"
@@ -989,11 +924,11 @@ export default function CandidateDetailClient() {
                       disabled={uploadingAttachment}
                     />
                     {uploadingAttachment ? (
-                      <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />
+                      <Loader2 className="w-4 h-4 text-ink-muted animate-spin" />
                     ) : (
-                      <Upload className="w-4 h-4 text-gray-500" />
+                      <Upload className="w-4 h-4 text-ink-muted" />
                     )}
-                    <span className="text-sm text-gray-500">
+                    <span className="text-sm text-ink-muted">
                       {uploadingAttachment ? "Uploading..." : "Upload attachment"}
                     </span>
                   </label>
@@ -1009,12 +944,12 @@ export default function CandidateDetailClient() {
               className="w-full flex items-center justify-between py-2"
             >
               <div className="flex items-center gap-2">
-                <Tag className="w-4 h-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-800">Tags</span>
+                <Tag className="w-4 h-4 text-ink-muted" />
+                <span className="text-sm font-medium text-ink">Tags</span>
               </div>
               <ChevronDown
                 className={clsx(
-                  "w-4 h-4 text-gray-500 transition-transform",
+                  "w-4 h-4 text-ink-muted transition-transform",
                   expandedSections.tags && "rotate-180"
                 )}
               />
@@ -1023,7 +958,7 @@ export default function CandidateDetailClient() {
               <div className="mt-2">
                 <div className="flex flex-wrap gap-2 mb-2">
                   {candidate.tags.length === 0 ? (
-                    <p className="text-sm text-gray-400">No tags</p>
+                    <p className="text-sm text-ink-soft">No tags</p>
                   ) : (
                     candidate.tags.map((tag) => (
                       <span
@@ -1052,7 +987,7 @@ export default function CandidateDetailClient() {
                 <div className="relative">
                   <button
                     onClick={() => setShowTagDropdown(!showTagDropdown)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-dashed border-gray-300 text-gray-500 hover:border-primary hover:text-primary transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-dashed border-line text-ink-muted hover:border-primary hover:text-primary transition-colors"
                   >
                     <Plus className="w-3 h-3" />
                     Add Tag
@@ -1063,7 +998,7 @@ export default function CandidateDetailClient() {
                         className="fixed inset-0 z-10"
                         onClick={() => setShowTagDropdown(false)}
                       />
-                      <div className="absolute left-0 bottom-full mb-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1 max-h-48 overflow-y-auto">
+                      <div className="absolute left-0 bottom-full mb-1 w-48 bg-white border border-line rounded-lg shadow-lg z-20 py-1 max-h-48 overflow-y-auto">
                         {(() => {
                           const taggedIds = new Set(candidate.tags.map((t) => t.id));
                           const availableTags = allTags.filter(
@@ -1071,7 +1006,7 @@ export default function CandidateDetailClient() {
                           );
                           if (availableTags.length === 0) {
                             return (
-                              <p className="px-3 py-2 text-sm text-gray-500 text-center">
+                              <p className="px-3 py-2 text-sm text-ink-muted text-center">
                                 {allTags.length === 0
                                   ? "Loading tags..."
                                   : "All tags applied"}
@@ -1083,7 +1018,7 @@ export default function CandidateDetailClient() {
                               key={tag.id}
                               onClick={() => handleAddTag(tag.id)}
                               disabled={addingTag === tag.id}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-ink hover:bg-surface disabled:opacity-50"
                             >
                               <div
                                 className="w-3 h-3 rounded-full"
@@ -1111,12 +1046,12 @@ export default function CandidateDetailClient() {
               className="w-full flex items-center justify-between py-2"
             >
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-800">Talent pools</span>
+                <Users className="w-4 h-4 text-ink-muted" />
+                <span className="text-sm font-medium text-ink">Talent pools</span>
               </div>
               <ChevronDown
                 className={clsx(
-                  "w-4 h-4 text-gray-500 transition-transform",
+                  "w-4 h-4 text-ink-muted transition-transform",
                   expandedSections.communities && "rotate-180"
                 )}
               />
@@ -1125,14 +1060,14 @@ export default function CandidateDetailClient() {
               <div className="mt-2">
                 <div className="flex flex-wrap gap-2 mb-2">
                   {candidate.communities.length === 0 ? (
-                    <p className="text-sm text-gray-400">Not in any talent pool</p>
+                    <p className="text-sm text-ink-soft">Not in any talent pool</p>
                   ) : (
                     candidate.communities.map((community) => (
                       <span
                         key={community.id}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full text-white group"
-                        style={{ backgroundColor: community.color }}
+                        className="group inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[12.5px] font-medium text-ink"
                       >
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: community.color }} aria-hidden="true" />
                         <Link
                           href="/dashboard/communities"
                           className="hover:underline"
@@ -1162,7 +1097,7 @@ export default function CandidateDetailClient() {
                 <div className="relative">
                   <button
                     onClick={() => setShowCommunityDropdown(!showCommunityDropdown)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-dashed border-gray-300 text-gray-500 hover:border-primary hover:text-primary transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border border-dashed border-line text-ink-muted hover:border-primary hover:text-primary transition-colors"
                   >
                     <Plus className="w-3 h-3" />
                     Add to Community
@@ -1173,7 +1108,7 @@ export default function CandidateDetailClient() {
                         className="fixed inset-0 z-10"
                         onClick={() => setShowCommunityDropdown(false)}
                       />
-                      <div className="absolute left-0 bottom-full mb-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1 max-h-48 overflow-y-auto">
+                      <div className="absolute left-0 bottom-full mb-1 w-48 bg-white border border-line rounded-lg shadow-lg z-20 py-1 max-h-48 overflow-y-auto">
                         {(() => {
                           const memberOfIds = new Set(candidate.communities.map((c) => c.id));
                           const availableCommunities = allCommunities.filter(
@@ -1181,7 +1116,7 @@ export default function CandidateDetailClient() {
                           );
                           if (availableCommunities.length === 0) {
                             return (
-                              <p className="px-3 py-2 text-sm text-gray-500 text-center">
+                              <p className="px-3 py-2 text-sm text-ink-muted text-center">
                                 {allCommunities.length === 0
                                   ? "No talent pools yet"
                                   : "Already in every talent pool"}
@@ -1193,7 +1128,7 @@ export default function CandidateDetailClient() {
                               key={community.id}
                               onClick={() => handleAddToCommunity(community.id)}
                               disabled={addingToCommunity === community.id}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-ink hover:bg-surface disabled:opacity-50"
                             >
                               <div
                                 className="w-3 h-3 rounded-full"
@@ -1269,6 +1204,35 @@ export default function CandidateDetailClient() {
           }}
           onSuccess={() => mutate()}
         />
+      )}
+    </div>
+  );
+}
+
+/** One file in the Attachments list: type tile, name, size and actions. */
+function FileRow({ name, meta, href, onDelete }: { name: string; meta: string; href: string; onDelete?: () => void }) {
+  const ext = (name.split(".").pop() || "file").slice(0, 4).toUpperCase();
+  return (
+    <div className="group flex items-center gap-3 rounded-xl border border-line bg-white p-2.5 transition-colors hover:border-ink/20">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface font-mono text-[10px] font-semibold text-ink-muted">
+        {ext}
+      </span>
+      <a href={href} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
+        <p className="truncate text-[13.5px] font-medium text-ink">{name}</p>
+        <p className="text-[12px] text-ink-muted">{meta}</p>
+      </a>
+      <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm btn-icon" aria-label={`Download ${name}`}>
+        <Download className="h-4 w-4" />
+      </a>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="btn btn-ghost btn-sm btn-icon opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+          aria-label={`Delete ${name}`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
       )}
     </div>
   );

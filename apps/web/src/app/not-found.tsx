@@ -22,14 +22,14 @@ export default function NotFoundPage() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
+            className="btn btn-primary btn-lg"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to dashboard
           </Link>
           <Link
             href="/dashboard/candidates"
-            className="rounded-lg border border-line bg-white px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-ink"
+            className="btn btn-secondary btn-lg"
           >
             Candidates
           </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import {
@@ -12,6 +13,9 @@ import {
   Settings,
   BarChart3,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronsUpDown,
 } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import type { LucideIcon } from "lucide-react";
@@ -31,7 +35,6 @@ export const NAV_ITEMS: NavItem[] = [
   { name: "Candidates", href: "/dashboard/candidates", icon: Users },
   { name: "Talent pools", href: "/dashboard/communities", icon: Target },
   { name: "Tasks", href: "/dashboard/tasks", icon: CheckSquare },
-  { name: "Settings", href: "/dashboard/settings", icon: Settings },
   {
     name: "Reports",
     href: "/dashboard/admin",
@@ -46,9 +49,43 @@ export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** The pipeline board needs the width, so the sidebar shrinks to icons there. */
-export function isCompactRoute(pathname: string): boolean {
-  return /^\/dashboard\/jobs\/[^/]+$/.test(pathname) && !/\/(new|drafts|approvals)$/.test(pathname);
+const COLLAPSED_KEY = "sidebar:collapsed";
+
+/** Whether the desktop sidebar is shrunk to icons. Remembered per browser.
+ *  `ready` turns true one frame after the saved choice is applied, so the page
+ *  doesn't play the collapse animation on load. */
+export function useSidebarCollapsed(): [boolean, () => void, boolean] {
+  const [collapsed, setCollapsed] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === "1");
+    const frame = window.requestAnimationFrame(() => setReady(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const toggle = useCallback(() => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      window.localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+      return next;
+    });
+  }, []);
+
+  return [collapsed, toggle, ready];
+}
+
+// One easing for the whole sidebar: quick start, long soft landing (the iOS sheet curve)
+const SIDEBAR_EASE = "ease-[cubic-bezier(0.32,0.72,0,1)]";
+
+/** Text beside an icon: always mounted so nothing reflows, it only fades.
+ *  It fades out fast when collapsing and back in slightly late when expanding,
+ *  so it never shows squashed against the moving edge. */
+function fadeLabel(hidden: boolean): string {
+  return clsx(
+    "whitespace-nowrap transition-opacity motion-reduce:transition-none",
+    hidden ? "pointer-events-none opacity-0 duration-100" : "opacity-100 duration-200 delay-100"
+  );
 }
 
 function initials(name?: string | null): string {
@@ -68,7 +105,7 @@ function formatRole(role?: string | null): string {
 }
 
 interface SidebarProps {
-  /** Rendered inside the mobile drawer instead of the fixed rail */
+  /** Rendered inside the mobile drawer instead of the floating glass panel */
   variant?: "desktop" | "mobile";
   onNavigate?: () => void;
 }
@@ -76,39 +113,44 @@ interface SidebarProps {
 export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
   const pathname = usePathname() || "";
   const { isAdmin, isHiringManager, user, logout } = useUser();
-  const compact = variant === "desktop" && isCompactRoute(pathname);
+  const [collapsed, toggleCollapsed, ready] = useSidebarCollapsed();
+  const compact = variant === "desktop" && collapsed;
   const items = NAV_ITEMS.filter((item) => !item.show || item.show({ isAdmin, isHiringManager }));
 
   return (
     <nav
       aria-label="Main"
       className={clsx(
-        "flex h-full flex-col bg-ink text-white",
-        compact ? "w-[76px] px-0 py-5" : "w-[232px] px-3 py-5"
+        // Icons keep the same x position in both widths; only the width and the labels animate
+        "flex h-full flex-col overflow-x-clip px-3 py-5 text-white",
+        ready && clsx("transition-[width] duration-300 motion-reduce:transition-none", SIDEBAR_EASE),
+        variant === "desktop"
+          ? // Dark glass: translucent, blurred, with a soft top highlight
+            "relative rounded-[22px] border border-white/[0.08] bg-[rgba(13,13,17,0.9)] shadow-[0_24px_60px_-24px_rgba(11,11,15,0.6),inset_0_1px_0_rgba(255,255,255,0.09)] backdrop-blur-2xl backdrop-saturate-150"
+          : "bg-ink",
+        compact ? "w-[72px]" : "w-[232px]"
       )}
     >
-      {/* Brand */}
+      {/* Brand: the mark never moves or resizes; only the "SecureMax" wordmark fades beside it */}
       <Link
         href="/dashboard"
         onClick={onNavigate}
         aria-label="SecureMax Talent home"
-        className={clsx("mb-7 flex items-center", compact ? "justify-center" : "gap-2.5 px-3")}
+        className="mb-7 flex h-9 items-center gap-1 px-3"
       >
-        {compact ? (
-          <img src="/brand/securemax-logomark.svg" alt="SecureMax" width={34} height={35} className="h-[35px] w-[34px]" />
-        ) : (
-          <>
-            <img src="/brand/securemax-logo-white.svg" alt="SecureMax" width={128} height={25} className="h-auto w-[128px]" />
-            <span className="border-l border-white/15 pl-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#9a9aa3]">
-              Talent
-            </span>
-          </>
-        )}
+        <img src="/brand/securemax-logomark.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0" />
+        {/* The full logo, shifted left so only its wordmark shows */}
+        <span aria-hidden="true" className={clsx("block w-[104px] shrink-0 overflow-hidden", fadeLabel(compact))}>
+          <img src="/brand/securemax-logo-white.svg" alt="" width={128} height={25} className="-ml-6 h-auto w-32 max-w-none" />
+        </span>
       </Link>
 
-      {!compact && (
-        <p className="mb-1.5 px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[#9a9aa3]">Workspace</p>
-      )}
+      <p
+        aria-hidden={compact}
+        className={clsx("mb-1.5 px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[#9a9aa3]", fadeLabel(compact))}
+      >
+        Workspace
+      </p>
 
       <div className="flex flex-col gap-0.5">
         {items.map((item) => {
@@ -125,19 +167,18 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
               aria-label={compact ? name : undefined}
               className={clsx(
                 "relative flex items-center rounded-lg text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
-                compact ? "mx-auto h-11 w-12 justify-center" : "h-10 gap-2.5 px-3",
-                active ? "bg-[#1f1f24] text-white" : "text-[#c6c6cd] hover:bg-white/5 hover:text-white"
+                "h-10 gap-3 px-[15px]",
+                active
+                  ? "bg-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  : "text-[#c6c6cd] hover:bg-white/[0.05] hover:text-white"
               )}
             >
-              <Icon className={compact ? "h-5 w-5" : "h-[18px] w-[18px]"} strokeWidth={1.8} aria-hidden="true" />
-              {!compact && name}
+              <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span className={fadeLabel(compact)}>{name}</span>
               {active && (
                 <span
                   aria-hidden="true"
-                  className={clsx(
-                    "h-1.5 w-1.5 rounded-full bg-primary",
-                    compact ? "absolute right-2 top-2" : "ml-auto"
-                  )}
+                  className="absolute -left-3 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-primary shadow-[0_0_12px_rgba(227,27,35,0.6)]"
                 />
               )}
             </Link>
@@ -145,40 +186,121 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
         })}
       </div>
 
-      {/* Signed-in user */}
-      <div className={clsx("mt-auto", compact ? "flex justify-center" : "border-t border-white/10 pt-3")}>
-        {compact ? (
-          <div
-            title={user ? `${user.fullName}, ${formatRole(user.role)}` : undefined}
-            className="grid h-9 w-9 place-items-center rounded-full bg-[#3a3a42] text-xs font-semibold"
-          >
-            {initials(user?.fullName)}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2.5 px-2">
-            <div className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#3a3a42] text-xs font-semibold">
-              {user?.avatarUrl ? (
-                <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                initials(user?.fullName)
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-medium text-white">{user?.fullName ?? "Loading…"}</p>
-              <p className="truncate text-[12px] text-[#9a9aa3]">{formatRole(user?.role)}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => logout()}
-              title="Sign out"
-              aria-label="Sign out"
-              className="grid h-8 w-8 place-items-center rounded-md text-[#9a9aa3] transition-colors hover:bg-white/5 hover:text-white"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Collapse / expand (desktop only) */}
+      {variant === "desktop" && (
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+          title={compact ? "Expand sidebar" : "Collapse sidebar"}
+          className="mb-3 mt-auto flex h-9 items-center gap-3 rounded-lg px-[15px] text-[13px] text-[#9a9aa3] transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+        >
+          <span className="relative h-[18px] w-[18px] shrink-0">
+            <PanelLeftClose
+              className={clsx("absolute inset-0 h-[18px] w-[18px] transition-opacity duration-200", compact && "opacity-0")}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+            <PanelLeftOpen
+              className={clsx("absolute inset-0 h-[18px] w-[18px] transition-opacity duration-200", !compact && "opacity-0")}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+          </span>
+          <span className={fadeLabel(compact)}>Collapse</span>
+        </button>
+      )}
+
+      {/* Signed-in user: opens the account menu */}
+      <AccountMenu compact={compact} pushDown={variant !== "desktop"} onNavigate={onNavigate} />
     </nav>
+  );
+}
+
+function AccountMenu({ compact, pushDown, onNavigate }: { compact: boolean; pushDown: boolean; onNavigate?: () => void }) {
+  const { user, logout } = useUser();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const avatar = (
+    <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#3a3a42] text-xs font-semibold text-white">
+      {user?.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(user?.fullName)}
+    </span>
+  );
+
+  return (
+    <div ref={ref} className={clsx("relative border-t border-white/10 pt-3", pushDown && "mt-auto")}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Account menu"
+        title={compact && user ? `${user.fullName}, ${formatRole(user.role)}` : undefined}
+        className={clsx(
+          "flex w-full items-center rounded-lg text-left transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+          "gap-2.5 px-[6px] py-1.5",
+          open && "bg-white/[0.06]"
+        )}
+      >
+        {avatar}
+        <span className={clsx("flex min-w-0 flex-1 items-center gap-2.5", fadeLabel(compact))}>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-medium text-white">{user?.fullName ?? "Loading…"}</span>
+              <span className="block truncate text-[12px] text-[#9a9aa3]">{formatRole(user?.role)}</span>
+            </span>
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-[#9a9aa3]" aria-hidden="true" />
+        </span>
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className={clsx(
+            "absolute bottom-full z-50 mb-2 w-[220px] rounded-xl border border-white/10 bg-[#1c1c21]/95 p-1 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl",
+            compact ? "left-0" : "left-0 right-0 w-auto"
+          )}
+        >
+          <div className="px-3 pb-2 pt-2.5">
+            <p className="truncate text-[13.5px] font-medium text-white">{user?.fullName}</p>
+            <p className="truncate text-[12.5px] text-[#9a9aa3]">{user?.email}</p>
+          </div>
+          <div className="my-1 border-t border-white/10" />
+          <Link
+            role="menuitem"
+            href="/dashboard/settings"
+            onClick={() => {
+              setOpen(false);
+              onNavigate?.();
+            }}
+            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[14px] text-white/90 hover:bg-white/[0.08] hover:text-white"
+          >
+            <Settings className="h-4 w-4 text-[#9a9aa3]" aria-hidden="true" /> Settings
+          </Link>
+          <button
+            role="menuitem"
+            type="button"
+            onClick={() => logout()}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-white/90 hover:bg-white/[0.08] hover:text-white"
+          >
+            <LogOut className="h-4 w-4 text-[#9a9aa3]" aria-hidden="true" /> Log out
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

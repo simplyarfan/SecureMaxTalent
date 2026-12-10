@@ -27,11 +27,11 @@ import { ComponentType, Suspense } from "react";
 // ============================================
 
 const ModalLoadingFallback = () => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-    <div className="bg-white rounded-lg p-8 shadow-xl">
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[2px]">
+    <div className="bg-white rounded-lg p-8 shadow-modal">
       <div className="flex items-center gap-3">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        <span className="text-gray-700">Loading...</span>
+        <span className="text-ink">Loading...</span>
       </div>
     </div>
   </div>

@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import type { InterviewStatus, InterviewType, Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { owesFeedback } from "@/lib/scorecard";
 import { updateTeamsMeeting, deleteTeamsMeeting } from "@/lib/microsoft-graph";
 import {
   sendInterviewCancelledEmail,
@@ -108,6 +109,16 @@ export async function GET(
       return NextResponse.json({ success: false, error: "Interview not found" }, { status: 404 });
     }
 
+    // Blind feedback: hide this scorecard from anyone who still owes their own
+    let hideFeedback = false;
+    if (interview.interviewer.id !== user.id) {
+      const siblings = await prisma.interview.findMany({
+        where: { applicationId: interview.applicationId, status: { not: "CANCELLED" } },
+        select: { id: true, interviewerId: true, feedback: true },
+      });
+      hideFeedback = owesFeedback(siblings, user.id);
+    }
+
     const applicant = getApplicantContact(interview.application);
     return NextResponse.json({
       success: true,
@@ -120,8 +131,8 @@ export async function GET(
         durationMinutes: interview.durationMinutes,
         meetingUrl: interview.meetingUrl,
         location: interview.location,
-        feedback: interview.feedback,
-        rating: interview.rating,
+        feedback: hideFeedback ? null : interview.feedback,
+        rating: hideFeedback ? null : interview.rating,
         notes: interview.notes,
         interviewer: {
           id: interview.interviewer.id,
@@ -181,8 +192,6 @@ export async function PATCH(
     }
     if (body.durationMinutes !== undefined) updateData.durationMinutes = Number(body.durationMinutes) || 60;
     if (body.location !== undefined) updateData.location = body.location || null;
-    if (body.feedback !== undefined) updateData.feedback = body.feedback;
-    if (body.rating !== undefined) updateData.rating = body.rating;
     if (body.notes !== undefined) updateData.notes = body.notes;
 
     // A new time means a reschedule: update Teams, Outlook and tell the candidate

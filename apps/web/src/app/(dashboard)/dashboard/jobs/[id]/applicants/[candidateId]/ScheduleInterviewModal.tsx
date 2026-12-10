@@ -12,6 +12,8 @@ import {
   Trash2,
   Loader2,
 } from "lucide-react";
+import { useDialog } from "@/hooks/useDialog";
+import { Select } from "@/components/ui/Select";
 
 export default function ScheduleInterviewModal({
   applicationId,
@@ -30,6 +32,7 @@ export default function ScheduleInterviewModal({
   isScheduling: boolean;
   setIsScheduling: (value: boolean) => void;
 }) {
+  const dialogRef = useDialog(onClose);
   const [interviewType, setInterviewType] = useState("VIDEO");
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
@@ -152,19 +155,19 @@ export default function ScheduleInterviewModal({
   ].join("-");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white rounded-lg shadow-xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line flex-shrink-0">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Schedule Interview</h2>
-            <p className="text-sm text-gray-500">
+            <h2 className="text-lg font-semibold text-ink">Schedule Interview</h2>
+            <p className="text-sm text-ink-muted">
               {candidateName} - {jobTitle}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
+            className="text-ink-soft hover:text-ink-muted p-1"
           >
             <X className="h-5 w-5" />
           </button>
@@ -178,7 +181,7 @@ export default function ScheduleInterviewModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               Interview Type
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -191,8 +194,8 @@ export default function ScheduleInterviewModal({
                     onClick={() => setInterviewType(type.value)}
                     className={`flex flex-col items-center gap-1 p-3 border rounded-lg transition-colors ${
                       interviewType === type.value
-                        ? "border-green-500 bg-green-50 text-green-700"
-                        : "border-gray-200 hover:border-gray-300"
+                        ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                        : "border-line hover:border-line"
                     }`}
                   >
                     <Icon className="w-5 h-5" />
@@ -204,7 +207,7 @@ export default function ScheduleInterviewModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Date <span className="text-red-500">*</span>
             </label>
             <input
@@ -212,50 +215,41 @@ export default function ScheduleInterviewModal({
               value={scheduledDate}
               onChange={(e) => setScheduledDate(e.target.value)}
               min={today}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               Time <span className="text-red-500">*</span>
             </label>
             <div className="flex items-center gap-2">
-              <select
+              <Select
+                aria-label="Hour"
                 value={scheduledTime.split(":")[0]}
-                onChange={(e) => {
-                  const hour = e.target.value;
+                onChange={(hour) => {
                   const minute = scheduledTime.split(":")[1] || "00";
                   setScheduledTime(`${hour}:${minute}`);
                 }}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              >
-                {Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => (
-                  <option key={hour} value={hour.toString().padStart(2, "0")}>
-                    {new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", {
-                      hour: "numeric",
-                      hour12: true,
-                    })}
-                  </option>
-                ))}
-              </select>
-              <span className="text-gray-500 font-medium">:</span>
-              <select
+                options={Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => ({
+                  value: hour.toString().padStart(2, "0"),
+                  label: new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", { hour: "numeric", hour12: true }),
+                }))}
+                className="flex-1"
+              />
+              <span className="text-ink-muted font-medium">:</span>
+              <Select
+                aria-label="Minutes"
                 value={scheduledTime.split(":")[1] || "00"}
-                onChange={(e) => {
+                onChange={(minute) => {
                   const hour = scheduledTime.split(":")[0] || "09";
-                  setScheduledTime(`${hour}:${e.target.value}`);
+                  setScheduledTime(`${hour}:${minute}`);
                 }}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              >
-                {["00", "15", "30", "45"].map((minute) => (
-                  <option key={minute} value={minute}>
-                    {minute}
-                  </option>
-                ))}
-              </select>
+                options={["00", "15", "30", "45"].map((m) => ({ value: m, label: m }))}
+                className="flex-1"
+              />
             </div>
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-ink-muted mt-2">
               Selected: {new Date(`2000-01-01T${scheduledTime}`).toLocaleTimeString("en-US", {
                 hour: "numeric",
                 minute: "2-digit",
@@ -265,25 +259,21 @@ export default function ScheduleInterviewModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Duration
             </label>
-            <select
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-            >
-              {durationOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              aria-label="Duration"
+              value={String(durationMinutes)}
+              onChange={(v) => setDurationMinutes(Number(v))}
+              options={durationOptions.map((o) => ({ value: String(o.value), label: o.label }))}
+              className="w-full"
+            />
           </div>
 
           {interviewType === "IN_PERSON" && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Location
               </label>
               <input
@@ -291,13 +281,13 @@ export default function ScheduleInterviewModal({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Office address or meeting room..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Notes (optional)
             </label>
             <textarea
@@ -305,7 +295,7 @@ export default function ScheduleInterviewModal({
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Any notes or instructions for the interview..."
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 resize-none"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 resize-none"
             />
           </div>
 
@@ -314,15 +304,15 @@ export default function ScheduleInterviewModal({
               <button
                 type="button"
                 onClick={() => setShowCcBcc(!showCcBcc)}
-                className="text-sm text-green-600 hover:text-green-700 flex items-center gap-1"
+                className="text-sm text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
               >
                 {showCcBcc ? "Hide" : "Add"} CC/BCC
               </button>
 
               {showCcBcc && (
-                <div className="space-y-3 p-3 bg-gray-50 rounded-lg">
+                <div className="space-y-3 p-3 bg-surface rounded-lg">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-ink mb-1">
                       CC (separate multiple emails with commas)
                     </label>
                     <input
@@ -330,11 +320,11 @@ export default function ScheduleInterviewModal({
                       value={ccEmails}
                       onChange={(e) => setCcEmails(e.target.value)}
                       placeholder="manager@company.com, hr@company.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
+                      className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-ink mb-1">
                       BCC (separate multiple emails with commas)
                     </label>
                     <input
@@ -342,7 +332,7 @@ export default function ScheduleInterviewModal({
                       value={bccEmails}
                       onChange={(e) => setBccEmails(e.target.value)}
                       placeholder="records@company.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
+                      className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30 text-sm"
                     />
                   </div>
                 </div>
@@ -352,13 +342,13 @@ export default function ScheduleInterviewModal({
           {/* Attachments Section */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-ink">
                 Attachments (optional)
               </label>
-              <span className="text-xs text-gray-500">Max 10MB per file</span>
+              <span className="text-xs text-ink-muted">Max 10MB per file</span>
             </div>
 
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-green-400 transition-colors">
+            <div className="border-2 border-dashed border-line rounded-lg p-4 text-center hover:border-emerald-400 transition-colors">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -370,11 +360,11 @@ export default function ScheduleInterviewModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex flex-col items-center gap-2 w-full text-gray-500 hover:text-green-600"
+                className="flex flex-col items-center gap-2 w-full text-ink-muted hover:text-emerald-600"
               >
                 <Upload className="w-6 h-6" />
                 <span className="text-sm">Click to upload files</span>
-                <span className="text-xs text-gray-400">PDF, DOC, DOCX, TXT, PNG, JPG</span>
+                <span className="text-xs text-ink-soft">PDF, DOC, DOCX, TXT, PNG, JPG</span>
               </button>
             </div>
 
@@ -383,16 +373,16 @@ export default function ScheduleInterviewModal({
                 {attachments.map((file, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-2 bg-gray-50 rounded-lg"
+                    className="flex items-center justify-between p-2 bg-surface rounded-lg"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <Paperclip className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <span className="text-sm text-gray-700 truncate">{file.name}</span>
+                      <Paperclip className="w-4 h-4 text-ink-soft flex-shrink-0" />
+                      <span className="text-sm text-ink truncate">{file.name}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => removeAttachment(index)}
-                      className="p-1 text-gray-400 hover:text-red-500 flex-shrink-0"
+                      className="p-1 text-ink-soft hover:text-red-500 flex-shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -403,24 +393,24 @@ export default function ScheduleInterviewModal({
           </div>
 
           {interviewType === "VIDEO" && (
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+            <div className="p-3 bg-surface border border-line rounded-lg text-sm text-ink">
               A Microsoft Teams meeting link will be created automatically if your Microsoft account is connected.
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg flex-shrink-0">
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-line bg-surface rounded-b-lg flex-shrink-0">
           <button
             onClick={onClose}
             disabled={isScheduling}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
           <button
             onClick={handleSchedule}
             disabled={!scheduledDate || !scheduledTime || isScheduling}
-            className="px-4 py-2 bg-ink text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="btn btn-dark"
           >
             {isScheduling ? (
               <>

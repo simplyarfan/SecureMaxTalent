@@ -8,6 +8,7 @@ import { Eye, EyeOff, AlertCircle, CheckCircle, RefreshCw } from "lucide-react";
 // Messages for errors the Microsoft sign-in sends back in ?error=
 const MICROSOFT_ERRORS: Record<string, string> = {
   account_inactive: "This account has been deactivated. Ask your admin to turn it back on.",
+  email_not_allowed: "Only SecureMax work accounts can sign in here. Use your company Microsoft account.",
   microsoft_not_configured: "Microsoft sign-in isn't set up yet. Use your email and password for now.",
   microsoft_login_failed: "Microsoft sign-in failed. Please try again.",
 };
@@ -113,16 +114,16 @@ function LoginForm() {
       </div>
 
       {verified && (
-        <div role="status" className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3.5">
-          <CheckCircle className="h-5 w-5 flex-shrink-0 text-green-600" />
-          <p className="text-sm text-green-800">Email verified. You can sign in now.</p>
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5">
+          <CheckCircle className="h-5 w-5 flex-shrink-0 text-emerald-600" />
+          <p className="text-sm text-emerald-800">Email verified. You can sign in now.</p>
         </div>
       )}
 
       {resendSuccess && (
-        <div role="status" className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3.5">
-          <CheckCircle className="h-5 w-5 flex-shrink-0 text-green-600" />
-          <p className="text-sm text-green-800">Verification email sent. Check your inbox and spam folder.</p>
+        <div role="status" className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5">
+          <CheckCircle className="h-5 w-5 flex-shrink-0 text-emerald-600" />
+          <p className="text-sm text-emerald-800">Verification email sent. Check your inbox and spam folder.</p>
         </div>
       )}
 
@@ -137,7 +138,7 @@ function LoginForm() {
               type="button"
               onClick={handleResendVerification}
               disabled={resendLoading}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-primary bg-white px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-secondary mt-3 w-full"
             >
               <RefreshCw className={resendLoading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
               {resendLoading ? "Sending…" : "Resend verification email"}
@@ -149,7 +150,7 @@ function LoginForm() {
       <button
         type="button"
         onClick={() => (window.location.href = "/api/auth/microsoft/login")}
-        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] border border-[#c6c6cd] text-[15px] font-medium text-ink transition-colors hover:bg-surface"
+        className="btn btn-outline btn-lg w-full gap-2.5"
       >
         <svg className="h-[18px] w-[18px]" viewBox="0 0 21 21" aria-hidden="true">
           <rect x="1" y="1" width="9" height="9" fill="#F25022" />
@@ -216,7 +217,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-[15px] font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary btn-lg w-full"
         >
           {loading && <RefreshCw className="h-4 w-4 animate-spin" />}
           {loading ? "Signing in…" : "Sign in"}
@@ -237,13 +238,13 @@ function LoginFormFallback() {
   return (
     <div className="bg-white animate-pulse">
       <div className="text-center mb-8">
-        <div className="h-8 w-48 bg-gray-200 rounded mx-auto" />
-        <div className="h-4 w-36 bg-gray-200 rounded mx-auto mt-2" />
+        <div className="h-8 w-48 bg-line rounded mx-auto" />
+        <div className="h-4 w-36 bg-line rounded mx-auto mt-2" />
       </div>
       <div className="space-y-5">
-        <div className="h-12 bg-gray-200 rounded" />
-        <div className="h-12 bg-gray-200 rounded" />
-        <div className="h-12 bg-gray-200 rounded" />
+        <div className="h-12 bg-line rounded" />
+        <div className="h-12 bg-line rounded" />
+        <div className="h-12 bg-line rounded" />
       </div>
     </div>
   );

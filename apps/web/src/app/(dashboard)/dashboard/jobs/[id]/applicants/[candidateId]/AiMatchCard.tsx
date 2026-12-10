@@ -80,22 +80,17 @@ export function AiMatchCard({ applicationId, onChanged }: AiMatchCardProps) {
   const gaps = match?.scoringBreakdown?.gaps ?? [];
 
   return (
-    <section className="mt-4 rounded-xl border border-line p-4" aria-label="AI match">
+    <section className="rounded-2xl border border-line bg-white p-5" aria-label="AI match">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-ink-muted" aria-hidden />
-          <h3 className="text-sm font-semibold text-ink">AI match</h3>
-          {match && (
-            <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", scoreTone(match.overallScore))}>
-              {match.overallScore} · {match.overallLabel}
-            </span>
-          )}
+          <h3 className="text-[14px] font-semibold text-ink">How well they fit</h3>
         </div>
         {configured && (
           <button
             onClick={run}
             disabled={running}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface disabled:opacity-50"
+            className="btn btn-secondary btn-sm"
           >
             {running ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -119,6 +114,12 @@ export function AiMatchCard({ applicationId, onChanged }: AiMatchCardProps) {
 
       {match && (
         <div className="mt-3 space-y-3">
+          <div className="flex items-baseline gap-2">
+            <span className="text-[32px] font-semibold leading-none tracking-tight text-ink">{match.overallScore}%</span>
+            <span className={clsx("rounded-full px-2 py-0.5 text-[12px] font-medium", scoreTone(match.overallScore))}>
+              {match.overallLabel} fit
+            </span>
+          </div>
           {match.narrative && <p className="text-sm leading-relaxed text-ink">{match.narrative}</p>}
           <div className="grid grid-cols-3 gap-3">
             <SubScore label="Skills" value={match.skillsScore} />
@@ -126,7 +127,7 @@ export function AiMatchCard({ applicationId, onChanged }: AiMatchCardProps) {
             <SubScore label="Education" value={match.educationScore} />
           </div>
           {(strengths.length > 0 || gaps.length > 0) && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3">
               {strengths.length > 0 && (
                 <div>
                   <p className="text-xs font-medium text-ink-muted">Strengths</p>

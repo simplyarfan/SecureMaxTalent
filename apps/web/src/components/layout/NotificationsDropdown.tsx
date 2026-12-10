@@ -1,324 +1,147 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import {
-  Bell,
-  Check,
-  CheckCheck,
-  Calendar,
-  FileText,
-  RefreshCw,
-  CheckSquare,
-  AtSign,
-  UserX,
-  UserCheck,
-  Video,
-  XCircle,
-  Clock,
-  Mail,
-  Briefcase,
-  AlertCircle,
-  MessageSquare,
-  Send,
-} from "lucide-react";
-import { clsx } from "clsx";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import useSWR from "swr";
-import { NotificationSkeleton } from "@/components/ui/Skeleton";
+import { Bell, Check } from "lucide-react";
 import { safeInternalHref } from "@/lib/shared-utils";
+import { NotificationIcon } from "@/components/notifications/NotificationIcon";
+import { timeAgo, useNotifications } from "@/components/notifications/useNotifications";
 
-interface Notification {
-  id: string;
-  type: string;
-  title: string;
-  message: string;
-  read: boolean;
-  actionUrl: string | null;
-  createdAt: string;
-}
-
-interface NotificationsResponse {
-  success: boolean;
-  data: Notification[];
-  unreadCount: number;
-}
+// The menu only lists what is still unread; everything else lives on the Notifications page
+const MENU_LIMIT = 8;
 
 export function NotificationsDropdown() {
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { notifications, unreadCount, isLoading, markAsRead, markAllAsRead } = useNotifications();
+  const unread = notifications.filter((n) => !n.read).slice(0, MENU_LIMIT);
 
-  // Use SWR for real-time notifications - always fetching
-  const { data, mutate } = useSWR<NotificationsResponse>(
-    "/api/notifications?limit=10",
-    {
-      refreshInterval: isOpen ? 15000 : 0,
-      dedupingInterval: 5000,
-      refreshWhenHidden: false,
-      refreshWhenOffline: false,
-      revalidateOnFocus: true,
-    }
-  );
-
-  const notifications = data?.success ? data.data : [];
-  const unreadCount = data?.unreadCount || 0;
-
-  // Close dropdown when clicking outside
+  // Close on outside click or Escape
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
+    if (!isOpen) return;
+    const onClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setIsOpen(false);
     };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
-      mutate().catch(() => {});
-    }
-  }, [isOpen, mutate]);
-
-  const markAsRead = async (id: string) => {
-    // Optimistic update
-    mutate(
-      (prev) =>
-        prev
-          ? {
-              ...prev,
-              data: prev.data.map((n) => (n.id === id ? { ...n, read: true } : n)),
-              unreadCount: Math.max(0, prev.unreadCount - 1),
-            }
-          : prev,
-      false
-    );
-
-    try {
-      await fetch(`/api/notifications/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ read: true }),
-      });
-      mutate();
-    } catch (error) {
-      console.error("Error marking as read:", error);
-      mutate(); // Revert on error
-    }
-  };
-
-  const markAllAsRead = async () => {
-    // Optimistic update
-    mutate(
-      (prev) =>
-        prev
-          ? {
-              ...prev,
-              data: prev.data.map((n) => ({ ...n, read: true })),
-              unreadCount: 0,
-            }
-          : prev,
-      false
-    );
-
-    try {
-      await fetch("/api/notifications?action=mark-all-read", { method: "POST" });
-      mutate();
-    } catch (error) {
-      console.error("Error marking all as read:", error);
-      mutate();
-    }
-  };
-
-  const getNotificationIcon = (type: string) => {
-    const iconClass = "w-4 h-4";
-    switch (type) {
-      case "INTERVIEW_SCHEDULED":
-      case "INTERVIEW_RESCHEDULED":
-        return <Calendar className={`${iconClass} text-purple-500`} />;
-      case "INTERVIEW_REMINDER":
-        return <Clock className={`${iconClass} text-amber-500`} />;
-      case "INTERVIEW_CANCELLED":
-        return <XCircle className={`${iconClass} text-red-500`} />;
-      case "APPLICATION_RECEIVED":
-        return <FileText className={`${iconClass} text-blue-600`} />;
-      case "CANDIDATE_STATUS_CHANGED":
-        return <RefreshCw className={`${iconClass} text-cyan-500`} />;
-      case "CANDIDATE_REJECTED":
-        return <UserX className={`${iconClass} text-red-500`} />;
-      case "CANDIDATE_HIRED":
-        return <UserCheck className={`${iconClass} text-emerald-500`} />;
-      case "TASK_ASSIGNED":
-      case "TASK_COMPLETED":
-        return <CheckSquare className={`${iconClass} text-green-500`} />;
-      case "MENTION":
-        return <AtSign className={`${iconClass} text-indigo-500`} />;
-      case "OFFER_EXTENDED":
-        return <Mail className={`${iconClass} text-amber-500`} />;
-      case "OFFER_ACCEPTED":
-        return <CheckSquare className={`${iconClass} text-emerald-500`} />;
-      case "OFFER_DECLINED":
-        return <XCircle className={`${iconClass} text-red-500`} />;
-      case "NEW_MESSAGE":
-        return <MessageSquare className={`${iconClass} text-blue-600`} />;
-      case "EMAIL_SENT":
-        return <Send className={`${iconClass} text-sky-500`} />;
-      case "JOB_PUBLISHED":
-      case "JOB_CLOSED":
-        return <Briefcase className={`${iconClass} text-slate-500`} />;
-      case "APPROVAL_REQUIRED":
-        return <AlertCircle className={`${iconClass} text-amber-500`} />;
-      case "APPROVAL_GRANTED":
-        return <Check className={`${iconClass} text-emerald-500`} />;
-      case "APPROVAL_REJECTED":
-        return <XCircle className={`${iconClass} text-red-500`} />;
-      case "VIDEO_INTERVIEW":
-        return <Video className={`${iconClass} text-purple-500`} />;
-      default:
-        return <Bell className={`${iconClass} text-gray-500`} />;
-    }
-  };
-
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMins / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffMins < 1) return "Just now";
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString();
-  };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen]);
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      {/* Bell Button */}
+    <div className="relative" ref={menuRef}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-800 transition-colors"
+        type="button"
+        onClick={() => setIsOpen((o) => !o)}
+        className="btn btn-ghost btn-icon relative"
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
         aria-expanded={isOpen}
       >
-        <Bell className="w-5 h-5" />
+        <Bell className="h-5 w-5" strokeWidth={1.8} />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-red-500 text-white text-[10px] font-semibold rounded-full flex items-center justify-center">
+          <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
-      {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-96 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden z-50">
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-gray-200">
-            <h3 className="font-semibold text-gray-800">Notifications</h3>
+        <div className="absolute right-0 top-full z-50 mt-2 w-[380px] overflow-hidden rounded-2xl border border-line bg-white shadow-modal">
+          <div className="flex items-center justify-between px-5 pb-3 pt-4">
+            <div>
+              <h3 className="text-[15px] font-semibold text-ink">Notifications</h3>
+              <p className="text-xs text-ink-muted">
+                {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
+              </p>
+            </div>
             {unreadCount > 0 && (
               <button
+                type="button"
                 onClick={markAllAsRead}
-                className="flex items-center gap-1 text-xs text-primary hover:text-primary-hover transition-colors"
+                className="btn btn-ghost btn-sm"
               >
-                <CheckCheck className="w-3.5 h-3.5" />
                 Mark all read
               </button>
             )}
           </div>
 
-          {/* Notifications List */}
-          <div className="max-h-96 overflow-y-auto">
-            {!data ? (
-              // Skeleton loading state
-              <>
-                <NotificationSkeleton />
-                <NotificationSkeleton />
-                <NotificationSkeleton />
-              </>
-            ) : notifications.length === 0 ? (
-              <div className="p-8 text-center text-gray-500">
-                <Bell className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">No notifications yet</p>
+          <div className="max-h-[420px] overflow-y-auto border-t border-line">
+            {isLoading ? (
+              <div className="space-y-3 p-5" aria-busy="true">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex gap-3">
+                    <div className="h-9 w-9 animate-pulse rounded-full bg-surface" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3 w-2/3 animate-pulse rounded bg-surface" />
+                      <div className="h-3 w-full animate-pulse rounded bg-surface" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : unread.length === 0 ? (
+              <div className="px-5 py-10 text-center">
+                <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-surface text-ink-muted">
+                  <Check className="h-5 w-5" />
+                </div>
+                <p className="mt-3 text-sm font-medium text-ink">Nothing new</p>
+                <p className="mt-0.5 text-xs text-ink-muted">New activity will show up here.</p>
               </div>
             ) : (
-              notifications.map((notification) => (
-                <div
-                  key={notification.id}
-                  className={clsx(
-                    "flex items-start gap-3 p-4 border-b border-gray-200 hover:bg-gray-50 transition-colors",
-                    !notification.read && "bg-blue-50"
-                  )}
-                >
-                  {/* Icon */}
-                  <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0">
-                    {getNotificationIcon(notification.type)}
-                  </div>
-
-                  {/* Content: opens the related job, applicant or task */}
-                  {(() => {
-                    const href = safeInternalHref(notification.actionUrl);
-                    const body = (
-                      <>
-                        <p className="flex items-center gap-1.5 text-sm font-medium text-gray-800">
-                          {!notification.read && (
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />
-                          )}
-                          {notification.title}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
-                          {notification.message}
-                        </p>
-                        <p className="text-xs text-gray-400 mt-1">
-                          {formatTime(notification.createdAt)}
-                        </p>
-                      </>
-                    );
-                    return href ? (
-                      <Link
-                        href={href}
-                        onClick={() => {
-                          if (!notification.read) markAsRead(notification.id);
-                          setIsOpen(false);
-                        }}
-                        className="flex-1 min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+              <ul>
+                {unread.map((n) => {
+                  const href = safeInternalHref(n.actionUrl);
+                  const body = (
+                    <>
+                      <p className="text-sm font-medium text-ink">{n.title}</p>
+                      <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-muted">{n.message}</p>
+                      <p className="mt-1 text-xs text-ink-soft">{timeAgo(n.createdAt)}</p>
+                    </>
+                  );
+                  return (
+                    <li key={n.id} className="group flex items-start gap-3 border-b border-line px-5 py-3.5 last:border-b-0 hover:bg-surface/60">
+                      <NotificationIcon type={n.type} />
+                      {href ? (
+                        <Link
+                          href={href}
+                          onClick={() => {
+                            markAsRead(n.id);
+                            setIsOpen(false);
+                          }}
+                          className="min-w-0 flex-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+                        >
+                          {body}
+                        </Link>
+                      ) : (
+                        <div className="min-w-0 flex-1">{body}</div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => markAsRead(n.id)}
+                        title="Mark as read"
+                        aria-label={`Mark "${n.title}" as read`}
+                        className="btn btn-ghost btn-sm btn-icon shrink-0"
                       >
-                        {body}
-                      </Link>
-                    ) : (
-                      <div className="flex-1 min-w-0">{body}</div>
-                    );
-                  })()}
-
-                  {/* Actions - only mark as read */}
-                  {!notification.read && (
-                    <button
-                      onClick={() => markAsRead(notification.id)}
-                      className="p-1.5 hover:bg-gray-200 rounded transition-colors flex-shrink-0"
-                      title="Mark as read"
-                      aria-label={`Mark "${notification.title}" as read`}
-                    >
-                      <Check className="w-4 h-4 text-gray-500" />
-                    </button>
-                  )}
-                </div>
-              ))
+                        <Check className="h-4 w-4" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
 
-          {/* Footer */}
-          {notifications.length > 0 && (
-            <div className="p-3 border-t border-gray-200 text-center">
-              <Link
-                href="/dashboard/notifications"
-                onClick={() => setIsOpen(false)}
-                className="text-sm text-primary hover:text-primary-hover transition-colors"
-              >
-                View all notifications
-              </Link>
-            </div>
-          )}
+          <Link
+            href="/dashboard/notifications"
+            onClick={() => setIsOpen(false)}
+            className="block border-t border-line px-5 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-surface"
+          >
+            See all notifications
+          </Link>
         </div>
       )}
     </div>

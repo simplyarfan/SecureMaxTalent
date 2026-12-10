@@ -3,6 +3,8 @@ import {
   generateInterviewRescheduledEmail,
   generateInterviewCancelledEmail,
   generateApplicationUpdateEmail,
+  generatePlainLetterEmail,
+  defaultRejectionLetter,
 } from "./email-templates";
 import { sendEmail as sendMicrosoftEmail, EmailOptions } from "./microsoft-graph";
 import prisma from "./db";
@@ -76,6 +78,11 @@ type EmailTemplate =
         feedbackMessage?: string;
         encourageFutureApplications?: boolean;
       };
+    }
+  | {
+      // A rejection the recruiter wrote or edited themselves
+      type: "rejection-letter";
+      data: { subject: string; message: string; companyName?: string; companyLogo?: string };
     };
 
 // Map template types to the EmailLog enum
@@ -84,6 +91,7 @@ const TEMPLATE_LOG_TYPE: Record<EmailTemplate["type"], EmailTemplateType> = {
   "interview-rescheduled": "INTERVIEW_SCHEDULED",
   "interview-cancelled": "GENERAL",
   rejection: "REJECTION",
+  "rejection-letter": "REJECTION",
 };
 
 const INTERVIEW_MODE_LABEL: Record<InterviewMode, string> = {
@@ -126,6 +134,8 @@ function getEmailSubject(template: EmailTemplate): string {
       return `Interview Cancelled - ${template.data.jobTitle}`;
     case "rejection":
       return `Application Update - ${template.data.jobTitle}`;
+    case "rejection-letter":
+      return template.data.subject;
   }
 }
 
@@ -177,6 +187,13 @@ function renderTemplate(template: EmailTemplate): string {
         keepInTalentPool: d.encourageFutureApplications,
       });
     }
+    case "rejection-letter":
+      // generatePlainLetterEmail escapes the message itself
+      return generatePlainLetterEmail({
+        message: template.data.message,
+        companyName: template.data.companyName,
+        companyLogoUrl: template.data.companyLogo,
+      });
   }
 }
 
@@ -361,8 +378,24 @@ export async function sendRejectionEmail(
     senderName?: string;
     feedbackMessage?: string;
     encourageFutureApplications?: boolean;
+    /** The recruiter's own subject and text. When set, it is sent instead of the standard letter. */
+    letter?: { subject: string; message: string };
   }
 ): Promise<{ success: boolean; error?: string }> {
+  if (params.letter) {
+    return sendTemplatedEmail({
+      ...envelope(params),
+      template: {
+        type: "rejection-letter",
+        data: {
+          subject: params.letter.subject,
+          message: params.letter.message,
+          companyName: params.companyName,
+          companyLogo: params.companyLogo,
+        },
+      },
+    });
+  }
   return sendTemplatedEmail({
     ...envelope(params),
     template: {
@@ -375,4 +408,21 @@ export async function sendRejectionEmail(
       },
     },
   });
+}
+
+/** The rejection email's starting subject and text, for the recruiter to read and edit before sending. */
+export function previewRejectionEmail(params: {
+  candidateName: string;
+  jobTitle: string;
+  companyName?: string;
+  companyLogo?: string;
+  senderName?: string;
+}): { subject: string; message: string; html: string } {
+  const { subject, message } = defaultRejectionLetter(params);
+  const html = generatePlainLetterEmail({
+    message,
+    companyName: params.companyName,
+    companyLogoUrl: params.companyLogo,
+  });
+  return { subject, message, html };
 }

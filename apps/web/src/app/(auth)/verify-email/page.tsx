@@ -57,9 +57,9 @@ function VerifyEmailContent() {
     return (
       <div className="bg-white">
         <div className="text-center">
-          <Loader2 className="h-12 w-12 text-blue-600 animate-spin mx-auto mb-6" />
+          <Loader2 className="h-12 w-12 text-ink animate-spin mx-auto mb-6" />
           <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Verifying your email...</h2>
-          <p className="text-gray-600 mt-4">Please wait while we verify your email address.</p>
+          <p className="text-ink-muted mt-4">Please wait while we verify your email address.</p>
         </div>
       </div>
     );
@@ -69,15 +69,15 @@ function VerifyEmailContent() {
     return (
       <div className="bg-white">
         <div className="text-center">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
-            <CheckCircle className="h-8 w-8 text-green-600" />
+          <div className="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
+            <CheckCircle className="h-8 w-8 text-emerald-600" />
           </div>
           <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Email verified!</h2>
-          <p className="text-gray-600 mt-4">{message}</p>
+          <p className="text-ink-muted mt-4">{message}</p>
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 bg-primary hover:bg-primary-hover text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-primary btn-lg w-full mt-8"
         >
           Sign in to your account
         </Link>
@@ -93,21 +93,21 @@ function VerifyEmailContent() {
             <AlertCircle className="h-8 w-8 text-red-600" />
           </div>
           <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Verification failed</h2>
-          <p className="text-gray-600 mt-4">{message}</p>
-          <p className="text-gray-500 mt-4 text-sm">
+          <p className="text-ink-muted mt-4">{message}</p>
+          <p className="text-ink-muted mt-4 text-sm">
             The verification link may have expired or already been used.
           </p>
         </div>
         <div className="mt-8 space-y-3">
           <Link
             href="/login"
-            className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center"
+            className="btn btn-primary btn-lg w-full"
           >
             Sign in
           </Link>
           <Link
             href="/register"
-            className="w-full py-3 px-4 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium rounded-lg transition-colors flex items-center justify-center"
+            className="btn btn-outline btn-lg w-full"
           >
             Create new account
           </Link>
@@ -121,31 +121,31 @@ function VerifyEmailContent() {
     return (
       <div className="bg-white">
         <div className="text-center">
-          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6">
-            <UserPlus className="h-8 w-8 text-green-600" />
+          <div className="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
+            <UserPlus className="h-8 w-8 text-emerald-600" />
           </div>
           <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Account created!</h2>
-          <p className="text-gray-600 mt-4">
+          <p className="text-ink-muted mt-4">
             Your account has been created successfully.
           </p>
-          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-left">
+          <div className="mt-6 p-4 bg-surface border border-line rounded-lg text-left">
             <div className="flex items-start gap-3">
-              <Mail className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <Mail className="h-5 w-5 text-ink mt-0.5 flex-shrink-0" />
               <div>
-                <p className="text-sm font-medium text-blue-900">Check your email</p>
-                <p className="text-sm text-blue-800 mt-1">
+                <p className="text-sm font-medium text-ink">Check your email</p>
+                <p className="text-sm text-ink mt-1">
                   We&apos;ve sent a verification link to your email address. Please click the link to verify your account before signing in.
                 </p>
               </div>
             </div>
           </div>
-          <p className="text-gray-500 mt-4 text-sm">
+          <p className="text-ink-muted mt-4 text-sm">
             Didn&apos;t receive the email? Check your spam folder or contact support.
           </p>
         </div>
         <Link
           href="/login"
-          className="mt-8 w-full py-3 px-4 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium rounded-lg transition-colors flex items-center justify-center"
+          className="btn btn-outline btn-lg mt-8 w-full"
         >
           Return to login
         </Link>
@@ -157,20 +157,20 @@ function VerifyEmailContent() {
   return (
     <div className="bg-white">
       <div className="text-center">
-        <div className="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-6">
-          <Mail className="h-8 w-8 text-blue-600" />
+        <div className="mx-auto w-16 h-16 bg-surface rounded-full flex items-center justify-center mb-6">
+          <Mail className="h-8 w-8 text-ink" />
         </div>
         <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Check your email</h2>
-        <p className="text-gray-600 mt-4">
+        <p className="text-ink-muted mt-4">
           We&apos;ve sent you a verification email. Please click the link in the email to verify your account.
         </p>
-        <p className="text-gray-500 mt-4 text-sm">
+        <p className="text-ink-muted mt-4 text-sm">
           Didn&apos;t receive the email? Check your spam folder or contact support.
         </p>
       </div>
       <Link
         href="/login"
-        className="mt-8 w-full py-3 px-4 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium rounded-lg transition-colors flex items-center justify-center"
+        className="btn btn-outline btn-lg mt-8 w-full"
       >
         Return to login
       </Link>
@@ -183,7 +183,7 @@ export default function VerifyEmailPage() {
     <Suspense fallback={
       <div className="bg-white">
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
+          <Loader2 className="h-8 w-8 text-ink animate-spin" />
         </div>
       </div>
     }>

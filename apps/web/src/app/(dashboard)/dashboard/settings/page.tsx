@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import useSWR from "swr";
 import { useUser } from "@/contexts/UserContext";
 import {
@@ -10,9 +10,31 @@ import {
   Loader2,
   Eye,
   EyeOff,
+  ShieldCheck,
 } from "lucide-react";
 import { clsx } from "clsx";
 import type { ServiceStatus } from "@/app/api/settings/services/route";
+import { TemplatesEditor } from "@/components/settings/TemplatesEditor";
+
+const NAV_SCROLL_INSET_PX = 16;
+
+// Messages shown after a round trip to Microsoft, keyed by the success or error code it returns
+const OAUTH_MESSAGES: Record<string, { type: "success" | "error"; text: string }> = {
+  microsoft_connected: { type: "success", text: "Your Microsoft account is connected." },
+  microsoft_admin_consent: {
+    type: "success",
+    text: "Approved for SecureMax. Everyone can now sign in with Microsoft without a permissions screen, and stays connected.",
+  },
+  microsoft_admin_consent_failed: {
+    type: "error",
+    text: "Microsoft didn't approve the permissions. Use a Microsoft 365 admin account (Global or Cloud Application Administrator) and try again.",
+  },
+  admin_only: { type: "error", text: "Only Talent admins can approve Microsoft for the whole company." },
+  default: {
+    type: "error",
+    text: "Microsoft didn't connect. Please try again, or ask an admin to check the Microsoft app settings.",
+  },
+};
 
 interface ProfileData {
   id: string;
@@ -28,7 +50,7 @@ interface ProfileData {
 }
 
 type ProfileResponse = { success: boolean; data: ProfileData };
-type SettingsTab = "profile" | "connections" | "password";
+type SettingsTab = "profile" | "connections" | "password" | "templates";
 
 export default function SettingsClient() {
   const { user, refreshUser, connectMicrosoft } = useUser();
@@ -40,25 +62,28 @@ export default function SettingsClient() {
 
   // Open the Connections tab after the Microsoft round trip, with its result
   const [tab, setTab] = useState<SettingsTab>("profile");
+
+  // On phones the section list scrolls sideways; keep the open section in view
+  const revealActiveTab = useCallback((active: HTMLButtonElement | null) => {
+    const nav = active?.parentElement;
+    if (!active || !nav || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollLeft = active.offsetLeft - nav.offsetLeft - NAV_SCROLL_INSET_PX;
+  }, []);
   const [oauthMessage, setOauthMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "templates") setTab("templates");
     const success = params.get("success");
     const error = params.get("error");
     if (!success && !error) return;
     setTab("connections");
-    setOauthMessage(
-      success === "microsoft_connected"
-        ? { type: "success", text: "Your Microsoft account is connected." }
-        : { type: "error", text: "Microsoft didn't connect. Please try again, or ask an admin to check the Microsoft app settings." }
-    );
+    setOauthMessage(OAUTH_MESSAGES[success ?? error ?? ""] ?? OAUTH_MESSAGES.default);
     window.history.replaceState(null, "", "/dashboard/settings");
   }, []);
 
   // Profile edit state
   const [editingProfile, setEditingProfile] = useState(false);
   const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{
     type: "success" | "error";
@@ -82,7 +107,6 @@ export default function SettingsClient() {
 
   const startEditing = () => {
     setFullName(profile?.fullName || "");
-    setPhone(profile?.phone || "");
     setEditingProfile(true);
     setProfileMsg(null);
   };
@@ -99,7 +123,7 @@ export default function SettingsClient() {
       const res = await fetch("/api/auth/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: fullName.trim(), phone: phone.trim() }),
+        body: JSON.stringify({ fullName: fullName.trim() }),
       });
       const data = await res.json();
       if (data.success) {
@@ -195,13 +219,14 @@ export default function SettingsClient() {
     { key: "profile", label: "Profile" },
     { key: "connections", label: "Connections", alert: !profile.microsoftConnected },
     { key: "password", label: "Password" },
+    { key: "templates", label: "Email templates" },
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
+    <div className={clsx("mx-auto flex w-full flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12", tab === "templates" ? "max-w-[1280px]" : "max-w-[1040px]")}>
       <section className="flex flex-col gap-1.5">
         <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">Settings</h1>
-        <p className="text-[15px] text-ink-muted">Your profile, connected accounts and password.</p>
+        <p className="text-[15px] text-ink-muted">Your profile, connected accounts, password and email templates.</p>
       </section>
 
       {oauthMessage && (
@@ -216,16 +241,17 @@ export default function SettingsClient() {
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[200px_1fr]">
-        <nav aria-label="Settings sections" className="flex gap-1 md:flex-col">
+      <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:overflow-visible md:px-0">
           {tabs.map((t) => (
             <button
               key={t.key}
+              ref={tab === t.key ? revealActiveTab : undefined}
               type="button"
               aria-current={tab === t.key ? "page" : undefined}
               onClick={() => setTab(t.key)}
               className={clsx(
-                "flex h-10 items-center justify-between gap-2 rounded-lg px-3 text-left text-[14.5px] font-medium transition-colors",
+                "flex h-10 shrink-0 items-center whitespace-nowrap justify-between gap-2 rounded-lg px-3 text-left text-[14.5px] font-medium transition-colors",
                 tab === t.key ? "bg-white text-ink shadow-[0_0_0_1px_theme(colors.line)]" : "text-ink-muted hover:text-ink"
               )}
             >
@@ -258,16 +284,6 @@ export default function SettingsClient() {
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">
-                  Phone
-                  <input
-                    className={inputClass}
-                    value={editingProfile ? phone : profile.phone || ""}
-                    placeholder="+966"
-                    onFocus={() => !editingProfile && startEditing()}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink sm:col-span-2">
                   Work email
                   <input className={inputClass} value={profile.email} disabled />
                   <span className="text-[12.5px] font-normal text-ink-muted">Ask an admin if your email needs to change.</span>
@@ -280,14 +296,14 @@ export default function SettingsClient() {
               )}
               {editingProfile && (
                 <div className="mt-6 flex justify-end gap-2">
-                  <button type="button" onClick={cancelEditing} className="h-10 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface">
+                  <button type="button" onClick={cancelEditing} className="btn btn-secondary">
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleProfileSave}
                     disabled={profileSaving || !fullName.trim()}
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                    className="btn btn-dark"
                   >
                     {profileSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                     Save changes
@@ -345,7 +361,7 @@ export default function SettingsClient() {
                       type="button"
                       onClick={handleMicrosoftDisconnect}
                       disabled={disconnecting}
-                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-[14px] font-medium text-ink hover:bg-surface disabled:opacity-50"
+                      className="btn btn-secondary"
                     >
                       {disconnecting && <Loader2 className="h-4 w-4 animate-spin" />}
                       Disconnect
@@ -354,13 +370,37 @@ export default function SettingsClient() {
                     <button
                       type="button"
                       onClick={connectMicrosoft}
-                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink/85"
+                      className="btn btn-dark"
                     >
                       <Link2 className="h-4 w-4" /> Connect Microsoft
                     </button>
                   )}
                 </div>
               </section>
+
+              {user?.role === "ADMIN" && (
+                <section className={card}>
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex max-w-lg items-start gap-4">
+                      <ShieldCheck className="mt-1 h-7 w-7 shrink-0 text-ink" aria-hidden="true" />
+                      <div className="flex flex-col gap-1">
+                        <h2 className="text-[17px] font-semibold text-ink">Approve Microsoft for SecureMax</h2>
+                        <p className="text-[14px] text-ink-muted">
+                          Microsoft asks each person to allow sending email, calendar and Teams, and may
+                          block them until an admin agrees. Approve once for the whole company so everyone who signs
+                          in with Microsoft is connected straight away.
+                        </p>
+                        <p className="text-[13px] text-ink-soft">
+                          Needs a Microsoft 365 Global or Cloud Application Administrator account.
+                        </p>
+                      </div>
+                    </div>
+                    <a href="/api/auth/microsoft/admin-consent" className="btn btn-secondary">
+                      Approve for SecureMax
+                    </a>
+                  </div>
+                </section>
+              )}
 
               <section className={card}>
                 <h2 className="text-[17px] font-semibold text-ink">Company services</h2>
@@ -390,6 +430,8 @@ export default function SettingsClient() {
               </section>
             </>
           )}
+
+          {tab === "templates" && <TemplatesEditor />}
 
           {tab === "password" && (
             <section className={card}>
@@ -466,7 +508,7 @@ export default function SettingsClient() {
                   <button
                     type="submit"
                     disabled={passwordSaving}
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                    className="btn btn-dark"
                   >
                     {passwordSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                     Update password

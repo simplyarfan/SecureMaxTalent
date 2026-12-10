@@ -40,7 +40,7 @@ export function SiteHeader({ isLoggedIn = false }: SiteHeaderProps) {
               <a
                 key={l.label}
                 href={l.href}
-                className="inline-flex h-10 items-center gap-1 rounded-lg px-3 text-[14.5px] font-medium text-ink transition-colors hover:bg-surface"
+                className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-[14.5px] font-medium text-ink transition-colors hover:bg-black/[0.05]"
               >
                 {l.label}
                 <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden />
@@ -65,7 +65,7 @@ export function SiteHeader({ isLoggedIn = false }: SiteHeaderProps) {
 
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line md:hidden"
+          className="btn-secondary btn-sm w-10 px-0 md:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           onClick={() => setOpen((v) => !v)}

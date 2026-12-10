@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Loader2, AlertCircle, ArrowLeft, Mail, CheckCircle } from "lucide-react";
-import { clsx } from "clsx";
+import { Loader2, AlertCircle, ArrowLeft, CheckCircle } from "lucide-react";
+import { AuthShell, authInputClass, authLabelClass } from "@/components/portal/AuthShell";
 
 export default function ForgotPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -24,125 +24,83 @@ export default function ForgotPasswordPage() {
       });
 
       const result = await response.json();
-
       if (!response.ok) {
-        throw new Error(result.error || "Failed to send reset email");
+        throw new Error(result.error || "We couldn't send the reset email. Please try again.");
       }
-
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send reset email");
+      setError(err instanceof Error ? err.message : "We couldn't send the reset email. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  if (success) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-8 h-8 text-green-600" />
-            </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Check your email</h1>
-            <p className="text-slate-600 mb-6">
-              If an account exists with <strong>{email}</strong>, we&apos;ve sent you a password reset link.
-            </p>
-            <p className="text-sm text-slate-500 mb-6">
-              The link will expire in 1 hour. If you don&apos;t see the email, check your spam folder.
-            </p>
-            <Link
-              href="/portal/login"
-              className="inline-flex items-center gap-2 text-primary hover:text-primary-hover font-medium"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to login
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center justify-center">
-            <img
-              src="/brand/securemax-logo.svg"
-              alt="SecureMax"
-              className="h-10 w-auto"
-            />
+    <AuthShell
+      eyebrow="Candidate portal"
+      headline="See where every application stands."
+      copy="Check your status, upcoming interviews, and messages from the hiring team, all in one place."
+    >
+      {success ? (
+        <div className="flex flex-col gap-5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50">
+            <CheckCircle className="h-5 w-5 text-emerald-600" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <h2 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">Check your email</h2>
+            <p className="text-[15px] text-ink-muted">
+              If an account exists for <span className="font-medium text-ink">{email}</span>, a reset link is on its way.
+              The link expires in 1 hour. If it doesn&apos;t arrive, check your spam folder.
+            </p>
+          </div>
+          <Link href="/portal/login" className="btn-secondary w-full">
+            <ArrowLeft className="h-4 w-4" />
+            Back to sign in
           </Link>
         </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-8">
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Forgot your password?</h1>
-            <p className="text-slate-600">
-              No worries! Enter your email and we&apos;ll send you a reset link.
-            </p>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <h2 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">Reset your password</h2>
+            <p className="text-[15px] text-ink-muted">Enter your email and we&apos;ll send you a link to set a new one.</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {error && (
-              <div className="p-4 bg-red-50 border border-red-100 rounded-lg flex items-center gap-3 text-sm text-red-600">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                {error}
-              </div>
-            )}
+          {error && (
+            <div role="alert" className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3.5">
+              <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-600" />
+              <p className="text-sm text-red-800">{error}</p>
+            </div>
+          )}
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Email address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                  className="w-full h-12 pl-11 pr-4 rounded-lg border border-slate-200 text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none transition-colors"
-                  placeholder="you@example.com"
-                />
-              </div>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="email" className={authLabelClass}>Email</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                className={authInputClass}
+                placeholder="name@example.com"
+              />
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={clsx(
-                "w-full h-12 bg-primary text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2",
-                isLoading ? "opacity-70 cursor-not-allowed" : "hover:bg-primary-hover"
-              )}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Sending...
-                </>
-              ) : (
-                "Send reset link"
-              )}
+            <button type="submit" disabled={isLoading} className="btn-primary w-full">
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isLoading ? "Sending…" : "Send reset link"}
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <Link
-              href="/portal/login"
-              className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to login
+          <p className="text-center text-[14px] text-ink-muted">
+            Remembered it?{" "}
+            <Link href="/portal/login" className="font-medium text-primary hover:text-primary-hover">
+              Sign in
             </Link>
-          </div>
+          </p>
         </div>
-      </div>
-    </div>
+      )}
+    </AuthShell>
   );
 }

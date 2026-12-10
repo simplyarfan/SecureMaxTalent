@@ -1,5 +1,6 @@
 import prisma from "./db";
 import { encrypt, decrypt } from "./encryption";
+import { memDelete } from "./memory-cache";
 
 // ============================================
 // Configuration
@@ -16,13 +17,12 @@ const REDIRECT_URI = process.env.NEXT_PUBLIC_APP_URL
 const AUTHORITY_URL = `https://login.microsoftonline.com/${MICROSOFT_TENANT_ID}`;
 const GRAPH_API_URL = "https://graph.microsoft.com/v1.0";
 
-// Scopes for email sending/reading and calendar access
-// Must match exactly what's configured in Azure AD app registration
+// Scopes for sending email, calendar and Teams access (the app never reads mail, so Mail.Read is not asked for)
+// Each must also be listed under API permissions in the Azure app registration
 // offline_access is required to get refresh tokens
 const SCOPES = [
   "offline_access",
   "User.Read",
-  "Mail.Read",
   "Mail.Send",
   "Calendars.ReadWrite",
   "OnlineMeetings.ReadWrite",
@@ -37,6 +37,8 @@ export interface TokenResponse {
   refreshToken: string;
   expiresAt: Date;
   email: string;
+  // Display name from the Microsoft profile, used when Microsoft sign-in creates the account
+  name?: string;
 }
 
 export interface EmailOptions {
@@ -91,6 +93,26 @@ export function getMicrosoftAuthUrl(state: string, mode: "login" | "connect" = "
   return `${AUTHORITY_URL}/oauth2/v2.0/authorize?${params.toString()}`;
 }
 
+// Admin consent must target a real directory, so "common" falls back to "organizations"
+const ADMIN_CONSENT_TENANT = MICROSOFT_TENANT_ID === "common" ? "organizations" : MICROSOFT_TENANT_ID;
+
+/**
+ * Microsoft's one-time "approve for the whole organisation" page.
+ * A Microsoft 365 admin approves the mail, calendar and Teams permissions once, after which
+ * nobody at SecureMax sees a permissions screen when they sign in with Microsoft.
+ * @param state - State parameter for CSRF protection
+ */
+export function getAdminConsentUrl(state: string): string {
+  const params = new URLSearchParams({
+    client_id: MICROSOFT_CLIENT_ID,
+    redirect_uri: REDIRECT_URI,
+    scope: "https://graph.microsoft.com/.default",
+    state: `consent:${state}`,
+  });
+
+  return `https://login.microsoftonline.com/${ADMIN_CONSENT_TENANT}/v2.0/adminconsent?${params.toString()}`;
+}
+
 /**
  * Exchange authorization code for tokens
  */
@@ -136,6 +158,7 @@ export async function exchangeCodeForTokens(code: string): Promise<TokenResponse
     refreshToken: data.refresh_token,
     expiresAt: new Date(Date.now() + data.expires_in * 1000),
     email: userData.mail || userData.userPrincipalName,
+    name: typeof userData.displayName === "string" ? userData.displayName : undefined,
   };
 }
 
@@ -263,6 +286,8 @@ export async function saveMicrosoftTokens(
       microsoftTokenExpiry: tokens.expiresAt,
     },
   });
+  // The signed-in user is cached for a minute; drop it so "Connected" shows straight away
+  memDelete(`auth_user:${userId}`);
 }
 
 /**
@@ -279,6 +304,7 @@ export async function disconnectMicrosoftAccount(userId: string): Promise<void> 
       microsoftTokenExpiry: null,
     },
   });
+  memDelete(`auth_user:${userId}`);
 }
 
 // ============================================

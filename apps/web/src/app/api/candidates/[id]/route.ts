@@ -335,7 +335,24 @@ export async function GET(
             applications: {
               include: {
                 job: true,
-                interviews: true,
+                // Scorecards are left out: they are blind per user and come from
+                // /api/applications/[id]/feedback instead.
+                interviews: {
+                  select: {
+                    id: true,
+                    applicationId: true,
+                    interviewerId: true,
+                    type: true,
+                    status: true,
+                    scheduledAt: true,
+                    durationMinutes: true,
+                    meetingUrl: true,
+                    location: true,
+                    notes: true,
+                    createdAt: true,
+                    updatedAt: true,
+                  },
+                },
                 notes: {
                   include: {
                     user: {

@@ -51,7 +51,7 @@ export function Header() {
       <button
         type="button"
         onClick={() => setIsMobileNavOpen(true)}
-        className="grid h-10 w-10 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface hover:text-ink lg:hidden"
+        className="btn btn-ghost btn-icon lg:hidden"
         aria-label="Open menu"
         aria-expanded={isMobileNavOpen}
         aria-controls="mobile-nav"
@@ -82,7 +82,7 @@ export function Header() {
             onClick={() => setIsCreateOpen((open) => !open)}
             aria-haspopup="menu"
             aria-expanded={isCreateOpen}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="btn btn-primary"
           >
             <Plus className="h-4 w-4" strokeWidth={2.4} />
             <span className="hidden sm:inline">Create</span>
@@ -130,7 +130,7 @@ export function Header() {
             type="button"
             aria-label="Close menu"
             onClick={() => setIsMobileNavOpen(false)}
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
           />
           <div className="relative h-full w-[232px]">
             <Sidebar variant="mobile" onNavigate={() => setIsMobileNavOpen(false)} />
@@ -138,7 +138,7 @@ export function Header() {
               type="button"
               onClick={() => setIsMobileNavOpen(false)}
               aria-label="Close menu"
-              className="absolute -right-12 top-3 grid h-10 w-10 place-items-center rounded-lg bg-white text-ink"
+              className="btn btn-outline btn-icon absolute -right-12 top-3"
             >
               <X className="h-5 w-5" />
             </button>

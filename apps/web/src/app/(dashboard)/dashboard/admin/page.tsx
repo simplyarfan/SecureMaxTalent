@@ -1,47 +1,66 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import useSWR from "swr";
-import { useUser } from "@/contexts/UserContext";
-import { usePresence } from "@/components/PresenceProvider";
-import { clsx } from "clsx";
 import dynamic from "next/dynamic";
+import useSWR from "swr";
+import { clsx } from "clsx";
 import {
-  Users,
-  BarChart3,
-  UserPlus,
-  Trash2,
-  Edit2,
-  CheckCircle2,
-  AlertCircle,
+  BriefcaseBusiness,
+  Inbox,
   Loader2,
+  MoreHorizontal,
+  PartyPopper,
+  Percent,
   Search,
-  ChevronDown,
-  TrendingUp,
-  Briefcase,
-  UserCheck,
-  Clock,
+  Trash2,
+  UserPlus,
+  UsersRound,
   X,
-  Wifi,
-  WifiOff,
+  type LucideIcon,
 } from "lucide-react";
+import { useUser } from "@/contexts/UserContext";
+import { useToast } from "@/contexts/ToastContext";
+import { usePresence } from "@/components/PresenceProvider";
+import { getInitials } from "@/lib/shared-utils";
+import { Select } from "@/components/ui/Select";
 
-type TabType = "team" | "metrics";
+type Tab = "team" | "metrics";
 type UserRole = "ADMIN" | "RECRUITER" | "HIRING_MANAGER";
+type RoleFilter = UserRole | "ALL";
 
-
-// Charts load only when the Metrics tab is opened, keeping the chart library
-// out of the admin page's initial download.
-const chartLoading = () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-100" />;
-const StatusPieChart = dynamic(() => import("@/components/admin/AdminCharts").then((m) => m.StatusPieChart), {
-  ssr: false,
-  loading: chartLoading,
-});
+// Charts load only when Performance is opened, so the chart library stays out of the first download.
+const chartLoading = () => <div className="h-full w-full animate-pulse rounded-xl bg-black/[0.03]" />;
 const TeamBarChart = dynamic(() => import("@/components/admin/AdminCharts").then((m) => m.TeamBarChart), {
   ssr: false,
   loading: chartLoading,
 });
+
+const TEAM_REFRESH_MS = 30000;
+const MENU_WIDTH = 220;
+
+const ROLES: { value: UserRole; label: string; plural: string; about: string }[] = [
+  {
+    value: "RECRUITER",
+    label: "Recruiter",
+    plural: "Recruiters",
+    about: "Adds candidates, runs the pipeline and drafts jobs. Jobs need approval before they go live.",
+  },
+  {
+    value: "HIRING_MANAGER",
+    label: "Hiring manager",
+    plural: "Hiring managers",
+    about: "Everything a recruiter does, plus approving and publishing jobs, and seeing performance.",
+  },
+  {
+    value: "ADMIN",
+    label: "Admin",
+    plural: "Admins",
+    about: "Full access, including inviting people, changing roles and company settings.",
+  },
+];
+
+const roleLabel = (role: string) => ROLES.find((r) => r.value === role)?.label ?? role;
 
 interface TeamMember {
   id: string;
@@ -49,35 +68,22 @@ interface TeamMember {
   fullName: string;
   role: UserRole;
   isActive: boolean;
+  emailVerified?: boolean;
   avatarUrl?: string;
   createdAt: string;
-  _count: {
-    createdJobs: number;
-    addedCandidates: number;
-  };
+  _count: { createdJobs: number; addedCandidates: number };
 }
 
 interface OverviewMetrics {
   team: { total: number; active: number };
   jobs: { total: number; active: number };
   candidates: { total: number };
-  applications: {
-    total: number;
-    thisMonth: number;
-    hiredThisMonth: number;
-    byStatus: Record<string, number>;
-  };
+  applications: { total: number; thisMonth: number; hiredThisMonth: number; byStatus: Record<string, number> };
   conversionRate: number;
 }
 
 interface RecruiterMetric {
-  recruiter: {
-    id: string;
-    fullName: string;
-    email: string;
-    role: string;
-    avatarUrl?: string;
-  };
+  recruiter: { id: string; fullName: string; email: string; role: string; avatarUrl?: string };
   metrics: {
     jobsCreated: number;
     candidatesAdded: number;
@@ -93,947 +99,748 @@ interface HiringFunnel {
   total: number;
 }
 
-interface TeamResponse { success: boolean; data: TeamMember[] }
-interface OverviewResponse { success: boolean; data: OverviewMetrics }
-interface RecruitersResponse { success: boolean; data: { recruiters: RecruiterMetric[] } }
-interface FunnelResponse { success: boolean; data: HiringFunnel }
-
-interface AdminClientProps {
-  initialData?: TeamResponse | null;
+interface TeamResponse {
+  success: boolean;
+  data: TeamMember[];
+}
+interface OverviewResponse {
+  success: boolean;
+  data: OverviewMetrics;
+}
+interface RecruitersResponse {
+  success: boolean;
+  data: { recruiters: RecruiterMetric[] };
+}
+interface FunnelResponse {
+  success: boolean;
+  data: HiringFunnel;
+}
+interface MutationResponse {
+  success: boolean;
+  error?: string;
 }
 
-export default function AdminClient() {
-  const router = useRouter();
-  const { user, isLoading: userLoading } = useUser();
+const INPUT =
+  "h-10 w-full rounded-lg border border-line bg-white px-3 text-[14px] text-ink placeholder:text-ink-soft focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10";
 
-  // Real-time online presence tracking (via Pusher, provided by PresenceProvider)
-  const isAdmin = user?.role === "ADMIN";
+function Avatar({ name, url, size = "md", online }: { name: string; url?: string; size?: "sm" | "md"; online?: boolean }) {
+  return (
+    <span className="relative shrink-0">
+      <span
+        className={clsx(
+          "grid place-items-center overflow-hidden rounded-full bg-ink font-semibold text-white",
+          size === "sm" ? "h-8 w-8 text-[11px]" : "h-10 w-10 text-[13px]"
+        )}
+      >
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="" className="h-full w-full object-cover" />
+        ) : (
+          getInitials(name)
+        )}
+      </span>
+      {online !== undefined && (
+        <span
+          className={clsx(
+            "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white",
+            online ? "bg-emerald-500" : "bg-[#c6c6cd]"
+          )}
+          aria-label={online ? "Online" : "Offline"}
+        />
+      )}
+    </span>
+  );
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-[480px] rounded-2xl bg-white p-6 shadow-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="btn btn-ghost btn-icon btn-sm">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function RolePicker({ value, onChange }: { value: UserRole; onChange: (role: UserRole) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Role" className="flex flex-col gap-2">
+      {ROLES.map((r) => {
+        const on = value === r.value;
+        return (
+          <button
+            key={r.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(r.value)}
+            className={clsx(
+              "flex items-start gap-3 rounded-xl px-3.5 py-3 text-left transition-[background-color,box-shadow]",
+              on
+                ? "bg-black/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_0_0_1.5px_rgba(11,11,15,0.85)]"
+                : "shadow-[inset_0_0_0_1px_rgba(11,11,15,0.1)] hover:bg-black/[0.025]"
+            )}
+          >
+            <span
+              className={clsx(
+                "mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full",
+                on ? "bg-ink" : "shadow-[inset_0_0_0_1.5px_rgba(11,11,15,0.25)]"
+              )}
+            >
+              {on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+            </span>
+            <span>
+              <span className="block text-[14px] font-medium text-ink">{r.label}</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">{r.about}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Kpi({ label, value, note, icon: Icon }: { label: string; value: string | number; note: string; icon: LucideIcon }) {
+  return (
+    <div className="flex flex-col rounded-2xl border border-line bg-white p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-medium text-ink-muted">{label}</p>
+        <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-black/[0.045] text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+      </div>
+      <p className="mt-3 text-[34px] font-semibold leading-none tracking-[-0.035em] text-ink tabular-nums">{value}</p>
+      <p className="mt-2 text-[12.5px] text-ink-muted">{note}</p>
+    </div>
+  );
+}
+
+function stageLabel(stage: string): string {
+  const s = stage.toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export default function AdminPage() {
+  const router = useRouter();
+  const toast = useToast();
+  const { user, isLoading: userLoading } = useUser();
   const { onlineUserIds, presenceEnabled } = usePresence();
 
-  const [activeTab, setActiveTab] = useState<TabType>("team");
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const isAdmin = user?.role === "ADMIN";
+  const hasAccess = isAdmin || user?.role === "HIRING_MANAGER";
 
-  // Team UI state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<UserRole | "ALL">("ALL");
+  const [tab, setTab] = useState<Tab>("team");
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("ALL");
+  const [menuFor, setMenuFor] = useState<{ member: TeamMember; top: number; left: number } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Invite modal state
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const [inviteForm, setInviteForm] = useState({ email: "", fullName: "", role: "RECRUITER" as UserRole });
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [invite, setInvite] = useState({ fullName: "", email: "", role: "RECRUITER" as UserRole });
   const [inviting, setInviting] = useState(false);
 
-  // Edit modal state
-  const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
-  const [editForm, setEditForm] = useState({ role: "RECRUITER" as UserRole });
-  const [updating, setUpdating] = useState(false);
-
-  // Delete confirmation
-  const [deletingMember, setDeletingMember] = useState<TeamMember | null>(null);
-  const [deleteConfirmName, setDeleteConfirmName] = useState("");
+  const [removing, setRemoving] = useState<TeamMember | null>(null);
+  const [confirmName, setConfirmName] = useState("");
   const [deleting, setDeleting] = useState(false);
 
-  // Check if user has access (admin or hiring manager)
-  const isHiringManager = user?.role === "HIRING_MANAGER";
-  const hasAccess = isAdmin || isHiringManager;
+  const { data: teamData, mutate: mutateTeam } = useSWR<TeamResponse>(isAdmin ? "/api/admin/team" : null, {
+    refreshInterval: TEAM_REFRESH_MS,
+  });
+  const { data: overviewData } = useSWR<OverviewResponse>(hasAccess ? "/api/admin/metrics/overview" : null);
+  const { data: recruitersData } = useSWR<RecruitersResponse>(hasAccess ? "/api/admin/metrics/recruiters" : null);
+  const { data: funnelData } = useSWR<FunnelResponse>(hasAccess ? "/api/admin/metrics/funnel" : null);
 
-  // --- SWR data fetching (unified with global fetcher) ---
-  const { data: teamData, mutate: mutateTeam } = useSWR<TeamResponse>(
-    hasAccess && isAdmin ? "/api/admin/team" : null,
-    { refreshInterval: 30000 }
-  );
-  const { data: overviewData } = useSWR<OverviewResponse>(
-    hasAccess ? "/api/admin/metrics/overview" : null
-  );
-  const { data: recruitersData } = useSWR<RecruitersResponse>(
-    hasAccess ? "/api/admin/metrics/recruiters" : null
-  );
-  const { data: funnelData } = useSWR<FunnelResponse>(
-    hasAccess ? "/api/admin/metrics/funnel" : null
-  );
+  const team = useMemo(() => (teamData?.success ? teamData.data : []), [teamData]);
+  const overview = overviewData?.success ? overviewData.data : null;
+  const recruiters = recruitersData?.success ? recruitersData.data.recruiters : [];
+  const funnel = funnelData?.success ? funnelData.data : null;
 
-  // Derive state from SWR responses (same pattern as every other page)
-  const teamMembers = teamData?.success ? teamData.data : [];
-  const teamLoading = isAdmin && !teamData;
-  const overviewMetrics = overviewData?.success ? overviewData.data : null;
-  const recruiterMetrics = recruitersData?.success ? recruitersData.data.recruiters : [];
-  const hiringFunnel = funnelData?.success ? funnelData.data : null;
-  const metricsLoading = !overviewData;
-
-  // Tabs - hiring managers only see metrics
-  const tabs = isAdmin
-    ? [
-        { id: "team" as TabType, label: "Team Management", icon: Users },
-        { id: "metrics" as TabType, label: "Metrics & Performance", icon: BarChart3 },
-      ]
-    : [{ id: "metrics" as TabType, label: "Metrics & Performance", icon: BarChart3 }];
-
-  // Set default tab based on role
+  // Hiring managers only see Performance
   useEffect(() => {
-    if (!userLoading && hasAccess && !isAdmin) {
-      setActiveTab("metrics");
-    }
+    if (!userLoading && hasAccess && !isAdmin) setTab("metrics");
   }, [userLoading, hasAccess, isAdmin]);
 
-  // Redirect users without access
   useEffect(() => {
-    if (!userLoading && !hasAccess) {
-      router.push("/dashboard");
-    }
-  }, [user, userLoading, router, hasAccess]);
+    if (!userLoading && !hasAccess) router.push("/dashboard");
+  }, [userLoading, hasAccess, router]);
 
-  const handleInvite = async (e: React.FormEvent) => {
+  // Close the row menu on outside click or Escape
+  useEffect(() => {
+    if (!menuFor) return;
+    const close = () => setMenuFor(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [menuFor]);
+
+  const counts = useMemo(() => {
+    const c: Record<RoleFilter, number> = { ALL: team.length, ADMIN: 0, RECRUITER: 0, HIRING_MANAGER: 0 };
+    team.forEach((m) => (c[m.role] += 1));
+    return c;
+  }, [team]);
+
+  const members = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return team.filter(
+      (m) =>
+        (roleFilter === "ALL" || m.role === roleFilter) &&
+        (!q || m.fullName.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))
+    );
+  }, [team, query, roleFilter]);
+
+  const sendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     setInviting(true);
-    setMessage(null);
-
     try {
-      const response = await fetch("/api/admin/team/invite", {
+      const res = await fetch("/api/admin/team/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(inviteForm),
+        body: JSON.stringify(invite),
       });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setMessage({ type: "success", text: `Invitation sent to ${inviteForm.email}` });
-        setShowInviteModal(false);
-        setInviteForm({ email: "", fullName: "", role: "RECRUITER" });
-        mutateTeam();
-      } else {
-        setMessage({ type: "error", text: data.error || "Failed to send invitation" });
-      }
-    } catch {
-      setMessage({ type: "error", text: "An error occurred" });
+      const json: MutationResponse = await res.json();
+      if (!json.success) throw new Error(json.error);
+      toast.success(`Invite sent to ${invite.email}`);
+      setInviteOpen(false);
+      setInvite({ fullName: "", email: "", role: "RECRUITER" });
+      mutateTeam();
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "Couldn't send the invite.");
     } finally {
       setInviting(false);
     }
   };
 
-  const handleUpdateMember = async () => {
-    if (!editingMember) return;
-    setUpdating(true);
-    setMessage(null);
-
+  const changeRole = async (member: TeamMember, role: UserRole) => {
+    if (role === member.role) return;
+    setBusyId(member.id);
     try {
-      if (editForm.role !== editingMember.role) {
-        const roleRes = await fetch(`/api/admin/team/${editingMember.id}/role`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ role: editForm.role }),
-        });
-        const roleData = await roleRes.json();
-        if (!roleData.success) {
-          setMessage({ type: "error", text: roleData.error || "Failed to update role" });
-          setUpdating(false);
-          return;
-        }
-      }
-
-      setMessage({ type: "success", text: "Team member updated successfully" });
-      setEditingMember(null);
+      const res = await fetch(`/api/admin/team/${member.id}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const json: MutationResponse = await res.json();
+      if (!json.success) throw new Error(json.error);
+      toast.success(`${member.fullName} is now ${roleLabel(role).toLowerCase() === "admin" ? "an admin" : `a ${roleLabel(role).toLowerCase()}`}`);
       mutateTeam();
-    } catch {
-      setMessage({ type: "error", text: "An error occurred" });
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "Couldn't change the role.");
     } finally {
-      setUpdating(false);
+      setBusyId(null);
     }
   };
 
-  const handleDeleteMember = async () => {
-    if (!deletingMember) return;
-    if (deleteConfirmName !== deletingMember.fullName) return;
-
-    setDeleting(true);
-    setMessage(null);
-
+  const setAccess = async (member: TeamMember, isActive: boolean) => {
+    setBusyId(member.id);
     try {
-      const response = await fetch(`/api/admin/team/${deletingMember.id}`, {
-        method: "DELETE",
+      const res = await fetch(`/api/admin/team/${member.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive }),
       });
+      const json: MutationResponse = await res.json();
+      if (!json.success) throw new Error(json.error);
+      toast.success(isActive ? `${member.fullName} can sign in again` : `${member.fullName} can no longer sign in`);
+      mutateTeam();
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "Couldn't change access.");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
-      const data = await response.json();
-
-      if (data.success) {
-        setMessage({ type: "success", text: "Team member removed successfully" });
-        setDeletingMember(null);
-        setDeleteConfirmName("");
-        mutateTeam();
-      } else {
-        setMessage({ type: "error", text: data.error || "Failed to remove team member" });
-      }
-    } catch {
-      setMessage({ type: "error", text: "An error occurred" });
+  const removeMember = async () => {
+    if (!removing || confirmName !== removing.fullName) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/team/${removing.id}`, { method: "DELETE" });
+      const json: MutationResponse = await res.json();
+      if (!json.success) throw new Error(json.error);
+      toast.success(`Removed ${removing.fullName}`);
+      setRemoving(null);
+      setConfirmName("");
+      mutateTeam();
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "Couldn't remove them.");
     } finally {
       setDeleting(false);
     }
   };
 
-  const filteredTeamMembers = teamMembers.filter((member) => {
-    const matchesSearch =
-      member.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      member.email.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesRole = roleFilter === "ALL" || member.role === roleFilter;
-    return matchesSearch && matchesRole;
-  });
-
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  const getRoleBadgeColor = (role: UserRole) => {
-    switch (role) {
-      case "ADMIN":
-        return "bg-purple-100 text-purple-700";
-      case "RECRUITER":
-        return "bg-blue-100 text-blue-700";
-      case "HIRING_MANAGER":
-        return "bg-green-100 text-green-700";
-      default:
-        return "bg-gray-100 text-gray-700";
-    }
-  };
-
-  const formatRoleName = (role: string) => {
-    return role.replace("_", " ");
-  };
-
   if (userLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-ink-soft" aria-hidden="true" />
       </div>
     );
   }
+  if (!hasAccess) return null;
 
-  if (!hasAccess) {
-    return null;
-  }
+  const visibleStages = funnel?.funnel.filter((s) => s.stage !== "REJECTED") ?? [];
+  const maxStage = Math.max(1, ...visibleStages.map((s) => s.count));
+  const rejectedCount = funnel?.funnel.find((s) => s.stage === "REJECTED")?.count ?? 0;
 
   return (
-    <div className="max-w-7xl mx-auto py-8 px-4">
-      <h1 className="mb-6 text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">
-        {isAdmin ? "Admin Panel" : "Performance Metrics"}
-      </h1>
-
-      {/* Tabs */}
-      <div className="border-b border-gray-200 mb-6">
-        <nav className="flex gap-8">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setActiveTab(tab.id);
-                setMessage(null);
-              }}
-              className={clsx(
-                "flex items-center gap-2 pb-3 px-1 text-sm font-medium border-b-2 transition-colors",
-                activeTab === tab.id
-                  ? "border-primary text-primary"
-                  : "border-transparent text-gray-500 hover:text-gray-800"
-              )}
-            >
-              <tab.icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          ))}
-        </nav>
+    <div className="mx-auto w-full max-w-[1240px] px-4 py-7 sm:px-8 lg:pb-12">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">
+            {isAdmin ? "Team and performance" : "Performance"}
+          </h1>
+          <p className="mt-1 text-[15px] text-ink-muted">
+            {isAdmin ? "Who has access, what they can do, and how hiring is going." : "How hiring is going across the team."}
+          </p>
+        </div>
+        {isAdmin && (
+          <div className="segmented" role="tablist" aria-label="Section">
+            {(["team", "metrics"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className="segmented-item"
+              >
+                {t === "team" ? "Team" : "Performance"}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Message */}
-      {message && (
-        <div
-          className={clsx(
-            "flex items-center gap-2 p-4 rounded-lg mb-6",
-            message.type === "success" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"
-          )}
-        >
-          {message.type === "success" ? (
-            <CheckCircle2 className="w-5 h-5" />
-          ) : (
-            <AlertCircle className="w-5 h-5" />
-          )}
-          {message.text}
-        </div>
-      )}
-
-      {/* Team Management Tab */}
-      {activeTab === "team" && (
-        <div className="space-y-6">
-          {/* Actions Bar */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-between">
-            <div className="flex flex-1 gap-4">
-              {/* Search */}
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search team members..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
-                />
-              </div>
-
-              {/* Role Filter */}
-              <div className="relative">
-                <select
-                  value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value as UserRole | "ALL")}
-                  className="appearance-none pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink bg-white"
+      {tab === "team" && isAdmin && (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by role">
+              {(["ALL", ...ROLES.map((r) => r.value)] as RoleFilter[]).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  role="tab"
+                  aria-selected={roleFilter === r}
+                  onClick={() => setRoleFilter(r)}
+                  className={clsx("btn h-9 gap-2 rounded-[10px]", roleFilter === r ? "btn-dark" : "btn-secondary")}
                 >
-                  <option value="ALL">All Roles</option>
-                  <option value="ADMIN">Admin</option>
-                  <option value="RECRUITER">Recruiter</option>
-                  <option value="HIRING_MANAGER">Hiring Manager</option>
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
-              </div>
+                  {r === "ALL" ? "Everyone" : ROLES.find((x) => x.value === r)?.plural}
+                  <span className={clsx("font-mono text-[12px]", roleFilter === r ? "text-white/70" : "text-ink-muted")}>
+                    {counts[r]}
+                  </span>
+                </button>
+              ))}
             </div>
-
-            {/* Invite Button */}
-            <button
-              onClick={() => setShowInviteModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
-            >
-              <UserPlus className="w-4 h-4" />
-              Invite Member
-            </button>
+            <div className="flex flex-1 items-center justify-end gap-2">
+              <label className="relative w-full max-w-[260px]">
+                <span className="sr-only">Search the team</span>
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search by name or email"
+                  className={clsx(INPUT, "pl-9")}
+                />
+              </label>
+              <button type="button" onClick={() => setInviteOpen(true)} className="btn btn-primary">
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                Invite
+              </button>
+            </div>
           </div>
 
-          {/* Team List */}
-          {teamLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-          ) : filteredTeamMembers.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
-              <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-800 mb-2">No team members found</h3>
-              <p className="text-gray-500">
-                {searchQuery || roleFilter !== "ALL"
-                  ? "Try adjusting your filters"
-                  : "Invite your first team member to get started"}
-              </p>
-            </div>
-          ) : (
-            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                      Member
-                    </th>
-                    <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                      Role
-                    </th>
-                    {presenceEnabled && (
-                      <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        Online
-                      </th>
-                    )}
-                    <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {filteredTeamMembers.map((member) => (
-                    <tr key={member.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-[#c45a4a] flex items-center justify-center">
-                            {member.avatarUrl ? (
-                              <img
-                                src={member.avatarUrl}
-                                alt={member.fullName}
-                                className="w-full h-full rounded-full object-cover"
-                              />
+          <section className="overflow-hidden rounded-2xl border border-line bg-white">
+            {!teamData ? (
+              <div className="space-y-px p-2">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-16 animate-pulse rounded-xl bg-black/[0.03]" />
+                ))}
+              </div>
+            ) : members.length === 0 ? (
+              <div className="px-6 py-14 text-center">
+                <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-black/[0.04]">
+                  <UsersRound className="h-6 w-6 text-ink-soft" aria-hidden="true" />
+                </div>
+                <p className="text-[15px] font-medium text-ink">No one matches</p>
+                <p className="mt-1 text-sm text-ink-muted">Try another name, or pick Everyone.</p>
+              </div>
+            ) : (
+              <>
+                <div className="hidden grid-cols-[minmax(0,1fr)_170px_150px_110px_44px] gap-4 border-b border-line px-5 py-2.5 text-[12.5px] font-medium text-ink-muted md:grid">
+                  <span>Person</span>
+                  <span>Role</span>
+                  <span>Activity</span>
+                  <span>Joined</span>
+                  <span />
+                </div>
+                <ul className="divide-y divide-line">
+                  {members.map((m) => {
+                    const isMe = m.id === user?.id;
+                    const online = presenceEnabled ? onlineUserIds.includes(m.id) : undefined;
+                    return (
+                      <li
+                        key={m.id}
+                        className={clsx(
+                          "grid grid-cols-[minmax(0,1fr)_44px] items-center gap-4 px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_170px_150px_110px_44px]",
+                          !m.isActive && "bg-black/[0.015]"
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar name={m.fullName} url={m.avatarUrl} online={online} />
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-2 truncate text-[14.5px] font-medium text-ink">
+                              {m.fullName}
+                              {isMe && <span className="rounded-md bg-black/[0.05] px-1.5 py-px text-[11.5px] font-medium text-ink-muted">You</span>}
+                              {!m.isActive && (
+                                <span className="rounded-md bg-primary/10 px-1.5 py-px text-[11.5px] font-medium text-primary">No access</span>
+                              )}
+                              {m.isActive && m.emailVerified === false && (
+                                <span className="rounded-md bg-amber-100 px-1.5 py-px text-[11.5px] font-medium text-amber-800">Invited</span>
+                              )}
+                            </p>
+                            <p className="truncate text-[12.5px] text-ink-muted">{m.email}</p>
+                          </div>
+                        </div>
+
+                        <div className="hidden md:block">
+                          <label className="relative inline-flex">
+                            <span className="sr-only">Role for {m.fullName}</span>
+                            <Select
+                              variant="pill"
+                              aria-label={`Role for ${m.fullName}`}
+                              value={m.role}
+                              disabled={isMe || busyId === m.id}
+                              onChange={(v) => changeRole(m, v as UserRole)}
+                              options={ROLES.map((r) => ({ value: r.value, label: r.label }))}
+                            />
+                          </label>
+                        </div>
+
+                        <p className="hidden text-[13px] text-ink-muted md:block">
+                          {m._count.createdJobs} {m._count.createdJobs === 1 ? "job" : "jobs"} · {m._count.addedCandidates}{" "}
+                          {m._count.addedCandidates === 1 ? "candidate" : "candidates"}
+                        </p>
+
+                        <p className="hidden text-[13px] text-ink-muted md:block">
+                          {new Date(m.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                        </p>
+
+                        <div className="flex justify-end">
+                          {!isMe &&
+                            (busyId === m.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-ink-soft" aria-hidden="true" />
                             ) : (
-                              <span className="text-white text-sm font-semibold">
-                                {getInitials(member.fullName)}
-                              </span>
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium text-gray-800">{member.fullName}</p>
-                            <p className="text-xs text-gray-500">{member.email}</p>
-                          </div>
+                              <button
+                                type="button"
+                                aria-label={`More for ${m.fullName}`}
+                                aria-haspopup="menu"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const r = e.currentTarget.getBoundingClientRect();
+                                  setMenuFor((cur) =>
+                                    cur?.member.id === m.id ? null : { member: m, top: r.bottom + 6, left: r.right - MENU_WIDTH }
+                                  );
+                                }}
+                                className="btn btn-ghost btn-icon btn-sm"
+                              >
+                                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            ))}
                         </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={clsx(
-                            "inline-flex px-2 py-1 text-xs font-medium rounded-full capitalize",
-                            getRoleBadgeColor(member.role)
-                          )}
-                        >
-                          {formatRoleName(member.role)}
-                        </span>
-                      </td>
-                      {presenceEnabled && <td className="px-6 py-4">
-                        {(() => {
-                          const isOnline = onlineUserIds.includes(member.id);
-                          return (
-                            <span
-                              className={clsx(
-                                "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full",
-                                isOnline
-                                  ? "bg-green-100 text-green-700"
-                                  : "bg-gray-100 text-gray-500"
-                              )}
-                            >
-                              {isOnline ? (
-                                <Wifi className="w-3 h-3" />
-                              ) : (
-                                <WifiOff className="w-3 h-3" />
-                              )}
-                              {isOnline ? "Online" : "Offline"}
-                            </span>
-                          );
-                        })()}
-                      </td>}
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => {
-                              setEditingMember(member);
-                              setEditForm({ role: member.role });
-                            }}
-                            className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
-                            title="Edit"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          {member.id !== user?.id && (
-                            <button
-                              onClick={() => setDeletingMember(member)}
-                              className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Remove"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
         </div>
       )}
 
-      {/* Metrics Tab */}
-      {activeTab === "metrics" && (
-        <div className="space-y-6">
-          {metricsLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      {tab === "metrics" && (
+        <div className="flex flex-col gap-6">
+          {!overview ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-[118px] animate-pulse rounded-2xl border border-line bg-white" />
+              ))}
             </div>
           ) : (
             <>
-              {/* Team Performance Table - First/Top position */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Team Performance</h3>
-                {recruiterMetrics.length === 0 ? (
-                  <p className="text-gray-500 text-center py-8">No team data available</p>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Kpi icon={BriefcaseBusiness} label="Open jobs" value={overview.jobs.active} note={`${overview.jobs.total} jobs in total`} />
+                <Kpi
+                  icon={Inbox}
+                  label="New applications"
+                  value={overview.applications.thisMonth}
+                  note={`This month · ${overview.applications.total} all time`}
+                />
+                <Kpi
+                  icon={PartyPopper}
+                  label="Hired"
+                  value={overview.applications.hiredThisMonth}
+                  note="This month"
+                />
+                <Kpi
+                  icon={Percent}
+                  label="Applied to hired"
+                  value={`${Math.round(overview.conversionRate * 10) / 10}%`}
+                  note="Share of applicants who got hired"
+                />
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                {funnel && (
+                  <section className="rounded-2xl border border-line bg-white p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h2 className="text-[16px] font-semibold text-ink">Where applicants are</h2>
+                        <p className="mt-0.5 text-[13px] text-ink-muted">{funnel.total} applications, by the stage they reached.</p>
+                      </div>
+                      {rejectedCount > 0 && (
+                        <span className="shrink-0 rounded-lg bg-black/[0.045] px-2.5 py-1 text-[12.5px] text-ink-muted">
+                          {rejectedCount} not moving forward
+                        </span>
+                      )}
+                    </div>
+                    <ul className="mt-6 flex flex-col gap-4">
+                      {visibleStages.map((s) => (
+                        <li key={s.stage}>
+                          <div className="mb-1.5 flex items-baseline justify-between text-[13.5px]">
+                            <span className="font-medium text-ink">{stageLabel(s.stage)}</span>
+                            <span className="tabular-nums text-ink-muted">
+                              <span className="font-semibold text-ink">{s.count}</span>
+                              <span className="ml-1.5">{Math.round(s.percentage)}%</span>
+                            </span>
+                          </div>
+                          <span className="block h-2 overflow-hidden rounded-full bg-black/[0.05]">
+                            <span
+                              className={clsx("block h-full rounded-full", s.stage === "HIRED" ? "bg-emerald-600" : "bg-ink")}
+                              style={{ width: `${Math.max((s.count / maxStage) * 100, s.count ? 3 : 0)}%` }}
+                            />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                {recruiters.length > 0 && (
+                  <section className="flex flex-col rounded-2xl border border-line bg-white p-6">
+                    <h2 className="text-[16px] font-semibold text-ink">Team at a glance</h2>
+                    <p className="mt-0.5 text-[13px] text-ink-muted">Jobs, candidates and hires by person.</p>
+                    <div className="mt-4 min-h-[220px] flex-1" style={{ height: Math.max(220, recruiters.length * 84) }}>
+                      <TeamBarChart recruiters={recruiters} />
+                    </div>
+                  </section>
+                )}
+              </div>
+
+              <section className="overflow-hidden rounded-2xl border border-line bg-white">
+                <div className="px-6 pb-3 pt-5">
+                  <h2 className="text-[16px] font-semibold text-ink">By person</h2>
+                  <p className="mt-0.5 text-[13px] text-ink-muted">Jobs, candidates and hires each teammate is behind.</p>
+                </div>
+                {recruiters.length === 0 ? (
+                  <p className="px-6 pb-8 text-sm text-ink-muted">No activity yet.</p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-gray-50 border-b border-gray-200">
-                        <tr>
-                          <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                            Name
-                          </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                            Jobs Created
-                          </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                            Candidates Added
-                          </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                            Applications
-                          </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                            Hires
-                          </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                            Avg. Days to Hire
-                          </th>
-                          <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                            Conversion
-                          </th>
+                    <table className="w-full min-w-[720px] text-[13.5px]">
+                      <thead>
+                        <tr className="border-y border-line text-[12.5px] text-ink-muted">
+                          <th className="px-6 py-2.5 text-left font-medium">Person</th>
+                          <th className="px-3 py-2.5 text-right font-medium">Jobs</th>
+                          <th className="px-3 py-2.5 text-right font-medium">Candidates</th>
+                          <th className="px-3 py-2.5 text-right font-medium">Applications</th>
+                          <th className="px-3 py-2.5 text-right font-medium">Hires</th>
+                          <th className="px-3 py-2.5 text-right font-medium">Days to hire</th>
+                          <th className="px-6 py-2.5 text-right font-medium">Applied to hired</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-200">
-                        {recruiterMetrics.map((item) => (
-                          <tr key={item.recruiter.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-4">
+                      <tbody className="divide-y divide-line">
+                        {recruiters.map(({ recruiter, metrics }) => (
+                          <tr key={recruiter.id}>
+                            <td className="px-6 py-3">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-[#c45a4a] flex items-center justify-center">
-                                  {item.recruiter.avatarUrl ? (
-                                    <img
-                                      src={item.recruiter.avatarUrl}
-                                      alt={item.recruiter.fullName}
-                                      className="w-full h-full rounded-full object-cover"
-                                    />
-                                  ) : (
-                                    <span className="text-white text-xs font-semibold">
-                                      {getInitials(item.recruiter.fullName)}
-                                    </span>
-                                  )}
-                                </div>
+                                <Avatar name={recruiter.fullName} url={recruiter.avatarUrl} size="sm" />
                                 <div>
-                                  <p className="text-sm font-medium text-gray-800">
-                                    {item.recruiter.fullName}
-                                  </p>
-                                  <p className="text-xs text-gray-500">{formatRoleName(item.recruiter.role)}</p>
+                                  <p className="font-medium text-ink">{recruiter.fullName}</p>
+                                  <p className="text-[12px] text-ink-muted">{roleLabel(recruiter.role)}</p>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 py-4 text-center text-sm text-gray-800">
-                              {item.metrics.jobsCreated}
-                            </td>
-                            <td className="px-4 py-4 text-center text-sm text-gray-800">
-                              {item.metrics.candidatesAdded}
-                            </td>
-                            <td className="px-4 py-4 text-center text-sm text-gray-800">
-                              {item.metrics.applicationsProcessed}
-                            </td>
-                            <td className="px-4 py-4 text-center text-sm font-semibold text-green-600">
-                              {item.metrics.hires}
-                            </td>
-                            <td className="px-4 py-4 text-center">
-                              <div className="flex items-center justify-center gap-1 text-sm text-gray-800">
-                                <Clock className="w-3 h-3 text-gray-400" />
-                                {item.metrics.avgDaysToHire || "-"}
-                              </div>
-                            </td>
-                            <td className="px-4 py-4 text-center">
-                              <span
-                                className={clsx(
-                                  "px-2 py-1 text-xs font-medium rounded-full",
-                                  item.metrics.conversionRate >= 10
-                                    ? "bg-green-100 text-green-700"
-                                    : item.metrics.conversionRate >= 5
-                                      ? "bg-amber-100 text-amber-700"
-                                      : "bg-gray-100 text-gray-600"
-                                )}
-                              >
-                                {item.metrics.conversionRate}%
-                              </span>
-                            </td>
+                            <td className="px-3 py-3 text-right font-mono text-ink">{metrics.jobsCreated}</td>
+                            <td className="px-3 py-3 text-right font-mono text-ink">{metrics.candidatesAdded}</td>
+                            <td className="px-3 py-3 text-right font-mono text-ink">{metrics.applicationsProcessed}</td>
+                            <td className="px-3 py-3 text-right font-mono font-semibold text-emerald-700">{metrics.hires}</td>
+                            <td className="px-3 py-3 text-right font-mono text-ink">{metrics.avgDaysToHire || "–"}</td>
+                            <td className="px-6 py-3 text-right font-mono text-ink">{metrics.conversionRate}%</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 )}
-              </div>
+              </section>
 
-              {/* Overview Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white rounded-lg border border-gray-200 p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
-                      <Users className="w-6 h-6 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Team Members</p>
-                      <p className="text-2xl font-bold text-gray-800">
-                        {overviewMetrics?.team.active}/{overviewMetrics?.team.total}
-                      </p>
-                      <p className="text-xs text-gray-400">active</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-lg border border-gray-200 p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
-                      <Briefcase className="w-6 h-6 text-green-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Active Jobs</p>
-                      <p className="text-2xl font-bold text-gray-800">
-                        {overviewMetrics?.jobs.active}
-                      </p>
-                      <p className="text-xs text-gray-400">
-                        of {overviewMetrics?.jobs.total} total
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-lg border border-gray-200 p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-purple-100 flex items-center justify-center">
-                      <UserCheck className="w-6 h-6 text-purple-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Hired This Month</p>
-                      <p className="text-2xl font-bold text-gray-800">
-                        {overviewMetrics?.applications.hiredThisMonth}
-                      </p>
-                      <p className="text-xs text-gray-400">
-                        {overviewMetrics?.applications.thisMonth} applications
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-lg border border-gray-200 p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center">
-                      <TrendingUp className="w-6 h-6 text-amber-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Conversion Rate</p>
-                      <p className="text-2xl font-bold text-gray-800">
-                        {overviewMetrics?.conversionRate}%
-                      </p>
-                      <p className="text-xs text-gray-400">application to hire</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Charts Row - Pie Chart and Application Status */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Application Status Pie Chart */}
-                {overviewMetrics?.applications.byStatus && (
-                  <div className="bg-white rounded-lg border border-gray-200 p-6">
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Applications by Status</h3>
-                    <div className="h-[300px]">
-                      <StatusPieChart byStatus={overviewMetrics.applications.byStatus} />
-                    </div>
-                  </div>
-                )}
-
-                {/* Hiring Funnel */}
-                {hiringFunnel && (
-                  <div className="bg-white rounded-lg border border-gray-200 p-6">
-                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Hiring Funnel</h3>
-                    <div className="space-y-3">
-                      {hiringFunnel.funnel
-                        .filter((stage) => !["REJECTED"].includes(stage.stage))
-                        .map((stage, index) => (
-                          <div key={stage.stage} className="flex items-center gap-4">
-                            <div className="w-24 text-sm text-gray-500 capitalize">
-                              {stage.stage.replace("_", " ").toLowerCase()}
-                            </div>
-                            <div className="flex-1 h-8 bg-gray-100 rounded-lg overflow-hidden">
-                              <div
-                                className={clsx(
-                                  "h-full flex items-center px-3 text-sm font-medium text-white transition-all",
-                                  index === 0
-                                    ? "bg-blue-500"
-                                    : index === 1
-                                      ? "bg-indigo-500"
-                                      : index === 2
-                                        ? "bg-purple-500"
-                                        : index === 3
-                                          ? "bg-pink-500"
-                                          : index === 4
-                                            ? "bg-orange-500"
-                                            : "bg-green-500"
-                                )}
-                                style={{ width: `${Math.max(stage.percentage, 5)}%` }}
-                              >
-                                {stage.count}
-                              </div>
-                            </div>
-                            <div className="w-16 text-right text-sm text-gray-500">
-                              {stage.percentage}%
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Team Performance Bar Chart */}
-              {recruiterMetrics.length > 0 && (
-                <div className="bg-white rounded-lg border border-gray-200 p-6">
-                  <h3 className="text-lg font-semibold text-gray-800 mb-4">Team Performance Chart</h3>
-                  <div className="h-[350px]">
-                    <TeamBarChart recruiters={recruiterMetrics} />
-                  </div>
-                </div>
-              )}
             </>
           )}
         </div>
       )}
 
-      {/* Invite Modal */}
-      {showInviteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Invite Team Member</h3>
-              <button
-                onClick={() => setShowInviteModal(false)}
-                className="p-1 text-gray-500 hover:text-gray-800 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleInvite} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={inviteForm.fullName}
-                  onChange={(e) => setInviteForm({ ...inviteForm, fullName: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
-                  placeholder="John Doe"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={inviteForm.email}
-                  onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
-                  placeholder="john@company.com"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Role</label>
-                <select
-                  value={inviteForm.role}
-                  onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value as UserRole })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
-                >
-                  <option value="RECRUITER">Recruiter</option>
-                  <option value="HIRING_MANAGER">Hiring Manager</option>
-                  <option value="ADMIN">Admin</option>
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowInviteModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={inviting}
-                  className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {inviting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Sending...
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-4 h-4" />
-                      Send Invitation
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
+      {/* Row menu */}
+      {menuFor && (
+        <div
+          role="menu"
+          style={{ top: menuFor.top, left: Math.max(8, menuFor.left), width: MENU_WIDTH }}
+          className="fixed z-40 rounded-xl border border-line bg-white p-1 shadow-modal"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <p className="px-3 pb-1 pt-2 text-[12px] font-medium text-ink-muted md:hidden">Role</p>
+          {ROLES.map((r) => (
+            <button
+              key={r.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={menuFor.member.role === r.value}
+              onClick={() => {
+                changeRole(menuFor.member, r.value);
+                setMenuFor(null);
+              }}
+              className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-black/[0.04] md:hidden"
+            >
+              {r.label}
+              {menuFor.member.role === r.value && <span className="text-ink-muted">✓</span>}
+            </button>
+          ))}
+          <div className="my-1 h-px bg-line md:hidden" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setAccess(menuFor.member, !menuFor.member.isActive);
+              setMenuFor(null);
+            }}
+            className="flex w-full items-center rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-black/[0.04]"
+          >
+            {menuFor.member.isActive ? "Turn off sign-in" : "Turn sign-in back on"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setRemoving(menuFor.member);
+              setConfirmName("");
+              setMenuFor(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[14px] text-primary hover:bg-primary/[0.06]"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Remove from team
+          </button>
         </div>
       )}
 
-      {/* Edit Modal */}
-      {editingMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Edit Team Member</h3>
-              <button
-                onClick={() => setEditingMember(null)}
-                className="p-1 text-gray-500 hover:text-gray-800 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-[#c45a4a] flex items-center justify-center">
-                  {editingMember.avatarUrl ? (
-                    <img
-                      src={editingMember.avatarUrl}
-                      alt={editingMember.fullName}
-                      className="w-full h-full rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-white font-semibold">
-                      {getInitials(editingMember.fullName)}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <p className="font-medium text-gray-800">{editingMember.fullName}</p>
-                  <p className="text-sm text-gray-500">{editingMember.email}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Role</label>
-                <select
-                  value={editForm.role}
-                  onChange={(e) => setEditForm({ ...editForm, role: e.target.value as UserRole })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ink/10 focus:border-ink"
-                  disabled={editingMember.id === user?.id}
-                >
-                  <option value="RECRUITER">Recruiter</option>
-                  <option value="HIRING_MANAGER">Hiring Manager</option>
-                  <option value="ADMIN">Admin</option>
-                </select>
-                {editingMember.id === user?.id && (
-                  <p className="text-xs text-gray-400 mt-1">You cannot change your own role</p>
-                )}
-              </div>
-
-              {/* Online status indicator (read-only) */}
-              {presenceEnabled && <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Online Status</label>
-                <div className="flex items-center gap-2">
-                  {onlineUserIds.includes(editingMember.id) ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">
-                      <Wifi className="w-3 h-3" />
-                      Currently Online
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-500">
-                      <WifiOff className="w-3 h-3" />
-                      Currently Offline
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-gray-400 mt-1">Online status is updated in real-time based on user activity</p>
-              </div>}
-            </div>
-
-            <div className="flex justify-end gap-3 pt-6">
-              <button
-                type="button"
-                onClick={() => setEditingMember(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleUpdateMember}
-                disabled={updating}
-                className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center gap-2"
-              >
-                {updating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  "Save Changes"
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {deletingMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
-                <AlertCircle className="w-6 h-6 text-red-600" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-800">Remove Team Member</h3>
-                <p className="text-sm text-gray-500">This action cannot be undone</p>
-              </div>
-            </div>
-
-            <p className="text-gray-700 mb-4">
-              Are you sure you want to remove <strong>{deletingMember.fullName}</strong> from the
-              team? They will lose access to all company data.
-            </p>
-
-            <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Type <span className="font-semibold text-red-600">{deletingMember.fullName}</span> to confirm
+      {inviteOpen && (
+        <Modal title="Invite a teammate" onClose={() => setInviteOpen(false)}>
+          <form onSubmit={sendInvite} className="flex flex-col gap-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-ink">Name</span>
+                <input
+                  required
+                  autoFocus
+                  value={invite.fullName}
+                  onChange={(e) => setInvite({ ...invite, fullName: e.target.value })}
+                  placeholder="Sara Al-Qahtani"
+                  className={INPUT}
+                />
               </label>
-              <input
-                type="text"
-                value={deleteConfirmName}
-                onChange={(e) => setDeleteConfirmName(e.target.value)}
-                className={clsx(
-                  "w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/20",
-                  deleteConfirmName === deletingMember.fullName
-                    ? "border-green-500 focus:border-green-500"
-                    : "border-gray-300 focus:border-red-500"
-                )}
-                placeholder={deletingMember.fullName}
-                autoFocus
-              />
-              {deleteConfirmName && deleteConfirmName !== deletingMember.fullName && (
-                <p className="text-xs text-red-500 mt-1">Name does not match</p>
-              )}
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-ink">Work email</span>
+                <input
+                  required
+                  type="email"
+                  value={invite.email}
+                  onChange={(e) => setInvite({ ...invite, email: e.target.value })}
+                  placeholder="sara@company.com"
+                  className={INPUT}
+                />
+              </label>
             </div>
-
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setDeletingMember(null);
-                  setDeleteConfirmName("");
-                }}
-                className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium text-ink">What they can do</span>
+              <RolePicker value={invite.role} onChange={(role) => setInvite({ ...invite, role })} />
+            </div>
+            <p className="text-[12.5px] text-ink-muted">They&apos;ll get an email with a temporary password to sign in.</p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button type="button" onClick={() => setInviteOpen(false)} className="btn btn-ghost">
                 Cancel
               </button>
-              <button
-                onClick={handleDeleteMember}
-                disabled={deleting || deleteConfirmName !== deletingMember.fullName}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                {deleting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Removing...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-4 h-4" />
-                    Remove Member
-                  </>
-                )}
+              <button type="submit" disabled={inviting} className="btn btn-primary">
+                {inviting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {inviting ? "Sending…" : "Send invite"}
               </button>
             </div>
+          </form>
+        </Modal>
+      )}
+
+      {removing && (
+        <Modal title={`Remove ${removing.fullName}?`} onClose={() => setRemoving(null)}>
+          <p className="text-[14px] leading-relaxed text-ink-muted">
+            They lose access right away. Jobs and candidates they added stay. This can&apos;t be undone. If you only want
+            to pause them, use Turn off sign-in instead.
+          </p>
+          <label className="mt-4 flex flex-col gap-1.5">
+            <span className="text-[13px] font-medium text-ink">
+              Type <span className="font-semibold">{removing.fullName}</span> to confirm
+            </span>
+            <input
+              autoFocus
+              value={confirmName}
+              onChange={(e) => setConfirmName(e.target.value)}
+              placeholder={removing.fullName}
+              className={INPUT}
+            />
+          </label>
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" onClick={() => setRemoving(null)} className="btn btn-ghost">
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={removeMember}
+              disabled={deleting || confirmName !== removing.fullName}
+              className="btn btn-destructive"
+            >
+              {deleting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              Remove
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

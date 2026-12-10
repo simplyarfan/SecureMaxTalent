@@ -7,6 +7,9 @@ import {
   getCompanyRecruitersAndManagers,
 } from "@/lib/notifications";
 import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { canApproveJobs } from "@/lib/job-approvals";
+import { STAGE_CHANGE_ACTION_PREFIX, stageEnteredAt } from "@/lib/stage-targets";
+import { notifyJobAlerts } from "@/lib/job-alerts";
 
 // GET /api/jobs/[id] - Get job details
 export async function GET(
@@ -43,6 +46,13 @@ export async function GET(
                 source: true,
                 createdAt: true,
                 updatedAt: true,
+                // Latest stage change, so the board can show time in stage
+                activities: {
+                  where: { action: { startsWith: STAGE_CHANGE_ACTION_PREFIX } },
+                  orderBy: { createdAt: "desc" },
+                  take: 1,
+                  select: { createdAt: true },
+                },
                 candidate: {
                   select: {
                     id: true,
@@ -100,13 +110,14 @@ export async function GET(
         };
 
         // Normalize applications to include isGuest flag and unified applicant data
-        const normalizedApplications = job.applications.map((app) => {
+        const normalizedApplications = job.applications.map(({ activities, ...app }) => {
           const isGuest = !app.candidateId && !!app.guestApplicantId;
           const applicantData = isGuest ? app.guestApplicant : app.candidate;
 
           return {
             ...app,
             isGuest,
+            stageEnteredAt: stageEnteredAt(app.createdAt, activities[0]?.createdAt),
             // Registered means the applicant has a careers portal account.
             isRegistered: !isGuest && !!app.candidate?.accountId,
             // Keep candidate for backwards compatibility but also add unified applicant
@@ -203,20 +214,39 @@ export async function PATCH(
 
     const previousStatus = existingJob.status;
 
+    // A draft only goes live through approval. Admins and hiring managers can
+    // publish; everyone else has to send it for approval instead.
+    if (previousStatus === "DRAFT" && body.status && body.status !== "DRAFT" && !canApproveJobs(authUser.role)) {
+      return NextResponse.json(
+        { success: false, error: "Send this job for approval. An admin or hiring manager publishes it." },
+        { status: 403 }
+      );
+    }
+
+    const salaryMin = body.salaryMin === null || body.salaryMin === "" ? null : body.salaryMin;
+    const salaryMax = body.salaryMax === null || body.salaryMax === "" ? null : body.salaryMax;
+    if (typeof salaryMin === "number" && typeof salaryMax === "number" && salaryMin > salaryMax) {
+      return NextResponse.json(
+        { success: false, error: "The lowest salary can't be more than the highest" },
+        { status: 400 }
+      );
+    }
+
     const job = await prisma.job.update({
       where: { id },
       data: {
         ...(body.title && { title: body.title }),
-        ...(body.description && { description: body.description }),
-        ...(body.location && { location: body.location }),
+        ...(typeof body.description === "string" && { description: body.description }),
+        ...(typeof body.location === "string" && { location: body.location }),
         ...(body.employmentType && { employmentType: body.employmentType }),
-        ...(body.salaryMin !== undefined && { salaryMin: body.salaryMin }),
-        ...(body.salaryMax !== undefined && { salaryMax: body.salaryMax }),
+        ...(body.salaryMin !== undefined && { salaryMin }),
+        ...(body.salaryMax !== undefined && { salaryMax }),
+        ...(typeof body.salaryCurrency === "string" && body.salaryCurrency && { salaryCurrency: body.salaryCurrency }),
         ...(body.requirements && { requirements: body.requirements }),
         ...(body.requiredSkills && { requiredSkills: body.requiredSkills }),
         ...(body.preferredSkills && { preferredSkills: body.preferredSkills }),
         ...(body.benefits && { benefits: body.benefits }),
-        ...(body.department && { department: body.department }),
+        ...(typeof body.department === "string" && { department: body.department }),
         ...(body.visibility && { visibility: body.visibility }),
         ...(body.status && {
           status: body.status,
@@ -240,6 +270,7 @@ export async function PATCH(
           const notifyUserIds = userIds.filter((uid) => uid !== authUser.id);
 
           if (body.status === "ACTIVE" && previousStatus !== "ACTIVE") {
+            notifyJobAlerts(id).catch((err) => console.error("Job alerts failed:", err));
             notifyJobPublished({
               jobId: id,
               jobTitle: job.title,

@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { X, FileText, Upload, Loader2 } from "lucide-react";
 import { ATTACHMENT_ACCEPT, ATTACHMENT_TYPES_LABEL, attachmentError } from "@/lib/attachment-types";
+import { useDialog } from "@/hooks/useDialog";
 
 export default function AttachmentUploadModal({
   applicationId,
@@ -13,6 +14,7 @@ export default function AttachmentUploadModal({
   onClose: () => void;
   onSuccess: () => void | Promise<void>;
 }) {
+  const dialogRef = useDialog(onClose);
   const [displayName, setDisplayName] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -67,14 +69,14 @@ export default function AttachmentUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-white rounded-lg shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h2 className="text-lg font-semibold text-gray-900">Upload Attachment</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center" ref={dialogRef} role="dialog" aria-modal="true">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-modal">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
+          <h2 className="text-lg font-semibold text-ink">Upload Attachment</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
+            className="text-ink-soft hover:text-ink-muted p-1"
           >
             <X className="h-5 w-5" />
           </button>
@@ -88,7 +90,7 @@ export default function AttachmentUploadModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               Select file <span className="text-red-500">*</span>
             </label>
             <input
@@ -101,28 +103,28 @@ export default function AttachmentUploadModal({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full px-4 py-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400 transition-colors flex flex-col items-center gap-2"
+              className="w-full px-4 py-6 border-2 border-dashed border-line rounded-lg hover:border-line transition-colors flex flex-col items-center gap-2"
             >
               {selectedFile ? (
                 <>
-                  <FileText className="w-8 h-8 text-green-600" />
-                  <span className="text-sm font-medium text-gray-900">{selectedFile.name}</span>
-                  <span className="text-xs text-gray-500">
+                  <FileText className="w-8 h-8 text-emerald-600" />
+                  <span className="text-sm font-medium text-ink">{selectedFile.name}</span>
+                  <span className="text-xs text-ink-muted">
                     {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                   </span>
                 </>
               ) : (
                 <>
-                  <Upload className="w-8 h-8 text-gray-400" />
-                  <span className="text-sm text-gray-600">Click to select a file</span>
-                  <span className="text-xs text-gray-400">{ATTACHMENT_TYPES_LABEL}, up to 10MB</span>
+                  <Upload className="w-8 h-8 text-ink-soft" />
+                  <span className="text-sm text-ink-muted">Click to select a file</span>
+                  <span className="text-xs text-ink-soft">{ATTACHMENT_TYPES_LABEL}, up to 10MB</span>
                 </>
               )}
             </button>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Display Name <span className="text-red-500">*</span>
             </label>
             <input
@@ -130,26 +132,26 @@ export default function AttachmentUploadModal({
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="e.g., Resume, Recommendation Letter, Portfolio"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-ink-muted mt-1">
               This name will be shown in the attachments list
             </p>
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg">
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-line bg-surface rounded-b-lg">
           <button
             onClick={onClose}
             disabled={isUploading}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
           <button
             onClick={handleUpload}
             disabled={!selectedFile || !displayName.trim() || isUploading}
-            className="px-4 py-2 bg-ink text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="btn btn-dark"
           >
             {isUploading ? (
               <>

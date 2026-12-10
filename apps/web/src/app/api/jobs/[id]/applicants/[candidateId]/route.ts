@@ -108,43 +108,16 @@ export async function GET(
     // Only applications for this company's jobs are visible.
     const companyJob = { companyId: user.companyId };
 
-    // Try to find the application using different lookup strategies
-    // Optimized order: try applicationId first (most common from dashboard links),
-    // then candidateId, then guestApplicantId
-
-    // 1. First try by applicationId directly (fastest for dashboard links)
-    let application = await prisma.application.findFirst({
+    // The id in the URL can be the application, the candidate or the guest applicant.
+    // One query matches any of them, instead of up to three in a row.
+    const application = await prisma.application.findFirst({
       where: {
-        id: lookupId,
         jobId,
         job: companyJob,
+        OR: [{ id: lookupId }, { candidateId: lookupId }, { guestApplicantId: lookupId }],
       },
       include: applicationInclude,
     });
-
-    // 2. If not found, try by candidateId
-    if (!application) {
-      application = await prisma.application.findFirst({
-        where: {
-          jobId,
-          candidateId: lookupId,
-          job: companyJob,
-        },
-        include: applicationInclude,
-      });
-    }
-
-    // 3. If still not found, try by guestApplicantId
-    if (!application) {
-      application = await prisma.application.findFirst({
-        where: {
-          jobId,
-          guestApplicantId: lookupId,
-          job: companyJob,
-        },
-        include: applicationInclude,
-      });
-    }
 
     if (!application) {
       return NextResponse.json(

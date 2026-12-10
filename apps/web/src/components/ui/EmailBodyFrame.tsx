@@ -38,7 +38,7 @@ export function EmailBodyFrame({ html, title = "Email content", initialHeight = 
       srcDoc={`${FRAME_HEAD}${html}`}
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       onLoad={handleLoad}
-      className="w-full rounded-lg border border-gray-200 bg-white"
+      className="w-full rounded-lg border border-line bg-white"
       style={{ height }}
     />
   );

@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { companyLinks } from "@/lib/site";
 import { formatEmploymentType, formatPostedAgo, formatSalary } from "@/lib/job-format";
+import { HIRING_STEPS } from "@/lib/hiring-steps";
 
 interface Job {
   id: string;
@@ -51,13 +52,8 @@ const PILLARS = [
   { title: "Community", text: "Not just a word. It's the cornerstone of a culture of support and growth." },
 ];
 
-// What happens after someone applies; matches the stages in the hiring pipeline
-const STEPS = [
-  { title: "Apply", text: "Send your CV for a role in a few minutes. You'll get an email to confirm we have it." },
-  { title: "Review", text: "Our recruiters read every application against what the role needs." },
-  { title: "Interviews", text: "Meet the team on Teams or in our Riyadh office. Invites land in your calendar." },
-  { title: "Offer", text: "If it's a match, we'll walk you through the offer and your first days." },
-];
+const STEPS = HIRING_STEPS;
+const LATEST_ROLES_SHOWN = 3;
 
 interface FilterSelectProps {
   label: string;
@@ -75,8 +71,8 @@ function FilterSelect({ label, value, onChange, options, format = (v) => v }: Fi
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={clsx(
-          "h-11 w-full cursor-pointer appearance-none rounded-full border bg-white pl-4 pr-10 text-sm font-medium transition-colors focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10",
-          value ? "border-ink text-ink" : "border-line text-ink-muted hover:border-gray-300"
+          "h-11 w-full cursor-pointer appearance-none rounded-xl border bg-white pl-4 pr-10 text-sm font-medium shadow-[0_1px_2px_rgba(11,11,15,0.04)] transition-colors focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10",
+          value ? "border-ink text-ink" : "border-line text-ink-muted hover:border-[#c6c6cd]"
         )}
       >
         <option value="">{label}</option>
@@ -86,7 +82,7 @@ function FilterSelect({ label, value, onChange, options, format = (v) => v }: Fi
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
     </label>
   );
 }
@@ -130,6 +126,10 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
   }, [fetchedJobs, query]);
 
   const totalOpen = initialJobs.length;
+  const latestJobs = useMemo(
+    () => [...initialJobs].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, LATEST_ROLES_SHOWN),
+    [initialJobs]
+  );
 
   const clearFilters = () => {
     setDepartment("");
@@ -146,7 +146,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="bg-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,#000_40%,transparent)]" aria-hidden />
-          <div className="relative mx-auto grid max-w-content items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:px-12 lg:pb-24 lg:pt-24">
+          <div className="relative mx-auto grid max-w-content grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:px-12 lg:pb-24 lg:pt-24">
             <div className="animate-rise">
               <p className="eyebrow mb-5 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
@@ -154,7 +154,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
               </p>
               <h1 className="text-[40px] font-semibold leading-[1.04] tracking-tightest text-ink sm:text-[56px] lg:text-[68px]">
                 Build what&apos;s <em className="mark">next</em>.{" "}
-                <span className="text-gray-400">Grow with the Kingdom&apos;s IT team.</span>
+                <span className="text-ink-soft">Grow with the Kingdom&apos;s IT team.</span>
               </h1>
               <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-ink-muted">
                 Our commitment to excellence drives everything we do. We deliver solutions that protect what
@@ -170,26 +170,44 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
               </div>
             </div>
 
-            <figure className="relative animate-rise [animation-delay:120ms]">
-              <div className="overflow-hidden rounded-3xl bg-surface shadow-card">
-                <img
-                  src="/images/life-leadership-office.jpg"
-                  alt="The SecureMax leadership team in the Riyadh office"
-                  width={1200}
-                  height={800}
-                  className="aspect-[4/3] h-full w-full object-cover"
-                />
+            {/* Latest roles: a quick way in, instead of a photo */}
+            <aside className="relative animate-rise [animation-delay:120ms]" aria-label="Latest roles">
+              <div className="rounded-3xl border border-line bg-white/80 p-2 shadow-card backdrop-blur-xl">
+                <div className="flex items-center justify-between px-4 pb-2 pt-3">
+                  <p className="text-sm font-semibold text-ink">Latest roles</p>
+                  <span className="flex items-center gap-1.5 text-[13px] text-ink-muted">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden /> Riyadh, KSA
+                  </span>
+                </div>
+                <ul className="flex flex-col gap-1">
+                  {latestJobs.map((job) => (
+                    <li key={job.id}>
+                      <Link
+                        href={`/jobs/${job.id}`}
+                        className="group flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:bg-black/[0.035]"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-medium text-ink">{job.title}</span>
+                          <span className="block truncate text-[13px] text-ink-muted">
+                            {[job.department, job.location, formatEmploymentType(job.employmentType)].filter(Boolean).join(" · ")}
+                          </span>
+                        </span>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                  {latestJobs.length === 0 && (
+                    <li className="px-4 py-6 text-[14px] text-ink-muted">New roles are posted here first. Check back soon.</li>
+                  )}
+                </ul>
+                <a
+                  href="#roles"
+                  className="mt-1 flex items-center justify-center gap-1.5 rounded-2xl bg-black/[0.04] px-4 py-3 text-[14px] font-medium text-ink transition-colors hover:bg-black/[0.07]"
+                >
+                  See all {totalOpen} {totalOpen === 1 ? "role" : "roles"} <ArrowRight className="h-4 w-4" aria-hidden />
+                </a>
               </div>
-              <figcaption className="absolute -bottom-5 left-5 flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-card sm:left-auto sm:right-6">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-primary-100 text-primary-700">
-                  <MapPin className="h-4 w-4" aria-hidden />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-ink">Riyadh, KSA</span>
-                  <span className="block text-[13px] text-ink-muted">IT services since 2010</span>
-                </span>
-              </figcaption>
-            </figure>
+            </aside>
           </div>
         </section>
 
@@ -241,13 +259,13 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
             <div className="mt-8 grid gap-3 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))_auto]">
               <label className="relative block">
                 <span className="sr-only">Search roles</span>
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by title, team or city"
-                  className="h-11 w-full rounded-full border border-line bg-white pl-11 pr-4 text-sm text-ink placeholder:text-gray-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
+                  className="h-11 w-full rounded-xl border border-line bg-white pl-11 pr-4 text-sm text-ink shadow-[0_1px_2px_rgba(11,11,15,0.04)] placeholder:text-ink-soft focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
                 />
               </label>
               <FilterSelect label="All teams" value={department} onChange={setDepartment} options={filters.departments} />
@@ -260,7 +278,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                 format={formatEmploymentType}
               />
               {hasActiveFilters && (
-                <button type="button" onClick={clearFilters} className="btn-ghost h-11 rounded-full">
+                <button type="button" onClick={clearFilters} className="btn-ghost h-11">
                   <X className="h-4 w-4" aria-hidden /> Clear
                 </button>
               )}
@@ -269,7 +287,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
             {/* List */}
             <div className="mt-8">
               {jobs.length === 0 && !isFiltering ? (
-                <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
+                <div className="rounded-2xl border border-dashed border-[#c6c6cd] bg-white px-6 py-16 text-center">
                   <h3 className="text-xl font-semibold text-ink">No roles match that search</h3>
                   <p className="mx-auto mt-2 max-w-md text-ink-muted">
                     Try another team or location, or clear the filters to see every open role.
@@ -288,7 +306,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                       <li key={job.id}>
                         <Link
                           href={`/jobs/${job.id}`}
-                          className="group grid items-center gap-4 rounded-2xl border border-line bg-white p-5 transition-all duration-200 ease-brand hover:border-gray-300 hover:shadow-card sm:grid-cols-[minmax(0,1fr)_auto] sm:p-6"
+                          className="group grid items-center gap-4 rounded-2xl border border-line bg-white p-5 transition-all duration-200 ease-brand hover:border-[#c6c6cd] hover:shadow-card sm:grid-cols-[minmax(0,1fr)_auto] sm:p-6"
                         >
                           <div className="min-w-0">
                             <p className="font-mono text-eyebrow text-ink-muted">{job.department}</p>
@@ -299,12 +317,12 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                               <span className="inline-flex items-center gap-1.5">
                                 <MapPin className="h-3.5 w-3.5" aria-hidden /> {job.location}
                               </span>
-                              <span>{formatEmploymentType(job.employmentType)}</span>
+                              <span className="rounded-lg bg-black/[0.045] px-2 py-0.5 text-[13px] text-ink">{formatEmploymentType(job.employmentType)}</span>
                               {salary && <span className="font-medium text-ink">{salary}</span>}
-                              <span className="text-gray-400">{formatPostedAgo(job.createdAt)}</span>
+                              <span className="text-ink-soft">{formatPostedAgo(job.createdAt)}</span>
                             </div>
                           </div>
-                          <span className="hidden h-11 w-11 items-center justify-center rounded-full border border-line text-ink transition-all duration-200 ease-brand group-hover:border-ink group-hover:bg-ink group-hover:text-white sm:inline-flex">
+                          <span className="hidden h-11 w-11 items-center justify-center rounded-xl bg-black/[0.045] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-all duration-200 ease-brand group-hover:bg-[rgba(13,13,17,0.94)] group-hover:text-white group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] sm:inline-flex">
                             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                           </span>
                         </Link>
@@ -365,7 +383,7 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
             <div className="max-w-2xl">
               <p className="eyebrow mb-4">How we hire</p>
               <h2 className="text-[32px] font-semibold leading-[1.06] tracking-tightest text-ink sm:text-[44px]">
-                A clear process, <span className="text-gray-400">start to finish.</span>
+                A clear process, <span className="text-ink-soft">start to finish.</span>
               </h2>
             </div>
             <ol className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -392,15 +410,12 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                     Keep track of every application in one place.
                   </h2>
                   <p className="mt-4 max-w-[52ch] text-white/80">
-                    Create an account to save your profile, apply faster and see where each application stands.
+                    Sign in with just your email to save your profile, apply faster and see where each application stands. No password needed.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <Link href="/portal/register" className="btn bg-white text-ink hover:bg-gray-100">
-                    Create an account <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
-                  <Link href="/portal/login" className="btn border-white/35 bg-white/10 text-white backdrop-blur hover:bg-white/20">
-                    Sign in
+                  <Link href="/portal/login" className="btn bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,1)] hover:bg-white/90">
+                    Sign in or join <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                 </div>
               </div>

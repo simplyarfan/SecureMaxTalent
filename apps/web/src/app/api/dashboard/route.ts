@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { cacheAside, CACHE_KEYS } from "@/lib/redis";
 import { verifyToken } from "@/lib/auth";
 import { cookies } from "next/headers";
+import { STAGE_CHANGE_ACTION_PREFIX, STAGE_TARGET_DAYS } from "@/lib/stage-targets";
 
 type UserRole = "ADMIN" | "RECRUITER" | "HIRING_MANAGER";
 
@@ -57,7 +58,7 @@ interface StatsRow {
   user_overdue_tasks: bigint;
   pending_approvals: bigint;
   new_apps_to_review: bigint;
-  stale_screening: bigint;
+  past_target: bigint;
   jobs_no_applicants: bigint;
 }
 
@@ -193,7 +194,19 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
 
       -- Role-specific focus counts
       (SELECT COUNT(*) FROM applications a JOIN jobs j ON a.job_id = j.id WHERE j.company_id = ${companyId} AND a.status = 'NEW')::bigint as new_apps_to_review,
-      (SELECT COUNT(*) FROM applications a JOIN jobs j ON a.job_id = j.id WHERE j.company_id = ${companyId} AND a.status = 'SCREENING' AND a.updated_at < ${threeDaysAgo})::bigint as stale_screening,
+      (SELECT COUNT(*) FROM applications a JOIN jobs j ON a.job_id = j.id
+        WHERE j.company_id = ${companyId}
+          AND a.status IN ('NEW', 'SCREENING', 'INTERVIEW', 'OFFER')
+          AND COALESCE(
+                (SELECT MAX(ac.created_at) FROM activities ac
+                  WHERE ac.application_id = a.id AND ac.action LIKE ${STAGE_CHANGE_ACTION_PREFIX + "%"}),
+                a.created_at
+              ) < ${now}::timestamp - make_interval(days => CASE a.status::text
+                    WHEN 'NEW' THEN ${STAGE_TARGET_DAYS.NEW}::int
+                    WHEN 'SCREENING' THEN ${STAGE_TARGET_DAYS.SCREENING}::int
+                    WHEN 'INTERVIEW' THEN ${STAGE_TARGET_DAYS.INTERVIEW}::int
+                    ELSE ${STAGE_TARGET_DAYS.OFFER}::int END)
+      )::bigint as past_target,
       (SELECT COUNT(*) FROM jobs WHERE company_id = ${companyId} AND status = 'ACTIVE' AND id NOT IN (SELECT DISTINCT job_id FROM applications))::bigint as jobs_no_applicants
   `;
 
@@ -444,16 +457,16 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
       });
     }
 
-    const staleScreeningCount = toNum(s.stale_screening);
-    if (staleScreeningCount > 0) {
+    const pastTargetCount = toNum(s.past_target);
+    if (pastTargetCount > 0) {
       focusItems.push({
-        id: "awaiting-response",
+        id: "past-stage-target",
         type: "followup",
-        count: staleScreeningCount,
-        label: staleScreeningCount === 1 ? "candidate awaiting response" : "candidates awaiting response",
-        href: "/dashboard/candidates?stage=SCREENING",
-        priority: "medium",
-        description: "In screening for over 3 days",
+        count: pastTargetCount,
+        label: pastTargetCount === 1 ? "candidate waiting too long" : "candidates waiting too long",
+        href: "/dashboard/jobs",
+        priority: "high",
+        description: "Past the time target for their stage",
       });
     }
 

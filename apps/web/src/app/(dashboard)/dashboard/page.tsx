@@ -8,7 +8,8 @@ import { Check, Plus, UserPlus, Briefcase, ArrowRight } from "lucide-react";
 import { TaskCreateModal } from "@/components/modals";
 import { useUser } from "@/contexts/UserContext";
 import { useTasks, filterTasksByOwnership, canUserToggleTask } from "@/hooks/useTasks";
-import { PipelineBar, PipelineLegend, type PipelineCounts } from "@/components/ui/PipelineBar";
+import { HomeCalendar } from "@/components/home/HomeCalendar";
+import type { PipelineCounts } from "@/components/ui/PipelineBar";
 import { describeDueDate } from "@/lib/shared-utils";
 
 interface FocusItem {
@@ -53,6 +54,14 @@ interface JobsResponse {
 const MAX_TASKS_SHOWN = 5;
 const MAX_JOBS_SHOWN = 5;
 const MAX_INTERVIEWS_SHOWN = 4;
+
+// Columns of the "Where candidates are" table, in hiring order
+const STAGE_COLUMNS = [
+  { key: "new", label: "New" },
+  { key: "screening", label: "Screening" },
+  { key: "interview", label: "Interview" },
+  { key: "offer", label: "Offer" },
+] as const;
 
 // Cards share one look across the page
 const card = "rounded-2xl border border-line bg-white p-6";
@@ -149,13 +158,13 @@ export default function DashboardHome() {
           <div className="flex gap-2">
             <Link
               href="/dashboard/candidates?addCandidate=true"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[14px] font-medium text-ink transition-colors hover:bg-surface"
+              className="btn btn-secondary"
             >
               <UserPlus className="h-4 w-4" /> Add candidate
             </Link>
             <Link
               href="/dashboard/jobs/new"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-ink/85"
+              className="btn btn-dark"
             >
               <Briefcase className="h-4 w-4" /> Post a job
             </Link>
@@ -246,40 +255,77 @@ export default function DashboardHome() {
             )}
           </section>
 
-          {/* Pipeline at a glance */}
+          {/* Where people are, per job */}
           <section className={card}>
             <SectionHeader
-              title="Pipeline at a glance"
+              title="Where candidates are"
               aside={
                 <Link href="/dashboard/jobs" className="text-[13.5px] font-medium text-ink-muted hover:text-ink">
                   All jobs
                 </Link>
               }
             />
+            <p className="-mt-2 mb-4 text-[13px] text-ink-muted">
+              How many people are at each hiring step, for your busiest open jobs.
+            </p>
             {!jobsData ? (
-              <div className="space-y-4">
+              <div className="space-y-2">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-9 animate-pulse rounded-lg bg-surface" />
+                  <div key={i} className="h-11 animate-pulse rounded-lg bg-surface" />
                 ))}
               </div>
             ) : jobs.length === 0 ? (
               <p className="rounded-xl bg-surface px-4 py-6 text-center text-[14px] text-ink-muted">No open jobs yet.</p>
             ) : (
-              <ul className="flex flex-col gap-4">
-                {jobs.map((job) => (
-                  <li key={job.id}>
-                    <Link href={`/dashboard/jobs/${job.id}`} className="group flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
-                      <span className="flex min-w-0 flex-col sm:w-[42%]">
-                        <span className="truncate text-[14.5px] font-medium text-ink group-hover:underline">{job.title}</span>
-                        <span className="text-[12.5px] text-ink-muted">{activeTotal(job.pipeline)} in pipeline</span>
-                      </span>
-                      <PipelineBar counts={job.pipeline} className="flex-1" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <div className="-mx-2 overflow-x-auto">
+                <table className="w-full min-w-[520px] border-separate border-spacing-0 text-[14px]">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="px-2 pb-2 text-left text-[12.5px] font-medium text-ink-muted">Job</th>
+                      {STAGE_COLUMNS.map((s) => (
+                        <th key={s.key} scope="col" className="w-[13%] px-2 pb-2 text-center text-[12.5px] font-medium text-ink-muted">
+                          {s.label}
+                        </th>
+                      ))}
+                      <th scope="col" className="w-[11%] px-2 pb-2 text-right text-[12.5px] font-medium text-ink-muted">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {jobs.map((job) => (
+                      <tr key={job.id} className="group">
+                        <td className="border-t border-line px-2 py-3">
+                          <Link href={`/dashboard/jobs/${job.id}`} className="block truncate font-medium text-ink group-hover:underline">
+                            {job.title}
+                          </Link>
+                        </td>
+                        {STAGE_COLUMNS.map((s) => {
+                          const n = job.pipeline[s.key] || 0;
+                          return (
+                            <td key={s.key} className="border-t border-line px-2 py-3 text-center">
+                              {n === 0 ? (
+                                <span className="text-ink-muted/50" aria-label="none">–</span>
+                              ) : (
+                                <span
+                                  className={clsx(
+                                    "inline-grid h-7 min-w-7 place-items-center rounded-lg px-2 font-mono text-[13px] font-semibold",
+                                    s.key === "offer" ? "bg-primary/10 text-primary-700" : "bg-black/[0.05] text-ink"
+                                  )}
+                                >
+                                  {n}
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="border-t border-line px-2 py-3 text-right font-mono font-semibold text-ink">
+                          {activeTotal(job.pipeline)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
-            <PipelineLegend className="mt-5" />
           </section>
         </div>
 
@@ -326,7 +372,7 @@ export default function DashboardHome() {
                         <span className="flex min-w-0 flex-col">
                           <span className="text-[14px] text-ink">{task.title}</span>
                           {due && (
-                            <span className={clsx("text-[12.5px]", due.isOverdue ? "font-medium text-primary-700" : "text-ink-muted")}>
+                            <span className={clsx("text-[12.5px]", due.isOverdue ? "font-medium text-ink" : "text-ink-muted")}>
                               {due.isOverdue ? due.label : `Due ${due.label.toLowerCase()}`}
                             </span>
                           )}
@@ -381,6 +427,9 @@ export default function DashboardHome() {
           </section>
         </div>
       </div>
+
+      {/* Calendar */}
+      <HomeCalendar tasks={myTasks} />
 
       <TaskCreateModal
         isOpen={isTaskModalOpen}

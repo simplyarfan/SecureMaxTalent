@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import {
@@ -8,6 +8,7 @@ import {
 } from "@/lib/pagination";
 import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
 import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
+import { notifyJobAlerts } from "@/lib/job-alerts";
 import type { JobStatus } from "@prisma/client";
 
 const JOB_STATUSES = new Set<string>(["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"]);
@@ -291,6 +292,10 @@ export async function POST(request: Request) {
     // Invalidate career jobs cache when a job is published
     if (canPublishDirectly) {
       cacheDelete(CACHE_KEYS.careerJobs(companyId), "career:jobs:all").catch(() => {});
+    }
+
+    if (job.status === "ACTIVE") {
+      after(() => notifyJobAlerts(job.id).catch((err) => console.error("Job alerts failed:", err)));
     }
 
     return NextResponse.json({ success: true, data: job });

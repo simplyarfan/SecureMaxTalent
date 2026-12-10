@@ -1,9 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { X, Send, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { clsx } from "clsx";
+import { Loader2, Send, X } from "lucide-react";
+import useSWR from "swr";
+
 import { generateGeneralEmail } from "@/lib/email-templates";
+import { renderTemplate, templateForStage, type MessageTemplate } from "@/lib/message-templates";
 import type { ApplicationData } from "./types";
+import { useDialog } from "@/hooks/useDialog";
+import { Select } from "@/components/ui/Select";
+
+const COMPANY_FALLBACK = "SecureMax";
+// Older callers pass OFFERED for the offer stage
+const STAGE_ALIASES: Record<string, string> = { OFFERED: "OFFER" };
+
+interface TemplatesResponse {
+  success: boolean;
+  data: { templates: MessageTemplate[]; companyName: string };
+}
+
+const fieldClass =
+  "w-full rounded-lg border border-line bg-white px-3 text-[14.5px] text-ink focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10";
 
 export default function SendEmailModal({
   applicationId,
@@ -14,7 +33,6 @@ export default function SendEmailModal({
   onSuccess,
   isSending,
   setIsSending,
-  application,
   currentUser,
   stageChangeContext,
 }: {
@@ -30,47 +48,39 @@ export default function SendEmailModal({
   currentUser?: { fullName?: string; email?: string } | null;
   stageChangeContext?: string | null;
 }) {
-  const [subject, setSubject] = useState(`Regarding your application for ${jobTitle}`);
+  const dialogRef = useDialog(onClose);
+  const [subject, setSubject] = useState(`About your application for ${jobTitle}`);
   const [content, setContent] = useState("");
+  const [templateId, setTemplateId] = useState("");
   const [ccEmails, setCcEmails] = useState("");
   const [bccEmails, setBccEmails] = useState("");
   const [showCcBcc, setShowCcBcc] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (stageChangeContext) {
-      const stageLabels: Record<string, string> = {
-        NEW: "New Application",
-        SCREENING: "Application Review",
-        INTERVIEW: "Interview",
-        OFFERED: "Job Offer",
-        HIRED: "Welcome Aboard",
-        REJECTED: "Application Update",
-      };
-      const stageLabel = stageLabels[stageChangeContext] || stageChangeContext;
-      setSubject(`${stageLabel} - ${jobTitle}`);
+  const { data: templatesRes } = useSWR<TemplatesResponse>("/api/settings/templates");
+  const templates = useMemo(() => templatesRes?.data.templates ?? [], [templatesRes]);
+  const companyName = templatesRes?.data.companyName || COMPANY_FALLBACK;
+  const senderName = currentUser?.fullName || "The Hiring Team";
 
-      if (stageChangeContext === "SCREENING") {
-        setContent(`Dear ${candidateName},\n\nThank you for your application for the ${jobTitle} position. We are pleased to inform you that your application has been moved forward to our screening stage.\n\nOur team will review your qualifications and experience, and we will be in touch soon with next steps.\n\nBest regards`);
-      } else if (stageChangeContext === "INTERVIEW") {
-        setContent(`Dear ${candidateName},\n\nWe would like to invite you for an interview for the ${jobTitle} position. Please let us know your availability and we will schedule a convenient time.\n\nBest regards`);
-      } else if (stageChangeContext === "OFFERED") {
-        setContent(`Dear ${candidateName},\n\nCongratulations! We are excited to inform you that you have been selected for the ${jobTitle} position.\n\nPlease find the offer details below, and let us know if you have any questions.\n\nBest regards`);
-      } else if (stageChangeContext === "HIRED") {
-        setContent(`Dear ${candidateName},\n\nWelcome to the team! We are thrilled to have you join us as ${jobTitle}.\n\nWe will be in touch shortly with onboarding information and next steps.\n\nBest regards`);
-      } else if (stageChangeContext === "REJECTED") {
-        setContent(`Dear ${candidateName},\n\nThank you for your interest in the ${jobTitle} position and for taking the time to apply.\n\nAfter careful consideration, we have decided to move forward with other candidates. We appreciate your effort and encourage you to apply for future openings.\n\nBest regards`);
-      }
-    }
-  }, [stageChangeContext, jobTitle, candidateName]);
+  const applyTemplate = (template: MessageTemplate) => {
+    const values = { candidateName, jobTitle, senderName, companyName };
+    setTemplateId(template.id);
+    setSubject(renderTemplate(template.subject, values));
+    setContent(renderTemplate(template.body, values));
+  };
+
+  // When opened after a stage move, start from that stage's template
+  useEffect(() => {
+    if (!stageChangeContext || templates.length === 0 || templateId) return;
+    const stage = STAGE_ALIASES[stageChangeContext] ?? stageChangeContext;
+    const match = templateForStage(templates, stage);
+    if (match) applyTemplate(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stageChangeContext, templates]);
 
   const generatePreviewHTML = (): string => {
-    const senderName = currentUser?.fullName || "The Hiring Team";
-    const companyName = "SecureMax";
-    const companyLogoUrl = typeof window !== 'undefined'
-      ? `${window.location.origin}/brand/securemax-logo.png`
-      : "/brand/securemax-logo.png";
-
+    const companyLogoUrl =
+      typeof window !== "undefined" ? `${window.location.origin}/brand/securemax-logo.png` : "/brand/securemax-logo.png";
     return generateGeneralEmail({
       candidateName,
       candidateEmail: candidateEmail || "",
@@ -80,7 +90,7 @@ export default function SendEmailModal({
       senderName,
       senderTitle: "Talent Acquisition",
       subject: subject || "Message",
-      messageBody: content || "Your message content will appear here...",
+      messageBody: content || "Your message will appear here.",
     });
   };
 
@@ -93,7 +103,7 @@ export default function SendEmailModal({
 
   const handleSend = async () => {
     if (!subject.trim() || !content.trim()) {
-      setError("Subject and content are required");
+      setError("Add a subject and a message first.");
       return;
     }
 
@@ -122,166 +132,125 @@ export default function SendEmailModal({
       } else {
         setError(data.error || "Failed to send email");
       }
-    } catch (err) {
-      console.error("Send email failed:", err);
-      setError("An error occurred. Please try again.");
+    } catch {
+      setError("The email didn't send. Please try again.");
     } finally {
       setIsSending(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-7xl bg-white rounded-lg shadow-xl max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              {stageChangeContext ? `Notify Candidate - Stage Change` : `Send Email`}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="send-email-title">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-modal">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4">
+          <div className="min-w-0">
+            <h2 id="send-email-title" className="text-[17px] font-semibold text-ink">
+              {stageChangeContext ? "Let them know" : "Email candidate"}
             </h2>
-            <p className="text-sm text-gray-500">
-              To: {candidateName} ({candidateEmail})
-              {stageChangeContext && (
-                <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
-                  Moved to {stageChangeContext}
-                </span>
-              )}
+            <p className="mt-0.5 truncate text-[14px] text-ink-muted">
+              To {candidateName} · {candidateEmail}
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1"
-          >
-            <X className="h-5 w-5" />
+          <button type="button" onClick={onClose} aria-label="Close" className="btn btn-ghost btn-sm btn-icon -mr-2">
+            <X className="h-4 w-4" />
           </button>
-        </div>
+        </header>
 
-        {/* Main content - side by side */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Left side - Form */}
-          <div className="w-1/2 p-6 space-y-4 overflow-y-auto border-r">
+        <div className="grid min-h-0 flex-1 md:grid-cols-2">
+          {/* Compose */}
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6 md:border-r md:border-line">
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+              <div role="alert" className="rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3 text-[14px] text-primary-700">
                 {error}
               </div>
             )}
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Subject <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder="Email subject"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="email-template" className="text-[14px] font-medium text-ink">
+                  Template
+                </label>
+                <Link href="/dashboard/settings?tab=templates" className="text-[13px] text-ink-muted hover:text-ink hover:underline">
+                  Manage templates
+                </Link>
+              </div>
+              <Select
+                id="email-template"
+                value={templateId}
+                onChange={(v) => {
+                  const t = templates.find((x) => x.id === v);
+                  if (t) applyTemplate(t);
+                  else setTemplateId("");
+                }}
+                options={[{ value: "", label: "Write from scratch" }, ...templates.map((t) => ({ value: t.id, label: t.name }))]}
+                className="w-full"
               />
             </div>
 
-            {/* CC/BCC Toggle and Fields */}
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowCcBcc(!showCcBcc)}
-                className="text-sm text-green-600 hover:text-green-700 font-medium flex items-center gap-1"
-              >
-                {showCcBcc ? "− Hide CC/BCC" : "+ Add CC/BCC"}
-              </button>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="email-subject" className="text-[14px] font-medium text-ink">
+                Subject
+              </label>
+              <input id="email-subject" type="text" value={subject} onChange={(e) => setSubject(e.target.value)} className={clsx(fieldClass, "h-10")} />
+            </div>
 
+            <div>
+              <button type="button" onClick={() => setShowCcBcc((v) => !v)} className="text-[13px] font-medium text-ink-muted hover:text-ink">
+                {showCcBcc ? "Hide CC and BCC" : "Add CC or BCC"}
+              </button>
               {showCcBcc && (
-                <div className="mt-3 space-y-3">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      CC (separate multiple with commas)
-                    </label>
-                    <input
-                      type="text"
-                      value={ccEmails}
-                      onChange={(e) => setCcEmails(e.target.value)}
-                      placeholder="cc@example.com, another@example.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      BCC (separate multiple with commas)
-                    </label>
-                    <input
-                      type="text"
-                      value={bccEmails}
-                      onChange={(e) => setBccEmails(e.target.value)}
-                      placeholder="bcc@example.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm"
-                    />
-                  </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink">
+                    CC
+                    <input type="text" value={ccEmails} onChange={(e) => setCcEmails(e.target.value)} placeholder="name@company.com" className={clsx(fieldClass, "h-9 text-[14px]")} />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink">
+                    BCC
+                    <input type="text" value={bccEmails} onChange={(e) => setBccEmails(e.target.value)} placeholder="name@company.com" className={clsx(fieldClass, "h-9 text-[14px]")} />
+                  </label>
                 </div>
               )}
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Content <span className="text-red-500">*</span>
+            <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+              <label htmlFor="email-body" className="text-[14px] font-medium text-ink">
+                Message
               </label>
               <textarea
+                id="email-body"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Write your email content here..."
-                rows={10}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 resize-none"
+                placeholder="Write your message"
+                rows={12}
+                className={clsx(fieldClass, "min-h-[220px] flex-1 resize-none py-2.5 leading-relaxed")}
               />
             </div>
           </div>
 
-          {/* Right side - Preview */}
-          <div className="w-1/2 bg-gray-100 overflow-hidden flex flex-col">
-            <div className="px-4 py-3 bg-gray-200 border-b flex items-center justify-between flex-shrink-0">
-              <span className="text-sm font-medium text-gray-700">Email Preview</span>
-              <span className="text-xs text-gray-500">Live preview of how the email will appear</span>
-            </div>
-            <div className="flex-1 overflow-auto p-4">
+          {/* Preview */}
+          <div className="hidden min-h-0 flex-col bg-surface md:flex">
+            <p className="eyebrow px-6 pb-2 pt-5">Preview</p>
+            <div className="min-h-0 flex-1 overflow-auto px-6 pb-6">
               <iframe
                 srcDoc={generatePreviewHTML()}
-                className="w-full h-full min-h-[500px] bg-white rounded-lg shadow-sm border"
-                title="Email Preview"
+                className="h-full min-h-[480px] w-full rounded-xl border border-line bg-white"
+                title="Email preview"
                 sandbox="allow-same-origin"
               />
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50 rounded-b-lg flex-shrink-0">
-          <button
-            onClick={onClose}
-            disabled={isSending}
-            className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-          >
+        <footer className="flex shrink-0 justify-end gap-2 border-t border-line px-6 py-4">
+          <button type="button" onClick={onClose} disabled={isSending} className="btn btn-secondary">
             Cancel
           </button>
-          <button
-            onClick={handleSend}
-            disabled={
-              !subject.trim() ||
-              !content.trim() ||
-              isSending
-            }
-            className="px-4 py-2 bg-ink text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {isSending ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Sending...
-              </>
-            ) : (
-              <>
-                <Send className="w-4 h-4" />
-                Send Email
-              </>
-            )}
+          <button type="button" onClick={handleSend} disabled={!subject.trim() || !content.trim() || isSending} className="btn btn-primary">
+            {isSending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+            {isSending ? "Sending" : "Send email"}
           </button>
-        </div>
+        </footer>
       </div>
     </div>
   );
