@@ -283,7 +283,7 @@ export async function sendApplicationReceivedEmail(params: {
         "brand"
       )
     : createNoticeBox(
-        `Want to follow your application online? <a href="${appUrl}/portal/register" style="color: #c8161d;">Create a free candidate account</a> with this email address.`,
+        `Want to follow your application online? <a href="${appUrl}/portal/login" style="color: #c8161d;">Sign in with this email address</a>. We'll send you a code, no password needed.`,
         "info"
       );
 
@@ -315,6 +315,39 @@ export async function sendApplicationReceivedEmail(params: {
   await sendEmail({
     to: params.email,
     subject: `We received your application - ${params.jobTitle}`,
+    html,
+  });
+}
+
+/**
+ * Sign-in code for the careers site. Works for new and returning candidates alike.
+ * @throws Error if email fails to send
+ */
+export async function sendLoginCodeEmail(email: string, code: string, validForMinutes: number): Promise<void> {
+  const digits = escapeHtml(code);
+
+  const content = `
+    <h2 style="margin: 0 0 12px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Your sign-in code</h2>
+    <p style="margin: 0 0 24px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
+      Enter this code on the SecureMax Careers sign-in page. It works for ${validForMinutes} minutes.
+    </p>
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px 0;">
+      <tr>
+        <td style="padding: 18px 28px; background-color: #f4f4f6; border: 1px solid #e2e2e6; border-radius: 12px; font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 32px; font-weight: 700; letter-spacing: 10px; color: #0b0b0f;">
+          ${digits}
+        </td>
+      </tr>
+    </table>
+    <p style="margin: 0; color: #5c5c66; font-size: 14px; line-height: 1.6;">
+      If you didn't try to sign in, you can ignore this email. Nobody can get into your account without the code.
+    </p>
+  `;
+
+  const html = getEmailWrapper(content, `${digits} is your SecureMax Careers code`, { portalType: "candidate" });
+
+  await sendEmail({
+    to: email,
+    subject: `${code} is your SecureMax Careers code`,
     html,
   });
 }

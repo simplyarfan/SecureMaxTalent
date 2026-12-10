@@ -1,53 +1,132 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import { AuthShell, AuthDivider, OAuthButtons, authInputClass, authLabelClass } from "@/components/portal/AuthShell";
+
+// Matches LOGIN_CODE_LENGTH and the resend cooldown on the server
+const CODE_LENGTH = 6;
+const RESEND_COOLDOWN_SECONDS = 30;
+const MIN_NAME_LENGTH = 2;
+const ONE_SECOND_MS = 1000;
+
+type Step = "email" | "code" | "name";
+
+interface ApiResult {
+  success: boolean;
+  error?: string;
+  retryAfter?: number;
+  data?: { needsName?: boolean };
+}
+
+async function post(url: string, body: Record<string, string>): Promise<{ ok: boolean; result: ApiResult }> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const result = (await response.json()) as ApiResult;
+  return { ok: response.ok, result };
+}
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("returnUrl");
-  const returnSuffix = returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : "";
 
+  const [step, setStep] = useState<Step>("email");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [fullName, setFullName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({ email: "", password: "" });
+  const [resendIn, setResendIn] = useState(0);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    setError("");
+  // Countdown for "Send a new code"
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), ONE_SECOND_MS);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  useEffect(() => {
+    if (step === "code") codeRef.current?.focus();
+    if (step === "name") nameRef.current?.focus();
+  }, [step]);
+
+  const finish = () => {
+    router.push(returnUrl || "/portal");
+    router.refresh();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const sendCode = async () => {
     setIsLoading(true);
     setError("");
-
     try {
-      const response = await fetch("/api/portal/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || "The email or password is incorrect.");
+      const { ok, result } = await post("/api/portal/auth/code/send", { email });
+      if (!ok) {
+        if (result.retryAfter) setResendIn(result.retryAfter);
+        throw new Error(result.error || "We couldn't send the code. Please try again.");
       }
-
-      router.push(returnUrl || "/portal");
-      router.refresh();
+      setCode("");
+      setStep("code");
+      setResendIn(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "We couldn't sign you in. Please try again.");
+      setError(err instanceof Error ? err.message : "We couldn't send the code. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
+
+  const verify = async (value: string, name?: string) => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const { ok, result } = await post("/api/portal/auth/code/verify", {
+        email,
+        code: value,
+        ...(name ? { fullName: name } : {}),
+      });
+      if (!ok) throw new Error(result.error || "That code isn't right.");
+      if (result.data?.needsName) {
+        setStep("name");
+        return;
+      }
+      finish();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That code isn't right.");
+      if (step === "code") {
+        setCode("");
+        codeRef.current?.focus();
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const onCodeChange = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+    setCode(digits);
+    setError("");
+    // Submit as soon as the last digit is in, including when pasted or filled from Messages
+    if (digits.length === CODE_LENGTH && !isLoading) void verify(digits);
+  };
+
+  const heading =
+    step === "email" ? "Sign in or join" : step === "code" ? "Check your email" : "What's your name?";
+  const subheading =
+    step === "email" ? (
+      "We'll email you a 6 digit code. No password to remember."
+    ) : step === "code" ? (
+      <>
+        We sent a code to <span className="font-medium text-ink">{email}</span>.
+      </>
+    ) : (
+      "You're new here. This is the name the hiring team will see."
+    );
 
   return (
     <AuthShell
@@ -56,9 +135,23 @@ function LoginContent() {
       copy="Check your status, upcoming interviews, and messages from the hiring team, all in one place."
     >
       <div className="flex flex-col gap-5">
+        {step !== "email" && (
+          <button
+            type="button"
+            onClick={() => {
+              setStep("email");
+              setError("");
+            }}
+            className="-ml-1 inline-flex w-fit items-center gap-1.5 text-[14px] font-medium text-ink-muted hover:text-ink"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Use a different email
+          </button>
+        )}
+
         <div className="flex flex-col gap-2">
-          <h2 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">Sign in</h2>
-          <p className="text-[15px] text-ink-muted">Use the email you applied with.</p>
+          <h2 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">{heading}</h2>
+          <p className="text-[15px] text-ink-muted">{subheading}</p>
         </div>
 
         {error && (
@@ -68,66 +161,122 @@ function LoginContent() {
           </div>
         )}
 
-        <OAuthButtons returnUrl={returnUrl} />
-        <AuthDivider label="or with email" />
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="email" className={authLabelClass}>Email</label>
-            <input
-              id="email"
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              required
-              autoComplete="email"
-              className={authInputClass}
-              placeholder="name@example.com"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between">
-              <label htmlFor="password" className={authLabelClass}>Password</label>
-              <Link href="/portal/forgot-password" className="text-[14px] font-medium text-primary hover:text-primary-hover">
-                Forgot password?
-              </Link>
-            </div>
-            <div className="relative">
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={formData.password}
-                onChange={handleInputChange}
-                required
-                autoComplete="current-password"
-                className={`${authInputClass} pr-12`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-soft hover:text-ink"
-              >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+        {step === "email" && (
+          <>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendCode();
+              }}
+              className="flex flex-col gap-5"
+            >
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="email" className={authLabelClass}>Email</label>
+                <input
+                  id="email"
+                  type="email"
+                  name="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError("");
+                  }}
+                  required
+                  autoComplete="email"
+                  autoFocus
+                  className={authInputClass}
+                  placeholder="name@example.com"
+                />
+              </div>
+              <button type="submit" disabled={isLoading} className="btn-primary w-full">
+                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isLoading ? "Sending…" : "Email me a code"}
               </button>
+            </form>
+            <AuthDivider label="or continue with" />
+            <OAuthButtons returnUrl={returnUrl} />
+          </>
+        )}
+
+        {step === "code" && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (code.length === CODE_LENGTH) void verify(code);
+            }}
+            className="flex flex-col gap-5"
+          >
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="code" className={authLabelClass}>6 digit code</label>
+              <input
+                ref={codeRef}
+                id="code"
+                name="code"
+                value={code}
+                onChange={(e) => onCodeChange(e.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="\d{6}"
+                maxLength={CODE_LENGTH}
+                required
+                aria-invalid={!!error}
+                className={`${authInputClass} h-[56px] text-center font-mono text-[26px] font-semibold tracking-[0.5em]`}
+                placeholder="••••••"
+              />
             </div>
-          </div>
+            <button type="submit" disabled={isLoading || code.length !== CODE_LENGTH} className="btn-primary w-full">
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isLoading ? "Checking…" : "Continue"}
+            </button>
+            <p className="text-center text-[14px] text-ink-muted">
+              Didn&apos;t get it? Check spam, or{" "}
+              {resendIn > 0 ? (
+                <span>send a new code in {resendIn}s</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void sendCode()}
+                  className="font-medium text-primary hover:text-primary-hover"
+                >
+                  send a new code
+                </button>
+              )}
+              .
+            </p>
+          </form>
+        )}
 
-          <button type="submit" disabled={isLoading} className="btn-primary w-full">
-            {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isLoading ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-
-        <p className="text-center text-[14px] text-ink-muted">
-          New here?{" "}
-          <Link href={`/portal/register${returnSuffix}`} className="font-medium text-primary hover:text-primary-hover">
-            Create an account
-          </Link>
-        </p>
+        {step === "name" && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void verify(code, fullName.trim());
+            }}
+            className="flex flex-col gap-5"
+          >
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="fullName" className={authLabelClass}>Full name</label>
+              <input
+                ref={nameRef}
+                id="fullName"
+                name="fullName"
+                value={fullName}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  setError("");
+                }}
+                required
+                minLength={MIN_NAME_LENGTH}
+                autoComplete="name"
+                className={authInputClass}
+              />
+            </div>
+            <button type="submit" disabled={isLoading || fullName.trim().length < MIN_NAME_LENGTH} className="btn-primary w-full">
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isLoading ? "Creating your account…" : "Create my account"}
+            </button>
+          </form>
+        )}
       </div>
     </AuthShell>
   );

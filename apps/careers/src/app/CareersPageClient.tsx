@@ -410,15 +410,12 @@ export default function CareersPageClient({ initialJobs, initialFilters }: Caree
                     Keep track of every application in one place.
                   </h2>
                   <p className="mt-4 max-w-[52ch] text-white/80">
-                    Create an account to save your profile, apply faster and see where each application stands.
+                    Sign in with just your email to save your profile, apply faster and see where each application stands. No password needed.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <Link href="/portal/register" className="btn bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,1)] hover:bg-white/90">
-                    Create an account <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
-                  <Link href="/portal/login" className="btn-glass">
-                    Sign in
+                  <Link href="/portal/login" className="btn bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,1)] hover:bg-white/90">
+                    Sign in or join <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                 </div>
               </div>

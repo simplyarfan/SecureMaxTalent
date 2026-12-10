@@ -25,8 +25,7 @@ export function SiteFooter() {
               <p className="mb-4 text-sm font-semibold text-white">Careers</p>
               <ul className="space-y-2.5 text-sm">
                 <li><Link href="/#roles" className="transition-colors hover:text-white">Open roles</Link></li>
-                <li><Link href="/portal/login" className="transition-colors hover:text-white">Candidate sign in</Link></li>
-                <li><Link href="/portal/register" className="transition-colors hover:text-white">Create an account</Link></li>
+                <li><Link href="/portal/login" className="transition-colors hover:text-white">Sign in or join</Link></li>
               </ul>
             </div>
             <div>

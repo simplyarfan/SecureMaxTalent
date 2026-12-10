@@ -131,6 +131,19 @@ model CandidateAccount {
 
 // Guest applicant - anonymous job application without creating an account
 // Saved searches: a candidate is told when a matching job goes live.
+model CandidateLoginCode {
+  id         String    @id @default(uuid())
+  email      String
+  codeHash   String    @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at")
+  verifiedAt DateTime? @map("verified_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@map("candidate_login_codes")
+}
+
 model JobAlert {
   id                 String           @id @default(uuid())
   candidateAccountId String           @map("candidate_account_id")

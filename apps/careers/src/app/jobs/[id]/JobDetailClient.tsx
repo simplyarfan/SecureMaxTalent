@@ -508,7 +508,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 Create a free account to view your application status and apply to more jobs with one click.
               </p>
               <Link
-                href={`/portal/register?returnUrl=${encodeURIComponent(`/jobs/${jobId}`)}`}
+                href={`/portal/login?returnUrl=${encodeURIComponent(`/jobs/${jobId}`)}`}
                 className="btn-accent btn-sm"
               >
                 <UserPlus className="w-4 h-4" />

@@ -349,17 +349,6 @@ export default function ProfileSettingsClient() {
               </div>
             </div>
 
-            {/* Password */}
-            <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:gap-10">
-              <div>
-                <h2 className="text-[15px] font-semibold text-ink">Password</h2>
-                <p className="mt-1 text-[13.5px] text-ink-muted">We&apos;ll email you a link to set a new one.</p>
-              </div>
-              <div className="flex md:justify-end">
-                <a href="/portal/forgot-password" className="btn-secondary btn-sm">Send reset link</a>
-              </div>
-            </div>
-
             {/* Delete account */}
             <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:gap-10">
               <div>

@@ -266,7 +266,7 @@ export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: Gue
       <p className="border-t border-line pt-4 text-center text-xs text-n-500">
         Want to track your application?{" "}
         <a
-          href={`/portal/register?returnUrl=${encodeURIComponent(`/jobs/${jobId}`)}`}
+          href={`/portal/login?returnUrl=${encodeURIComponent(`/jobs/${jobId}`)}`}
           className="font-medium text-ink underline underline-offset-2"
         >
           Create a free account
