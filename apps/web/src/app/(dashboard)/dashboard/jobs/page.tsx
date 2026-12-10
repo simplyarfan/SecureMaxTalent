@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import SuccessModal from "@/components/modals/SuccessModal";
 import { PipelineBar, PipelineLegend, type PipelineCounts } from "@/components/ui/PipelineBar";
 import { useUser } from "@/contexts/UserContext";
+import { Select } from "@/components/ui/Select";
 
 interface Job {
   id: string;
@@ -283,19 +284,13 @@ export default function JobsPage() {
             />
           </div>
           {departments.length > 0 && (
-            <select
+            <Select
               value={department}
-              onChange={(e) => setDepartment(e.target.value)}
+              onChange={setDepartment}
               aria-label="Department"
-              className="h-9 rounded-lg border border-line bg-white pl-3 pr-8 text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
-            >
-              <option value="">All departments</option>
-              {departments.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
+              options={[{ value: "", label: "All departments" }, ...departments.map((d) => ({ value: d, label: d }))]}
+              className="!h-9"
+            />
           )}
         </div>
       </section>

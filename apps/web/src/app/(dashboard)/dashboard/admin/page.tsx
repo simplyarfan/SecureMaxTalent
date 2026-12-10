@@ -23,6 +23,7 @@ import { useUser } from "@/contexts/UserContext";
 import { useToast } from "@/contexts/ToastContext";
 import { usePresence } from "@/components/PresenceProvider";
 import { getInitials } from "@/lib/shared-utils";
+import { Select } from "@/components/ui/Select";
 
 type Tab = "team" | "metrics";
 type UserRole = "ADMIN" | "RECRUITER" | "HIRING_MANAGER";
@@ -526,21 +527,14 @@ export default function AdminPage() {
                         <div className="hidden md:block">
                           <label className="relative inline-flex">
                             <span className="sr-only">Role for {m.fullName}</span>
-                            <select
+                            <Select
+                              variant="pill"
+                              aria-label={`Role for ${m.fullName}`}
                               value={m.role}
                               disabled={isMe || busyId === m.id}
-                              onChange={(e) => changeRole(m, e.target.value as UserRole)}
-                              className="h-8 cursor-pointer appearance-none rounded-lg bg-black/[0.05] pl-3 pr-8 text-[13px] font-medium text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] hover:bg-black/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 disabled:cursor-default disabled:hover:bg-black/[0.05]"
-                            >
-                              {ROLES.map((r) => (
-                                <option key={r.value} value={r.value}>
-                                  {r.label}
-                                </option>
-                              ))}
-                            </select>
-                            <svg className="pointer-events-none absolute right-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-ink-muted" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                              <path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
+                              onChange={(v) => changeRole(m, v as UserRole)}
+                              options={ROLES.map((r) => ({ value: r.value, label: r.label }))}
+                            />
                           </label>
                         </div>
 

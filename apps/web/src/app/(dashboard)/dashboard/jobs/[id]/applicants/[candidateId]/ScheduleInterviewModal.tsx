@@ -13,6 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useDialog } from "@/hooks/useDialog";
+import { Select } from "@/components/ui/Select";
 
 export default function ScheduleInterviewModal({
   applicationId,
@@ -223,39 +224,30 @@ export default function ScheduleInterviewModal({
               Time <span className="text-red-500">*</span>
             </label>
             <div className="flex items-center gap-2">
-              <select
+              <Select
+                aria-label="Hour"
                 value={scheduledTime.split(":")[0]}
-                onChange={(e) => {
-                  const hour = e.target.value;
+                onChange={(hour) => {
                   const minute = scheduledTime.split(":")[1] || "00";
                   setScheduledTime(`${hour}:${minute}`);
                 }}
-                className="flex-1 px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
-              >
-                {Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => (
-                  <option key={hour} value={hour.toString().padStart(2, "0")}>
-                    {new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", {
-                      hour: "numeric",
-                      hour12: true,
-                    })}
-                  </option>
-                ))}
-              </select>
+                options={Array.from({ length: 13 }, (_, i) => i + 8).map((hour) => ({
+                  value: hour.toString().padStart(2, "0"),
+                  label: new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", { hour: "numeric", hour12: true }),
+                }))}
+                className="flex-1"
+              />
               <span className="text-ink-muted font-medium">:</span>
-              <select
+              <Select
+                aria-label="Minutes"
                 value={scheduledTime.split(":")[1] || "00"}
-                onChange={(e) => {
+                onChange={(minute) => {
                   const hour = scheduledTime.split(":")[0] || "09";
-                  setScheduledTime(`${hour}:${e.target.value}`);
+                  setScheduledTime(`${hour}:${minute}`);
                 }}
-                className="flex-1 px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
-              >
-                {["00", "15", "30", "45"].map((minute) => (
-                  <option key={minute} value={minute}>
-                    {minute}
-                  </option>
-                ))}
-              </select>
+                options={["00", "15", "30", "45"].map((m) => ({ value: m, label: m }))}
+                className="flex-1"
+              />
             </div>
             <p className="text-xs text-ink-muted mt-2">
               Selected: {new Date(`2000-01-01T${scheduledTime}`).toLocaleTimeString("en-US", {
@@ -270,17 +262,13 @@ export default function ScheduleInterviewModal({
             <label className="block text-sm font-medium text-ink mb-1">
               Duration
             </label>
-            <select
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
-            >
-              {durationOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              aria-label="Duration"
+              value={String(durationMinutes)}
+              onChange={(v) => setDurationMinutes(Number(v))}
+              options={durationOptions.map((o) => ({ value: String(o.value), label: o.label }))}
+              className="w-full"
+            />
           </div>
 
           {interviewType === "IN_PERSON" && (

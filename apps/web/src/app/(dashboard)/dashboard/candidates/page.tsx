@@ -122,6 +122,7 @@ function StagePill({ status }: { status: string }) {
 }
 
 import { getInitials } from "@/lib/shared-utils";
+import { Select } from "@/components/ui/Select";
 
 interface PaginationInfo {
   page: number;
@@ -429,50 +430,38 @@ function CandidatesContent() {
             <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-soft" />
           )}
         </div>
-        <select aria-label="Source" value={selectedSource} onChange={(e) => setSelectedSource(e.target.value)} className={selectClass}>
-          {sourceOptions.map((o) => (
-            <option key={o} value={o}>
-              {o === "All Sources" ? "Any source" : o}
-            </option>
-          ))}
-        </select>
+        <Select
+          aria-label="Source"
+          value={selectedSource}
+          onChange={setSelectedSource}
+          options={sourceOptions.map((o) => ({ value: o, label: o === "All Sources" ? "Any source" : o }))}
+          className={selectClass}
+        />
         {communities.length > 0 && (
-          <select
+          <Select
             aria-label="Talent pool"
             value={selectedCommunities[0] ?? ""}
-            onChange={(e) => setSelectedCommunities(e.target.value ? [e.target.value] : [])}
+            onChange={(v) => setSelectedCommunities(v ? [v] : [])}
+            options={[{ value: "", label: "Any talent pool" }, ...communities.map((c) => ({ value: c.id, label: c.name }))]}
             className={selectClass}
-          >
-            <option value="">Any talent pool</option>
-            {communities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          />
         )}
         {tags.length > 0 && (
-          <select
+          <Select
             aria-label="Tag"
             value={selectedTags[0] ?? ""}
-            onChange={(e) => setSelectedTags(e.target.value ? [e.target.value] : [])}
+            onChange={(v) => setSelectedTags(v ? [v] : [])}
+            options={[{ value: "", label: "Any tag" }, ...tags.map((t) => ({ value: t.id, label: t.name }))]}
             className={selectClass}
-          >
-            <option value="">Any tag</option>
-            {tags.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+          />
         )}
-        <select aria-label="Sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className={selectClass}>
-          {sortOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <Select
+          aria-label="Sort"
+          value={sortBy}
+          onChange={(v) => setSortBy(v as SortOption)}
+          options={sortOptions.map((o) => ({ value: o.value, label: o.label }))}
+          className={selectClass}
+        />
         {(hasActiveFilters || activeStage !== "all") && (
           <button type="button" onClick={clearAllFilters} className="h-9 px-2 text-[13.5px] font-medium text-ink-muted hover:text-ink">
             Clear

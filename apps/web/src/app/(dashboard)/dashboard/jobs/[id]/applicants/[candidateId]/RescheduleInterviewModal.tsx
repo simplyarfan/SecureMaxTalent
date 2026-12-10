@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, Mail, Loader2, RotateCcw } from "lucide-react";
 import type { Interview } from "./types";
 import { useDialog } from "@/hooks/useDialog";
+import { Select } from "@/components/ui/Select";
 
 export default function RescheduleInterviewModal({
   interview,
@@ -209,17 +210,13 @@ export default function RescheduleInterviewModal({
             <label className="block text-sm font-medium text-ink mb-1">
               Duration
             </label>
-            <select
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
-            >
-              {durationOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              aria-label="Duration"
+              value={String(durationMinutes)}
+              onChange={(v) => setDurationMinutes(Number(v))}
+              options={durationOptions.map((o) => ({ value: String(o.value), label: o.label }))}
+              className="w-full"
+            />
           </div>
 
           {interview.type === "IN_PERSON" && (

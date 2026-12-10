@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { clsx } from "clsx";
 import { Check, Plus, X } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 
 export interface JobFormValues {
   title: string;
@@ -194,11 +195,13 @@ export function JobForm({ values, errors, onChange }: JobFormProps) {
       <Section step={2} title="Salary" hint="Optional. Leave it blank to keep it off the careers site.">
         <div className="grid gap-4 sm:grid-cols-[110px_1fr_1fr]">
           <Field label="Currency" htmlFor="job-currency">
-            <select id="job-currency" value={values.salaryCurrency} onChange={(e) => set("salaryCurrency", e.target.value)} className={fieldClass()}>
-              {CURRENCIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
+            <Select
+              id="job-currency"
+              value={values.salaryCurrency}
+              onChange={(v) => set("salaryCurrency", v)}
+              options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+              className="w-full"
+            />
           </Field>
           <Field label="From (per month)" error={errors.salaryMin} htmlFor="job-min">
             <input

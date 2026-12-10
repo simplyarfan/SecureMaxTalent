@@ -10,6 +10,7 @@ import { generateGeneralEmail } from "@/lib/email-templates";
 import { renderTemplate, templateForStage, type MessageTemplate } from "@/lib/message-templates";
 import type { ApplicationData } from "./types";
 import { useDialog } from "@/hooks/useDialog";
+import { Select } from "@/components/ui/Select";
 
 const COMPANY_FALLBACK = "SecureMax";
 // Older callers pass OFFERED for the offer stage
@@ -174,23 +175,17 @@ export default function SendEmailModal({
                   Manage templates
                 </Link>
               </div>
-              <select
+              <Select
                 id="email-template"
                 value={templateId}
-                onChange={(e) => {
-                  const t = templates.find((x) => x.id === e.target.value);
+                onChange={(v) => {
+                  const t = templates.find((x) => x.id === v);
                   if (t) applyTemplate(t);
                   else setTemplateId("");
                 }}
-                className={clsx(fieldClass, "h-10")}
-              >
-                <option value="">Write from scratch</option>
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+                options={[{ value: "", label: "Write from scratch" }, ...templates.map((t) => ({ value: t.id, label: t.name }))]}
+                className="w-full"
+              />
             </div>
 
             <div className="flex flex-col gap-1.5">

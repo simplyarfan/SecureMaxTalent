@@ -8,6 +8,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useUser } from "@/contexts/UserContext";
 import { MAX_PROPOSAL_SLOTS, MIN_PROPOSAL_SLOTS, PROPOSAL_DURATIONS } from "@/lib/interview-proposals";
 import { useDialog } from "@/hooks/useDialog";
+import { Select } from "@/components/ui/Select";
 
 interface OfferTimesDialogProps {
   applicationId: string;
@@ -142,16 +143,16 @@ export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffe
                 ))}
               </div>
             </div>
-            <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">
-              Length
-              <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={fieldClass}>
-                {PROPOSAL_DURATIONS.map((d) => (
-                  <option key={d} value={d}>
-                    {d} minutes
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">
+              <label htmlFor="offer-times-length">Length</label>
+              <Select
+                id="offer-times-length"
+                value={String(duration)}
+                onChange={(v) => setDuration(Number(v))}
+                options={PROPOSAL_DURATIONS.map((d) => ({ value: String(d), label: `${d} minutes` }))}
+                className="font-normal"
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-2">
