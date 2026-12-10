@@ -80,9 +80,8 @@ export async function POST(request: Request) {
       });
     });
 
-    if (!existing) {
-      await linkGuestApplications(account);
-    }
+    // Every sign-in, so applications made as a guest before or after signing up are always theirs
+    await linkGuestApplications(account);
 
     await createSession({ id: account.id, email: account.email, fullName: account.fullName });
 

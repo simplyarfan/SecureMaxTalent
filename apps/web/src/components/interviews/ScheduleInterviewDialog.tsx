@@ -10,8 +10,10 @@ import { MAX_PROPOSAL_SLOTS, MIN_PROPOSAL_SLOTS, PROPOSAL_DURATIONS } from "@/li
 import { useDialog } from "@/hooks/useDialog";
 import { Select } from "@/components/ui/Select";
 import { TeamsLogo } from "@/components/ui/TeamsLogo";
+import { SlotPicker, formatSlot } from "@/components/ui/SlotPicker";
 
 import type { LucideIcon } from "lucide-react";
+import type { LocalSlot } from "@/components/ui/SlotPicker";
 
 type InterviewKind = "VIDEO" | "PHONE_SCREEN" | "ONSITE";
 type Mode = "pick" | "offer";
@@ -26,15 +28,8 @@ const KINDS: { value: InterviewKind; label: string; icon: LucideIcon }[] = [
 const STEPS = ["How", "When", "Details"] as const;
 const DEFAULT_DURATION = 60;
 const OFFER_START_HOURS = [10, 13, 15];
-const TIME_STEP_SECONDS = 15 * 60;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-interface SlotRow {
-  key: number;
-  date: string;
-  time: string;
-}
 
 interface Attachment {
   name: string;
@@ -63,9 +58,9 @@ function parseEmails(value: string): string[] {
     .filter((e) => EMAIL_PATTERN.test(e));
 }
 
-function toIso(date: string, time: string): Date | null {
-  if (!date || !time) return null;
-  const d = new Date(`${date}T${time}`);
+function toDate(slot: LocalSlot | undefined): Date | null {
+  if (!slot) return null;
+  const d = new Date(slot);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -96,18 +91,14 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
   const firstName = candidateName.split(" ")[0] || candidateName;
   const canMakeTeams = Boolean(user?.microsoftConnected);
   const firstDay = isoDate(nextWorkday());
-  const today = isoDate(new Date());
 
   const [step, setStep] = useState<Step>(0);
   const [kind, setKind] = useState<InterviewKind>("VIDEO");
   const [duration, setDuration] = useState<number>(DEFAULT_DURATION);
   const [mode, setMode] = useState<Mode>("pick");
 
-  const [date, setDate] = useState(firstDay);
-  const [time, setTime] = useState("10:00");
-  const [rows, setRows] = useState<SlotRow[]>(
-    OFFER_START_HOURS.map((h, i) => ({ key: i, date: firstDay, time: `${String(h).padStart(2, "0")}:00` }))
-  );
+  const [picked, setPicked] = useState<LocalSlot[]>([`${firstDay}T10:00`]);
+  const [offered, setOffered] = useState<LocalSlot[]>(OFFER_START_HOURS.map((h) => `${firstDay}T${String(h).padStart(2, "0")}:00`));
 
   const [makeTeams, setMakeTeams] = useState(true);
   const autoTeams = kind === "VIDEO" && canMakeTeams && makeTeams;
@@ -123,19 +114,17 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const updateRow = (key: number, patch: Partial<SlotRow>) => setRows((r) => r.map((row) => (row.key === key ? { ...row, ...patch } : row)));
-
   /** Checks the current step; returns a message when it can't move on. */
   const problemWithStep = (s: Step): string | null => {
     if (s !== 1) return null;
     const now = Date.now();
     if (mode === "pick") {
-      const at = toIso(date, time);
-      if (!at) return "Pick a date and a time.";
+      const at = toDate(picked[0]);
+      if (!at) return "Pick a day and a time.";
       if (at.getTime() <= now) return "Pick a time in the future.";
       return null;
     }
-    const slots = rows.map((r) => toIso(r.date, r.time)).filter((d): d is Date => d !== null);
+    const slots = offered.map(toDate).filter((d): d is Date => d !== null);
     if (slots.length < MIN_PROPOSAL_SLOTS) return `Offer at least ${MIN_PROPOSAL_SLOTS} times.`;
     if (slots.some((d) => d.getTime() <= now)) return "Every time needs to be in the future.";
     return null;
@@ -187,7 +176,7 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 type: kind,
-                scheduledAt: toIso(date, time)?.toISOString(),
+                scheduledAt: toDate(picked[0])?.toISOString(),
                 durationMinutes: duration,
                 notes: note.trim() || undefined,
                 sendInvite: true,
@@ -205,8 +194,8 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
               body: JSON.stringify({
                 type: kind,
                 durationMinutes: duration,
-                slots: rows
-                  .map((r) => toIso(r.date, r.time))
+                slots: offered
+                  .map(toDate)
                   .filter((d): d is Date => d !== null)
                   .map((d) => d.toISOString()),
                 location: kind === "ONSITE" ? location : "",
@@ -229,7 +218,7 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="schedule-title">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative flex max-h-[90vh] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl bg-white shadow-modal">
+      <div className="relative flex max-h-[90vh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-white shadow-modal">
         <header className="border-b border-line px-6 pb-4 pt-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -346,16 +335,12 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
           )}
 
           {step === 1 && mode === "pick" && (
-            <div className="grid grid-cols-[3fr_2fr] gap-3">
-              <label className={labelClass}>
-                Date
-                <input type="date" value={date} min={today} onChange={(e) => setDate(e.target.value)} className={clsx(fieldClass, "font-normal")} />
-              </label>
-              <label className={labelClass}>
-                Time
-                <input type="time" value={time} step={TIME_STEP_SECONDS} onChange={(e) => setTime(e.target.value)} className={clsx(fieldClass, "font-normal")} />
-              </label>
-              <p className="col-span-2 text-[13px] text-ink-muted">Your local time. {duration} minutes.</p>
+            <div className="flex flex-col gap-2">
+              <SlotPicker value={picked} onChange={setPicked} />
+              <p className="text-[13px] text-ink-muted">
+                {picked[0] ? `${formatSlot(picked[0])}, ` : ""}
+                {duration} minutes, your local time.
+              </p>
             </div>
           )}
 
@@ -364,50 +349,10 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
               <div className="flex items-baseline justify-between">
                 <span className="text-[14px] font-medium text-ink">Times you can do</span>
                 <span className="text-[12.5px] text-ink-muted">
-                  {MIN_PROPOSAL_SLOTS} to {MAX_PROPOSAL_SLOTS} times, your local time
+                  Pick {MIN_PROPOSAL_SLOTS} to {MAX_PROPOSAL_SLOTS}, your local time
                 </span>
               </div>
-              {rows.map((row, i) => (
-                <div key={row.key} className="flex items-center gap-2">
-                  <input
-                    type="date"
-                    aria-label={`Date ${i + 1}`}
-                    value={row.date}
-                    min={today}
-                    onChange={(e) => updateRow(row.key, { date: e.target.value })}
-                    className={clsx(fieldClass, "flex-[3]")}
-                  />
-                  <input
-                    type="time"
-                    aria-label={`Time ${i + 1}`}
-                    value={row.time}
-                    step={TIME_STEP_SECONDS}
-                    onChange={(e) => updateRow(row.key, { time: e.target.value })}
-                    className={clsx(fieldClass, "flex-[2]")}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setRows((r) => r.filter((x) => x.key !== row.key))}
-                    disabled={rows.length <= MIN_PROPOSAL_SLOTS}
-                    aria-label={`Remove time ${i + 1}`}
-                    className="btn btn-ghost btn-sm btn-icon shrink-0 disabled:opacity-30"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-              {rows.length < MAX_PROPOSAL_SLOTS && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const last = rows[rows.length - 1];
-                    setRows([...rows, { key: Date.now(), date: last?.date ?? firstDay, time: "" }]);
-                  }}
-                  className="btn btn-ghost btn-sm w-fit"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" /> Add a time
-                </button>
-              )}
+              <SlotPicker multiple max={MAX_PROPOSAL_SLOTS} value={offered} onChange={setOffered} />
             </div>
           )}
 

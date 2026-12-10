@@ -8,7 +8,6 @@ import {
   createSession,
 } from "@/lib/portal-auth";
 import { sendVerificationEmail } from "@/lib/smtp-email";
-import { linkGuestApplications } from "@/lib/link-guest-applications";
 import {
   checkRateLimit,
   createRateLimitKey,
@@ -88,8 +87,8 @@ export async function POST(request: Request) {
       },
     });
 
-    // Link any guest applications made with the same email to this new account
-    await linkGuestApplications(account);
+    // Guest applications with this email are linked once the email is verified, not before:
+    // otherwise anyone could sign up with someone else's email and see their applications.
 
     // Send verification email - MUST succeed or registration fails
     try {

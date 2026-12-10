@@ -4,6 +4,9 @@
  */
 
 import prisma from "@/lib/db";
+import { ApplicationSource } from "@prisma/client";
+
+const SELF_APPLIED_SOURCES: ApplicationSource[] = [ApplicationSource.DIRECT, ApplicationSource.GUEST];
 
 export interface LinkableAccount {
   id: string;
@@ -16,9 +19,21 @@ export async function linkGuestApplications(
   account: LinkableAccount,
 ): Promise<void> {
   try {
+    // Guest applications today create a company Candidate record with no account.
+    // Claim those that came from an application they made themselves.
+    await prisma.candidate.updateMany({
+      where: {
+        email: { equals: account.email, mode: "insensitive" },
+        accountId: null,
+        applications: { some: { source: { in: SELF_APPLIED_SOURCES } } },
+      },
+      data: { accountId: account.id },
+    });
+
+    // Older guest applications kept their own GuestApplicant record
     // Find all guest applicants with this email
     const guestApplicants = await prisma.guestApplicant.findMany({
-      where: { email: account.email },
+      where: { email: { equals: account.email, mode: "insensitive" } },
       include: {
         application: {
           select: { id: true, jobId: true },

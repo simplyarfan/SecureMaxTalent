@@ -8,6 +8,7 @@ import { getInitials } from "@/lib/shared-utils";
 import { useToast } from "@/contexts/ToastContext";
 import { ScheduleInterviewDialog } from "@/components/interviews/ScheduleInterviewDialog";
 import { STAGE_TARGET_DAYS, daysBetween, daysOverTarget, stageHealth } from "@/lib/stage-targets";
+import { isSelfApplied, screeningEmailNote } from "@/lib/application-source";
 
 export interface BoardApplication {
   id: string;
@@ -17,6 +18,8 @@ export interface BoardApplication {
   /** When they entered the current stage (from the job API) */
   stageEnteredAt?: string;
   isGuest?: boolean;
+  /** DIRECT or GUEST means they applied on the careers site; anything else, the team added them */
+  source?: string | null;
   candidate: { id: string; fullName: string; email: string; currentTitle?: string; currentCompany?: string };
   aiMatchScore?: { overallScore: number; overallLabel: string } | null;
 }
@@ -41,7 +44,8 @@ const STRONG_MATCH = 70;
 
 function stageAge(days: number, status: string): string {
   const span = `${days} ${days === 1 ? "day" : "days"}`;
-  if (status === "NEW") return days === 0 ? "Applied today" : `Applied ${span} ago`;
+  // The Applied or Added chip beside this says how they came in
+  if (status === "NEW") return days === 0 ? "Today" : `${span} ago`;
   if (status === "HIRED") return days === 0 ? "Hired today" : `Hired ${span} ago`;
   return days === 0 ? "Moved here today" : `Here for ${span}`;
 }
@@ -116,10 +120,15 @@ export function PipelineBoard({ jobId, jobTitle, applications, onChanged }: Pipe
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
-      const data = await res.json();
+      const data: { success: boolean; error?: string; screeningEmail?: string } = await res.json();
       if (!data.success) throw new Error(data.error);
       const label = COLUMNS.find((c) => c.status === status)?.label ?? status;
-      toast.success(status === "HIRED" ? `${app.candidate.fullName} is hired` : `${app.candidate.fullName} moved to ${label}`);
+      const firstName = app.candidate.fullName.split(" ")[0];
+      toast.success(
+        status === "HIRED"
+          ? `${app.candidate.fullName} is hired`
+          : `${app.candidate.fullName} moved to ${label}.${screeningEmailNote(data.screeningEmail, firstName)}`
+      );
       await onChanged();
     } catch {
       toast.error(`Couldn't move ${app.candidate.fullName}. Please try again.`);
@@ -135,17 +144,8 @@ export function PipelineBoard({ jobId, jobTitle, applications, onChanged }: Pipe
     const i = COLUMNS.findIndex((c) => c.status === status);
     return i >= 0 && i < COLUMNS.length - 1 ? COLUMNS[i + 1] : null;
   };
-  // Only one step back, to undo a mistake. Hired is final.
-  const prevStage = (status: string) => {
-    const i = COLUMNS.findIndex((c) => c.status === status);
-    return i > 0 && status !== "HIRED" ? COLUMNS[i - 1] : null;
-  };
-  /** People move one stage at a time, so nobody skips screening or interviews. */
-  const canDropOn = (app: BoardApplication, status: string) => {
-    const next = nextStage(app.status);
-    const prev = prevStage(app.status);
-    return next?.status === status || prev?.status === status;
-  };
+  /** People move forward one stage at a time, so nobody skips screening or interviews. */
+  const canDropOn = (app: BoardApplication, status: string) => nextStage(app.status)?.status === status;
   const dragged = dragId ? visible.find((a) => a.id === dragId) ?? null : null;
 
   return (
@@ -215,7 +215,7 @@ export function PipelineBoard({ jobId, jobTitle, applications, onChanged }: Pipe
                 const health = stageHealth(app.status, days);
                 const next = nextStage(app.status);
                 const saving = !!pending[app.id];
-                const subtitle = [app.candidate.currentTitle, app.candidate.currentCompany].filter(Boolean).join(" at ");
+                const applied = isSelfApplied(app.source);
                 const score = app.aiMatchScore?.overallScore;
                 return (
                   <article
@@ -243,11 +243,20 @@ export function PipelineBoard({ jobId, jobTitle, applications, onChanged }: Pipe
                         <Link href={profileHref(jobId, app)} className="line-clamp-2 break-words text-[14.5px] font-medium leading-snug text-ink hover:underline">
                           {app.candidate.fullName}
                         </Link>
-                        <span className="truncate text-[12.5px] text-ink-muted">{subtitle || app.candidate.email}</span>
+                        <span className="truncate text-[12.5px] text-ink-muted">{app.candidate.email}</span>
                       </span>
                     </div>
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+                      <span
+                        className={clsx(
+                          "rounded-full px-2 py-0.5 font-medium",
+                          applied ? "bg-ink/[0.06] text-ink" : "bg-surface text-ink-muted"
+                        )}
+                        title={applied ? "They applied on the careers site" : "Someone on your team added them"}
+                      >
+                        {applied ? "Applied" : "Added"}
+                      </span>
                       <span
                         className={clsx(
                           "inline-flex items-center gap-1 whitespace-nowrap",
