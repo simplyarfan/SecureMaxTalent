@@ -522,7 +522,7 @@ export default function ApplicantPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-4">
           {tab === "profile" && (
             <ApplicantProfile application={application} hasResume={hasResume} canAddFiles={isOpen || status === "HIRED"} onAddFile={() => setShowUpload(true)} />
           )}
@@ -540,7 +540,14 @@ export default function ApplicantPage() {
               }}
             />
           )}
-          {tab === "interviews" && <PendingTimesCard applicationId={application.id} candidateName={candidate.fullName} />}
+          {tab === "interviews" && (
+            <PendingTimesCard
+              applicationId={application.id}
+              candidateName={candidate.fullName}
+              canSendInvite={mailboxConnected}
+              onInviteSent={() => mutate()}
+            />
+          )}
           {tab === "interviews" && (
             <ApplicantInterviews
               interviews={application.interviews}

@@ -3,7 +3,13 @@ import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { createCandidateNotification } from "@/lib/notifications";
-import { PROPOSABLE_STATUSES, PROPOSAL_STATUS, overlaps, validateProposalInput } from "@/lib/interview-proposals";
+import {
+  INVITE_SENT_ACTION,
+  PROPOSABLE_STATUSES,
+  PROPOSAL_STATUS,
+  overlaps,
+  validateProposalInput,
+} from "@/lib/interview-proposals";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -50,7 +56,34 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     },
   });
 
-  return NextResponse.json({ success: true, data: proposals });
+  // For booked times, say whether the interview is still on and whether the invite went out
+  const interviewIds = proposals.map((p) => p.interviewId).filter((v): v is string => Boolean(v));
+  const [interviews, sent] = interviewIds.length
+    ? await Promise.all([
+        prisma.interview.findMany({
+          where: { id: { in: interviewIds } },
+          select: { id: true, scheduledAt: true, status: true },
+        }),
+        prisma.activity.findMany({
+          where: { entityType: "interview", entityId: { in: interviewIds }, action: INVITE_SENT_ACTION },
+          select: { entityId: true },
+        }),
+      ])
+    : [[], []];
+  const sentIds = new Set(sent.map((a) => a.entityId));
+  const byId = new Map(interviews.map((i) => [i.id, i]));
+
+  const data = proposals.map((p) => {
+    const interview = p.interviewId ? byId.get(p.interviewId) : undefined;
+    return {
+      ...p,
+      booking: interview
+        ? { scheduledAt: interview.scheduledAt, status: interview.status, inviteSent: sentIds.has(interview.id) }
+        : null,
+    };
+  });
+
+  return NextResponse.json({ success: true, data });
 }
 
 // POST /api/applications/[id]/interview-proposals - offer times for the candidate to pick from

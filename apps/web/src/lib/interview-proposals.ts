@@ -94,3 +94,6 @@ export function overlaps(aStart: Date, aMinutes: number, bStart: Date, bMinutes:
   const bEnd = bStart.getTime() + bMinutes * MINUTE_MS;
   return aStart.getTime() < bEnd && bStart.getTime() < aEnd;
 }
+
+/** Activity logged once the HR team has emailed the invite for a candidate-booked interview. */
+export const INVITE_SENT_ACTION = "interview_invite_sent";
