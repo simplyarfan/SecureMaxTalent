@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Mail, Loader2, RotateCcw } from "lucide-react";
 import type { Interview } from "./types";
+import { useDialog } from "@/hooks/useDialog";
 
 export default function RescheduleInterviewModal({
   interview,
@@ -21,6 +22,7 @@ export default function RescheduleInterviewModal({
   isRescheduling: boolean;
   setIsRescheduling: (value: boolean) => void;
 }) {
+  const dialogRef = useDialog(onClose);
   const currentDate = new Date(interview.scheduledAt);
   // Date and time inputs work in the browser's local time, so build both from local parts
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -111,7 +113,7 @@ export default function RescheduleInterviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line flex-shrink-0">

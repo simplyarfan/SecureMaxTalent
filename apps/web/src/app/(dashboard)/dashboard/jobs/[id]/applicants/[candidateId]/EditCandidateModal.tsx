@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Mail, Phone, MapPin, Loader2 } from "lucide-react";
 import type { Candidate } from "./types";
+import { useDialog } from "@/hooks/useDialog";
 
 export default function EditCandidateModal({
   candidate,
@@ -15,6 +16,7 @@ export default function EditCandidateModal({
   onClose: () => void;
   onSave: () => void;
 }) {
+  const dialogRef = useDialog(onClose);
   const [formData, setFormData] = useState({
     fullName: candidate.fullName || "",
     email: candidate.email || "",
@@ -70,7 +72,7 @@ export default function EditCandidateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center" ref={dialogRef} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative w-full max-w-md bg-white rounded-2xl shadow-modal">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line">

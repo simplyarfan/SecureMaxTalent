@@ -6,6 +6,7 @@ import { Loader2, Plus, X } from "lucide-react";
 
 import { useToast } from "@/contexts/ToastContext";
 import { MAX_PROPOSAL_SLOTS, MIN_PROPOSAL_SLOTS, PROPOSAL_DURATIONS } from "@/lib/interview-proposals";
+import { useDialog } from "@/hooks/useDialog";
 
 interface OfferTimesDialogProps {
   applicationId: string;
@@ -50,6 +51,7 @@ const fieldClass =
 
 /** Offer a few times; the candidate books one from their portal. */
 export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffered }: OfferTimesDialogProps) {
+  const dialogRef = useDialog(onClose);
   const toast = useToast();
   const firstName = candidateName.split(" ")[0] || candidateName;
   const day = isoDate(nextWorkday());
@@ -92,7 +94,7 @@ export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffe
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="offer-times-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="offer-times-title">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative flex max-h-[90vh] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl bg-white shadow-modal">
         <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">

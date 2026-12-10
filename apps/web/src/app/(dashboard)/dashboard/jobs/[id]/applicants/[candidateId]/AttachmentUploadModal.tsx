@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { X, FileText, Upload, Loader2 } from "lucide-react";
 import { ATTACHMENT_ACCEPT, ATTACHMENT_TYPES_LABEL, attachmentError } from "@/lib/attachment-types";
+import { useDialog } from "@/hooks/useDialog";
 
 export default function AttachmentUploadModal({
   applicationId,
@@ -13,6 +14,7 @@ export default function AttachmentUploadModal({
   onClose: () => void;
   onSuccess: () => void | Promise<void>;
 }) {
+  const dialogRef = useDialog(onClose);
   const [displayName, setDisplayName] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -67,7 +69,7 @@ export default function AttachmentUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center" ref={dialogRef} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative w-full max-w-md bg-white rounded-2xl shadow-modal">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line">

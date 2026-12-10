@@ -32,6 +32,7 @@ interface AddExistingCandidateModalProps {
 }
 
 import { getAvatarColor, getInitials } from "@/lib/shared-utils";
+import { useDialog } from "@/hooks/useDialog";
 
 // Custom hook for debouncing
 function useDebounce<T>(value: T, delay: number): T {
@@ -57,6 +58,7 @@ export default function AddExistingCandidateModal({
   jobId,
   existingCandidateIds = [],
 }: AddExistingCandidateModalProps) {
+  const dialogRef = useDialog(onClose, { open: isOpen });
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -127,7 +129,7 @@ export default function AddExistingCandidateModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center" ref={dialogRef} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative bg-white rounded-2xl shadow-modal w-full max-w-lg max-h-[80vh] flex flex-col">
         {/* Header */}

@@ -12,6 +12,7 @@ import {
   Trash2,
   Loader2,
 } from "lucide-react";
+import { useDialog } from "@/hooks/useDialog";
 
 export default function ScheduleInterviewModal({
   applicationId,
@@ -30,6 +31,7 @@ export default function ScheduleInterviewModal({
   isScheduling: boolean;
   setIsScheduling: (value: boolean) => void;
 }) {
+  const dialogRef = useDialog(onClose);
   const [interviewType, setInterviewType] = useState("VIDEO");
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
@@ -152,7 +154,7 @@ export default function ScheduleInterviewModal({
   ].join("-");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line flex-shrink-0">

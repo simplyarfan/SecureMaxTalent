@@ -9,6 +9,7 @@ import useSWR from "swr";
 import { generateGeneralEmail } from "@/lib/email-templates";
 import { renderTemplate, templateForStage, type MessageTemplate } from "@/lib/message-templates";
 import type { ApplicationData } from "./types";
+import { useDialog } from "@/hooks/useDialog";
 
 const COMPANY_FALLBACK = "SecureMax";
 // Older callers pass OFFERED for the offer stage
@@ -46,6 +47,7 @@ export default function SendEmailModal({
   currentUser?: { fullName?: string; email?: string } | null;
   stageChangeContext?: string | null;
 }) {
+  const dialogRef = useDialog(onClose);
   const [subject, setSubject] = useState(`About your application for ${jobTitle}`);
   const [content, setContent] = useState("");
   const [templateId, setTemplateId] = useState("");
@@ -137,7 +139,7 @@ export default function SendEmailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="send-email-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="send-email-title">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-modal">
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4">

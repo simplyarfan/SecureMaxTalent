@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { AlertCircle, FileText, Loader2, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
+import { useDialog } from "@/hooks/useDialog";
 
 interface AddCandidateModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ const EMPTY_FORM = { fullName: "", email: "", phone: "", location: "", currentTi
  * The CV is stored as uploaded and opened from the candidate's page. Nothing is extracted from it.
  */
 export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }: AddCandidateModalProps) {
+  const dialogRef = useDialog(onClose, { open: isOpen });
   const [form, setForm] = useState(EMPTY_FORM);
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -80,7 +82,7 @@ export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }:
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={handleClose} aria-hidden="true" />
       <div
         role="dialog"

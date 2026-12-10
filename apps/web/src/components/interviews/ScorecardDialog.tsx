@@ -13,6 +13,7 @@ import {
   SCORE_MIN,
   type Recommendation,
 } from "@/lib/scorecard";
+import { useDialog } from "@/hooks/useDialog";
 
 interface ScorecardDialogProps {
   interviewId: string;
@@ -27,6 +28,7 @@ const SCORES = Array.from({ length: SCORE_MAX - SCORE_MIN + 1 }, (_, i) => SCORE
 
 /** One scorecard per interview. Others' feedback stays hidden until this is sent. */
 export function ScorecardDialog({ interviewId, candidateName, interviewLabel, onClose, onSubmitted }: ScorecardDialogProps) {
+  const dialogRef = useDialog(onClose);
   const toast = useToast();
   const [scores, setScores] = useState<Record<string, number>>({});
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
@@ -63,7 +65,7 @@ export function ScorecardDialog({ interviewId, candidateName, interviewLabel, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="scorecard-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="scorecard-title">
       <button
         type="button"
         aria-label="Cancel"

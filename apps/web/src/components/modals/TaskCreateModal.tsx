@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { X, Calendar, Flag, UserPlus, ChevronDown, Check } from "lucide-react";
 import { clsx } from "clsx";
 import { useUser } from "@/contexts/UserContext";
+import { useDialog } from "@/hooks/useDialog";
 
 interface TeamMember {
   id: string;
@@ -22,6 +23,7 @@ interface TaskCreateModalProps {
 }
 
 export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCreateModalProps) {
+  const dialogRef = useDialog(onClose, { open: isOpen });
   const { user } = useUser();
   // Everyone on the team can hand a task to a teammate.
   const canAssignTasks = true;
@@ -148,7 +150,7 @@ export function TaskCreateModal({ isOpen, onClose, onSuccess, defaults }: TaskCr
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"

@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { useDialog } from "@/hooks/useDialog";
 
 // Types
 interface Experience {
@@ -91,6 +92,7 @@ export default function EditCandidateModal({
   candidate,
   onSuccess,
 }: EditCandidateModalProps) {
+  const dialogRef = useDialog(onClose, { open: isOpen });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<string>("basic");
@@ -347,7 +349,7 @@ export default function EditCandidateModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-50 overflow-hidden" ref={dialogRef} role="dialog" aria-modal="true">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-ink/40 backdrop-blur-sm transition-opacity"
