@@ -5,6 +5,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { normalizeLinkedInUrl } from "@/lib/linkedin";
 import { callingCodeFor, DEFAULT_CALLING_CODE, isInternationalPhone, phoneHint } from "@/lib/phone";
 
+/** http(s) links only, so a stored link can never run script when clicked */
+const WEB_LINK = /^https?:\/\/\S+$/i;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 interface TimelineEvent {
   id: string;
   type: string;
@@ -491,6 +495,23 @@ export async function PATCH(
         body.linkedinUrl = null;
       }
     }
+
+    // Links are shown as clickable links to the whole team, so only plain web links are kept
+    for (const key of ["resumeUrl", "portfolioUrl"] as const) {
+      const value: unknown = body[key];
+      if (value === undefined || value === null || value === "") continue;
+      if (typeof value !== "string" || !WEB_LINK.test(value.trim())) {
+        return NextResponse.json(
+          { success: false, error: "Links must start with https://" },
+          { status: 400 }
+        );
+      }
+      body[key] = value.trim();
+    }
+    if (body.email !== undefined && (typeof body.email !== "string" || !EMAIL_PATTERN.test(body.email.trim()))) {
+      return NextResponse.json({ success: false, error: "Enter a valid email address" }, { status: 400 });
+    }
+    if (typeof body.email === "string") body.email = body.email.trim().toLowerCase();
 
     // Use transaction for atomic updates including experience and education
     const result = await prisma.$transaction(async (tx) => {

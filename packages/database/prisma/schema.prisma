@@ -916,6 +916,7 @@ model JobPublishRequest {
   requestedBy   User                 @relation("RequestedBy", fields: [requestedById], references: [id])
 
   @@index([status])
+  @@index([jobId])
   @@map("job_publish_requests")
 }
 
