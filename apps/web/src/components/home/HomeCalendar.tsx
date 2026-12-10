@@ -154,15 +154,13 @@ export function HomeCalendar({ tasks }: HomeCalendarProps) {
   return (
     <section className="rounded-2xl border border-line bg-white p-6">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={goToday}
-          className="text-[17px] font-semibold tracking-[-0.01em] text-ink"
-          title="Back to today"
-        >
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
           {anchor ? anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "Calendar"}
-        </button>
-        <div className="flex items-center">
+        </h2>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={goToday} className="btn btn-secondary btn-sm">
+            Today
+          </button>
           <button type="button" onClick={() => move(-1)} className="btn btn-ghost btn-sm btn-icon" aria-label="Previous month">
             <ChevronLeft className="h-4 w-4" />
           </button>
