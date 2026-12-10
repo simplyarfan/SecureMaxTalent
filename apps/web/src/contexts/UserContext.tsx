@@ -108,7 +108,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     if (typeof BroadcastChannel === "undefined") return;
     const channel = new BroadcastChannel(AUTH_CHANNEL);
     channel.onmessage = (e) => {
-      if (e.data === "signed-out") goToLogin("signedOut=1");
+      if (e.data === "signed-out") window.location.replace("/api/auth/logout");
     };
     return () => channel.close();
   }, []);
@@ -117,12 +117,6 @@ export function UserProvider({ children }: { children: ReactNode }) {
     if (signingOut) return;
     setSigningOut(true); // show it straight away, so the click never feels ignored
     cleanupPresence(); // Disconnect Pusher immediately
-    try {
-      // keepalive lets the request finish even as the page unloads
-      await fetch("/api/auth/logout", { method: "POST", keepalive: true });
-    } catch {
-      // Still leave: the next request without a valid cookie is refused anyway
-    }
     try { sessionStorage.removeItem("smt-preloaded"); } catch {}
     try { localStorage.removeItem("smt-swr-cache"); } catch {}
     try {
@@ -130,8 +124,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
       channel.postMessage("signed-out");
       channel.close();
     } catch {}
-    // A full page load, not a client navigation: drops every cached list and candidate from memory
-    goToLogin("signedOut=1");
+    // One navigation: the server ends the session, clears the cookie and sends us to the sign-in page.
+    // A full load, not a client navigation, so every cached list and candidate leaves memory too.
+    window.location.replace("/api/auth/logout");
   }, [signingOut]);
 
   const refreshUser = useCallback(async () => {

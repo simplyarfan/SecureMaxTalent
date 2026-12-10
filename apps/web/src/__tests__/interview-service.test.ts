@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 // interview-service pulls in the Graph client, which needs the database; neither is used here
 vi.mock("@/lib/db", () => ({ default: {} }));
 vi.mock("../lib/db", () => ({ default: {} }));
+vi.mock("../lib/redis", () => ({ cacheGet: vi.fn(), cacheSet: vi.fn() }));
 
 import {
   buildInterviewIcsAttachment,

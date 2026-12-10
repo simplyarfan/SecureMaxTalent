@@ -1,6 +1,7 @@
 import prisma from "./db";
 import { encrypt, decrypt } from "./encryption";
 import { memDelete } from "./memory-cache";
+import { cacheGet, cacheSet } from "./redis";
 
 // ============================================
 // Configuration
@@ -17,13 +18,15 @@ const REDIRECT_URI = process.env.NEXT_PUBLIC_APP_URL
 const AUTHORITY_URL = `https://login.microsoftonline.com/${MICROSOFT_TENANT_ID}`;
 const GRAPH_API_URL = "https://graph.microsoft.com/v1.0";
 
-// Scopes for sending email, calendar and Teams access (the app never reads mail, so Mail.Read is not asked for)
+// Scopes for email, calendar and Teams access.
+// Mail.Read lets candidate replies to an email sent from the app show up under it.
 // Each must also be listed under API permissions in the Azure app registration
 // offline_access is required to get refresh tokens
 const SCOPES = [
   "offline_access",
   "User.Read",
   "Mail.Send",
+  "Mail.Read",
   "Calendars.ReadWrite",
   "OnlineMeetings.ReadWrite",
 ].join(" ");
@@ -373,12 +376,160 @@ export async function sendEmail(
       };
     }
 
-    // Get message ID from sent items (optional, for tracking)
-    // Note: sendMail doesn't return the message ID directly
+    // sendMail doesn't return the message id; getThreadMessages finds it in Sent Items when needed
     return { success: true };
   } catch (error) {
     console.error("Send email error:", error);
     return { success: false, error: "Failed to send email" };
+  }
+}
+
+// ============================================
+// Email threads: replies to emails sent from the app
+// ============================================
+
+const IMMUTABLE_ID = 'IdType="ImmutableId"';
+const CONVERSATION_TTL_SECONDS = 30 * 24 * 60 * 60;
+const THREAD_MESSAGE_LIMIT = 50;
+
+export interface ThreadMessage {
+  id: string;
+  subject: string;
+  fromAddress: string;
+  fromName: string;
+  sentAt: string;
+  bodyHtml: string;
+  bodyPreview: string;
+  isRead: boolean;
+  hasAttachments: boolean;
+}
+
+export type ThreadResult =
+  | { ok: true; messages: ThreadMessage[] }
+  | { ok: false; reason: "not-connected" | "no-permission" | "not-found" | "error" };
+
+interface GraphMessage {
+  id: string;
+  subject?: string;
+  from?: { emailAddress?: { address?: string; name?: string } };
+  sentDateTime?: string;
+  receivedDateTime?: string;
+  body?: { contentType?: string; content?: string };
+  /** Only what this message added, without the quoted history */
+  uniqueBody?: { contentType?: string; content?: string };
+  bodyPreview?: string;
+  isRead?: boolean;
+  isDraft?: boolean;
+  hasAttachments?: boolean;
+}
+
+async function graphGet<T>(accessToken: string, path: string): Promise<{ status: number; data: T | null }> {
+  const res = await fetch(`${GRAPH_API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}`, Prefer: `${IMMUTABLE_ID}, outlook.body-content-type="html"` },
+  });
+  if (!res.ok) return { status: res.status, data: null };
+  return { status: res.status, data: (await res.json()) as T };
+}
+
+/** What we know about an email sent from the app, to find it again in Sent Items. */
+export interface SentEmailRef {
+  /** Our own id for it, used as the cache key */
+  key: string;
+  subject: string;
+  recipient: string;
+  sentAt: Date;
+}
+
+const SENT_MATCH_WINDOW_MS = 10 * 60 * 1000;
+
+/** Finds the Outlook conversation an email sent from the app belongs to. */
+async function findConversation(accessToken: string, ref: SentEmailRef): Promise<{ status: number; conversationId: string | null; sentId: string | null }> {
+  const from = new Date(ref.sentAt.getTime() - SENT_MATCH_WINDOW_MS).toISOString();
+  const to = new Date(ref.sentAt.getTime() + SENT_MATCH_WINDOW_MS).toISOString();
+  const filter = encodeURIComponent(`sentDateTime ge ${from} and sentDateTime le ${to}`);
+  const res = await graphGet<{ value: { id: string; subject?: string; conversationId?: string; toRecipients?: { emailAddress?: { address?: string } }[] }[] }>(
+    accessToken,
+    `/me/mailFolders/sentitems/messages?$filter=${filter}&$select=id,subject,conversationId,toRecipients&$top=${THREAD_MESSAGE_LIMIT}`
+  );
+  if (!res.data) return { status: res.status, conversationId: null, sentId: null };
+  const recipient = ref.recipient.toLowerCase();
+  const subject = ref.subject.trim().toLowerCase();
+  const match = res.data.value.find(
+    (m) =>
+      (m.subject ?? "").trim().toLowerCase() === subject &&
+      (m.toRecipients ?? []).some((r) => (r.emailAddress?.address ?? "").toLowerCase() === recipient)
+  );
+  return { status: res.status, conversationId: match?.conversationId ?? null, sentId: match?.id ?? null };
+}
+
+/**
+ * Every other message in the same Outlook conversation as an email the user sent from the app:
+ * the candidate's replies and anything the user answered from Outlook. Oldest first.
+ */
+export async function getThreadMessages(userId: string, ref: SentEmailRef): Promise<ThreadResult> {
+  const accessToken = await getValidAccessToken(userId);
+  if (!accessToken) return { ok: false, reason: "not-connected" };
+
+  const convKey = `graph_conv:${ref.key}`;
+  let found = await cacheGet<{ conversationId: string; sentId: string }>(convKey);
+  if (!found) {
+    const lookup = await findConversation(accessToken, ref);
+    if (lookup.status === 401 || lookup.status === 403) return { ok: false, reason: "no-permission" };
+    if (!lookup.conversationId || !lookup.sentId) return { ok: false, reason: lookup.status === 200 ? "not-found" : "error" };
+    found = { conversationId: lookup.conversationId, sentId: lookup.sentId };
+    await cacheSet(convKey, found, CONVERSATION_TTL_SECONDS);
+  }
+
+  const filter = encodeURIComponent(`conversationId eq '${found.conversationId.replace(/'/g, "''")}'`);
+  const select = "id,subject,from,sentDateTime,receivedDateTime,uniqueBody,bodyPreview,isRead,isDraft,hasAttachments";
+  const list = await graphGet<{ value: GraphMessage[] }>(
+    accessToken,
+    `/me/messages?$filter=${filter}&$select=${select}&$top=${THREAD_MESSAGE_LIMIT}`
+  );
+  if (list.status === 401 || list.status === 403) return { ok: false, reason: "no-permission" };
+  if (!list.data) return { ok: false, reason: "error" };
+
+  const sentId = found.sentId;
+  const messages = list.data.value
+    .filter((m) => m.id !== sentId && !m.isDraft)
+    .map((m) => ({
+      id: m.id,
+      subject: m.subject ?? "",
+      fromAddress: (m.from?.emailAddress?.address ?? "").toLowerCase(),
+      fromName: m.from?.emailAddress?.name ?? m.from?.emailAddress?.address ?? "",
+      sentAt: m.sentDateTime ?? m.receivedDateTime ?? new Date(0).toISOString(),
+      bodyHtml: m.uniqueBody?.content ?? m.body?.content ?? "",
+      bodyPreview: m.bodyPreview ?? "",
+      isRead: m.isRead ?? true,
+      hasAttachments: m.hasAttachments ?? false,
+    }))
+    .sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+  return { ok: true, messages };
+}
+
+/** Replies inside the same Outlook conversation, so the candidate sees one thread. */
+export async function replyToMessage(
+  userId: string,
+  messageId: string,
+  htmlComment: string
+): Promise<{ success: boolean; error?: string }> {
+  const accessToken = await getValidAccessToken(userId);
+  if (!accessToken) return { success: false, error: "Microsoft account not connected or token expired" };
+  try {
+    const res = await fetch(`${GRAPH_API_URL}/me/messages/${encodeURIComponent(messageId)}/reply`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", Prefer: IMMUTABLE_ID },
+      body: JSON.stringify({ comment: htmlComment }),
+    });
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      console.error("Reply error:", error);
+      return { success: false, error: error.error?.message || "Failed to send the reply" };
+    }
+    return { success: true };
+  } catch (error) {
+    console.error("Reply error:", error);
+    return { success: false, error: "Failed to send the reply" };
   }
 }
 

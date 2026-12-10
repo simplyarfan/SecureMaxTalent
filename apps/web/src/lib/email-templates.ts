@@ -431,14 +431,32 @@ export interface PlainLetterData {
   companyLogoUrl?: string;
 }
 
+const SIGN_OFF = /^(best regards|kind regards|warm regards|regards|best|thanks|thank you|sincerely|cheers),?$/i;
+const PARA_STYLE = "margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;";
+
+/** "Best regards,\nName\nTitle" drawn like the other emails' signature: bold name, small muted title. */
+function signatureHtml(lines: string[]): string | null {
+  if (lines.length < 2 || !SIGN_OFF.test(lines[0].trim())) return null;
+  const [signOff, name, ...rest] = lines.map((l) => escapeHtml(l.trim()));
+  const title = rest.length ? `<br><span style="color: #5c5c66; font-size: 13px;">${rest.join("<br>")}</span>` : "";
+  return `<p style="margin: 24px 0 0 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">${signOff}<br><strong style="color: #0b0b0f;">${name}</strong>${title}</p>`;
+}
+
 /** Turns plain text into email paragraphs: blank lines split paragraphs, single line breaks stay. */
 export function letterParagraphsHtml(message: string): string {
-  return message
+  const paras = message
     .trim()
     .split(/\n\s*\n/)
-    .map((para) => escapeHtml(para.trim()).replace(/\n/g, "<br>"))
-    .filter(Boolean)
-    .map((para) => `<p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">${para}</p>`)
+    .map((para) => para.trim())
+    .filter(Boolean);
+  return paras
+    .map((para, i) => {
+      if (i === paras.length - 1) {
+        const signature = signatureHtml(para.split("\n"));
+        if (signature) return signature;
+      }
+      return `<p style="${PARA_STYLE}">${escapeHtml(para).replace(/\n/g, "<br>")}</p>`;
+    })
     .join("\n");
 }
 
@@ -464,7 +482,7 @@ export function defaultRejectionLetter(params: {
       `After careful thought, we've decided to move forward with other candidates whose experience more closely matches what this role needs right now.`,
       `This wasn't an easy decision. We'd be glad to hear from you again for future roles that fit your skills, so please keep an eye on our careers page.`,
       `We wish you all the best in your search.`,
-      `Best regards,\n${params.senderName || "The Hiring Team"}\nTalent Acquisition, ${company}`,
+      `Best regards,\n${params.senderName || "The Hiring Team"}\nTalent Acquisition`,
     ].join("\n\n"),
   };
 }

@@ -8,16 +8,15 @@ import { clsx } from "clsx";
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarClock,
   CalendarPlus,
   Check,
+  ChevronDown,
   CheckCircle2,
   Copy,
   Download,
   Loader2,
   Mail,
   MapPin,
-  MoreHorizontal,
   Pencil,
   Phone,
   Plus,
@@ -27,15 +26,13 @@ import {
 } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import { useToast } from "@/contexts/ToastContext";
-import { generateInitialAcknowledgementEmail } from "@/lib/email-templates";
 import { formatSource } from "@/lib/source-label";
 import { getInitials } from "@/lib/shared-utils";
 import { RejectDialog } from "@/components/applications/RejectDialog";
-import { OfferTimesDialog } from "@/components/interviews/OfferTimesDialog";
+import { ScheduleInterviewDialog } from "@/components/interviews/ScheduleInterviewDialog";
 import { PendingTimesCard } from "@/components/interviews/PendingTimesCard";
 
 import SendEmailModal from "./SendEmailModal";
-import ScheduleInterviewModal from "./ScheduleInterviewModal";
 import RescheduleInterviewModal from "./RescheduleInterviewModal";
 import AttachmentUploadModal from "./AttachmentUploadModal";
 import { OfferCard } from "./OfferCard";
@@ -47,6 +44,7 @@ import { ApplicantActivity, ApplicantNotes } from "./ApplicantNotes";
 
 import { LinkedInButton } from "@/components/ui/LinkedInButton";
 import EditCandidateModal from "@/components/modals/EditCandidateModal";
+import type { LucideIcon } from "lucide-react";
 import type { ApplicationData, CommunicationItem, Interview } from "./types";
 import { PIPELINE_STAGES, formatFullDate, formatFullDateTime, getAttachmentUrl, getResumeDownloadUrl, getStageIndex } from "./types";
 
@@ -77,26 +75,22 @@ export default function ApplicantPage() {
 
   const [tab, setTab] = useState<Tab>("profile");
   const [moving, setMoving] = useState(false);
-  const [confirmStage, setConfirmStage] = useState<"SCREENING" | "HIRED" | null>(null);
-  const [emailOnScreening, setEmailOnScreening] = useState(true);
+  const [confirmStage, setConfirmStage] = useState<"HIRED" | null>(null);
   const [showReject, setShowReject] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
-  const [showOfferTimes, setShowOfferTimes] = useState(false);
-  const [isScheduling, setIsScheduling] = useState(false);
   const [reschedule, setReschedule] = useState<Interview | null>(null);
   const [isRescheduling, setIsRescheduling] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [needsMicrosoft, setNeedsMicrosoft] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"email" | "phone" | null>(null);
   const [deletingFile, setDeletingFile] = useState<string | null>(null);
   const [sendingRejection, setSendingRejection] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
 
   const [comms, setComms] = useState<CommunicationItem[]>([]);
+  const [repliesNeedReconnect, setRepliesNeedReconnect] = useState(false);
   const [commsLoading, setCommsLoading] = useState(false);
   const [mailboxConnected, setMailboxConnected] = useState(false);
 
@@ -115,6 +109,7 @@ export default function ApplicantPage() {
       if (body.success) {
         setComms(body.data.communications || []);
         setMailboxConnected(!!body.data.microsoftConnected);
+        setRepliesNeedReconnect(!!body.data.repliesNeedReconnect);
       }
     } finally {
       setCommsLoading(false);
@@ -125,18 +120,25 @@ export default function ApplicantPage() {
     loadComms();
   }, [loadComms]);
 
-  // Close the "more" menu on outside click
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [moreOpen]);
-
   // Older links open the reject dialog with ?action=reject
   const handledRejectLink = useRef(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+
+  // Close the Actions menu on an outside click or Escape
+  useEffect(() => {
+    if (!actionsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (actionsRef.current && !actionsRef.current.contains(e.target as Node)) setActionsOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setActionsOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [actionsOpen]);
   useEffect(() => {
     if (handledRejectLink.current || !application) return;
     handledRejectLink.current = true;
@@ -150,7 +152,7 @@ export default function ApplicantPage() {
     else then();
   };
 
-  const moveTo = async (status: string, sendScreeningEmail = false) => {
+  const moveTo = async (status: string) => {
     if (!application) return;
     setMoving(true);
     setConfirmStage(null);
@@ -164,29 +166,7 @@ export default function ApplicantPage() {
       const body: { success: boolean; error?: string } = await res.json();
       if (!res.ok || !body.success) throw new Error(body.error || "Couldn't move them");
 
-      if (sendScreeningEmail) {
-        const jobTitle = application.job.title;
-        const mail = await fetch(`/api/applications/${application.id}/communication`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            subject: `We're reviewing your application for ${jobTitle}`,
-            content: generateInitialAcknowledgementEmail({
-              candidateName: application.candidate.fullName,
-              candidateEmail: application.candidate.email,
-              jobTitle,
-              companyName: "SecureMax",
-              senderName: user?.fullName,
-            }),
-            templateType: "INITIAL_ACKNOWLEDGEMENT",
-          }),
-        });
-        if (mail.ok) toast.success(`Moved to ${label} and emailed ${firstNameOf(application)}`);
-        else toast.error(`Moved to ${label}, but the email didn't send. Check your Outlook connection in Settings.`);
-        loadComms();
-      } else {
-        toast.success(status === "HIRED" ? `${application.candidate.fullName} is hired` : `Moved to ${label}`);
-      }
+      toast.success(status === "HIRED" ? `${application.candidate.fullName} is hired` : `Moved to ${label}`);
       await mutate();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't move them");
@@ -230,10 +210,10 @@ export default function ApplicantPage() {
     }
   };
 
-  const copyEmail = async (email: string) => {
-    await navigator.clipboard.writeText(email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), COPIED_RESET_MS);
+  const copyText = async (text: string, which: "email" | "phone") => {
+    await navigator.clipboard.writeText(text);
+    setCopied(which);
+    setTimeout(() => setCopied(null), COPIED_RESET_MS);
   };
 
   if (isLoading && !application) return <ApplicantSkeleton />;
@@ -260,16 +240,16 @@ export default function ApplicantPage() {
   const hasResume = !!(candidate.resumeUrl || candidate.resumeDocumentId);
   const fileCount = (hasResume ? 1 : 0) + (application.attachments?.length ?? 0);
   const firstName = firstNameOf(application);
-  const awaitingReply = comms.filter((c) => c.isFromCandidate && !c.hasReply).length;
+  const awaitingReply = comms.filter((c) => c.awaitingReply).length;
   const otherApps = (linkedApplications ?? []).filter((l) => l.jobId !== jobId);
   const closedAt = status === "REJECTED" ? application.rejectedAtStage : status === "WITHDRAWN" ? application.withdrawnAtStage : null;
   const closedIndex = closedAt ? getStageIndex(closedAt) : -1;
 
   const onNext = () => {
     if (!next) return;
-    if (next.key === "SCREENING") {
-      setEmailOnScreening(!!user?.microsoftConnected);
-      setConfirmStage("SCREENING");
+    if (next.key === "INTERVIEW") {
+      // Moving to Interview means setting one up: the invite is the email they get
+      setShowSchedule(true);
     } else if (next.key === "HIRED") {
       setConfirmStage("HIRED");
     } else {
@@ -314,14 +294,15 @@ export default function ApplicantPage() {
               {[candidate.currentTitle, candidate.currentCompany].filter(Boolean).join(" at ") || "No current role listed"}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] text-ink-muted">
-              <button type="button" onClick={() => copyEmail(candidate.email)} className="inline-flex items-center gap-1.5 hover:text-ink" title="Copy email">
+              <button type="button" onClick={() => copyText(candidate.email, "email")} className="inline-flex items-center gap-1.5 hover:text-ink" title="Copy email">
                 <Mail className="h-3.5 w-3.5" aria-hidden="true" /> {candidate.email}
-                {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3 w-3 opacity-60" aria-hidden="true" />}
+                {copied === "email" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3 w-3 opacity-60" aria-hidden="true" />}
               </button>
               {candidate.phone && (
-                <a href={`tel:${candidate.phone}`} className="inline-flex items-center gap-1.5 hover:text-ink">
+                <button type="button" onClick={() => copyText(candidate.phone ?? "", "phone")} className="inline-flex items-center gap-1.5 hover:text-ink" title="Copy phone number">
                   <Phone className="h-3.5 w-3.5" aria-hidden="true" /> {candidate.phone}
-                </a>
+                  {copied === "phone" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3 w-3 opacity-60" aria-hidden="true" />}
+                </button>
               )}
               {candidate.location && (
                 <span className="inline-flex items-center gap-1.5">
@@ -336,84 +317,64 @@ export default function ApplicantPage() {
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {/* LinkedIn, and everything you can do with them in one menu */}
+        <div className="flex shrink-0 items-center gap-2">
           <LinkedInButton url={candidate.linkedinUrl} />
-          <button
-            type="button"
-            onClick={() => needsMailbox(() => setShowEmail(true))}
-            className="btn btn-secondary"
-          >
-            <Mail className="h-4 w-4" aria-hidden="true" /> Email
-          </button>
           {isOpen && (
-            <button
-              type="button"
-              onClick={() => needsMailbox(() => setShowSchedule(true))}
-              className="btn btn-secondary"
-            >
-              <CalendarPlus className="h-4 w-4" aria-hidden="true" /> Schedule interview
-            </button>
-          )}
-          {isOpen && status !== "OFFER" && (
-            <button type="button" onClick={() => setShowOfferTimes(true)} className="btn btn-secondary">
-              <CalendarClock className="h-4 w-4" aria-hidden="true" /> Offer times
-            </button>
-          )}
-          {next && (
-            <button
-              type="button"
-              onClick={onNext}
-              disabled={moving}
-              className={clsx(
-                "btn",
-                next.key === "HIRED" ? "btn-success" : "btn-primary"
-              )}
-            >
-              {moving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {next.action}
-              {next.key !== "HIRED" && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
-            </button>
-          )}
-          {isOpen && (
-            <div className="relative" ref={moreRef}>
+            <div className="relative" ref={actionsRef}>
               <button
                 type="button"
-                onClick={() => setMoreOpen((o) => !o)}
-                aria-label="More actions"
+                onClick={() => setActionsOpen((o) => !o)}
                 aria-haspopup="menu"
-                aria-expanded={moreOpen}
-                className="btn btn-secondary btn-icon"
+                aria-expanded={actionsOpen}
+                disabled={moving}
+                className="btn btn-dark"
               >
-                <MoreHorizontal className="h-4 w-4" />
+                {moving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Actions
+                <ChevronDown className={clsx("h-4 w-4 transition-transform", actionsOpen && "rotate-180")} aria-hidden="true" />
               </button>
-              {moreOpen && (
-                <div role="menu" className="absolute right-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-line bg-white p-1 shadow-card">
+              {actionsOpen && (
+                <div role="menu" className="absolute right-0 top-full z-30 mt-1.5 w-64 rounded-xl border border-line bg-white p-1 shadow-card">
+                  {next && (
+                    <MenuItem
+                      icon={next.key === "HIRED" ? Check : ArrowRight}
+                      label={next.action}
+                      strong
+                      onSelect={() => {
+                        setActionsOpen(false);
+                        onNext();
+                      }}
+                    />
+                  )}
+                  <MenuItem
+                    icon={CalendarPlus}
+                    label="Schedule interview"
+                    onSelect={() => {
+                      setActionsOpen(false);
+                      setShowSchedule(true);
+                    }}
+                  />
                   {prev && (
-                    <button
-                      role="menuitem"
-                      type="button"
-                      onClick={() => {
-                        setMoreOpen(false);
+                    <MenuItem
+                      icon={RotateCcw}
+                      label={`Back to ${prev.label}`}
+                      onSelect={() => {
+                        setActionsOpen(false);
                         moveTo(prev.key);
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface"
-                    >
-                      <RotateCcw className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Back to {prev.label}
-                    </button>
+                    />
                   )}
-                  {prev && <div className="my-1 border-t border-line" />}
-                  <button
-                    role="menuitem"
-                    type="button"
-                    onClick={() => {
-                      setMoreOpen(false);
+                  <div className="my-1 border-t border-line" />
+                  <MenuItem
+                    icon={UserX}
+                    label="Reject"
+                    danger
+                    onSelect={() => {
+                      setActionsOpen(false);
                       setShowReject(true);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[14px] text-primary hover:bg-red-50"
-                  >
-                    <UserX className="h-4 w-4" aria-hidden="true" /> Reject
-                  </button>
+                  />
                 </div>
               )}
             </div>
@@ -502,25 +463,25 @@ export default function ApplicantPage() {
         )}
       </section>
 
-      {/* Tabs */}
-      <div className="mt-6 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden" role="tablist">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={clsx(
-              "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-3 text-[14.5px] font-medium transition-colors",
-              tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
-            )}
-          >
-            {t.label}
-            {!!t.count && <span className="rounded-full bg-surface px-1.5 text-[12px] tabular-nums text-ink-muted">{t.count}</span>}
-            {t.dot && <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-label="Needs a reply" />}
-          </button>
-        ))}
+      {/* Sections, as pills like the candidates list filters */}
+      <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Applicant sections">
+        {tabs.map((t) => {
+          const active = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.key)}
+              className={clsx("btn h-9 gap-2 rounded-[10px]", active ? "btn-dark" : "btn-secondary")}
+            >
+              {t.label}
+              {!!t.count && <span className={clsx("font-mono text-[12px]", active ? "text-white/70" : "text-ink-muted")}>{t.count}</span>}
+              {t.dot && <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-label="Needs a reply" />}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -535,6 +496,7 @@ export default function ApplicantPage() {
               items={comms}
               loading={commsLoading}
               canReply={mailboxConnected}
+              repliesNeedReconnect={repliesNeedReconnect}
               onCompose={() => needsMailbox(() => setShowEmail(true))}
               onSent={() => {
                 loadComms();
@@ -555,7 +517,7 @@ export default function ApplicantPage() {
               interviews={application.interviews}
               candidateName={candidate.fullName}
               canSchedule={isOpen}
-              onSchedule={() => needsMailbox(() => setShowSchedule(true))}
+              onSchedule={() => setShowSchedule(true)}
               onReschedule={setReschedule}
               onChanged={() => mutate()}
             />
@@ -628,49 +590,10 @@ export default function ApplicantPage() {
             </SideCard>
           )}
 
-          <SideCard title="Skills">
-            {candidate.skills?.length ? (
-              <div className="flex flex-wrap gap-1.5">
-                {candidate.skills.map((s) => (
-                  <span key={s} className="rounded-full bg-surface px-2.5 py-1 text-[12.5px] text-ink">
-                    {s}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[13.5px] text-ink-muted">No skills listed.</p>
-            )}
-          </SideCard>
         </aside>
       </div>
 
       {/* Dialogs */}
-      {confirmStage === "SCREENING" && (
-        <Dialog title={`Start screening ${firstName}?`} onClose={() => setConfirmStage(null)}>
-          <p className="text-[14px] text-ink-muted">They move to Screening so the team knows you&apos;re looking at their CV.</p>
-          <label className={clsx("mt-4 flex items-start gap-3 rounded-xl border border-line p-3.5", user?.microsoftConnected ? "cursor-pointer" : "opacity-60")}>
-            <input
-              type="checkbox"
-              checked={emailOnScreening}
-              disabled={!user?.microsoftConnected}
-              onChange={(e) => setEmailOnScreening(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-ink"
-            />
-            <span className="flex flex-col">
-              <span className="text-[14px] font-medium text-ink">Email {firstName} that we&apos;re reviewing their application</span>
-              <span className="text-[13px] text-ink-muted">
-                {user?.microsoftConnected ? "Sent from your Outlook." : "Connect Outlook in Settings to send this."}
-              </span>
-            </span>
-          </label>
-          <DialogButtons
-            onCancel={() => setConfirmStage(null)}
-            confirmLabel="Start screening"
-            onConfirm={() => moveTo("SCREENING", emailOnScreening)}
-          />
-        </Dialog>
-      )}
-
       {confirmStage === "HIRED" && (
         <Dialog title={`Hire ${candidate.fullName}?`} onClose={() => setConfirmStage(null)}>
           <p className="text-[14px] text-ink-muted">
@@ -752,35 +675,20 @@ export default function ApplicantPage() {
           setIsSending={setIsSendingEmail}
           application={application}
           currentUser={user}
-          stageChangeContext={null}
         />
       )}
 
       {showSchedule && (
-        <ScheduleInterviewModal
+        <ScheduleInterviewDialog
           applicationId={application.id}
           candidateName={candidate.fullName}
           jobTitle={job.title}
+          canOfferTimes={status !== "OFFER"}
           onClose={() => setShowSchedule(false)}
-          onSuccess={() => {
+          onDone={async () => {
             setShowSchedule(false);
             setTab("interviews");
-            mutate();
-          }}
-          isScheduling={isScheduling}
-          setIsScheduling={setIsScheduling}
-        />
-      )}
-
-      {showOfferTimes && (
-        <OfferTimesDialog
-          applicationId={application.id}
-          candidateName={candidate.fullName}
-          onClose={() => setShowOfferTimes(false)}
-          onOffered={async () => {
-            setShowOfferTimes(false);
-            setTab("interviews");
-            await globalMutate(`/api/applications/${application.id}/interview-proposals`);
+            await Promise.all([mutate(), globalMutate(`/api/applications/${application.id}/interview-proposals`)]);
           }}
         />
       )}
@@ -948,5 +856,35 @@ function ApplicantSkeleton() {
         </div>
       </div>
     </div>
+  );
+}
+
+function MenuItem({
+  icon: Icon,
+  label,
+  onSelect,
+  strong,
+  danger,
+}: {
+  icon: LucideIcon;
+  label: string;
+  onSelect: () => void;
+  strong?: boolean;
+  danger?: boolean;
+}) {
+  return (
+    <button
+      role="menuitem"
+      type="button"
+      onClick={onSelect}
+      className={clsx(
+        "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px]",
+        danger ? "text-primary hover:bg-red-50" : "text-ink hover:bg-surface",
+        strong && "font-medium"
+      )}
+    >
+      <Icon className={clsx("h-4 w-4", danger ? "text-primary" : "text-ink-muted")} aria-hidden="true" />
+      {label}
+    </button>
   );
 }

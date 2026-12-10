@@ -337,24 +337,24 @@ export default function CandidateDetailPage() {
         </div>
       </header>
 
-      {/* Tabs */}
-      <div className="mt-6 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden" role="tablist">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={clsx(
-              "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-3 text-[14.5px] font-medium transition-colors",
-              tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
-            )}
-          >
-            {t.label}
-            {!!t.count && <span className="rounded-full bg-surface px-1.5 text-[12px] tabular-nums text-ink-muted">{t.count}</span>}
-          </button>
-        ))}
+      {/* Sections, as pills like the candidates list filters */}
+      <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Candidate sections">
+        {tabs.map((t) => {
+          const active = tab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.key)}
+              className={clsx("btn h-9 gap-2 rounded-[10px]", active ? "btn-dark" : "btn-secondary")}
+            >
+              {t.label}
+              {!!t.count && <span className={clsx("font-mono text-[12px]", active ? "text-white/70" : "text-ink-muted")}>{t.count}</span>}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
