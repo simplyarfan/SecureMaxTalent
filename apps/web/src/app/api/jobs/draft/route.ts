@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
+import { extractText } from "unpdf";
 import { getCurrentUser } from "@/lib/auth";
 import { AiNotConfiguredError, isAiConfigured } from "@/lib/ai-match";
 import { draftJob, MIN_JD_CHARS } from "@/lib/ai-job-draft";
@@ -11,10 +12,14 @@ function fail(error: string, status: number) {
   return NextResponse.json({ success: false, error }, { status });
 }
 
-/** Plain text from an uploaded JD. Word and text files for now. */
+/** Plain text from an uploaded JD: PDF, Word or plain text. */
 async function fileText(file: File): Promise<string> {
   const name = file.name.toLowerCase();
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (file.type === "application/pdf" || name.endsWith(".pdf")) {
+    const { text } = await extractText(new Uint8Array(buffer), { mergePages: true });
+    return text;
+  }
   if (file.type === DOCX_TYPE || name.endsWith(".docx")) {
     const { value } = await mammoth.extractRawText({ buffer });
     return value;
@@ -27,7 +32,7 @@ async function fileText(file: File): Promise<string> {
 
 /**
  * POST /api/jobs/draft
- * Takes a rough JD (pasted text and/or a .docx or .txt file) and returns a full job draft
+ * Takes a rough JD (pasted text and/or a PDF, .docx or .txt file) and returns a full job draft
  * for the job form. Nothing is saved: the person reviews it in the form first.
  */
 export async function POST(request: Request) {
@@ -54,7 +59,7 @@ export async function POST(request: Request) {
       if (extracted) parts.push(extracted);
     } catch (err) {
       if (err instanceof Error && err.message === "UNSUPPORTED") {
-        return fail("Upload a Word (.docx) or text file, or paste the JD", 400);
+        return fail("Upload a PDF, Word (.docx) or text file, or paste the JD", 400);
       }
       console.error("Couldn't read JD file:", err);
       return fail("Couldn't read that file. Try pasting the text instead.", 400);

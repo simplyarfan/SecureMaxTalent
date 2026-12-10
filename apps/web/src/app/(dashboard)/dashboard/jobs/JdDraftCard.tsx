@@ -2,12 +2,12 @@
 
 import { useRef, useState } from "react";
 import { clsx } from "clsx";
-import { FileText, Loader2, Sparkles, Upload, X } from "lucide-react";
+import { ArrowDownToLine, FilePen, FileText, Loader2, Upload, X } from "lucide-react";
 import { useToast } from "@/contexts/ToastContext";
 import type { JobFormValues } from "./JobForm";
 
 const MIN_JD_CHARS = 15;
-const JD_FILE_ACCEPT = ".docx,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
+const JD_FILE_ACCEPT = ".pdf,application/pdf,.docx,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
 
 interface DraftResponse {
   success: boolean;
@@ -53,12 +53,12 @@ export function JdDraftCard({ onDraft }: { onDraft: (draft: JobFormValues) => vo
     <section className="rounded-2xl border border-line bg-white p-6">
       <div className="mb-4 flex items-start gap-3">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-white">
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          <FilePen className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>
           <h2 className="text-[17px] font-semibold text-ink">Start from a JD</h2>
           <p className="text-[14px] text-ink-muted">
-            Paste a JD, or just a couple of lines about the role, or add a Word file. We&apos;ll fill in the rest for you to check.
+            Paste a JD, or just a couple of lines about the role, or add the JD file. We&apos;ll fill in the rest for you to check.
           </p>
         </div>
       </div>
@@ -97,12 +97,12 @@ export function JdDraftCard({ onDraft }: { onDraft: (draft: JobFormValues) => vo
             </span>
           ) : (
             <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-secondary btn-sm">
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" /> Add a Word file
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" /> Add a PDF or Word file
             </button>
           )}
         </div>
         <button type="button" onClick={run} disabled={!ready || busy} className={clsx("btn btn-dark", !ready && "opacity-60")}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />}
           {busy ? "Writing the job…" : done ? "Fill it in again" : "Fill in the job"}
         </button>
       </div>

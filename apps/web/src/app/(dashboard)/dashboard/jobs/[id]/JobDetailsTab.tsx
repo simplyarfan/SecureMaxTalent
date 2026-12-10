@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Briefcase, Building2, CalendarDays, Gift, ListChecks, MapPin, Sparkles, UserRound, Users } from "lucide-react";
+import { Banknote, Briefcase, Building2, CalendarDays, Gift, ListChecks, MapPin, UserRound, Wrench, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { employmentLabel, formatJobDate, formatSalary } from "./job-types";
 import type { JobData } from "./job-types";
@@ -146,7 +146,7 @@ export function JobDetailsTab({ job }: JobDetailsTabProps) {
           )}
 
           {(required.length > 0 || preferred.length > 0) && (
-            <Card icon={Sparkles} title="Skills">
+            <Card icon={Wrench} title="Skills">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <p className="mb-2 text-[12.5px] font-medium text-ink-muted">Must have</p>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { clsx } from "clsx";
-import { Loader2, RefreshCw, Sparkles } from "lucide-react";
+import { Loader2, RefreshCw, Gauge } from "lucide-react";
 import { useToast } from "@/contexts/ToastContext";
 
 interface Match {
@@ -83,7 +83,7 @@ export function AiMatchCard({ applicationId, onChanged }: AiMatchCardProps) {
     <section className="rounded-2xl border border-line bg-white p-5" aria-label="AI match">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-ink-muted" aria-hidden />
+          <Gauge className="h-4 w-4 text-ink-muted" aria-hidden />
           <h3 className="text-[14px] font-semibold text-ink">How well they fit</h3>
         </div>
         {configured && (
@@ -97,7 +97,7 @@ export function AiMatchCard({ applicationId, onChanged }: AiMatchCardProps) {
             ) : match ? (
               <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             ) : (
-              <Sparkles className="h-3.5 w-3.5" aria-hidden />
+              <Gauge className="h-3.5 w-3.5" aria-hidden />
             )}
             {running ? "Reading CV…" : match ? "Check again" : "Check match"}
           </button>
