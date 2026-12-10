@@ -75,7 +75,7 @@
   }
 
   .btn-danger {
-    @apply btn bg-primary/[0.08] text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_0_0_1px_rgba(227,27,35,0.08)] hover:bg-primary/[0.13];
+    @apply btn bg-primary/[0.08] text-primary-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_0_0_1px_rgba(227,27,35,0.08)] hover:bg-primary/[0.13];
   }
 
   .btn-sm {

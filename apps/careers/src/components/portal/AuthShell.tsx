@@ -50,7 +50,7 @@ function SampleApplicationCard() {
               <span
                 className={clsx(
                   "flex items-center gap-1 text-[12px]",
-                  current ? "font-medium text-white" : done ? "text-[#c6c6cd]" : "text-[#6b6b74]"
+                  current ? "font-medium text-white" : done ? "text-[#c6c6cd]" : "text-[#9a9aa3]"
                 )}
               >
                 {done && <Check className="h-3 w-3" />}
@@ -138,7 +138,7 @@ export function OAuthButtons({ returnUrl }: { returnUrl: string | null }) {
 
 export function AuthDivider({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3 text-[13px] text-[#6b6b74]">
+    <div className="flex items-center gap-3 text-[13px] text-ink-soft">
       <div className="h-px flex-1 bg-line" />
       {label}
       <div className="h-px flex-1 bg-line" />

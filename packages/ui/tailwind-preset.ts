@@ -47,7 +47,7 @@ const preset: Partial<Config> = {
         slate: neutral,
         gray: neutral,
         primary: red,
-        ink: { DEFAULT: neutral[900], muted: neutral[600], soft: neutral[400] },
+        ink: { DEFAULT: neutral[900], muted: neutral[600], soft: neutral[500] },
         line: neutral[200],
         surface: neutral[50],
         charcoal: neutral[900],

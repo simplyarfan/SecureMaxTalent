@@ -81,7 +81,7 @@
   }
 
   .btn-success {
-    @apply bg-emerald-600/95 text-white shadow-[0_1px_2px_rgba(5,150,105,0.22),0_4px_12px_-4px_rgba(5,150,105,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-emerald-600;
+    @apply bg-emerald-700 text-white shadow-[0_1px_2px_rgba(4,120,87,0.22),0_4px_12px_-4px_rgba(4,120,87,0.35),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-emerald-800;
   }
 
   .btn-sm {
