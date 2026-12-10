@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { verifyPassword, createSession } from "@/lib/portal-auth";
+import { linkGuestApplications } from "@/lib/link-guest-applications";
 import { checkRateLimit, getClientIP, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
 // POST /api/portal/auth/login - Login to candidate portal
@@ -66,6 +67,9 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+
+    // Applications made as a guest with this email show up once the email is proven theirs
+    if (account.isEmailVerified) await linkGuestApplications(account);
 
     // Create session and set cookie
     await createSession({
