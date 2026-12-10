@@ -3,6 +3,9 @@
 import { SWRConfig } from "swr";
 import type { ReactNode } from "react";
 
+// Set once a 401 has sent the page to sign-in, so parallel requests don't redirect again
+let redirecting = false;
+
 // Global fetcher for SWR
 const fetcher = async (url: string) => {
   const res = await fetch(url, { credentials: "include" });
@@ -10,9 +13,14 @@ const fetcher = async (url: string) => {
   // Parse JSON response regardless of status
   const data = await res.json();
 
-  // For 401 errors, return empty data structure instead of throwing
-  // This prevents infinite loading states for auth-protected routes
+  // The session ended (expired, or signed out in another tab): go and sign in again,
+  // coming back to this page afterwards, instead of showing empty lists
   if (res.status === 401) {
+    if (typeof window !== "undefined" && !redirecting) {
+      redirecting = true;
+      const here = window.location.pathname + window.location.search;
+      window.location.replace(`/login?expired=1&redirect=${encodeURIComponent(here)}`);
+    }
     return { success: false, data: [], error: "Unauthorized" };
   }
 

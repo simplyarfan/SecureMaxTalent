@@ -8,7 +8,7 @@ import {
   Check,
   KanbanSquare,
   ListChecks,
-  Sparkles,
+  Target,
   Users,
   Video,
 } from "lucide-react";
@@ -158,7 +158,7 @@ function ReportsPreview() {
 
 const FEATURES: Feature[] = [
   { key: "pipeline", icon: KanbanSquare, title: "One board for every role", text: "Move people from new to hired, one step at a time.", preview: <PipelinePreview /> },
-  { key: "match", icon: Sparkles, title: "CVs matched for you", text: "Each applicant is scored against the skills the role needs.", preview: <MatchPreview /> },
+  { key: "match", icon: Target, title: "CVs matched for you", text: "Each applicant is scored against the skills the role needs.", preview: <MatchPreview /> },
   { key: "interviews", icon: CalendarClock, title: "Interviews in your calendar", text: "Book Teams calls and send invites without leaving the app.", preview: <InterviewPreview /> },
   { key: "pools", icon: Users, title: "Talent pools", text: "Keep strong people close for the next opening.", preview: <PoolPreview /> },
   { key: "tasks", icon: ListChecks, title: "Tasks and reminders", text: "Hand work to colleagues and see what's due today.", preview: <TasksPreview /> },

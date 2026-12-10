@@ -6,7 +6,7 @@ const STATE_COOKIE_MAX_AGE_SECONDS = 10 * 60; // 10 minutes
 
 // GET /api/auth/microsoft/login - Start "Continue with Microsoft" sign-in.
 // The callback's "login" mode finds the user by their Microsoft email.
-export async function GET() {
+export async function GET(request: Request) {
   try {
     if (!process.env.MICROSOFT_CLIENT_ID) {
       return NextResponse.redirect(
@@ -23,6 +23,15 @@ export async function GET() {
       sameSite: "lax",
       maxAge: STATE_COOKIE_MAX_AGE_SECONDS,
     });
+    // Carry "Keep me signed in" through the Microsoft round trip
+    if (new URL(request.url).searchParams.get("remember") === "1") {
+      response.cookies.set("oauth_remember", "1", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: STATE_COOKIE_MAX_AGE_SECONDS,
+      });
+    }
     return response;
   } catch (error) {
     console.error("Microsoft login error:", error);

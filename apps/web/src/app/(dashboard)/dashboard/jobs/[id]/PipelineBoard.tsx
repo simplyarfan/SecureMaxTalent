@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { ArrowRight, CheckCircle2, ChevronDown, Clock, Loader2, MoreHorizontal, RotateCcw, Search, Sparkles, UserX } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Clock, Loader2, MoreHorizontal, RotateCcw, Search, Gauge, UserX } from "lucide-react";
 import { getInitials } from "@/lib/shared-utils";
 import { useToast } from "@/contexts/ToastContext";
 import { RejectDialog } from "@/components/applications/RejectDialog";
@@ -307,7 +307,7 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                       </span>
                       {score !== undefined && (
                         <span className="inline-flex items-center gap-1 whitespace-nowrap text-ink-muted" title="How well their CV fits this job, scored by AI">
-                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
                           <span className={clsx("font-medium", score >= STRONG_MATCH ? "text-emerald-700" : "text-ink")}>{score}%</span> fit
                         </span>
                       )}
