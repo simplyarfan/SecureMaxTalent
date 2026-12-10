@@ -26,9 +26,6 @@ const applicationInclude = {
       education: {
         orderBy: { startDate: "desc" as const },
       },
-      certifications: {
-        orderBy: { issueDate: "desc" as const },
-      },
       addedBy: {
         select: { id: true, fullName: true, role: true },
       },
@@ -82,14 +79,6 @@ const applicationInclude = {
       storagePath: true, // OneDrive file ID for proxy access
       createdAt: true,
     },
-  },
-  messages: {
-    include: {
-      sender: {
-        select: { id: true, fullName: true, avatarUrl: true },
-      },
-    },
-    orderBy: { createdAt: "desc" as const },
   },
 };
 
@@ -235,7 +224,6 @@ export async function GET(
           summary: (guestParsedData?.summary as string) || application.guestApplicant?.additionalNote || null,
           experience: (guestParsedData?.experience as unknown[]) || [],
           education: (guestParsedData?.education as unknown[]) || [],
-          certifications: (guestParsedData?.certifications as unknown[]) || [],
           addedBy: null,
         }
       : {
@@ -261,7 +249,6 @@ export async function GET(
           summary: application.candidate?.summary || null,
           experience: application.candidate?.experience || [],
           education: application.candidate?.education || [],
-          certifications: application.candidate?.certifications || [],
           addedBy: application.candidate?.addedBy || null,
         };
 
@@ -291,7 +278,6 @@ export async function GET(
         documents: application.documents,
         interviews: application.interviews,
         notes: application.notes,
-        messages: application.messages,
         activities,
         emailLogs: emailLogs.map((log) => ({
           id: log.id,

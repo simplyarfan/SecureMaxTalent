@@ -26,16 +26,6 @@ export interface Education {
   achievements: string[];
 }
 
-export interface Certification {
-  id: string;
-  name: string;
-  issuer: string | null;
-  issueDate: string | null;
-  expiryDate: string | null;
-  credentialId: string | null;
-  credentialUrl: string | null;
-}
-
 export interface AddedByUser {
   id: string;
   fullName: string;
@@ -61,7 +51,6 @@ export interface Candidate {
   summary: string | null;
   experience: Experience[];
   education: Education[];
-  certifications: Certification[];
   addedBy: AddedByUser | null;
 }
 
@@ -188,21 +177,6 @@ export interface CommunicationItem {
   };
 }
 
-export interface Message {
-  id: string;
-  subject: string | null;
-  content: string;
-  channel: string;
-  direction: string;
-  status: string;
-  createdAt: string;
-  sender: {
-    id: string;
-    fullName: string;
-    avatarUrl: string | null;
-  };
-}
-
 export interface ApplicationData {
   id: string;
   status: string;
@@ -228,7 +202,6 @@ export interface ApplicationData {
   linkedApplications: LinkedApplication[];
   attachments: ApplicationAttachment[];
   emailLogs: EmailLog[];
-  messages: Message[];
 }
 
 // Helper functions used by multiple components
