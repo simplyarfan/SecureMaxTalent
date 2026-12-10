@@ -39,7 +39,7 @@ import {
   type ApplicantDetailsErrors,
   type ApplicantDetailsValue,
 } from "@/components/ApplicantDetailsFields";
-import { validateApplicantDetails } from "@/lib/applicant-details";
+import { linkedInHandle, validateApplicantDetails } from "@/lib/applicant-details";
 import { joinPhone, splitPhone } from "@/lib/phone";
 import { parseJobDescription, type DescriptionBlock } from "@/lib/job-format";
 import { useDialog } from "@/hooks/useDialog";
@@ -241,7 +241,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
     setDetails({
       ...splitPhone(profile?.phone),
       location: profile?.location || "",
-      linkedinUrl: profile?.linkedinUrl || "",
+      linkedinUrl: linkedInHandle(profile?.linkedinUrl),
     });
     setDetailErrors({});
     setShowApplyModal(true);

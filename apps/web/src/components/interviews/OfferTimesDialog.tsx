@@ -9,6 +9,7 @@ import { useUser } from "@/contexts/UserContext";
 import { MAX_PROPOSAL_SLOTS, MIN_PROPOSAL_SLOTS, PROPOSAL_DURATIONS } from "@/lib/interview-proposals";
 import { useDialog } from "@/hooks/useDialog";
 import { Select } from "@/components/ui/Select";
+import { TeamsLogo } from "@/components/ui/TeamsLogo";
 
 interface OfferTimesDialogProps {
   applicationId: string;
@@ -216,7 +217,7 @@ export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffe
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface">
-                  <Video className="h-[18px] w-[18px] text-ink" aria-hidden="true" />
+                  <TeamsLogo className="h-[22px] w-[22px]" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p id="teams-label" className="text-[14px] font-medium text-ink">

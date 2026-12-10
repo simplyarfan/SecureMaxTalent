@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { compactPhone, isInternationalPhone } from "@/lib/phone";
+import { callingCodeFor, compactPhone, isInternationalPhone, phoneHint } from "@/lib/phone";
 import {
   parsePaginationParams,
   calculateSkip,
@@ -368,7 +368,9 @@ export async function POST(request: Request) {
     if (!fullName || fullName.length < 2) return badRequest("Full name is required");
     if (!email || !EMAIL_PATTERN.test(email)) return badRequest("A valid email is required");
     const phone = optionalText(formData, "phone", 40);
-    if (!phone || !isInternationalPhone(phone)) return badRequest("A phone number with its country code is required");
+    if (!phone || !isInternationalPhone(phone)) {
+      return badRequest(phone ? phoneHint(callingCodeFor(phone)?.code ?? "") : "A phone number with its country code is required");
+    }
     const location = optionalText(formData, "location", 120);
     if (!location || location.length < MIN_LOCATION_LENGTH) return badRequest("Location is required");
     if (!(cv instanceof File) || cv.size === 0) return badRequest("A CV file is required");

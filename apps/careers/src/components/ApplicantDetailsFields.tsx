@@ -1,6 +1,8 @@
 "use client";
 
+import { clsx } from "clsx";
 import { Select } from "@/components/ui/Select";
+import { LINKEDIN_PREFIX, linkedInHandle } from "@/lib/applicant-details";
 import { COUNTRY_CALLING_CODES } from "@/lib/phone";
 
 export interface ApplicantDetailsValue {
@@ -53,7 +55,7 @@ export function ApplicantDetailsFields({ idPrefix, value, onChange, errors }: Ap
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
-            placeholder="5X XXX XXXX"
+            placeholder={COUNTRY_CALLING_CODES.find((c) => c.code === value.callingCode)?.example ?? "Phone number"}
             value={value.localNumber}
             onChange={(e) => set({ localNumber: e.target.value })}
             aria-invalid={!!errors.phone}
@@ -87,18 +89,31 @@ export function ApplicantDetailsFields({ idPrefix, value, onChange, errors }: Ap
           <span>LinkedIn</span>
           <span className="text-xs font-normal text-n-500">Optional</span>
         </label>
-        <input
-          id={linkedinId}
-          type="url"
-          inputMode="url"
-          autoComplete="url"
-          placeholder="linkedin.com/in/your-name"
-          value={value.linkedinUrl}
-          onChange={(e) => set({ linkedinUrl: e.target.value })}
-          aria-invalid={!!errors.linkedinUrl}
-          aria-describedby={errors.linkedinUrl ? `${linkedinId}-error` : undefined}
-          className="input"
-        />
+        {/* The link always starts with the profile address; they only type their name */}
+        <div
+          className={clsx(
+            "flex h-12 items-center overflow-hidden rounded-lg border bg-white transition-colors focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/10",
+            errors.linkedinUrl ? "border-primary" : "border-line"
+          )}
+        >
+          <span className="flex h-full shrink-0 items-center border-r border-line bg-surface px-3 text-[14px] text-ink-muted">
+            {LINKEDIN_PREFIX.replace("https://", "")}
+          </span>
+          <input
+            id={linkedinId}
+            type="text"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="your-name"
+            value={value.linkedinUrl}
+            // Pasting the whole link keeps only the name
+            onChange={(e) => set({ linkedinUrl: linkedInHandle(e.target.value) })}
+            aria-invalid={!!errors.linkedinUrl}
+            aria-describedby={errors.linkedinUrl ? `${linkedinId}-error` : undefined}
+            className="h-full min-w-0 flex-1 bg-transparent px-3 text-body text-ink outline-none placeholder:text-gray-400"
+          />
+        </div>
         <FieldError id={`${linkedinId}-error`} message={errors.linkedinUrl} />
       </div>
     </div>

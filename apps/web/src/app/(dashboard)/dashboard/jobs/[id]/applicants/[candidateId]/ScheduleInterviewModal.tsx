@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useDialog } from "@/hooks/useDialog";
 import { Select } from "@/components/ui/Select";
+import { TeamsLogo } from "@/components/ui/TeamsLogo";
 
 export default function ScheduleInterviewModal({
   applicationId,
@@ -393,7 +394,8 @@ export default function ScheduleInterviewModal({
           </div>
 
           {interviewType === "VIDEO" && (
-            <div className="p-3 bg-surface border border-line rounded-lg text-sm text-ink">
+            <div className="flex items-center gap-3 p-3 bg-surface border border-line rounded-lg text-sm text-ink">
+              <TeamsLogo className="h-5 w-5 shrink-0" />
               A Microsoft Teams meeting link will be created automatically if your Microsoft account is connected.
             </div>
           )}

@@ -21,3 +21,17 @@ describe("phone numbers", () => {
     expect(isInternationalPhone("+966")).toBe(false);
   });
 });
+
+describe("phone digit counts", () => {
+  it("needs exactly 9 digits after +966", () => {
+    expect(isInternationalPhone("+96657017126")).toBe(false);
+    expect(isInternationalPhone("+966570171269")).toBe(true);
+    expect(isInternationalPhone("+9665701712699")).toBe(false);
+  });
+
+  it("uses each country's own length", () => {
+    expect(isInternationalPhone("+97455551234")).toBe(true);
+    expect(isInternationalPhone("+919876543210")).toBe(true);
+    expect(isInternationalPhone("+91987654321")).toBe(false);
+  });
+});

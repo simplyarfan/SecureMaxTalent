@@ -5,6 +5,7 @@ import { X, Mail, Loader2, RotateCcw } from "lucide-react";
 import type { Interview } from "./types";
 import { useDialog } from "@/hooks/useDialog";
 import { Select } from "@/components/ui/Select";
+import { TeamsLogo } from "@/components/ui/TeamsLogo";
 
 export default function RescheduleInterviewModal({
   interview,
@@ -292,7 +293,8 @@ export default function RescheduleInterviewModal({
           </div>
 
           {interview.type === "VIDEO" && (
-            <div className="p-3 bg-surface border border-line rounded-lg text-sm text-ink">
+            <div className="flex items-center gap-3 p-3 bg-surface border border-line rounded-lg text-sm text-ink">
+              <TeamsLogo className="h-5 w-5 shrink-0" />
               The existing Microsoft Teams meeting will be updated with the new time.
             </div>
           )}
