@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { loginUser } from "@/lib/auth";
-import { checkRateLimit, getClientIP, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { checkSharedRateLimit, getClientIP, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("auth");
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     // Rate limiting - prevent brute force attacks
     const clientIP = getClientIP(request);
-    const rateLimitResult = checkRateLimit(`login:${clientIP}`, RATE_LIMIT_PRESETS.auth);
+    const rateLimitResult = await checkSharedRateLimit(`login:${clientIP}`, RATE_LIMIT_PRESETS.auth);
 
     if (!rateLimitResult.success) {
       const retryAfter = Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000);

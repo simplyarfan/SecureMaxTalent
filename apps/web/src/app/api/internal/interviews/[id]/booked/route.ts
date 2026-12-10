@@ -1,8 +1,8 @@
-import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 
 import prisma from "@/lib/db";
 import { sendBookingInvite } from "@/lib/booking-invite";
+import { hasBearerSecret } from "@/lib/bearer-secret";
 
 // POST /api/internal/interviews/[id]/booked
 // Called by the careers site right after a candidate books one of the offered times.
@@ -10,12 +10,7 @@ import { sendBookingInvite } from "@/lib/booking-invite";
 // the times. Protected by INTERNAL_API_SECRET, shared by both apps.
 
 function authorized(request: Request): boolean {
-  const secret = process.env.INTERNAL_API_SECRET;
-  if (!secret) return false;
-  const given = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
-  const a = Buffer.from(given);
-  const b = Buffer.from(secret);
-  return a.length === b.length && timingSafeEqual(a, b);
+  return hasBearerSecret(request, process.env.INTERNAL_API_SECRET);
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

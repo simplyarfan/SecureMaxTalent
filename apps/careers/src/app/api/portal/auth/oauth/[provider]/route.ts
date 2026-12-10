@@ -6,6 +6,7 @@ import {
   isOAuthConfigured,
   OAuthProvider,
 } from "@/lib/portal-oauth";
+import { safeReturnPath } from "@/lib/safe-return";
 
 // GET /api/portal/auth/oauth/[provider] - Initiate OAuth flow
 export async function GET(
@@ -15,7 +16,7 @@ export async function GET(
   try {
     const { provider } = await params;
     const { searchParams } = new URL(request.url);
-    const returnUrl = searchParams.get("returnUrl");
+    const returnUrl = safeReturnPath(searchParams.get("returnUrl"), "");
 
     // Validate provider
     if (provider !== "google" && provider !== "microsoft") {

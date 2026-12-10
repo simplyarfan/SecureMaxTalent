@@ -220,9 +220,6 @@ export async function sendEmail(options: SendEmailOptions): Promise<void> {
     text: options.text || options.html.replace(/<[^>]*>/g, ""),
   });
 
-  if (process.env.NODE_ENV !== "production") {
-    console.log(`[Email] Sent to ${options.to}: ${options.subject}`);
-  }
 }
 
 /**
@@ -232,7 +229,6 @@ export async function testEmailConnection(): Promise<boolean> {
   try {
     const transport = createEmailTransporter();
     await transport.verify();
-    console.log("[Email] SMTP connection verified successfully");
     return true;
   } catch (error) {
     console.error("[Email] SMTP connection failed:", error);

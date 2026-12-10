@@ -22,9 +22,7 @@ const publicRoutes = [
   "/portal/verify-email",
   "/api/health",
   "/api/careers", // Job listings, CV validation and applications (signed-in or guest)
-  "/api/portal/auth/login",
   "/api/portal/auth/code", // Emailed sign-in code (send and verify)
-  "/api/portal/auth/register",
   "/api/portal/auth/logout",
   "/api/portal/auth/forgot-password",
   "/api/portal/auth/reset-password",

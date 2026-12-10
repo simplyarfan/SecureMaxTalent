@@ -206,7 +206,6 @@ export async function ensureFolder(folderPath: string): Promise<string> {
           "@microsoft.graph.conflictBehavior": "fail",
         });
 
-        console.log(`Created folder: ${currentPath}`);
       } catch (createError: unknown) {
         const errorCode = (createError as { code?: string })?.code;
         if (errorCode !== "nameAlreadyExists") {

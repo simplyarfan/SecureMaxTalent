@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { hasBearerSecret, secretsMatch } from "@/lib/bearer-secret";
 
 // Secret key for cron authentication
 const CRON_SECRET = process.env.CRON_SECRET;
@@ -30,12 +31,10 @@ export async function GET(request: Request) {
     }
 
     if (CRON_SECRET) {
-      const authHeader = request.headers.get("authorization");
-      const url = new URL(request.url);
-      const querySecret = url.searchParams.get("secret");
+      const querySecret = new URL(request.url).searchParams.get("secret") ?? "";
 
-      // Accept secret from header or query param
-      if (authHeader !== `Bearer ${CRON_SECRET}` && querySecret !== CRON_SECRET) {
+      // Accept the secret from the header, or the query string for cron services that can't set headers
+      if (!hasBearerSecret(request, CRON_SECRET) && !secretsMatch(querySecret, CRON_SECRET)) {
         return NextResponse.json(
           { success: false, error: "Unauthorized" },
           { status: 401 }

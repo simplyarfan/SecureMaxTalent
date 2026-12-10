@@ -4,7 +4,7 @@ import prisma from "@/lib/db";
 import { notifyNewApplication, getUsersToNotifyForJob } from "@/lib/notifications";
 import { sendApplicationReceivedEmail } from "@/lib/smtp-email";
 import {
-  checkRateLimit,
+  checkSharedRateLimit,
   createRateLimitKey,
   createRateLimitHeaders,
   RATE_LIMIT_PRESETS,
@@ -28,7 +28,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export async function POST(request: Request) {
   try {
-    const rateLimit = checkRateLimit(createRateLimitKey(request, "guest-apply"), RATE_LIMIT_PRESETS.heavy);
+    const rateLimit = await checkSharedRateLimit(createRateLimitKey(request, "guest-apply"), RATE_LIMIT_PRESETS.heavy);
     if (!rateLimit.success) {
       return NextResponse.json(
         { success: false, error: "Too many application attempts. Please try again later." },

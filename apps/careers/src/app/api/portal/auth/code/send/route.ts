@@ -10,7 +10,7 @@ import {
   LOGIN_CODE_TTL_MS,
 } from "@/lib/login-code";
 import {
-  checkRateLimit,
+  checkSharedRateLimit,
   createRateLimitKey,
   createRateLimitHeaders,
   RATE_LIMIT_PRESETS,
@@ -25,7 +25,7 @@ interface SendCodeBody {
 // POST /api/portal/auth/code/send - Email a 6 digit sign-in code (new and returning candidates)
 export async function POST(request: Request) {
   try {
-    const rateLimitResult = checkRateLimit(createRateLimitKey(request, "portal-code-send"), RATE_LIMIT_PRESETS.auth);
+    const rateLimitResult = await checkSharedRateLimit(createRateLimitKey(request, "portal-code-send"), RATE_LIMIT_PRESETS.auth);
     if (!rateLimitResult.success) {
       return NextResponse.json(
         { success: false, error: "Too many codes requested. Try again in a few minutes." },

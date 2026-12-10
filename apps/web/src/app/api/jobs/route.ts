@@ -165,7 +165,7 @@ export async function GET(request: Request) {
       CACHE_TTL.MEDIUM // 5 minutes
     );
 
-    const { total, data: jobs } = jobsWithPipeline as { total: number; data: any[] };
+    const { total, data: jobs } = jobsWithPipeline;
 
     // Jobs per status for the list's tabs (ignores the status filter itself)
     const statusRows = await prisma.job.groupBy({
