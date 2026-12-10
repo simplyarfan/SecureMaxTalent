@@ -99,7 +99,7 @@ function SectionHeader({ title, aside }: { title: string; aside?: React.ReactNod
 }
 
 export default function DashboardHome() {
-  const { user, isHiringManager } = useUser();
+  const { user } = useUser();
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const { tasks: allTasks, isLoading: tasksLoading, toggleTaskStatus, refresh: refreshTasks } = useTasks();
   const { data: dashboardData } = useSWR<DashboardResponse>("/api/dashboard", { refreshInterval: 60000 });
@@ -154,8 +154,7 @@ export default function DashboardHome() {
                 : `You have ${attention.length} ${attention.length === 1 ? "thing" : "things"} that need you today.`}
           </p>
         </div>
-        {!isHiringManager && (
-          <div className="flex gap-2">
+                  <div className="flex gap-2">
             <Link
               href="/dashboard/candidates?addCandidate=true"
               className="btn btn-secondary"
@@ -169,7 +168,6 @@ export default function DashboardHome() {
               <Briefcase className="h-4 w-4" /> Post a job
             </Link>
           </div>
-        )}
       </section>
 
       {/* Summary */}

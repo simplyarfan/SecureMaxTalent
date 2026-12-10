@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useCallback, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
-import useSWR from "swr";
+import useSWR, { preload, useSWRConfig } from "swr";
 import {
   Search,
   X,
@@ -99,6 +99,13 @@ const sortOptions = [
 type SortOption = (typeof sortOptions)[number]["value"];
 
 const SEARCH_DEBOUNCE_MS = 300;
+const PAGE_LIMIT = 20;
+// How a team member's role reads under their name in the "Added by" column
+const roleLabels: Record<string, string> = {
+  ADMIN: "Admin",
+  RECRUITER: "Recruiter",
+  HIRING_MANAGER: "Hiring manager",
+};
 
 // Colours for the small stage pill shown next to each application
 const stageStyles: Record<string, { label: string; className: string }> = {
@@ -176,7 +183,6 @@ function CandidatesContent() {
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const PAGE_LIMIT = 20;
 
   // Check URL param on mount and clean it up after opening the modal.
   useEffect(() => {
@@ -207,17 +213,23 @@ function CandidatesContent() {
   }, [debouncedSearch, activeStage, selectedSource, selectedTagsKey, selectedCommunitiesKey, sortBy]);
 
   // Filtering, sorting and paging all happen on the server
-  const candidatesParams = new URLSearchParams();
-  candidatesParams.set("page", String(currentPage));
-  candidatesParams.set("limit", String(PAGE_LIMIT));
-  if (debouncedSearch) candidatesParams.set("search", debouncedSearch);
-  if (activeStage !== "all") candidatesParams.set("stage", activeStage);
   const origin = sourceToOrigin[selectedSource];
-  if (origin) candidatesParams.set("origin", origin);
-  if (selectedTagsKey) candidatesParams.set("tags", selectedTagsKey);
-  if (selectedCommunitiesKey) candidatesParams.set("communities", selectedCommunitiesKey);
-  if (sortBy !== "newest") candidatesParams.set("sort", sortBy);
-  const candidatesUrl = `/api/candidates?${candidatesParams.toString()}`;
+  const urlFor = useCallback(
+    (stageKey: string, pageNumber: number) => {
+      const params = new URLSearchParams();
+      params.set("page", String(pageNumber));
+      params.set("limit", String(PAGE_LIMIT));
+      if (debouncedSearch) params.set("search", debouncedSearch);
+      if (stageKey !== "all") params.set("stage", stageKey);
+      if (origin) params.set("origin", origin);
+      if (selectedTagsKey) params.set("tags", selectedTagsKey);
+      if (selectedCommunitiesKey) params.set("communities", selectedCommunitiesKey);
+      if (sortBy !== "newest") params.set("sort", sortBy);
+      return `/api/candidates?${params.toString()}`;
+    },
+    [debouncedSearch, origin, selectedTagsKey, selectedCommunitiesKey, sortBy]
+  );
+  const candidatesUrl = urlFor(activeStage, currentPage);
 
   const {
     data: candidatesData,
@@ -228,6 +240,17 @@ function CandidatesContent() {
     dedupingInterval: 2000,
     keepPreviousData: true, // keep the list on screen while a new filter loads
   });
+
+  // Load every stage tab's first page in the background, so switching tabs is instant
+  const { fetcher, cache } = useSWRConfig();
+  const firstPageLoaded = candidatesData !== undefined;
+  useEffect(() => {
+    if (!firstPageLoaded || !fetcher) return;
+    pipelineStages.forEach((stage) => {
+      const url = urlFor(stage.key, 1);
+      if (cache.get(url) === undefined) preload(url, fetcher);
+    });
+  }, [firstPageLoaded, fetcher, cache, urlFor]);
 
   const { data: tagsData } = useSWR<TagsResponse>("/api/tags", {
     refreshInterval: 60000, // Refresh every minute
@@ -401,7 +424,10 @@ function CandidatesContent() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveStage(stage.key)}
+              onClick={() => {
+                setCurrentPage(1);
+                setActiveStage(stage.key);
+              }}
               className={clsx(
                 "btn h-9 gap-2 rounded-[10px]",
                 active ? "btn-dark" : "btn-secondary"
@@ -510,7 +536,7 @@ function CandidatesContent() {
         </div>
       ) : (
         <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
-          <table className="w-full min-w-[720px] text-left">
+          <table className="w-full min-w-[860px] text-left">
             <thead>
               <tr className="border-b border-line text-[12.5px] text-ink-muted">
                 <th scope="col" className="w-12 py-3 pl-5">
@@ -525,6 +551,7 @@ function CandidatesContent() {
                 <th scope="col" className="px-3 py-3 font-medium">Candidate</th>
                 <th scope="col" className="px-3 py-3 font-medium">Applied to</th>
                 <th scope="col" className="px-3 py-3 font-medium">Talent pools</th>
+                <th scope="col" className="px-3 py-3 font-medium">Added by</th>
                 <th scope="col" className="px-5 py-3 font-medium">Added</th>
               </tr>
             </thead>
@@ -591,6 +618,19 @@ function CandidatesContent() {
                               {c.name}
                             </span>
                           ))}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3.5">
+                      {candidate.addedBy ? (
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate text-[13.5px] text-ink">{candidate.addedBy.fullName}</span>
+                          <span className="text-[12px] text-ink-muted">{roleLabels[candidate.addedBy.role] ?? "Team member"}</span>
+                        </span>
+                      ) : (
+                        <span className="flex flex-col">
+                          <span className="text-[13.5px] text-ink">Careers site</span>
+                          <span className="text-[12px] text-ink-muted">{isAnonymous ? "Applied as guest" : "Applied themselves"}</span>
                         </span>
                       )}
                     </td>

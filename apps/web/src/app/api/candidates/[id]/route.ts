@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { cacheAside, cacheDelete, CACHE_KEYS, CACHE_TTL, invalidateCandidateLists } from "@/lib/redis";
 import { getCurrentUser } from "@/lib/auth";
+import { normalizeLinkedInUrl } from "@/lib/linkedin";
+import { callingCodeFor, DEFAULT_CALLING_CODE, isInternationalPhone, phoneHint } from "@/lib/phone";
 
 interface TimelineEvent {
   id: string;
@@ -465,6 +467,29 @@ export async function PATCH(
         { success: false, error: "Candidate not found" },
         { status: 404 }
       );
+    }
+
+    // Same rules as Add candidate: a full international number, and LinkedIn
+    // always stored as https://www.linkedin.com/in/<name>
+    if (typeof body.phone === "string" && body.phone.trim() && !isInternationalPhone(body.phone.trim())) {
+      return NextResponse.json(
+        { success: false, error: phoneHint(callingCodeFor(body.phone.trim())?.code ?? DEFAULT_CALLING_CODE) },
+        { status: 400 }
+      );
+    }
+    if (typeof body.linkedinUrl === "string") {
+      if (body.linkedinUrl.trim()) {
+        const normalized = normalizeLinkedInUrl(body.linkedinUrl);
+        if (!normalized) {
+          return NextResponse.json(
+            { success: false, error: "Enter their LinkedIn profile name, like omar-haddad." },
+            { status: 400 }
+          );
+        }
+        body.linkedinUrl = normalized;
+      } else {
+        body.linkedinUrl = null;
+      }
     }
 
     // Use transaction for atomic updates including experience and education

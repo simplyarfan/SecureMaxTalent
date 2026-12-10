@@ -34,7 +34,6 @@ import { RejectDialog } from "@/components/applications/RejectDialog";
 import { OfferTimesDialog } from "@/components/interviews/OfferTimesDialog";
 import { PendingTimesCard } from "@/components/interviews/PendingTimesCard";
 
-import EditCandidateModal from "./EditCandidateModal";
 import SendEmailModal from "./SendEmailModal";
 import ScheduleInterviewModal from "./ScheduleInterviewModal";
 import RescheduleInterviewModal from "./RescheduleInterviewModal";
@@ -47,6 +46,7 @@ import { ApplicantInterviews } from "./ApplicantInterviews";
 import { ApplicantActivity, ApplicantNotes } from "./ApplicantNotes";
 
 import { LinkedInButton } from "@/components/ui/LinkedInButton";
+import EditCandidateModal from "@/components/modals/EditCandidateModal";
 import type { ApplicationData, CommunicationItem, Interview } from "./types";
 import { PIPELINE_STAGES, formatFullDate, formatFullDateTime, getAttachmentUrl, getResumeDownloadUrl, getStageIndex } from "./types";
 
@@ -710,7 +710,21 @@ export default function ApplicantPage() {
         />
       )}
 
-      {showEdit && <EditCandidateModal candidate={candidate} candidateId={candidateId} onClose={() => setShowEdit(false)} onSave={() => mutate()} />}
+      {showEdit && (
+        <EditCandidateModal
+          candidate={{
+            id: candidate.id,
+            fullName: candidate.fullName,
+            email: candidate.email,
+            phone: candidate.phone,
+            location: candidate.location,
+            currentTitle: candidate.currentTitle,
+            linkedinUrl: candidate.linkedinUrl,
+          }}
+          onClose={() => setShowEdit(false)}
+          onSaved={() => mutate()}
+        />
+      )}
 
       {showUpload && (
         <AttachmentUploadModal

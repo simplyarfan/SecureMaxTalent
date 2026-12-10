@@ -5,6 +5,8 @@ import { AlertCircle, FileText, Loader2, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
 import { Select } from "@/components/ui/Select";
 import { useDialog } from "@/hooks/useDialog";
+import { LinkedInField } from "@/components/forms/ContactFields";
+import { normalizeLinkedInUrl } from "@/lib/linkedin";
 import { COUNTRY_CALLING_CODES, DEFAULT_CALLING_CODE, isInternationalPhone, joinPhone, phoneHint } from "@/lib/phone";
 
 interface AddCandidateModalProps {
@@ -24,7 +26,7 @@ const MIN_LOCATION_LENGTH = 2;
 
 const CALLING_CODE_OPTIONS = COUNTRY_CALLING_CODES.map((c) => ({ value: c.code, label: `${c.flag} ${c.code}` }));
 
-type FieldKey = "fullName" | "email" | "phone" | "location" | "cv";
+type FieldKey = "fullName" | "email" | "phone" | "location" | "linkedinUrl" | "cv";
 
 /**
  * Add a candidate by hand: contact details plus the CV file.
@@ -77,6 +79,8 @@ export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }:
     if (!EMAIL_PATTERN.test(form.email.trim())) problems.email = "Enter a valid email.";
     if (!isInternationalPhone(phone)) problems.phone = phoneHint(callingCode);
     if (form.location.trim().length < MIN_LOCATION_LENGTH) problems.location = "Enter the city and country.";
+    const linkedinUrl = form.linkedinUrl.trim() ? normalizeLinkedInUrl(form.linkedinUrl) : "";
+    if (linkedinUrl === null) problems.linkedinUrl = "Enter their LinkedIn profile name, like omar-haddad.";
     if (!cvFile) problems.cv = "Attach their CV.";
     setFieldErrors(problems);
     if (Object.keys(problems).length > 0) return setError(null);
@@ -85,7 +89,7 @@ export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }:
     setError(null);
     try {
       const body = new FormData();
-      for (const [key, value] of Object.entries({ ...form, phone })) {
+      for (const [key, value] of Object.entries({ ...form, phone, linkedinUrl: linkedinUrl ?? "" })) {
         if (value.trim()) body.append(key, value.trim());
       }
       if (jobId) body.append("jobId", jobId);
@@ -224,7 +228,15 @@ export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }:
             </div>
             <TextField id="cand-location" label="Location" required placeholder="Riyadh, Saudi Arabia" value={form.location} onChange={update("location")} error={fieldErrors.location} />
             <TextField id="cand-title" label="Current title" value={form.currentTitle} onChange={update("currentTitle")} />
-            <TextField id="cand-linkedin" label="LinkedIn URL" type="url" placeholder="linkedin.com/in/…" value={form.linkedinUrl} onChange={update("linkedinUrl")} />
+            <LinkedInField
+              id="cand-linkedin"
+              value={form.linkedinUrl}
+              onChange={(handle) => {
+                setForm((prev) => ({ ...prev, linkedinUrl: handle }));
+                setFieldErrors((prev) => ({ ...prev, linkedinUrl: undefined }));
+              }}
+              error={fieldErrors.linkedinUrl}
+            />
           </div>
 
           <div className="flex justify-end gap-3 border-t border-line pt-5">

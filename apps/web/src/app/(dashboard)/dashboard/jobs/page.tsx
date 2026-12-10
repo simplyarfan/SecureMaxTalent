@@ -68,7 +68,7 @@ function formatDate(value: string | null): string {
 
 export default function JobsPage() {
   const { mutate, fetcher, cache } = useSWRConfig();
-  const { isHiringManager, canApproveJobs } = useUser();
+  const { canApproveJobs } = useUser();
   // ?tab=DRAFT opens a tab directly (the old drafts page links here)
   const [tab, setTab] = useState<TabKey>("ACTIVE");
   useEffect(() => {
@@ -225,6 +225,7 @@ export default function JobsPage() {
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">Jobs</h1>
           <p className="text-[15px] text-ink-muted">Every role and where its candidates are.</p>
+          <PipelineLegend className="mt-1.5" />
         </div>
         <div className="flex flex-wrap gap-2">
           {(canApproveJobs || pendingApprovals > 0) && (
@@ -238,20 +239,18 @@ export default function JobsPage() {
               )}
             </Link>
           )}
-          {!isHiringManager && (
-            <Link
+                      <Link
               href="/dashboard/jobs/new"
               className="btn btn-primary"
             >
               <Plus className="h-4 w-4" /> Post a job
             </Link>
-          )}
         </div>
       </section>
 
       {/* Tabs and filters */}
-      <section className="flex flex-wrap items-center justify-between gap-3 border-b border-line">
-        <div role="tablist" aria-label="Job status" className="-mb-px flex gap-1 overflow-x-auto">
+      <section className="flex flex-col gap-4">
+        <div role="tablist" aria-label="Job status" className="flex flex-wrap gap-2">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -261,18 +260,15 @@ export default function JobsPage() {
               onClick={() => selectTab(t.key)}
               onMouseEnter={() => prefetchTab(t.key)}
               onFocus={() => prefetchTab(t.key)}
-              className={clsx(
-                "flex h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-[14px] font-medium transition-colors",
-                tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
-              )}
+              className={clsx("btn h-9 gap-2 rounded-[10px]", tab === t.key ? "btn-dark" : "btn-secondary")}
             >
               {t.label}
-              <span className="rounded-full bg-surface px-1.5 font-mono text-[11.5px] text-ink-muted">{tabCount(t.key)}</span>
+              <span className={clsx("font-mono text-[12px]", tab === t.key ? "text-white/70" : "text-ink-muted")}>{tabCount(t.key)}</span>
             </button>
           ))}
         </div>
-        <div className="flex w-full items-center gap-2 pb-2 sm:w-auto">
-          <div className="relative flex-1 sm:w-64 sm:flex-none">
+        <div className="flex w-full items-center gap-2">
+          <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
             <input
               type="search"
@@ -310,7 +306,7 @@ export default function JobsPage() {
             description={
               debouncedSearch || department
                 ? "Try a different search or department."
-                : tab === "ACTIVE" && !isHiringManager
+                : tab === "ACTIVE"
                   ? "Post a job to start receiving applications."
                   : "Jobs with this status will show up here."
             }
@@ -402,7 +398,7 @@ export default function JobsPage() {
                             </a>
                           </>
                         )}
-                        {job.status === "DRAFT" && !awaitingApproval.has(job.id) && (!isHiringManager || canApproveJobs) && (
+                        {job.status === "DRAFT" && !awaitingApproval.has(job.id) && (
                           <>
                             {!changesRequested.has(job.id) && (
                               <button
@@ -450,8 +446,7 @@ export default function JobsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PipelineLegend />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {jobsData?.pagination && jobsData.pagination.totalPages > 1 && (
           <div className="flex items-center gap-2 text-[13.5px] text-ink-muted">
             <button
