@@ -8,6 +8,7 @@ import { Eye, EyeOff, AlertCircle, CheckCircle, RefreshCw } from "lucide-react";
 // Messages for errors the Microsoft sign-in sends back in ?error=
 const MICROSOFT_ERRORS: Record<string, string> = {
   account_inactive: "This account has been deactivated. Ask your admin to turn it back on.",
+  email_not_allowed: "Only SecureMax work accounts can sign in here. Use your company Microsoft account.",
   microsoft_not_configured: "Microsoft sign-in isn't set up yet. Use your email and password for now.",
   microsoft_login_failed: "Microsoft sign-in failed. Please try again.",
 };

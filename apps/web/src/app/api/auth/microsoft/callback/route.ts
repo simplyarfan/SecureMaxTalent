@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { exchangeCodeForTokens, saveMicrosoftTokens } from "@/lib/microsoft-graph";
-import { generateToken, setAuthCookie, createUserFromMicrosoft } from "@/lib/auth";
+import { generateToken, setAuthCookie, createUserFromMicrosoft, isStaffEmail } from "@/lib/auth";
 import prisma from "@/lib/db";
 
 // GET /api/auth/microsoft/callback - Handle Microsoft OAuth callback
@@ -89,6 +89,15 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(
           new URL("/login?error=account_inactive", process.env.NEXT_PUBLIC_APP_URL)
         );
+      }
+
+      // Only SecureMax work addresses can create an account
+      if (!existingUser && !isStaffEmail(tokens.email)) {
+        const response = NextResponse.redirect(
+          new URL("/login?error=email_not_allowed", process.env.NEXT_PUBLIC_APP_URL)
+        );
+        response.cookies.delete("oauth_state");
+        return response;
       }
 
       // First Microsoft sign-in makes the account. Either way the Microsoft connection

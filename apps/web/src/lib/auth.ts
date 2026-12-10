@@ -197,6 +197,22 @@ export function generateResetToken(): { token: string; expires: Date } {
 /**
  * Register a new user
  */
+// Only these email domains can create a hiring team account (register page or first Microsoft sign-in).
+// Comma separated, e.g. "securemaxtech.com,securemax.sa". Existing accounts are not affected.
+const DEFAULT_STAFF_EMAIL_DOMAINS = "securemaxtech.com";
+
+export function getStaffEmailDomains(): string[] {
+  return (process.env.STAFF_EMAIL_DOMAINS || DEFAULT_STAFF_EMAIL_DOMAINS)
+    .split(",")
+    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+    .filter(Boolean);
+}
+
+export function isStaffEmail(email: string): boolean {
+  const domain = email.trim().toLowerCase().split("@").pop() ?? "";
+  return getStaffEmailDomains().includes(domain);
+}
+
 /**
  * Create a hiring team account from a first "Continue with Microsoft" sign-in.
  * Microsoft has already proved the email, so there is no password and no verification email.
@@ -206,6 +222,7 @@ export async function createUserFromMicrosoft(data: {
   email: string;
   fullName: string;
 }): Promise<{ id: string; email: string; fullName: string; role: UserRole; companyId: string }> {
+  if (!isStaffEmail(data.email)) throw new Error("Email domain not allowed");
   const company = await prisma.company.findFirst({ select: { id: true } });
   if (!company) throw new Error("No company found");
 
@@ -248,6 +265,10 @@ export async function registerUser(data: {
     const passwordValidation = validatePassword(data.password);
     if (!passwordValidation.valid) {
       return { success: false, error: passwordValidation.message };
+    }
+
+    if (!isStaffEmail(data.email)) {
+      return { success: false, error: "Use your SecureMax work email to create an account." };
     }
 
     // Check if user already exists

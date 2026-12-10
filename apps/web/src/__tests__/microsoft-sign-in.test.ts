@@ -14,6 +14,7 @@ const { db, graph, auth } = vi.hoisted(() => ({
     generateToken: vi.fn(async () => "jwt"),
     setAuthCookie: vi.fn(async () => undefined),
     createUserFromMicrosoft: vi.fn(),
+    isStaffEmail: vi.fn((email: string) => email.toLowerCase().endsWith("@securemaxtech.com")),
   },
 }));
 vi.mock("@/lib/db", () => ({ default: db }));
@@ -29,7 +30,7 @@ const TOKENS = {
   accessToken: "a",
   refreshToken: "r",
   expiresAt: new Date(),
-  email: "Layla@SecureMax.com",
+  email: "Layla@SecureMaxTech.com",
   name: "Layla Mansour",
 };
 const callback = () => GET(new NextRequest("http://test/api/auth/microsoft/callback?code=c&state=login:abc"));
@@ -44,7 +45,7 @@ describe("Microsoft sign-in", () => {
   it("creates the account on first sign-in and keeps Microsoft connected", async () => {
     db.user.findUnique.mockResolvedValue(null);
     auth.createUserFromMicrosoft.mockResolvedValue({
-      id: "new-1", email: "layla@securemax.com", fullName: "Layla Mansour", role: "RECRUITER", companyId: "co",
+      id: "new-1", email: "layla@securemaxtech.com", fullName: "Layla Mansour", role: "RECRUITER", companyId: "co",
     });
 
     const res = await callback();
@@ -57,7 +58,7 @@ describe("Microsoft sign-in", () => {
 
   it("saves the connection for someone who already has an account", async () => {
     db.user.findUnique.mockResolvedValue({
-      id: "u-1", email: "layla@securemax.com", fullName: "Layla", role: "ADMIN", companyId: "co", isActive: true,
+      id: "u-1", email: "layla@securemaxtech.com", fullName: "Layla", role: "ADMIN", companyId: "co", isActive: true,
     });
 
     await callback();
@@ -66,9 +67,20 @@ describe("Microsoft sign-in", () => {
     expect(graph.saveMicrosoftTokens).toHaveBeenCalledWith("u-1", TOKENS);
   });
 
+  it("turns away new people without a SecureMax work address", async () => {
+    db.user.findUnique.mockResolvedValue(null);
+    graph.exchangeCodeForTokens.mockResolvedValue({ ...TOKENS, email: "someone@gmail.com" });
+
+    const res = await callback();
+
+    expect(auth.createUserFromMicrosoft).not.toHaveBeenCalled();
+    expect(graph.saveMicrosoftTokens).not.toHaveBeenCalled();
+    expect(res.headers.get("location")).toContain("/login?error=email_not_allowed");
+  });
+
   it("keeps deactivated people out", async () => {
     db.user.findUnique.mockResolvedValue({
-      id: "u-1", email: "layla@securemax.com", fullName: "Layla", role: "ADMIN", companyId: "co", isActive: false,
+      id: "u-1", email: "layla@securemaxtech.com", fullName: "Layla", role: "ADMIN", companyId: "co", isActive: false,
     });
 
     const res = await callback();
