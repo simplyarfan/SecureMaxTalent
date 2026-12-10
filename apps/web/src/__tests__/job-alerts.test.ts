@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ default: {} }));
 
-import { jobAlertSubject, jobMatchesAlert, renderJobAlertEmail } from "@/lib/job-alerts";
+import { jobAlertSubject, jobMatchesAlert, jobSummary, renderJobAlertEmail } from "@/lib/job-alerts";
 
 const job = { title: "Senior Data Engineer", department: "Data & AI", location: "Riyadh, Saudi Arabia", employmentType: "FULL_TIME" as const };
 const empty = { department: null, location: null, employmentType: null, keywords: null };
@@ -38,12 +38,35 @@ describe("job alert email", () => {
     expect(html).toContain("Hi Majed,");
     expect(html).toContain("/jobs/job-1");
     expect(html).toContain("/portal/jobs");
-    expect(html).toContain("Data &amp; AI · Riyadh, Saudi Arabia · Full time");
+    expect(html).toContain("Data &amp; AI");
+    expect(html).toContain("Full time");
+    expect(html).toContain("Shared at interview");
+  });
+
+  it("shows pay, skills and a short summary when the job has them", () => {
+    const html = renderJobAlertEmail(
+      { ...emailJob, salaryMin: 24000, salaryMax: 32000, salaryCurrency: "SAR", requiredSkills: ["Python", "Spark"], description: "Build data platforms.\n\nWhat you will do" },
+      "Majed"
+    );
+    expect(html).toContain("SAR 24,000 – 32,000");
+    expect(html).toContain("Spark");
+    expect(html).toContain("Build data platforms.");
+    expect(html).not.toContain("What you will do");
   });
 
   it("escapes names and titles", () => {
     const html = renderJobAlertEmail({ ...emailJob, title: "<script>x</script>" }, "<b>Eve</b>");
     expect(html).not.toContain("<script>x");
     expect(html).not.toContain("<b>Eve");
+  });
+});
+
+describe("job summary", () => {
+  it("keeps short first paragraphs and trims long ones at a word", () => {
+    expect(jobSummary("One line.\n\nMore")).toBe("One line.");
+    const long = jobSummary("word ".repeat(100));
+    expect(long.endsWith("…")).toBe(true);
+    expect(long.length).toBeLessThanOrEqual(221);
+    expect(jobSummary(undefined)).toBe("");
   });
 });
