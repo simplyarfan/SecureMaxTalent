@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { clsx } from "clsx";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2, Plus, Video, X } from "lucide-react";
 
 import { useToast } from "@/contexts/ToastContext";
+import { useUser } from "@/contexts/UserContext";
 import { MAX_PROPOSAL_SLOTS, MIN_PROPOSAL_SLOTS, PROPOSAL_DURATIONS } from "@/lib/interview-proposals";
 import { useDialog } from "@/hooks/useDialog";
 
@@ -62,6 +63,10 @@ export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffe
   );
   const [location, setLocation] = useState("");
   const [meetingUrl, setMeetingUrl] = useState("");
+  const { user } = useUser();
+  const canMakeTeams = Boolean(user?.microsoftConnected);
+  const [makeTeams, setMakeTeams] = useState(true);
+  const autoTeams = kind === "VIDEO" && canMakeTeams && makeTeams;
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -80,7 +85,15 @@ export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffe
       const res = await fetch(`/api/applications/${applicationId}/interview-proposals`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: kind, durationMinutes: duration, slots, location, meetingUrl, message }),
+        body: JSON.stringify({
+          type: kind,
+          durationMinutes: duration,
+          slots,
+          location,
+          // No link means a Teams meeting is made when they book
+          meetingUrl: autoTeams ? "" : meetingUrl,
+          message,
+        }),
       });
       const json: { success: boolean; error?: string } = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Couldn't offer those times");
@@ -199,12 +212,55 @@ export function OfferTimesDialog({ applicationId, candidateName, onClose, onOffe
             </label>
           )}
           {kind === "VIDEO" && (
-            <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">
-              <span>
-                Meeting link <span className="font-normal text-ink-muted">(optional)</span>
-              </span>
-              <input value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://teams.microsoft.com/..." className={fieldClass} />
-            </label>
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface">
+                  <Video className="h-[18px] w-[18px] text-ink" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p id="teams-label" className="text-[14px] font-medium text-ink">
+                    Make a Teams meeting
+                  </p>
+                  <p id="teams-help" className="text-[13px] text-ink-muted">
+                    {canMakeTeams
+                      ? `Made as soon as ${firstName} books, and the invite goes out from your mailbox.`
+                      : "Connect Microsoft in Settings to make meetings automatically."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoTeams}
+                  aria-labelledby="teams-label"
+                  aria-describedby="teams-help"
+                  disabled={!canMakeTeams}
+                  onClick={() => setMakeTeams((v) => !v)}
+                  className={clsx(
+                    "relative h-7 w-12 shrink-0 rounded-full p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                    autoTeams ? "bg-emerald-600" : "bg-line"
+                  )}
+                >
+                  <span
+                    className={clsx(
+                      "absolute left-0 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform",
+                      autoTeams ? "translate-x-[22px]" : "translate-x-0.5"
+                    )}
+                  />
+                </button>
+              </div>
+              {!autoTeams && (
+                <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">
+                  Your meeting link
+                  <input
+                    type="url"
+                    value={meetingUrl}
+                    onChange={(e) => setMeetingUrl(e.target.value)}
+                    placeholder="https://teams.microsoft.com/..."
+                    className={fieldClass}
+                  />
+                </label>
+              )}
+            </div>
           )}
 
           <label className="flex flex-col gap-1.5 text-[14px] font-medium text-ink">

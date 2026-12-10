@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { getSession } from "@/lib/portal-auth";
 import { getUsersToNotifyForJob } from "@/lib/notifications";
 import { BOOKABLE_STATUSES, PROPOSAL_STATUS, openSlots, overlaps } from "@/lib/interview-booking";
+import { requestBookingInvite } from "@/lib/booking-invite";
 
 class BookingError extends Error {
   constructor(message: string, readonly status: number) {
@@ -119,6 +120,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
 
     after(async () => {
+      // Teams meeting + calendar invite, sent from the mailbox of whoever offered the times
+      await requestBookingInvite(booked.interview.id);
       try {
         const teamIds = await getUsersToNotifyForJob(booked.jobId);
         const userIds = [...new Set([booked.interviewerId, ...teamIds])];

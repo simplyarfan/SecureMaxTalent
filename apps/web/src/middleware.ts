@@ -25,6 +25,7 @@ const publicRoutes = [
   "/api/error-report", // Error reporting from frontend (no auth needed)
   "/api/warmup", // DB connection warmup (no auth needed)
   "/api/seed", // Seed endpoint (has its own env guards)
+  "/api/internal", // Server-to-server calls from the careers site, checked against INTERNAL_API_SECRET
 ];
 
 // Routes that should always be accessible (static files, etc.)
