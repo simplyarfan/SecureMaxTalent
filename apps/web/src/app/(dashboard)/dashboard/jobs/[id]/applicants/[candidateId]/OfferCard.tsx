@@ -38,7 +38,8 @@ const STATUS_LABEL: Record<Offer["status"], { text: string; className: string }>
   EXPIRED: { text: "Expired", className: "bg-surface text-ink-muted" },
 };
 
-const OFFERABLE = ["SCREENING", "INTERVIEW", "OFFER"];
+// The offer card appears once the candidate is moved to the Offer stage (or an offer already exists)
+const OFFERABLE = ["OFFER"];
 
 function toInputDate(value: string | null): string {
   return value ? value.slice(0, 10) : "";

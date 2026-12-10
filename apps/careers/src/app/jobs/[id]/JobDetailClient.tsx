@@ -34,6 +34,13 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { clsx } from "clsx";
 import { GuestApplicationForm } from "@/components/GuestApplicationForm";
+import {
+  ApplicantDetailsFields,
+  type ApplicantDetailsErrors,
+  type ApplicantDetailsValue,
+} from "@/components/ApplicantDetailsFields";
+import { linkedInHandle, validateApplicantDetails } from "@/lib/applicant-details";
+import { joinPhone, splitPhone } from "@/lib/phone";
 import { parseJobDescription, type DescriptionBlock } from "@/lib/job-format";
 import { useDialog } from "@/hooks/useDialog";
 
@@ -80,6 +87,7 @@ interface CandidateProfile {
   fullName: string;
   email: string;
   phone?: string;
+  location?: string;
   linkedinUrl?: string;
   portfolioUrl?: string;
   currentTitle?: string;
@@ -211,6 +219,12 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
   const [linkCopied, setLinkCopied] = useState(false);
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [cvFileName, setCvFileName] = useState<string>("");
+  const [details, setDetails] = useState<ApplicantDetailsValue>(() => ({
+    ...splitPhone(null),
+    location: "",
+    linkedinUrl: "",
+  }));
+  const [detailErrors, setDetailErrors] = useState<ApplicantDetailsErrors>({});
 
   const handleApplyClick = () => {
     const sourceParam = urlSource ? `?source=${urlSource}` : "";
@@ -222,11 +236,23 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       return;
     }
 
+    // Start from what's on their profile, so most people only check and submit.
+    const profile = profileData?.data;
+    setDetails({
+      ...splitPhone(profile?.phone),
+      location: profile?.location || "",
+      linkedinUrl: linkedInHandle(profile?.linkedinUrl),
+    });
+    setDetailErrors({});
     setShowApplyModal(true);
   };
 
   const handleSubmitApplication = async () => {
     if (!job || !profileData?.data) return;
+    const phone = joinPhone(details.callingCode, details.localNumber);
+    const checked = validateApplicantDetails({ phone, location: details.location, linkedinUrl: details.linkedinUrl });
+    setDetailErrors("errors" in checked ? checked.errors : {});
+    if ("errors" in checked) return;
     if (!cvFile && !savedCvName) {
       setApplyError("Please attach your CV");
       return;
@@ -240,6 +266,9 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
       const formData = new FormData();
       formData.append("jobId", jobId);
       formData.append("source", applicationSource);
+      formData.append("phone", phone);
+      formData.append("location", details.location.trim());
+      if (details.linkedinUrl.trim()) formData.append("linkedinUrl", details.linkedinUrl.trim());
 
       if (coverLetter) {
         formData.append("coverLetter", coverLetter);
@@ -918,13 +947,11 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               </h3>
 
               <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 rounded-lg bg-black/[0.04] flex items-center justify-center">
-                  <img
-                    src="/brand/securemax-logomark.svg"
-                    alt={job.company.name}
-                    className="w-8 h-8"
-                  />
-                </div>
+                <img
+                  src="/brand/securemax-logomark.svg"
+                  alt={job.company.name}
+                  className="h-11 w-11 flex-shrink-0"
+                />
                 <div>
                   <p className="font-semibold text-ink">{job.company.name}</p>
                   <p className="text-sm text-ink-muted">IT Services, Solutions &amp; Consulting</p>
@@ -1034,6 +1061,16 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                 )}
               </div>
 
+              <ApplicantDetailsFields
+                idPrefix="apply"
+                value={details}
+                onChange={(next) => {
+                  setDetails(next);
+                  setDetailErrors({});
+                }}
+                errors={detailErrors}
+              />
+
               {/* CV Upload Section */}
               <div>
                 <label className="block text-sm font-medium text-ink mb-2">
@@ -1118,7 +1155,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
                   onChange={(e) => setCoverLetter(e.target.value)}
                   rows={5}
                   placeholder="Tell us why you're interested in this role and what makes you a great fit..."
-                  className="w-full px-4 py-3 rounded-lg border border-line text-sm focus:border-ink focus:ring-2 focus:ring-ink/10 outline-none resize-none transition-all"
+                  className="input-area"
                 />
               </div>
             </div>
@@ -1161,9 +1198,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
             <div className="p-6 pb-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <img src="/brand/securemax-logomark.svg" alt="SecureMax" className="w-6 h-6" />
-                  </div>
+                  <img src="/brand/securemax-logomark.svg" alt="SecureMax" className="h-10 w-10 flex-shrink-0" />
                   <div>
                     <h2 className="text-lg font-bold text-ink">Apply for {job.title}</h2>
                     <p className="text-sm text-ink-muted">at {job.company.name}</p>

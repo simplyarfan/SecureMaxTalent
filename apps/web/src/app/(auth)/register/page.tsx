@@ -128,6 +128,7 @@ export default function RegisterPage() {
             <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="fullName"
+              autoComplete="name"
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -146,6 +147,7 @@ export default function RegisterPage() {
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="email"
+              autoComplete="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -164,6 +166,7 @@ export default function RegisterPage() {
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="password"
+              autoComplete="new-password"
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -215,6 +218,7 @@ export default function RegisterPage() {
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <input
               id="confirmPassword"
+              autoComplete="new-password"
               type={showPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

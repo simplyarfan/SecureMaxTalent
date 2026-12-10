@@ -3,6 +3,12 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { AlertCircle, FileText, Loader2, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
+import {
+  ApplicantDetailsFields,
+  type ApplicantDetailsValue,
+} from "@/components/ApplicantDetailsFields";
+import { validateApplicantDetails } from "@/lib/applicant-details";
+import { DEFAULT_CALLING_CODE, joinPhone } from "@/lib/phone";
 
 interface GuestApplicationFormProps {
   jobId: string;
@@ -17,6 +23,8 @@ interface FormErrors {
   fullName?: string;
   email?: string;
   phone?: string;
+  location?: string;
+  linkedinUrl?: string;
   cv?: string;
   additionalNote?: string;
   submit?: string;
@@ -38,7 +46,12 @@ function formatFileSize(bytes: number): string {
 export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: GuestApplicationFormProps) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [details, setDetails] = useState<ApplicantDetailsValue>({
+    callingCode: DEFAULT_CALLING_CODE,
+    localNumber: "",
+    location: "",
+    linkedinUrl: "",
+  });
   const [additionalNote, setAdditionalNote] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -78,7 +91,12 @@ export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: Gue
     const next: FormErrors = {};
     if (fullName.trim().length < 2) next.fullName = "Please enter your full name";
     if (!EMAIL_PATTERN.test(email.trim())) next.email = "Please enter a valid email address";
-    if (phone.trim() && !/^[+\d][\d\s()-]{5,}$/.test(phone.trim())) next.phone = "Please enter a valid phone number";
+    const checked = validateApplicantDetails({
+      phone: joinPhone(details.callingCode, details.localNumber),
+      location: details.location,
+      linkedinUrl: details.linkedinUrl,
+    });
+    if ("errors" in checked) Object.assign(next, checked.errors);
     if (!cvFile) next.cv = "Please attach your CV";
     if (additionalNote.length > MAX_NOTE_LENGTH) next.additionalNote = `Keep your note under ${MAX_NOTE_LENGTH} characters`;
     return next;
@@ -96,7 +114,9 @@ export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: Gue
       body.append("jobId", jobId);
       body.append("fullName", fullName.trim());
       body.append("email", email.trim().toLowerCase());
-      if (phone.trim()) body.append("phone", phone.trim());
+      body.append("phone", joinPhone(details.callingCode, details.localNumber));
+      body.append("location", details.location.trim());
+      if (details.linkedinUrl.trim()) body.append("linkedinUrl", details.linkedinUrl.trim());
       if (additionalNote.trim()) body.append("additionalNote", additionalNote.trim());
       if (source) body.append("source", source);
       body.append("cv", cvFile);
@@ -153,20 +173,17 @@ export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: Gue
             className="input"
           />
         </Field>
-        <Field id="guest-phone" label="Phone" hint="Optional" error={errors.phone}>
-          <input
-            id="guest-phone"
-            type="tel"
-            autoComplete="tel"
-            placeholder="+966 5x xxx xxxx"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            aria-invalid={!!errors.phone}
-            aria-describedby={errors.phone ? "guest-phone-error" : undefined}
-            className="input"
-          />
-        </Field>
       </div>
+
+      <ApplicantDetailsFields
+        idPrefix="guest"
+        value={details}
+        onChange={(next) => {
+          setDetails(next);
+          setErrors((prev) => ({ ...prev, phone: undefined, location: undefined, linkedinUrl: undefined }));
+        }}
+        errors={errors}
+      />
 
       <div>
         <p className="mb-1.5 text-sm font-medium text-ink">
@@ -243,7 +260,7 @@ export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: Gue
           maxLength={MAX_NOTE_LENGTH}
           value={additionalNote}
           onChange={(e) => setAdditionalNote(e.target.value)}
-          className="input resize-none"
+          className="input-area"
         />
       </Field>
 

@@ -236,3 +236,13 @@
     scale: 1;
   }
 }
+
+/* Browser autofill paints fields pale blue. Keep them white like every other field. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px theme("colors.white") inset;
+  -webkit-text-fill-color: theme("colors.gray.900");
+  caret-color: theme("colors.gray.900");
+  transition: background-color 9999s ease-out;
+}

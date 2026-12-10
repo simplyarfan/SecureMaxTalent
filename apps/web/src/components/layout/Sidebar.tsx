@@ -136,12 +136,12 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
         href="/dashboard"
         onClick={onNavigate}
         aria-label="SecureMax Talent home"
-        className="mb-7 flex h-9 items-center gap-1 px-3"
+        className="mb-6 flex h-10 items-center gap-1 px-2"
       >
-        <img src="/brand/securemax-logomark.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0" />
+        <img src="/brand/securemax-logomark.svg" alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
         {/* The full logo, shifted left so only its wordmark shows */}
-        <span aria-hidden="true" className={clsx("block w-[104px] shrink-0 overflow-hidden", fadeLabel(compact))}>
-          <img src="/brand/securemax-logo-white.svg" alt="" width={128} height={25} className="-ml-6 h-auto w-32 max-w-none" />
+        <span aria-hidden="true" className={clsx("block w-[139px] shrink-0 overflow-hidden", fadeLabel(compact))}>
+          <img src="/brand/securemax-logo-white.svg" alt="" width={171} height={33} className="-ml-8 h-auto w-[171px] max-w-none" />
         </span>
       </Link>
 

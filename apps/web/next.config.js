@@ -1,4 +1,12 @@
 const path = require("path");
+
+// Values pasted into a hosting dashboard can carry a trailing line break.
+// Trim them before the build inlines NEXT_PUBLIC_* values into the bundle.
+for (const [key, value] of Object.entries(process.env)) {
+  if (typeof value === "string" && value !== value.trim()) {
+    process.env[key] = value.trim();
+  }
+}
 const isProduction = process.env.NODE_ENV === "production";
 
 /** @type {import('next').NextConfig} */

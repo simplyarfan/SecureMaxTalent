@@ -425,11 +425,11 @@ export default function DashboardHome() {
               </ul>
             )}
           </section>
+
+          {/* Small month calendar: interviews and tasks due */}
+          <HomeCalendar tasks={myTasks} />
         </div>
       </div>
-
-      {/* Calendar */}
-      <HomeCalendar tasks={myTasks} />
 
       <TaskCreateModal
         isOpen={isTaskModalOpen}

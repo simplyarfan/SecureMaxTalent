@@ -5,7 +5,7 @@ import { AlertCircle, FileText, Loader2, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
 import { Select } from "@/components/ui/Select";
 import { useDialog } from "@/hooks/useDialog";
-import { COUNTRY_CALLING_CODES, DEFAULT_CALLING_CODE, isInternationalPhone, joinPhone } from "@/lib/phone";
+import { COUNTRY_CALLING_CODES, DEFAULT_CALLING_CODE, isInternationalPhone, joinPhone, phoneHint } from "@/lib/phone";
 
 interface AddCandidateModalProps {
   isOpen: boolean;
@@ -75,7 +75,7 @@ export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }:
     const problems: Partial<Record<FieldKey, string>> = {};
     if (form.fullName.trim().length < 2) problems.fullName = "Enter their full name.";
     if (!EMAIL_PATTERN.test(form.email.trim())) problems.email = "Enter a valid email.";
-    if (!isInternationalPhone(phone)) problems.phone = "Enter a valid number, e.g. 5X XXX XXXX.";
+    if (!isInternationalPhone(phone)) problems.phone = phoneHint(callingCode);
     if (form.location.trim().length < MIN_LOCATION_LENGTH) problems.location = "Enter the city and country.";
     if (!cvFile) problems.cv = "Attach their CV.";
     setFieldErrors(problems);
@@ -212,7 +212,7 @@ export default function AddCandidateModal({ isOpen, onClose, onSuccess, jobId }:
                   id="cand-phone"
                   type="tel"
                   inputMode="tel"
-                  placeholder="5X XXX XXXX"
+                  placeholder={COUNTRY_CALLING_CODES.find((c) => c.code === callingCode)?.example ?? "Phone number"}
                   value={form.phone}
                   onChange={update("phone")}
                   aria-invalid={!!fieldErrors.phone}
