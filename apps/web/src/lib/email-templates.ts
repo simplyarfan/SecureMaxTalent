@@ -1,6 +1,8 @@
 // Professional HTML Email Templates
 // These templates match the SecureMax branding with professional styling
 
+import type { CalendarLinks } from "./calendar-links";
+
 export interface EmailTemplateData {
   candidateName: string;
   candidateEmail: string;
@@ -24,6 +26,20 @@ export interface InterviewTemplateData extends EmailTemplateData {
   meetingUrl?: string;
   location?: string;
   preInterviewFormUrl?: string;
+  /** "Add to calendar" links; built from the real start time, see calendar-links.ts */
+  calendarLinks?: CalendarLinks;
+}
+
+/** A row of small "add to calendar" buttons under the interview details. */
+function calendarLinksHtml(links?: CalendarLinks): string {
+  if (!links) return "";
+  const button = (href: string, label: string) =>
+    `<a href="${escapeHtml(href)}" style="display: inline-block; margin: 0 8px 8px 0; border: 1px solid #d4d4d8; color: #0b0b0f; text-decoration: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;">${label}</a>`;
+  return `
+          <div style="margin-top: 20px;">
+            <p style="margin: 0 0 8px 0; color: #5c5c66; font-size: 13px;">Add it to your calendar</p>
+            ${button(links.google, "Google Calendar")}${button(links.outlook, "Outlook")}${button(links.outlookPersonal, "Outlook.com")}
+          </div>`;
 }
 
 export interface RescheduleTemplateData extends InterviewTemplateData {
@@ -217,6 +233,7 @@ export function generateInterviewConfirmedEmail(data: InterviewTemplateData): st
             </a>
           </div>
           ` : ""}
+          ${calendarLinksHtml(data.calendarLinks)}
         </td>
       </tr>
     </table>
@@ -354,6 +371,7 @@ export function generateInterviewRescheduledEmail(data: RescheduleTemplateData):
             </a>
           </div>
           ` : ""}
+          ${calendarLinksHtml(data.calendarLinks)}
         </td>
       </tr>
     </table>

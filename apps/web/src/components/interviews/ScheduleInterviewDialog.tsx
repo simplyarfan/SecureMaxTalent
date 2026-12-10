@@ -8,7 +8,6 @@ import { useToast } from "@/contexts/ToastContext";
 import { useUser } from "@/contexts/UserContext";
 import { MAX_PROPOSAL_SLOTS, MIN_PROPOSAL_SLOTS, PROPOSAL_DURATIONS } from "@/lib/interview-proposals";
 import { useDialog } from "@/hooks/useDialog";
-import { Select } from "@/components/ui/Select";
 import { TeamsLogo } from "@/components/ui/TeamsLogo";
 import { SlotPicker, formatSlot } from "@/components/ui/SlotPicker";
 
@@ -281,17 +280,6 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
                 </div>
               </div>
 
-              <div className={labelClass}>
-                <label htmlFor="schedule-length">Length</label>
-                <Select
-                  id="schedule-length"
-                  value={String(duration)}
-                  onChange={(v) => setDuration(Number(v))}
-                  options={PROPOSAL_DURATIONS.map((d) => ({ value: String(d), label: `${d} minutes` }))}
-                  className="font-normal"
-                />
-              </div>
-
               <div className="flex flex-col gap-1.5">
                 <span className="text-[14px] font-medium text-ink" id="schedule-who">
                   Who picks the time?
@@ -335,7 +323,25 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
           )}
 
           {step === 1 && mode === "pick" && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Length">
+                <span className="mr-1 text-[14px] font-medium text-ink">Length</span>
+                {PROPOSAL_DURATIONS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    role="radio"
+                    aria-checked={duration === d}
+                    onClick={() => setDuration(d)}
+                    className={clsx(
+                      "h-8 rounded-full border px-3 text-[13px] transition-colors",
+                      duration === d ? "border-ink bg-ink font-medium text-white" : "border-line text-ink hover:border-ink/30"
+                    )}
+                  >
+                    {d < 60 ? `${d} min` : d % 60 === 0 ? `${d / 60} hr` : `${Math.floor(d / 60)} hr ${d % 60} min`}
+                  </button>
+                ))}
+              </div>
               <SlotPicker value={picked} onChange={setPicked} />
               <p className="text-[13px] text-ink-muted">
                 {picked[0] ? `${formatSlot(picked[0])}, ` : ""}
@@ -345,7 +351,25 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
           )}
 
           {step === 1 && mode === "offer" && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Length">
+                <span className="mr-1 text-[14px] font-medium text-ink">Length</span>
+                {PROPOSAL_DURATIONS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    role="radio"
+                    aria-checked={duration === d}
+                    onClick={() => setDuration(d)}
+                    className={clsx(
+                      "h-8 rounded-full border px-3 text-[13px] transition-colors",
+                      duration === d ? "border-ink bg-ink font-medium text-white" : "border-line text-ink hover:border-ink/30"
+                    )}
+                  >
+                    {d < 60 ? `${d} min` : d % 60 === 0 ? `${d / 60} hr` : `${Math.floor(d / 60)} hr ${d % 60} min`}
+                  </button>
+                ))}
+              </div>
               <div className="flex items-baseline justify-between">
                 <span className="text-[14px] font-medium text-ink">Times you can do</span>
                 <span className="text-[12.5px] text-ink-muted">

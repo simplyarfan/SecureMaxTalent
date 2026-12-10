@@ -405,7 +405,7 @@ export default function AdminPage() {
   const rejectedCount = funnel?.funnel.find((s) => s.stage === "REJECTED")?.count ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 py-7 sm:px-8 lg:pb-12">
+    <div className="w-full max-w-[1240px] px-4 py-7 sm:px-8 lg:pb-12">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">

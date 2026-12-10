@@ -269,7 +269,7 @@ export default function ApplicantPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1320px] px-5 pb-16 pt-6 sm:px-8">
+    <div className="w-full max-w-[1320px] px-4 pb-16 pt-6 sm:px-8">
       <Link href={`/dashboard/jobs/${jobId}`} className="inline-flex items-center gap-1.5 text-[13.5px] text-ink-muted hover:text-ink">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {job.title}
       </Link>
@@ -841,7 +841,7 @@ function DialogButtons({
 
 function ApplicantSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1320px] animate-pulse px-5 pt-6 sm:px-8" aria-busy="true" aria-label="Loading">
+    <div className="w-full max-w-[1320px] animate-pulse px-4 pt-6 sm:px-8" aria-busy="true" aria-label="Loading">
       <div className="h-4 w-40 rounded bg-line" />
       <div className="mt-5 flex items-center gap-4">
         <div className="h-14 w-14 rounded-full bg-line" />

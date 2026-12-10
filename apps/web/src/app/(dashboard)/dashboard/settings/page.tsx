@@ -206,7 +206,7 @@ export default function SettingsClient() {
 
   if (!profile) {
     return (
-      <div className="mx-auto w-full max-w-[1040px] px-4 py-7 sm:px-8">
+      <div className="w-full max-w-[1040px] px-4 py-7 sm:px-8">
         <div className="h-10 w-40 animate-pulse rounded-lg bg-white" />
         <div className="mt-6 h-72 animate-pulse rounded-2xl border border-line bg-white" />
       </div>
@@ -220,7 +220,7 @@ export default function SettingsClient() {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
+    <div className="flex w-full max-w-[1040px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
       <section className="flex flex-col gap-1.5">
         <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">Settings</h1>
         <p className="text-[15px] text-ink-muted">Your profile, connected accounts and password.</p>

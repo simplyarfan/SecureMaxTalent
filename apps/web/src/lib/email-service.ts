@@ -6,9 +6,13 @@ import {
   generatePlainLetterEmail,
   defaultRejectionLetter,
 } from "./email-templates";
+import { buildCalendarLinks } from "./calendar-links";
 import { sendEmail as sendMicrosoftEmail, EmailOptions } from "./microsoft-graph";
 import prisma from "./db";
 import { EmailTemplateType } from "@prisma/client";
+import type { CalendarLinks } from "./calendar-links";
+
+const DEFAULT_CALENDAR_MINUTES = 60;
 
 // ============================================
 // Types
@@ -54,6 +58,9 @@ interface InterviewDetails {
   interviewers?: string[];
   meetingLink?: string;
   meetingLocation?: string;
+  /** The real start time and length, for the "add to calendar" links */
+  startsAt?: Date;
+  durationMinutes?: number;
 }
 
 type EmailTemplate =
@@ -139,6 +146,19 @@ function getEmailSubject(template: EmailTemplate): string {
   }
 }
 
+/** Add-to-calendar links for an interview email, when its start time is known. */
+function interviewCalendarLinks(data: EmailTemplateBase & InterviewDetails): CalendarLinks | undefined {
+  if (!data.startsAt) return undefined;
+  const company = data.companyName ? ` at ${data.companyName}` : "";
+  return buildCalendarLinks({
+    title: `Interview: ${data.jobTitle}${company}`,
+    start: data.startsAt,
+    durationMinutes: data.durationMinutes ?? DEFAULT_CALENDAR_MINUTES,
+    details: data.meetingLink ? `Join: ${data.meetingLink}` : undefined,
+    location: data.meetingLocation || (data.meetingLink ? "Online" : undefined),
+  });
+}
+
 function renderTemplate(template: EmailTemplate): string {
   const base = {
     candidateEmail: "",
@@ -151,6 +171,7 @@ function renderTemplate(template: EmailTemplate): string {
       return generateInterviewConfirmedEmail({
         ...base,
         ...d,
+        calendarLinks: interviewCalendarLinks(template.data),
         interviewDuration: d.interviewDuration || "60 minutes",
         interviewType: INTERVIEW_MODE_LABEL[d.interviewType],
         interviewerName: d.interviewers?.join(", ") || "Hiring Team",
@@ -163,6 +184,7 @@ function renderTemplate(template: EmailTemplate): string {
       return generateInterviewRescheduledEmail({
         ...base,
         ...d,
+        calendarLinks: interviewCalendarLinks(template.data),
         interviewDuration: d.interviewDuration || "60 minutes",
         interviewType: INTERVIEW_MODE_LABEL[d.interviewType],
         interviewerName: d.interviewers?.join(", ") || "Hiring Team",
@@ -320,6 +342,8 @@ export async function sendInterviewScheduledEmail(
         interviewers: params.interviewers,
         meetingLink: params.meetingLink,
         meetingLocation: params.meetingLocation,
+        startsAt: params.startsAt,
+        durationMinutes: params.durationMinutes,
       },
     },
   });
@@ -342,6 +366,8 @@ export async function sendInterviewRescheduledEmail(
         interviewers: params.interviewers,
         meetingLink: params.meetingLink,
         meetingLocation: params.meetingLocation,
+        startsAt: params.startsAt,
+        durationMinutes: params.durationMinutes,
         previousDate: params.previousDate,
         previousTime: params.previousTime,
         reason: params.reason,

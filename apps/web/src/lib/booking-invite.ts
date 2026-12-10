@@ -111,6 +111,8 @@ export async function sendBookingInvite(interviewId: string, sender: Sender): Pr
     interviewers: [sender.fullName],
     meetingLink: meetingUrl || undefined,
     meetingLocation: interview.location || undefined,
+    startsAt: new Date(interview.scheduledAt),
+    durationMinutes: interview.durationMinutes,
     companyName,
     companyLogo: application.job.company?.logoUrl || undefined,
     applicationId: application.id,

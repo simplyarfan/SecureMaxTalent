@@ -208,7 +208,7 @@ export default function ApprovalsPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
+    <div className="flex w-full max-w-[900px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
       <Link href="/dashboard/jobs" className="inline-flex items-center gap-1.5 text-[14px] text-ink-muted hover:text-ink">
         <ArrowLeft className="h-4 w-4" /> Jobs
       </Link>

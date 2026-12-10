@@ -256,6 +256,8 @@ export async function POST(
         interviewers: [user.fullName],
         meetingLink: meetingUrl || undefined,
         meetingLocation: interview.location || undefined,
+        startsAt: new Date(scheduledDate),
+        durationMinutes: durationMinutes,
         companyName,
         companyLogo: application.job.company?.logoUrl || undefined,
         applicationId,
