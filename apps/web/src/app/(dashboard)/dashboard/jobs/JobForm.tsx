@@ -4,6 +4,8 @@ import { useState } from "react";
 import { clsx } from "clsx";
 import { Check, Plus, X } from "lucide-react";
 import { Select } from "@/components/ui/Select";
+import { Combobox } from "@/components/ui/Combobox";
+import { BENEFIT_OPTIONS, DEPARTMENTS } from "@/lib/job-options";
 
 export interface JobFormValues {
   title: string;
@@ -43,38 +45,7 @@ const EMPLOYMENT_TYPES = [
   { value: "TEMPORARY", label: "Temporary" },
 ];
 
-const DEPARTMENTS = [
-  "Cyber Security",
-  "Data",
-  "Engineering",
-  "Infrastructure",
-  "ERP",
-  "Product",
-  "Design",
-  "Sales",
-  "Marketing",
-  "Operations",
-  "Finance",
-  "HR",
-  "Customer Support",
-  "Legal",
-];
 
-/** Common benefits, ticked on or off. Anything else can still be added by hand. */
-const BENEFIT_OPTIONS = [
-  "Medical insurance",
-  "Family medical insurance",
-  "Annual bonus",
-  "Housing allowance",
-  "Transport allowance",
-  "Annual flight tickets",
-  "Paid annual leave",
-  "Paid certifications",
-  "Training budget",
-  "Flexible hours",
-  "Hybrid work",
-  "End of service benefits",
-];
 
 
 const CURRENCIES = ["SAR", "AED", "USD", "EUR", "GBP"];
@@ -147,19 +118,15 @@ export function JobForm({ values, errors, onChange }: JobFormProps) {
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Department" error={errors.department} htmlFor="job-dept">
-            <input
+            <Combobox
               id="job-dept"
-              list="job-departments"
               value={values.department}
-              onChange={(e) => set("department", e.target.value)}
+              onChange={(v) => set("department", v)}
+              options={DEPARTMENTS}
               placeholder="Pick or type one"
+              invalid={!!errors.department}
               className={fieldClass(errors.department)}
             />
-            <datalist id="job-departments">
-              {DEPARTMENTS.map((d) => (
-                <option key={d} value={d} />
-              ))}
-            </datalist>
           </Field>
           <Field label="Location" error={errors.location} htmlFor="job-location">
             <input

@@ -37,7 +37,7 @@ export interface MatchResult {
 
 export class AiNotConfiguredError extends Error {
   constructor() {
-    super("AI matching is not set up. An admin needs to add GROQ_API_KEY.");
+    super("AI isn't set up yet. An admin needs to add GROQ_API_KEY.");
   }
 }
 

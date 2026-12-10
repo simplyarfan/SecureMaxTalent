@@ -7,6 +7,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import { useToast } from "@/contexts/ToastContext";
 import { EMPTY_JOB, FormFooter, JobForm, toJobPayload, validateJob } from "../JobForm";
+import { JdDraftCard } from "../JdDraftCard";
 import type { JobFormErrors, JobFormValues } from "../JobForm";
 
 type Action = "draft" | "approval" | "publish";
@@ -70,7 +71,13 @@ export default function NewJobPage() {
           : "Fill it in and send it for approval. An admin or hiring manager will publish it."}
       </p>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-col gap-5">
+        <JdDraftCard
+          onDraft={(draft) => {
+            setValues(draft);
+            setErrors({});
+          }}
+        />
         <JobForm values={values} errors={errors} onChange={setValues} />
       </div>
 
