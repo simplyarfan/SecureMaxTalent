@@ -137,7 +137,7 @@ export default function DashboardHome() {
   const firstName = user?.fullName?.split(" ")[0];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-7 px-4 py-7 sm:px-8 lg:pb-12">
+    <div className="flex w-full max-w-[1240px] flex-col gap-7 px-4 py-7 sm:px-8 lg:pb-12">
       {/* Greeting */}
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">

@@ -60,7 +60,7 @@ export default function NewJobPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[880px] px-4 pb-6 pt-7 sm:px-8">
+    <div className="w-full max-w-[880px] px-4 pb-6 pt-6 sm:px-8">
       <Link href="/dashboard/jobs" className="inline-flex items-center gap-1.5 text-[13.5px] text-ink-muted hover:text-ink">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Jobs
       </Link>

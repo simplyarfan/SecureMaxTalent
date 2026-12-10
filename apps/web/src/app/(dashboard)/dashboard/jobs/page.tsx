@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
 import useSWR, { preload, useSWRConfig } from "swr";
-import { Search, Plus, Link2, Check, Pencil, Trash2, Loader2, ExternalLink, ArrowRight, Send } from "lucide-react";
+import { Search, Plus, Link2, Check, Pencil, Trash2, Loader2, ExternalLink, Send } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import SuccessModal from "@/components/modals/SuccessModal";
 import { PipelineBar, PipelineLegend, type PipelineCounts } from "@/components/ui/PipelineBar";
@@ -219,7 +219,7 @@ export default function JobsPage() {
   const tabCount = (key: TabKey) => (key === "ALL" ? totalAll : counts[key] ?? 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
+    <div className="flex w-full max-w-[1240px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
       {/* Title */}
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
@@ -374,27 +374,33 @@ export default function JobsPage() {
                       {formatDate(job.publishedAt)}
                     </td>
                     <td className="px-6 py-4 align-middle">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex items-center justify-end gap-2">
                         {job.status === "ACTIVE" && job.visibility === "PUBLIC" && (
                           <>
                             <button
                               type="button"
                               onClick={() => copyLink(job.id)}
-                              title="Copy careers link"
-                              aria-label={`Copy careers link for ${job.title}`}
-                              className="btn btn-ghost btn-sm btn-icon"
+                              aria-label={`Copy the careers link for ${job.title}`}
+                              className="btn btn-secondary btn-sm whitespace-nowrap"
                             >
-                              {copiedJobId === job.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />}
+                              {copiedJobId === job.id ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" /> Copy link
+                                </>
+                              )}
                             </button>
                             <a
                               href={`${careersBaseUrl}/jobs/${job.id}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              title="View on careers site"
-                              aria-label={`View ${job.title} on the careers site`}
-                              className="btn btn-ghost btn-sm btn-icon"
+                              aria-label={`View the ${job.title} post on the careers site`}
+                              className="btn btn-secondary btn-sm whitespace-nowrap"
                             >
-                              <ExternalLink className="h-4 w-4" />
+                              View job post <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                             </a>
                           </>
                         )}
@@ -430,12 +436,6 @@ export default function JobsPage() {
                             </button>
                           </>
                         )}
-                        <Link
-                          href={`/dashboard/jobs/${job.id}`}
-                          className="btn btn-ghost btn-sm ml-1"
-                        >
-                          Open board <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
                       </div>
                     </td>
                   </tr>

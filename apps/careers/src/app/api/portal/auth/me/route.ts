@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession, getCurrentAccount } from "@/lib/portal-auth";
 import prisma from "@/lib/db";
+import { linkGuestApplications } from "@/lib/link-guest-applications";
 
 // GET /api/portal/auth/me - Get current authenticated user
 export async function GET() {
@@ -22,6 +23,10 @@ export async function GET() {
         { status: 404 }
       );
     }
+
+    // Applications made as a guest before signing up become theirs once the email is verified.
+    // Done here too, so people already signed in see them without signing in again.
+    if (account.isEmailVerified) await linkGuestApplications(account);
 
     // Get candidate profiles with applications in a single query
     const candidates = await prisma.candidate.findMany({

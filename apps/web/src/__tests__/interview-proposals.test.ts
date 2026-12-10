@@ -40,3 +40,10 @@ describe("interview proposals", () => {
     expect(openSlots("nope", now)).toEqual([]);
   });
 });
+
+describe("proposal lengths", () => {
+  it("allows 15 minutes and refuses 90", () => {
+    expect(validateProposalInput({ ...base, durationMinutes: 15 }, now).ok).toBe(true);
+    expect(validateProposalInput({ ...base, durationMinutes: 90 }, now).ok).toBe(false);
+  });
+});

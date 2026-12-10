@@ -272,7 +272,7 @@ export default function TalentPoolsPage() {
   const totalPeople = new Set(pools.flatMap((p) => p.candidates.map((c) => c.id))).size;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
+    <div className="flex w-full max-w-[1240px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">Talent pools</h1>

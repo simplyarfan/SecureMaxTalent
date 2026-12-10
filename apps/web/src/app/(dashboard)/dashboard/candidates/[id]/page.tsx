@@ -284,7 +284,7 @@ export default function CandidateDetailPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1320px] px-5 pb-16 pt-6 sm:px-8">
+    <div className="w-full max-w-[1320px] px-4 pb-16 pt-6 sm:px-8">
       <Link href="/dashboard/candidates" className="inline-flex items-center gap-1.5 text-[13.5px] text-ink-muted hover:text-ink">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Candidates
       </Link>

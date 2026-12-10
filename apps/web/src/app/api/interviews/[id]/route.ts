@@ -267,6 +267,8 @@ export async function PATCH(
           interviewers: [existing.interviewer.fullName],
           meetingLink: interview.meetingUrl || undefined,
           meetingLocation: interview.location || undefined,
+          startsAt: new Date(interview.scheduledAt),
+          durationMinutes: interview.durationMinutes,
           reason: typeof body.reason === "string" ? body.reason : undefined,
           ccEmails: cleanEmails(body.ccEmails),
           bccEmails: cleanEmails(body.bccEmails),
