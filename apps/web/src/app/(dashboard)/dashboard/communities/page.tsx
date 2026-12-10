@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { clsx } from "clsx";
-import { Loader2, Mail, Pencil, Plus, Search, Trash2, UsersRound, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Search, Trash2, UserPlus, UsersRound, X } from "lucide-react";
 import { useToast } from "@/contexts/ToastContext";
 import { getInitials } from "@/lib/shared-utils";
 
@@ -288,188 +288,167 @@ export default function TalentPoolsPage() {
         </button>
       </section>
 
+      {showCreate && (
+        <section className="max-w-xl rounded-2xl border border-line bg-white p-5">
+          <h2 className="mb-3 text-[15px] font-semibold text-ink">New pool</h2>
+          <PoolForm submitLabel="Create pool" busy={saving} onSubmit={createPool} onCancel={() => setShowCreate(false)} />
+        </section>
+      )}
+
       {!data ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <div className="h-64 animate-pulse rounded-2xl border border-line bg-white" />
-          <div className="h-64 animate-pulse rounded-2xl border border-line bg-white" />
-        </div>
-      ) : pools.length === 0 && !showCreate ? (
-        <div className="rounded-2xl border border-line bg-white px-6 py-16 text-center">
-          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-black/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-            <UsersRound className="h-6 w-6 text-ink-soft" aria-hidden="true" />
+        <div className="flex flex-col gap-4">
+          <div className="flex gap-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-9 w-36 animate-pulse rounded-[10px] bg-line" />
+            ))}
           </div>
-          <h2 className="text-[17px] font-semibold text-ink">No talent pools yet</h2>
-          <p className="mx-auto mt-1.5 max-w-md text-[14.5px] text-ink-muted">
-            Make a pool like &quot;Cloud engineers&quot; or &quot;Silver medallists&quot;, then add people from here or
-            from the Candidates page.
-          </p>
-          <button type="button" onClick={() => setShowCreate(true)} className="btn btn-secondary mt-5">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Make your first pool
-          </button>
+          <div className="h-72 animate-pulse rounded-2xl border border-line bg-white" />
         </div>
+      ) : pools.length === 0 ? (
+        !showCreate && (
+          <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">
+            <UsersRound className="mx-auto mb-3 h-6 w-6 text-ink-soft" aria-hidden="true" />
+            <h2 className="text-[17px] font-semibold text-ink">No talent pools yet</h2>
+            <p className="mx-auto mt-1.5 max-w-md text-[14.5px] text-ink-muted">
+              Make a pool like &quot;Cloud engineers&quot; or &quot;Silver medallists&quot;, then add people from here or from the
+              Candidates page.
+            </p>
+            <button type="button" onClick={() => setShowCreate(true)} className="btn btn-secondary mt-5">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Make your first pool
+            </button>
+          </div>
+        )
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          {/* Pool list */}
-          <div className="flex flex-col gap-3 self-start">
-            {showCreate && (
-              <div className="rounded-2xl border border-line bg-white p-3 shadow-card">
-                <p className="mb-2 px-1 text-[13px] font-semibold text-ink">New pool</p>
-                <PoolForm
-                  submitLabel="Create"
-                  busy={saving}
-                  onSubmit={createPool}
-                  onCancel={() => setShowCreate(false)}
-                />
-              </div>
-            )}
-            <nav aria-label="Talent pools" className="flex flex-col gap-0.5 rounded-2xl border border-line bg-white p-1.5">
-              {pools.map((pool) => {
-                const on = pool.id === selected?.id;
-                return (
-                  <button
-                    key={pool.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setSelectedId(pool.id)}
-                    className={clsx(
-                      "flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors",
-                      on
-                        ? "bg-black/[0.055] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_0_0_1px_rgba(11,11,15,0.04)]"
-                        : "hover:bg-black/[0.03]"
-                    )}
-                  >
-                    <span
-                      className={clsx(
-                        "grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-[14px] font-semibold",
-                        on
-                          ? "bg-ink text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
-                          : "bg-black/[0.05] text-ink-muted"
-                      )}
-                    >
-                      {pool.name.charAt(0).toUpperCase()}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-[14.5px] font-medium text-ink">{pool.name}</span>
-                      {pool.description && (
-                        <span className="truncate text-[12.5px] text-ink-muted">{pool.description}</span>
-                      )}
-                    </span>
-                    <span className="shrink-0 font-mono text-[12px] text-ink-soft">{pool.memberCount}</span>
-                  </button>
-                );
-              })}
-            </nav>
+        <>
+          {/* Pools, as pills like the stage filters on Candidates */}
+          <div role="tablist" aria-label="Talent pools" className="flex flex-wrap gap-2">
+            {pools.map((pool) => {
+              const on = pool.id === selected?.id;
+              return (
+                <button
+                  key={pool.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => setSelectedId(pool.id)}
+                  className={clsx("btn h-9 gap-2 rounded-[10px]", on ? "btn-dark" : "btn-secondary")}
+                >
+                  {pool.name}
+                  <span className={clsx("font-mono text-[12px]", on ? "text-white/70" : "text-ink-muted")}>{pool.memberCount}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Selected pool */}
           {selected && (
-            <section className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
-              {editing ? (
-                <PoolForm
-                  initialName={selected.name}
-                  initialDescription={selected.description ?? ""}
-                  submitLabel="Save"
-                  busy={saving}
-                  onSubmit={savePool}
-                  onCancel={() => setEditing(false)}
-                />
-              ) : (
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">{selected.name}</h2>
-                    <p className="text-[14px] text-ink-muted">
-                      {selected.description ? `${selected.description} · ` : ""}
-                      {people(selected.memberCount)}
-                    </p>
+            <section className="rounded-2xl border border-line bg-white">
+              {/* Pool header */}
+              <div className="border-b border-line p-5 sm:px-6">
+                {editing ? (
+                  <div className="max-w-xl">
+                    <PoolForm
+                      initialName={selected.name}
+                      initialDescription={selected.description ?? ""}
+                      submitLabel="Save"
+                      busy={saving}
+                      onSubmit={savePool}
+                      onCancel={() => setEditing(false)}
+                    />
                   </div>
-                  <div className="flex gap-1.5">
-                    <button type="button" onClick={() => setEditing(true)} className="btn btn-secondary btn-sm">
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(true)}
-                      aria-label={`Delete ${selected.name}`}
-                      className="btn btn-ghost btn-icon btn-sm hover:text-primary"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {confirmDelete && (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary/[0.06] px-4 py-3 shadow-[inset_0_0_0_1px_rgba(227,27,35,0.12)]"
-                >
-                  <p className="text-[14px] text-ink">
-                    Delete &quot;{selected.name}&quot;? The people in it stay in Candidates.
-                  </p>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => setConfirmDelete(false)} className="btn btn-outline btn-sm">
-                      Keep it
-                    </button>
-                    <button type="button" onClick={deletePool} className="btn btn-destructive btn-sm">
-                      Delete pool
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Add people */}
-              <div className="relative">
-                <Plus className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Add people by name or email"
-                  aria-label="Search candidates to add"
-                  className="h-10 w-full rounded-xl bg-black/[0.035] pl-9 pr-3 text-[14px] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_0_0_1px_rgba(11,11,15,0.04)] placeholder:text-ink-soft focus:bg-white focus:shadow-[0_1px_3px_rgba(11,11,15,0.08),inset_0_0_0_1px_rgba(11,11,15,0.12)] focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                />
-                {debounced && (
-                  <div className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-modal">
-                    {searching ? (
-                      <p className="px-3 py-3 text-[14px] text-ink-muted">Searching…</p>
-                    ) : hits.length === 0 ? (
-                      <p className="px-3 py-3 text-[14px] text-ink-muted">No candidates match.</p>
-                    ) : (
-                      hits.map((c) => {
-                        const inPool = memberIds.has(c.id);
-                        return (
-                          <div key={c.id} className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-black/[0.03]">
-                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/[0.06] text-[11px] font-semibold text-ink">
-                              {getInitials(c.fullName)}
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col">
-                              <span className="truncate text-[14px] font-medium text-ink">{c.fullName}</span>
-                              <span className="truncate text-[12.5px] text-ink-muted">{c.currentTitle || c.email}</span>
-                            </span>
-                            {inPool ? (
-                              <span className="text-[13px] text-ink-soft">In pool</span>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={busyId === c.id}
-                                onClick={() => addMember(c)}
-                                className="btn btn-secondary btn-sm"
-                              >
-                                {busyId === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : "Add"}
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
+                ) : (
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{selected.name}</h2>
+                      <p className="text-[14px] text-ink-muted">{selected.description || "No description yet."}</p>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button type="button" onClick={() => setEditing(true)} className="btn btn-secondary btn-sm">
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
+                      </button>
+                      <button type="button" onClick={() => setConfirmDelete(true)} className="btn btn-secondary btn-sm">
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete
+                      </button>
+                    </div>
                   </div>
                 )}
+
+                {confirmDelete && (
+                  <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+                    <p className="text-[14px] text-ink">Delete &quot;{selected.name}&quot;? The people in it stay in Candidates.</p>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setConfirmDelete(false)} className="btn btn-secondary btn-sm">
+                        Keep it
+                      </button>
+                      <button type="button" onClick={deletePool} className="btn btn-destructive btn-sm">
+                        Delete pool
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Add people and filter */}
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <div className="relative flex-1">
+                    <UserPlus className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Add people by name or email"
+                      aria-label="Search candidates to add"
+                      className={clsx(INPUT, "h-9 pl-9")}
+                    />
+                    {debounced && (
+                      <div className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-card">
+                        {searching ? (
+                          <p className="px-3 py-3 text-[14px] text-ink-muted">Searching…</p>
+                        ) : hits.length === 0 ? (
+                          <p className="px-3 py-3 text-[14px] text-ink-muted">No candidates match.</p>
+                        ) : (
+                          hits.map((c) => {
+                            const inPool = memberIds.has(c.id);
+                            return (
+                              <div key={c.id} className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-surface">
+                                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">
+                                  {getInitials(c.fullName)}
+                                </span>
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                  <span className="truncate text-[14px] font-medium text-ink">{c.fullName}</span>
+                                  <span className="truncate text-[12.5px] text-ink-muted">{c.currentTitle || c.email}</span>
+                                </span>
+                                {inPool ? (
+                                  <span className="text-[13px] text-ink-soft">In pool</span>
+                                ) : (
+                                  <button type="button" disabled={busyId === c.id} onClick={() => addMember(c)} className="btn btn-secondary btn-sm">
+                                    {busyId === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : "Add"}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {selected.candidates.length > MEMBER_FILTER_THRESHOLD && (
+                    <div className="relative sm:w-56">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+                      <input
+                        value={memberFilter}
+                        onChange={(e) => setMemberFilter(e.target.value)}
+                        placeholder="Filter this pool"
+                        aria-label="Filter people in this pool"
+                        className={clsx(INPUT, "h-9 pl-9")}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Members */}
+              {/* People, in the same table style as Candidates */}
               {selected.candidates.length === 0 ? (
-                <p className="rounded-xl bg-black/[0.025] px-4 py-10 text-center text-[14px] text-ink-muted">
+                <p className="px-6 py-14 text-center text-[14px] text-ink-muted">
                   No one in this pool yet. Search above, or pick people on the{" "}
                   <Link href="/dashboard/candidates" className="font-medium text-ink underline">
                     Candidates
@@ -477,75 +456,62 @@ export default function TalentPoolsPage() {
                   page and choose Add to talent pool.
                 </p>
               ) : (
-                <div>
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    <h3 className="text-[13px] font-semibold text-ink">
-                      People <span className="font-normal text-ink-soft">{selected.candidates.length}</span>
-                    </h3>
-                    {selected.candidates.length > MEMBER_FILTER_THRESHOLD && (
-                      <label className="relative">
-                        <span className="sr-only">Filter people in this pool</span>
-                        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-                        <input
-                          value={memberFilter}
-                          onChange={(e) => setMemberFilter(e.target.value)}
-                          placeholder="Filter"
-                          className="h-8 w-44 rounded-lg bg-black/[0.035] pl-8 pr-2 text-[13px] focus:bg-white focus:outline-none focus:ring-2 focus:ring-ink/10"
-                        />
-                      </label>
-                    )}
-                  </div>
-                  <ul className="-mx-2">
-                    {members.map((m) => (
-                      <li key={m.id} className="group flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-black/[0.025]">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">
-                          {getInitials(m.fullName)}
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          <Link
-                            href={`/dashboard/candidates/${m.id}`}
-                            className="truncate text-[14.5px] font-medium text-ink hover:underline"
-                          >
-                            {m.fullName}
-                          </Link>
-                          <span className="truncate text-[12.5px] text-ink-muted">
-                            {[m.currentTitle, m.location].filter(Boolean).join(" · ") || m.email}
-                          </span>
-                        </span>
-                        <span className="hidden text-[12.5px] text-ink-soft sm:inline">Added {formatAdded(m.addedAt)}</span>
-                        <a
-                          href={`mailto:${m.email}`}
-                          aria-label={`Email ${m.fullName}`}
-                          title="Email"
-                          className="btn btn-ghost btn-icon btn-sm opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-                        >
-                          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                        <button
-                          type="button"
-                          disabled={busyId === m.id}
-                          onClick={() => removeMember(m)}
-                          aria-label={`Remove ${m.fullName} from ${selected.name}`}
-                          title="Remove from pool"
-                          className="btn btn-ghost btn-icon btn-sm"
-                        >
-                          {busyId === m.id ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                          ) : (
-                            <X className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                    {members.length === 0 && (
-                      <li className="px-2 py-6 text-center text-[13.5px] text-ink-muted">No one here matches.</li>
-                    )}
-                  </ul>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-left">
+                    <thead>
+                      <tr className="border-b border-line text-[12.5px] text-ink-muted">
+                        <th scope="col" className="py-3 pl-6 pr-3 font-medium">Candidate</th>
+                        <th scope="col" className="px-3 py-3 font-medium">Location</th>
+                        <th scope="col" className="px-3 py-3 font-medium">Added to pool</th>
+                        <th scope="col" className="w-12 py-3 pr-6">
+                          <span className="sr-only">Remove</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {members.map((m) => (
+                        <tr key={m.id} className="border-b border-line last:border-0 hover:bg-surface/50">
+                          <td className="py-3.5 pl-6 pr-3">
+                            <Link href={`/dashboard/candidates/${m.id}`} className="group flex items-center gap-3">
+                              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">
+                                {getInitials(m.fullName)}
+                              </span>
+                              <span className="flex min-w-0 flex-col">
+                                <span className="truncate text-[14.5px] font-medium text-ink group-hover:underline">{m.fullName}</span>
+                                <span className="truncate text-[12.5px] text-ink-muted">{m.currentTitle || m.email}</span>
+                              </span>
+                            </Link>
+                          </td>
+                          <td className="px-3 py-3.5 text-[13.5px] text-ink">{m.location || <span className="text-ink-soft">Not given</span>}</td>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-[13.5px] text-ink-muted">{formatAdded(m.addedAt)}</td>
+                          <td className="py-3.5 pr-6 text-right">
+                            <button
+                              type="button"
+                              disabled={busyId === m.id}
+                              onClick={() => removeMember(m)}
+                              aria-label={`Remove ${m.fullName} from ${selected.name}`}
+                              title="Remove from pool"
+                              className="btn btn-ghost btn-icon btn-sm"
+                            >
+                              {busyId === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {members.length === 0 && (
+                        <tr>
+                          <td colSpan={4} className="px-6 py-8 text-center text-[13.5px] text-ink-muted">
+                            No one here matches.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </section>
           )}
-        </div>
+        </>
       )}
     </div>
   );
