@@ -205,7 +205,7 @@ export async function PATCH(request: Request) {
             data: {
               ...candidateData,
               companyId: company.id,
-              source: "Careers Portal",
+              source: "CAREERS_PORTAL",
             },
           });
         }

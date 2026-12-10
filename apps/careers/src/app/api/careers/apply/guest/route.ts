@@ -120,7 +120,7 @@ export async function POST(request: Request) {
             location,
             linkedinUrl,
             companyId: job.companyId,
-            source: "Guest",
+            source: "GUEST",
             resumeUrl,
             resumeFileName: storedCv.fileName,
           },

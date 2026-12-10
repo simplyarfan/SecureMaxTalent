@@ -450,7 +450,7 @@ export async function POST(request: Request) {
           resumeUrl,
           resumeFileName: cvFile?.fileName ?? null,
           resumeStoragePath: upload?.fileId ?? null,
-          source: "Added by recruiter",
+          source: "RECRUITER",
           companyId,
           addedById: authUser.id,
           ...(document ? { documents: { connect: { id: document.id } } } : {}),
