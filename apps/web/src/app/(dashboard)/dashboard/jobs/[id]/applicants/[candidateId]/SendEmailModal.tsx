@@ -1,26 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useState } from "react";
 import { clsx } from "clsx";
 import { Loader2, Send, X } from "lucide-react";
-import useSWR from "swr";
 
 import { generateGeneralEmail } from "@/lib/email-templates";
-import { renderTemplate, templateForStage, type MessageTemplate } from "@/lib/message-templates";
 import type { ApplicationData } from "./types";
 import { useDialog } from "@/hooks/useDialog";
-import { Select } from "@/components/ui/Select";
 
-const COMPANY_FALLBACK = "SecureMax";
-// Older callers pass OFFERED for the offer stage
-const STAGE_ALIASES: Record<string, string> = { OFFERED: "OFFER" };
-
-interface TemplatesResponse {
-  success: boolean;
-  data: { templates: MessageTemplate[]; companyName: string };
-}
-
+const COMPANY_NAME = "SecureMax";
 const fieldClass =
   "w-full rounded-lg border border-line bg-white px-3 text-[14.5px] text-ink focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10";
 
@@ -34,7 +22,6 @@ export default function SendEmailModal({
   isSending,
   setIsSending,
   currentUser,
-  stageChangeContext,
 }: {
   applicationId: string;
   candidateName: string;
@@ -46,37 +33,17 @@ export default function SendEmailModal({
   setIsSending: (value: boolean) => void;
   application?: ApplicationData | null;
   currentUser?: { fullName?: string; email?: string } | null;
-  stageChangeContext?: string | null;
 }) {
   const dialogRef = useDialog(onClose);
   const [subject, setSubject] = useState(`About your application for ${jobTitle}`);
   const [content, setContent] = useState("");
-  const [templateId, setTemplateId] = useState("");
   const [ccEmails, setCcEmails] = useState("");
   const [bccEmails, setBccEmails] = useState("");
   const [showCcBcc, setShowCcBcc] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { data: templatesRes } = useSWR<TemplatesResponse>("/api/settings/templates");
-  const templates = useMemo(() => templatesRes?.data.templates ?? [], [templatesRes]);
-  const companyName = templatesRes?.data.companyName || COMPANY_FALLBACK;
+  const companyName = COMPANY_NAME;
   const senderName = currentUser?.fullName || "The Hiring Team";
-
-  const applyTemplate = (template: MessageTemplate) => {
-    const values = { candidateName, jobTitle, senderName, companyName };
-    setTemplateId(template.id);
-    setSubject(renderTemplate(template.subject, values));
-    setContent(renderTemplate(template.body, values));
-  };
-
-  // When opened after a stage move, start from that stage's template
-  useEffect(() => {
-    if (!stageChangeContext || templates.length === 0 || templateId) return;
-    const stage = STAGE_ALIASES[stageChangeContext] ?? stageChangeContext;
-    const match = templateForStage(templates, stage);
-    if (match) applyTemplate(match);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stageChangeContext, templates]);
 
   const generatePreviewHTML = (): string => {
     const companyLogoUrl =
@@ -146,7 +113,7 @@ export default function SendEmailModal({
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4">
           <div className="min-w-0">
             <h2 id="send-email-title" className="text-[17px] font-semibold text-ink">
-              {stageChangeContext ? "Let them know" : "Email candidate"}
+              Email {candidateName.split(" ")[0] || candidateName}
             </h2>
             <p className="mt-0.5 truncate text-[14px] text-ink-muted">
               To {candidateName} · {candidateEmail}
@@ -165,28 +132,6 @@ export default function SendEmailModal({
                 {error}
               </div>
             )}
-
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="email-template" className="text-[14px] font-medium text-ink">
-                  Template
-                </label>
-                <Link href="/dashboard/settings?tab=templates" className="text-[13px] text-ink-muted hover:text-ink hover:underline">
-                  Manage templates
-                </Link>
-              </div>
-              <Select
-                id="email-template"
-                value={templateId}
-                onChange={(v) => {
-                  const t = templates.find((x) => x.id === v);
-                  if (t) applyTemplate(t);
-                  else setTemplateId("");
-                }}
-                options={[{ value: "", label: "Write from scratch" }, ...templates.map((t) => ({ value: t.id, label: t.name }))]}
-                className="w-full"
-              />
-            </div>
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="email-subject" className="text-[14px] font-medium text-ink">

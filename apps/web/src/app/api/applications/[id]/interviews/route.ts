@@ -33,6 +33,8 @@ function mapInterviewType(
     VIDEO: "VIDEO",
     PHONE: "PHONE_SCREEN",
     IN_PERSON: "ONSITE",
+    PHONE_SCREEN: "PHONE_SCREEN",
+    ONSITE: "ONSITE",
     TECHNICAL: "TECHNICAL",
     CULTURE_FIT: "CULTURE_FIT",
   };
@@ -157,9 +159,12 @@ export async function POST(
     const interviewType = mapInterviewType(type);
 
     // Teams meeting for video interviews when the interviewer has Microsoft connected
-    let meetingUrl: string | null = null;
+    // Or the interviewer's own link, when they chose not to make one
+    const makeTeams = body.makeTeams !== false;
+    const ownLink = typeof body.meetingUrl === "string" && /^https:\/\/\S+$/.test(body.meetingUrl.trim()) ? body.meetingUrl.trim() : null;
+    let meetingUrl: string | null = interviewType === "VIDEO" && !makeTeams ? ownLink : null;
     let meetingId: string | null = null;
-    if (interviewType === "VIDEO" && user.microsoftConnected) {
+    if (interviewType === "VIDEO" && makeTeams && user.microsoftConnected) {
       const meetingOptions: MeetingOptions = {
         subject: `Interview: ${applicant.name} - ${application.job.title}`,
         startDateTime: scheduledDate.toISOString(),
@@ -194,7 +199,8 @@ export async function POST(
         },
       });
 
-      if (previousStatus !== "INTERVIEW") {
+      // Booking an interview is the step into Interview; later stages stay where they are
+      if (previousStatus === "NEW" || previousStatus === "SCREENING") {
         await tx.application.update({
           where: { id: applicationId },
           data: { status: "INTERVIEW" },
@@ -288,7 +294,7 @@ export async function POST(
     // In-app notifications for the candidate portal and the hiring team, after the response
     after(async () => {
       try {
-        if (previousStatus !== "INTERVIEW") {
+        if (previousStatus === "NEW" || previousStatus === "SCREENING") {
           await notifyApplicationStatusChange(applicationId, "INTERVIEW", { interviewDate: scheduledDate });
         }
         const userIds = await getUsersToNotifyForJob(application.jobId, user.id);

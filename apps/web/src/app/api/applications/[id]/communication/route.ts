@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { sendEmail as sendMicrosoftEmail, EmailOptions } from "@/lib/microsoft-graph";
+import { getThreadMessages, replyToMessage, sendEmail as sendMicrosoftEmail, EmailOptions } from "@/lib/microsoft-graph";
+import type { ThreadMessage, ThreadResult } from "@/lib/microsoft-graph";
+import { letterParagraphsHtml } from "@/lib/email-templates";
+import { memDelete, memGet, memSet } from "@/lib/memory-cache";
 import { EmailTemplateType } from "@prisma/client";
 
 // Map frontend template types to Prisma enum values
@@ -13,6 +16,41 @@ function mapTemplateTypeToPrisma(templateType: string): EmailTemplateType {
     "GENERAL": "GENERAL",
   };
   return mapping[templateType] || "GENERAL";
+}
+
+const MAX_THREADS_LOOKED_UP = 20;
+const THREAD_CACHE_SECONDS = 30;
+const threadKey = (logId: string) => `email_thread:${logId}`;
+
+/** A short per-instance cache, so switching tabs doesn't ask Outlook again every time. */
+async function cachedThread(logId: string, load: () => Promise<ThreadResult>): Promise<ThreadResult> {
+  const hit = memGet<ThreadResult>(threadKey(logId));
+  if (hit) return hit;
+  try {
+    const result = await load();
+    if (result.ok) memSet(threadKey(logId), result, THREAD_CACHE_SECONDS);
+    return result;
+  } catch (error) {
+    console.error("Couldn't load email thread:", error);
+    return { ok: false, reason: "error" };
+  }
+}
+
+function toReply(m: ThreadMessage, candidateAddress: string) {
+  const isFromCandidate = m.fromAddress === candidateAddress;
+  return {
+    id: m.id,
+    type: isFromCandidate ? ("received" as const) : ("sent" as const),
+    subject: m.subject,
+    body: m.bodyHtml,
+    bodyPreview: m.bodyPreview,
+    from: m.fromAddress,
+    fromName: m.fromName,
+    sentAt: m.sentAt,
+    isFromCandidate,
+    isRead: m.isRead,
+    hasAttachments: m.hasAttachments,
+  };
 }
 
 // GET /api/applications/[id]/communication - Get email communications for an application
@@ -53,16 +91,41 @@ export async function GET(
       },
     });
 
-    // Shape each log the way the communication tab reads it
-    const communications = emailLogs.map((log) => ({
-      ...log,
-      type: "sent" as const,
-      isFromCandidate: false,
-      sentFromApp: true,
-      from: log.senderEmail,
-      fromName: log.sentBy?.fullName ?? log.senderEmail,
-      to: log.recipientEmail,
-    }));
+    // Replies live in the sender's Outlook. Look up the most recent threads, in parallel.
+    const threads = await Promise.all(
+      emailLogs.map((log, i) =>
+        i < MAX_THREADS_LOOKED_UP && log.sentBy
+          ? cachedThread(log.id, () =>
+              getThreadMessages(log.sentById, { key: log.id, subject: log.subject, recipient: log.recipientEmail, sentAt: log.sentAt })
+            )
+          : Promise.resolve<ThreadResult>({ ok: false, reason: "not-found" })
+      )
+    );
+    const repliesNeedReconnect = threads.some((t) => !t.ok && t.reason === "no-permission");
+
+    // Shape each log the way the communication tab reads it, with its replies underneath
+    const communications = emailLogs.map((log, i) => {
+      const thread = threads[i];
+      const candidateAddress = log.recipientEmail.toLowerCase();
+      const replies = thread.ok ? thread.messages.map((m) => toReply(m, candidateAddress)) : [];
+      const last = replies[replies.length - 1];
+      return {
+        ...log,
+        type: "sent" as const,
+        isFromCandidate: false,
+        sentFromApp: true,
+        from: log.senderEmail,
+        fromName: log.sentBy?.fullName ?? log.senderEmail,
+        to: log.recipientEmail,
+        replies,
+        // The candidate spoke last, so it's on us
+        awaitingReply: !!last?.isFromCandidate,
+        // Replies can only go out from the mailbox the thread lives in
+        canReplyInThread: log.sentById === user.id,
+        lastActivityAt: last?.sentAt ?? log.sentAt.toISOString(),
+      };
+    });
+    communications.sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
 
     // Check if Microsoft Graph is connected for the current user
     const microsoftConnected = user.microsoftConnected ?? false;
@@ -72,6 +135,7 @@ export async function GET(
       data: {
         communications,
         microsoftConnected,
+        repliesNeedReconnect,
       },
     });
   } catch (error) {
@@ -107,6 +171,40 @@ export async function POST(
       bccEmails = [],
       isRejection = false,
     } = body;
+
+    // A reply inside an existing thread: goes out from Outlook as a real reply, so it stays one conversation
+    if (typeof body.replyToMessageId === "string" && typeof body.threadLogId === "string") {
+      if (typeof content !== "string" || !content.trim()) {
+        return NextResponse.json({ success: false, error: "Write a reply first" }, { status: 400 });
+      }
+      const log = await prisma.emailLog.findFirst({
+        where: { id: body.threadLogId, applicationId, application: { job: { companyId: user.companyId } } },
+        select: { id: true, sentById: true, sentBy: { select: { fullName: true } } },
+      });
+      if (!log) return NextResponse.json({ success: false, error: "Email not found" }, { status: 404 });
+      if (log.sentById !== user.id) {
+        return NextResponse.json(
+          { success: false, error: `This conversation is in ${log.sentBy.fullName}'s mailbox, so only they can reply in it.` },
+          { status: 403 }
+        );
+      }
+      const sent = await replyToMessage(user.id, body.replyToMessageId, letterParagraphsHtml(content));
+      if (!sent.success) {
+        return NextResponse.json({ success: false, error: sent.error || "Couldn't send the reply" }, { status: 502 });
+      }
+      memDelete(threadKey(log.id));
+      await prisma.activity.create({
+        data: {
+          applicationId,
+          userId: user.id,
+          action: "EMAIL_SENT",
+          entityType: "APPLICATION",
+          entityId: applicationId,
+          metadata: { emailLogId: log.id, reply: true },
+        },
+      });
+      return NextResponse.json({ success: true, message: "Reply sent" });
+    }
 
     if (!subject || !content) {
       return NextResponse.json(

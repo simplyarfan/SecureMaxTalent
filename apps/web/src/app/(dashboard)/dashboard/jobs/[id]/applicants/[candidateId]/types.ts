@@ -173,6 +173,12 @@ export interface CommunicationItem {
   hasReply?: boolean;
   sentFromApp?: boolean;
   conversationId?: string;
+  /** Replies in the same Outlook conversation, oldest first */
+  replies?: CommunicationItem[];
+  /** The candidate wrote last */
+  awaitingReply?: boolean;
+  /** The thread is in this user's mailbox, so they can answer in it */
+  canReplyInThread?: boolean;
   sentBy?: {
     id: string;
     fullName: string;

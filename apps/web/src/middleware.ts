@@ -12,6 +12,7 @@ const publicRoutes = [
   "/careers",
   "/api/careers",
   "/api/auth/login",
+  "/api/auth/logout", // Must always work, even with a broken or expired cookie
   "/api/auth/register",
   "/api/auth/forgot-password",
   "/api/auth/reset-password",

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { ArrowRight, CheckCircle2, ChevronDown, Clock, Loader2, MoreHorizontal, RotateCcw, Search, Gauge, UserX } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Clock, Loader2, RotateCcw, Search, Gauge } from "lucide-react";
 import { getInitials } from "@/lib/shared-utils";
 import { useToast } from "@/contexts/ToastContext";
-import { RejectDialog } from "@/components/applications/RejectDialog";
+import { ScheduleInterviewDialog } from "@/components/interviews/ScheduleInterviewDialog";
 import { STAGE_TARGET_DAYS, daysBetween, daysOverTarget, stageHealth } from "@/lib/stage-targets";
 
 export interface BoardApplication {
@@ -31,8 +31,6 @@ const COLUMNS = [
   { status: "HIRED", label: "Hired", hint: "Said yes", action: "Mark as hired", dot: "bg-emerald-500" },
 ] as const;
 
-const OPEN_STATUSES: readonly string[] = ["NEW", "SCREENING", "INTERVIEW", "OFFER"];
-
 const CLOSED_LABELS: Record<string, string> = {
   REJECTED: "Rejected",
   WITHDRAWN: "Withdrew",
@@ -40,8 +38,6 @@ const CLOSED_LABELS: Record<string, string> = {
 };
 
 const STRONG_MATCH = 70;
-const MENU_WIDTH = 220;
-const MENU_GAP = 4;
 
 function stageAge(days: number, status: string): string {
   const span = `${days} ${days === 1 ? "day" : "days"}`;
@@ -71,54 +67,23 @@ function profileHref(jobId: string, app: BoardApplication): string {
 
 interface PipelineBoardProps {
   jobId: string;
+  jobTitle: string;
   applications: BoardApplication[];
   /** Called after a move is saved, to refetch the job */
   onChanged: () => void;
 }
 
-export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardProps) {
+export function PipelineBoard({ jobId, jobTitle, applications, onChanged }: PipelineBoardProps) {
   const toast = useToast();
   const [query, setQuery] = useState("");
   // Optimistic stage per application while the save is in flight
   const [pending, setPending] = useState<Record<string, string>>({});
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
-  // The menu is fixed-positioned so the scrolling board can't clip it
-  const [menuFor, setMenuFor] = useState<{ id: string; top: number; left: number } | null>(null);
   const [confirmHire, setConfirmHire] = useState<BoardApplication | null>(null);
-  const [rejecting, setRejecting] = useState<BoardApplication | null>(null);
+  // Moving someone to Interview means setting the interview up
+  const [scheduling, setScheduling] = useState<BoardApplication | null>(null);
   const [showClosed, setShowClosed] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.closest("[data-menu-trigger]")) return;
-      if (menuRef.current && !menuRef.current.contains(target)) setMenuFor(null);
-    };
-    const close = () => setMenuFor(null);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    document.addEventListener("mousedown", onClick);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      document.removeEventListener("mousedown", onClick);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
-  }, []);
-
-  const openMenu = (id: string, button: HTMLElement) => {
-    if (menuFor?.id === id) {
-      setMenuFor(null);
-      return;
-    }
-    const rect = button.getBoundingClientRect();
-    const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
-    setMenuFor({ id, top: rect.bottom + MENU_GAP, left });
-  };
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -138,6 +103,10 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
     // Hiring has side effects, so it always asks first
     if (status === "HIRED" && !confirmed) {
       setConfirmHire(app);
+      return;
+    }
+    if (status === "INTERVIEW" && (app.status === "NEW" || app.status === "SCREENING")) {
+      setScheduling(app);
       return;
     }
     setPending((p) => ({ ...p, [app.id]: status }));
@@ -276,17 +245,6 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                         </Link>
                         <span className="truncate text-[12.5px] text-ink-muted">{subtitle || app.candidate.email}</span>
                       </span>
-                      <button
-                        type="button"
-                        data-menu-trigger
-                        onClick={(e) => openMenu(app.id, e.currentTarget)}
-                        aria-label={`More actions for ${app.candidate.fullName}`}
-                        aria-haspopup="menu"
-                        aria-expanded={menuFor?.id === app.id}
-                        className="btn btn-ghost btn-sm btn-icon -mr-2 -mt-1.5 shrink-0"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </button>
                     </div>
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
@@ -313,25 +271,27 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
                       )}
                     </div>
 
-                    {next ? (
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => move(app, next.status)}
-                        className={clsx(
-                          "btn btn-sm mt-3 w-full",
-                          next.status === "HIRED" ? "btn-success" : "btn-secondary"
-                        )}
-                      >
-                        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                        {next.action}
-                        {next.status !== "HIRED" && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
-                      </button>
-                    ) : (
-                      <p className="mt-3 flex items-center gap-1.5 text-[13px] font-medium text-emerald-700">
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Hired
-                      </p>
-                    )}
+                    <div className="mt-3 flex flex-col gap-1.5">
+                      {next ? (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => move(app, next.status)}
+                          className={clsx("btn btn-sm w-full", next.status === "HIRED" ? "btn-success" : "btn-dark")}
+                        >
+                          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                          {next.action}
+                          {next.status !== "HIRED" && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                        </button>
+                      ) : (
+                        <p className="flex items-center gap-1.5 py-1 text-[13px] font-medium text-emerald-700">
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Hired
+                        </p>
+                      )}
+                      <Link href={profileHref(jobId, app)} className="btn btn-secondary btn-sm w-full">
+                        Open application
+                      </Link>
+                    </div>
                   </article>
                 );
               })}
@@ -392,69 +352,17 @@ export function PipelineBoard({ jobId, applications, onChanged }: PipelineBoardP
         </section>
       )}
 
-      {/* Card menu, fixed so the board's scroll area can't clip it */}
-      {menuFor && (() => {
-        const app = visible.find((a) => a.id === menuFor.id);
-        if (!app) return null;
-        return (
-          <div
-            ref={menuRef}
-            role="menu"
-            style={{ top: menuFor.top, left: menuFor.left, width: MENU_WIDTH }}
-            className="fixed z-40 rounded-xl border border-line bg-white p-1 shadow-card"
-          >
-            {(() => {
-              const next = nextStage(app.status);
-              const prev = prevStage(app.status);
-              const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-surface";
-              return (
-                <>
-                  {next && (
-                    <button role="menuitem" type="button" className={item} onClick={() => { setMenuFor(null); move(app, next.status); }}>
-                      <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" /> {next.action}
-                    </button>
-                  )}
-                  {prev && (
-                    <button role="menuitem" type="button" className={item} onClick={() => { setMenuFor(null); move(app, prev.status); }}>
-                      <RotateCcw className="h-4 w-4 text-ink-muted" aria-hidden="true" /> Back to {prev.label}
-                    </button>
-                  )}
-                </>
-              );
-            })()}
-            <div className="my-1 border-t border-line" />
-            <Link
-              role="menuitem"
-              href={profileHref(jobId, app)}
-              className="flex w-full items-center rounded-lg px-3 py-2 text-[14px] text-ink hover:bg-surface"
-            >
-              Open profile
-            </Link>
-            {OPEN_STATUSES.includes(app.status) && (
-              <button
-                role="menuitem"
-                type="button"
-                onClick={() => {
-                  setMenuFor(null);
-                  setRejecting(app);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[14px] text-primary hover:bg-red-50"
-              >
-                <UserX className="h-4 w-4" aria-hidden="true" /> Reject
-              </button>
-            )}
-          </div>
-        );
-      })()}
-
-      {rejecting && (
-        <RejectDialog
-          applicationId={rejecting.id}
-          candidateName={rejecting.candidate.fullName}
-          currentStatus={rejecting.status}
-          canEmail={!!rejecting.candidate.email}
-          onClose={() => setRejecting(null)}
-          onDone={onChanged}
+      {scheduling && (
+        <ScheduleInterviewDialog
+          applicationId={scheduling.id}
+          candidateName={scheduling.candidate.fullName}
+          jobTitle={jobTitle}
+          canOfferTimes
+          onClose={() => setScheduling(null)}
+          onDone={async () => {
+            setScheduling(null);
+            await onChanged();
+          }}
         />
       )}
 

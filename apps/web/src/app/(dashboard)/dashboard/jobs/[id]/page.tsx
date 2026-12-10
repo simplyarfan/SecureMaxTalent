@@ -249,7 +249,7 @@ export default function JobPage() {
       )}
 
       {/* Header */}
-      <div className="border-b border-line bg-white px-4 pt-6 sm:px-8">
+      <div className="border-b border-line bg-white px-4 pb-5 pt-6 sm:px-8">
         <Link
           href="/dashboard/jobs"
           className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink"
@@ -314,11 +314,11 @@ export default function JobPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Open the live job post on the careers site"
-                  className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-lg border border-line bg-white px-2.5 text-[13px] transition-colors hover:border-ink/20"
+                  aria-label="Live: open the job post on the careers site"
+                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-white px-2.5 text-[13px] transition-colors hover:border-ink/20"
                 >
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
                   <span className="shrink-0 font-medium text-ink">Live</span>
-                  <span className="truncate text-ink-muted">{careersUrl.replace(/^https?:\/\//, "")}</span>
                   <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
                 </a>
               )}
@@ -358,38 +358,31 @@ export default function JobPage() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="mt-6 flex gap-7" role="tablist">
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
-              className={clsx(
-                "-mb-px flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors",
-                tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
-              )}
-            >
-              {t.label}
-              {t.count !== undefined && (
-                <span
-                  className={clsx(
-                    "rounded-full px-1.5 text-xs tabular-nums",
-                    tab === t.key ? "bg-ink text-white" : "bg-surface text-ink-muted"
-                  )}
-                >
-                  {t.count}
-                </span>
-              )}
-            </button>
-          ))}
+        {/* Sections, as pills like the candidates list filters */}
+        <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Job sections">
+          {tabs.map((t) => {
+            const active = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(t.key)}
+                className={clsx("btn h-9 gap-2 rounded-[10px]", active ? "btn-dark" : "btn-secondary")}
+              >
+                {t.label}
+                {t.count !== undefined && (
+                  <span className={clsx("font-mono text-[12px]", active ? "text-white/70" : "text-ink-muted")}>{t.count}</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div className="px-4 py-6 sm:px-8">
-        {tab === "pipeline" && <PipelineBoard jobId={jobId} applications={job.applications} onChanged={() => mutate()} />}
+        {tab === "pipeline" && <PipelineBoard jobId={jobId} jobTitle={job.title} applications={job.applications} onChanged={() => mutate()} />}
         {tab === "details" && <JobDetailsTab job={job} />}
         {tab === "interviews" && <JobInterviewsTab jobId={jobId} />}
       </div>

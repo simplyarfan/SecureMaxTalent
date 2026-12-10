@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import type { ServiceStatus } from "@/app/api/settings/services/route";
-import { TemplatesEditor } from "@/components/settings/TemplatesEditor";
 
 const NAV_SCROLL_INSET_PX = 16;
 
@@ -50,7 +49,7 @@ interface ProfileData {
 }
 
 type ProfileResponse = { success: boolean; data: ProfileData };
-type SettingsTab = "profile" | "connections" | "password" | "templates";
+type SettingsTab = "profile" | "connections" | "password";
 
 export default function SettingsClient() {
   const { user, refreshUser, connectMicrosoft } = useUser();
@@ -72,7 +71,6 @@ export default function SettingsClient() {
   const [oauthMessage, setOauthMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("tab") === "templates") setTab("templates");
     const success = params.get("success");
     const error = params.get("error");
     if (!success && !error) return;
@@ -219,14 +217,13 @@ export default function SettingsClient() {
     { key: "profile", label: "Profile" },
     { key: "connections", label: "Connections", alert: !profile.microsoftConnected },
     { key: "password", label: "Password" },
-    { key: "templates", label: "Email templates" },
   ];
 
   return (
-    <div className={clsx("mx-auto flex w-full flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12", tab === "templates" ? "max-w-[1280px]" : "max-w-[1040px]")}>
+    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-7 sm:px-8 lg:pb-12">
       <section className="flex flex-col gap-1.5">
         <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink">Settings</h1>
-        <p className="text-[15px] text-ink-muted">Your profile, connected accounts, password and email templates.</p>
+        <p className="text-[15px] text-ink-muted">Your profile, connected accounts and password.</p>
       </section>
 
       {oauthMessage && (
@@ -430,8 +427,6 @@ export default function SettingsClient() {
               </section>
             </>
           )}
-
-          {tab === "templates" && <TemplatesEditor />}
 
           {tab === "password" && (
             <section className={card}>

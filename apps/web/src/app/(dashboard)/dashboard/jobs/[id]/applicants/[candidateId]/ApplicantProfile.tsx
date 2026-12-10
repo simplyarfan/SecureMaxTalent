@@ -10,7 +10,7 @@ import { calculateDuration, formatDate } from "./types";
 
 export const MAX_FILES = 5;
 
-type View = "cv" | "profile" | "files" | "note";
+type View = "cv" | "files" | "note";
 
 interface ApplicantProfileProps {
   application: ApplicationData;
@@ -19,17 +19,16 @@ interface ApplicantProfileProps {
   onAddFile: () => void;
 }
 
-/** The candidate's CV, parsed profile, files and cover note, switched with a segmented control. */
+/** The candidate's CV, files and cover note, switched with a segmented control. */
 export function ApplicantProfile({ application, hasResume, canAddFiles, onAddFile }: ApplicantProfileProps) {
   const { candidate } = application;
   const [picked, setPicked] = useState<View | null>(null);
   const [openFile, setOpenFile] = useState<string | null>(null);
-  const view: View = picked ?? (hasResume ? "cv" : "profile");
+  const view: View = picked ?? (hasResume ? "cv" : "files");
   const fileCount = (hasResume ? 1 : 0) + (application.attachments?.length ?? 0);
 
   const views: { key: View; label: string; show: boolean }[] = [
-    { key: "cv", label: "CV", show: hasResume },
-    { key: "profile", label: "Profile", show: true },
+    { key: "cv", label: "CV/Resume", show: hasResume },
     { key: "files", label: `Files (${fileCount})`, show: true },
     { key: "note", label: "Their note", show: !!application.coverLetter },
   ];
@@ -64,90 +63,6 @@ export function ApplicantProfile({ application, hasResume, canAddFiles, onAddFil
             className="rounded-xl border border-line"
             height="80vh"
           />
-        )}
-
-        {view === "profile" && (
-          <div className="flex flex-col gap-8">
-            {candidate.summary && (
-              <Block title="Summary">
-                <p className="text-[14.5px] leading-relaxed text-ink">{candidate.summary}</p>
-              </Block>
-            )}
-            <Block title="Experience">
-              {candidate.experience?.length ? (
-                <ol className="flex flex-col gap-5">
-                  {candidate.experience.map((exp, i) => (
-                    <li key={exp.id || `exp-${i}`} className="grid gap-1 sm:grid-cols-[160px_1fr] sm:gap-6">
-                      <div className="text-[13px] text-ink-muted">
-                        <p>
-                          {formatDate(exp.startDate)} – {exp.isCurrent ? "Now" : formatDate(exp.endDate)}
-                        </p>
-                        <p className="text-ink-soft">{calculateDuration(exp.startDate, exp.endDate, exp.isCurrent)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[14.5px] font-medium text-ink">{exp.title}</p>
-                        <p className="text-[14px] text-ink-muted">{exp.company}</p>
-                        {exp.description && <p className="mt-1.5 text-[14px] leading-relaxed text-ink">{exp.description}</p>}
-                        {exp.achievements?.length ? (
-                          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[14px] text-ink marker:text-ink-soft">
-                            {exp.achievements.map((a, j) => (
-                              <li key={j}>{a}</li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <Empty>No experience listed.</Empty>
-              )}
-            </Block>
-            <Block title="Education">
-              {candidate.education?.length ? (
-                <ol className="flex flex-col gap-4">
-                  {candidate.education.map((edu, i) => (
-                    <li key={edu.id || `edu-${i}`} className="grid gap-1 sm:grid-cols-[160px_1fr] sm:gap-6">
-                      <p className="text-[13px] text-ink-muted">
-                        {formatDate(edu.startDate)} – {formatDate(edu.endDate)}
-                      </p>
-                      <div>
-                        <p className="text-[14.5px] font-medium text-ink">{edu.institution}</p>
-                        <p className="text-[14px] text-ink-muted">
-                          {edu.degree}
-                          {edu.field && ` in ${edu.field}`}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <Empty>No education listed.</Empty>
-              )}
-            </Block>
-            {candidate.certifications?.length ? (
-              <Block title="Certifications">
-                <ul className="flex flex-col gap-3">
-                  {candidate.certifications.map((cert, i) => (
-                    <li key={cert.id || `cert-${i}`} className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span>
-                        <span className="text-[14.5px] font-medium text-ink">{cert.name}</span>
-                        {cert.issuer && <span className="text-[14px] text-ink-muted"> · {cert.issuer}</span>}
-                      </span>
-                      <span className="flex items-center gap-3 text-[13px] text-ink-muted">
-                        {cert.issueDate && formatDate(cert.issueDate)}
-                        {cert.credentialUrl && (
-                          <a href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-ink hover:underline">
-                            Verify <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </a>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </Block>
-            ) : null}
-          </div>
         )}
 
         {view === "files" && (

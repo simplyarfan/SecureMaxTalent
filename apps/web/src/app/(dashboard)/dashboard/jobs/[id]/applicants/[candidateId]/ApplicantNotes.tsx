@@ -153,11 +153,14 @@ export function ApplicantActivity({ activities }: { activities: Activity[] }) {
       {activities.length === 0 ? (
         <p className="px-6 py-12 text-center text-[14px] text-ink-muted">Nothing has happened yet.</p>
       ) : (
-        <ol className="relative px-5 py-4">
-          <span className="absolute bottom-6 left-[27px] top-6 w-px bg-line" aria-hidden="true" />
-          {activities.map((a) => (
+        <ol className="px-5 py-4">
+          {activities.map((a, i) => (
             <li key={a.id} className="relative flex items-start gap-4 py-2.5">
-              <span className="relative z-10 mt-1.5 h-[9px] w-[9px] shrink-0 rounded-full border-2 border-white bg-ink-soft ring-1 ring-line" aria-hidden="true" />
+              {/* A line down to the next dot, centred under this one */}
+              {i < activities.length - 1 && (
+                <span className="absolute -bottom-3.5 left-[4.5px] top-[28px] w-px bg-line" aria-hidden="true" />
+              )}
+              <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-ink-soft" aria-hidden="true" />
               <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4">
                 <span className="text-[14px] text-ink">
                   {describe(a.type)}

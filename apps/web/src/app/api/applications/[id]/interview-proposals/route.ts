@@ -11,6 +11,9 @@ import {
   validateProposalInput,
 } from "@/lib/interview-proposals";
 
+/** Stages that move on to Interview once an interview is set up */
+const EARLY_STAGES = ["NEW", "SCREENING"];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const SCHEDULER_ROLES = ["ADMIN", "RECRUITER", "HIRING_MANAGER"];
@@ -155,6 +158,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         message: input.message,
       },
     });
+    // Offering times is the step into Interview
+    if (EARLY_STAGES.includes(application.status)) {
+      await tx.application.update({ where: { id }, data: { status: "INTERVIEW" } });
+    }
     await tx.activity.create({
       data: {
         entityType: "interview_proposal",

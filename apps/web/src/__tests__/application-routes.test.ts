@@ -15,7 +15,12 @@ const { db, currentUser } = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({ default: db }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: vi.fn(async () => currentUser) }));
 vi.mock("@/lib/notifications", () => ({ notifyApplicationStatusChange: vi.fn(async () => null) }));
-vi.mock("@/lib/microsoft-graph", () => ({ sendEmail: vi.fn() }));
+const graph = vi.hoisted(() => ({
+  sendEmail: vi.fn(),
+  replyToMessage: vi.fn(),
+  getThreadMessages: vi.fn(async () => ({ ok: false, reason: "not-found" })),
+}));
+vi.mock("@/lib/microsoft-graph", () => graph);
 vi.mock("@/lib/redis", () => ({
   invalidateCandidateLists: vi.fn(async () => undefined),
   invalidateJobCaches: vi.fn(async () => undefined),
@@ -93,13 +98,32 @@ describe("GET /api/applications/[id]/communication", () => {
   it("returns who sent each email", async () => {
     db.application.findFirst.mockResolvedValue({ id: "app-1" });
     db.emailLog.findMany.mockResolvedValue([
-      { id: "e1", senderEmail: "omar@securemax.test", recipientEmail: "c@example.com", sentBy: { id: "user-1", fullName: "Omar Siddiqui", avatarUrl: null } },
-      { id: "e2", senderEmail: "old@securemax.test", recipientEmail: "c@example.com", sentBy: null },
+      { id: "e1", sentById: "user-1", subject: "Hi", sentAt: new Date("2026-12-02T10:00:00Z"), senderEmail: "omar@securemax.test", recipientEmail: "c@example.com", sentBy: { id: "user-1", fullName: "Omar Siddiqui", avatarUrl: null } },
+      { id: "e2", sentById: "user-9", subject: "Old", sentAt: new Date("2026-12-01T10:00:00Z"), senderEmail: "old@securemax.test", recipientEmail: "c@example.com", sentBy: null },
     ]);
     const res = await getCommunications(new Request("http://test"), params("app-1"));
     const body = await res.json();
     const [first, second] = body.data.communications;
     expect(first).toMatchObject({ fromName: "Omar Siddiqui", from: "omar@securemax.test", isFromCandidate: false, type: "sent" });
     expect(second.fromName).toBe("old@securemax.test");
+  });
+
+  it("puts the candidate's replies under the email they answer", async () => {
+    db.application.findFirst.mockResolvedValue({ id: "app-1" });
+    db.emailLog.findMany.mockResolvedValue([
+      { id: "e3", sentById: "user-1", subject: "About your application", sentAt: new Date("2026-12-03T10:00:00Z"), senderEmail: "omar@securemax.test", recipientEmail: "C@Example.com", sentBy: { id: "user-1", fullName: "Omar Siddiqui", avatarUrl: null } },
+    ]);
+    graph.getThreadMessages.mockResolvedValueOnce({
+      ok: true,
+      messages: [
+        { id: "m1", subject: "RE: About your application", fromAddress: "c@example.com", fromName: "Cand", sentAt: "2026-12-03T11:00:00Z", bodyHtml: "<p>Thanks</p>", bodyPreview: "Thanks", isRead: false, hasAttachments: false },
+      ],
+    } as never);
+    const res = await getCommunications(new Request("http://test"), params("app-1"));
+    const body = await res.json();
+    const [thread] = body.data.communications;
+    expect(thread.replies).toHaveLength(1);
+    expect(thread.replies[0]).toMatchObject({ id: "m1", isFromCandidate: true });
+    expect(thread.awaitingReply).toBe(true);
   });
 });
