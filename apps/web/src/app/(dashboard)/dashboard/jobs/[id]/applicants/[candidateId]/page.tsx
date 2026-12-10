@@ -427,7 +427,7 @@ export default function ApplicantPage() {
             const isCurrent = (isOpen || status === "HIRED") && i === stageIndex;
             const stoppedHere = !isOpen && status !== "HIRED" && i === closedIndex;
             return (
-              <li key={s.key} className="flex flex-col gap-2">
+              <li key={s.key} className="flex min-w-0 flex-col gap-2">
                 <span
                   className={clsx(
                     "h-1.5 rounded-full",
@@ -436,13 +436,13 @@ export default function ApplicantPage() {
                 />
                 <span
                   className={clsx(
-                    "text-[12.5px]",
+                    "truncate text-[11.5px] sm:text-[12.5px]",
                     isCurrent || stoppedHere ? "font-semibold text-ink" : reached ? "text-ink-muted" : "text-ink-soft"
                   )}
                 >
                   {s.label}
-                  {isCurrent && isOpen && <span className="ml-1.5 font-normal text-ink-muted">· now</span>}
-                  {stoppedHere && <span className="ml-1.5 font-normal text-primary">· {CLOSED_TEXT[status]?.toLowerCase()}</span>}
+                  {isCurrent && isOpen && <span className="ml-1.5 hidden font-normal text-ink-muted sm:inline">· now</span>}
+                  {stoppedHere && <span className="ml-1.5 hidden font-normal text-primary sm:inline">· {CLOSED_TEXT[status]?.toLowerCase()}</span>}
                 </span>
               </li>
             );
@@ -501,7 +501,7 @@ export default function ApplicantPage() {
       </section>
 
       {/* Tabs */}
-      <div className="mt-6 flex gap-6 overflow-x-auto border-b border-line" role="tablist">
+      <div className="mt-6 flex gap-5 overflow-x-auto border-b border-line sm:gap-6" role="tablist">
         {tabs.map((t) => (
           <button
             key={t.key}

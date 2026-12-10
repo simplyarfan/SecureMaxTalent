@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import useSWR from "swr";
 import { useUser } from "@/contexts/UserContext";
 import {
@@ -14,6 +14,8 @@ import {
 import { clsx } from "clsx";
 import type { ServiceStatus } from "@/app/api/settings/services/route";
 import { TemplatesEditor } from "@/components/settings/TemplatesEditor";
+
+const NAV_SCROLL_INSET_PX = 16;
 
 interface ProfileData {
   id: string;
@@ -41,6 +43,13 @@ export default function SettingsClient() {
 
   // Open the Connections tab after the Microsoft round trip, with its result
   const [tab, setTab] = useState<SettingsTab>("profile");
+
+  // On phones the section list scrolls sideways; keep the open section in view
+  const revealActiveTab = useCallback((active: HTMLButtonElement | null) => {
+    const nav = active?.parentElement;
+    if (!active || !nav || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollLeft = active.offsetLeft - nav.offsetLeft - NAV_SCROLL_INSET_PX;
+  }, []);
   const [oauthMessage, setOauthMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -218,15 +227,16 @@ export default function SettingsClient() {
       )}
 
       <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="flex gap-1 md:flex-col">
+        <nav aria-label="Settings sections" className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:overflow-visible md:px-0">
           {tabs.map((t) => (
             <button
               key={t.key}
+              ref={tab === t.key ? revealActiveTab : undefined}
               type="button"
               aria-current={tab === t.key ? "page" : undefined}
               onClick={() => setTab(t.key)}
               className={clsx(
-                "flex h-10 items-center justify-between gap-2 rounded-lg px-3 text-left text-[14.5px] font-medium transition-colors",
+                "flex h-10 shrink-0 items-center whitespace-nowrap justify-between gap-2 rounded-lg px-3 text-left text-[14.5px] font-medium transition-colors",
                 tab === t.key ? "bg-white text-ink shadow-[0_0_0_1px_theme(colors.line)]" : "text-ink-muted hover:text-ink"
               )}
             >
