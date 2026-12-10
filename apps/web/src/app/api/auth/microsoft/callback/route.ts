@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { exchangeCodeForTokens, saveMicrosoftTokens } from "@/lib/microsoft-graph";
-import { generateToken, setAuthCookie } from "@/lib/auth";
+import { generateToken, setAuthCookie, createUserFromMicrosoft } from "@/lib/auth";
 import prisma from "@/lib/db";
 
 // GET /api/auth/microsoft/callback - Handle Microsoft OAuth callback
@@ -85,42 +85,36 @@ export async function GET(request: NextRequest) {
         },
       });
 
-      if (existingUser) {
-        if (!existingUser.isActive) {
-          return NextResponse.redirect(
-            new URL("/login?error=account_inactive", process.env.NEXT_PUBLIC_APP_URL)
-          );
-        }
-
-        // Save Microsoft tokens for existing user
-        await saveMicrosoftTokens(existingUser.id, tokens);
-
-        // Generate JWT and set auth cookie (includes fullName for zero-DB auth)
-        const jwtToken = await generateToken({
-          userId: existingUser.id,
-          email: existingUser.email,
-          role: existingUser.role,
-          companyId: existingUser.companyId,
-          fullName: existingUser.fullName,
-        });
-        await setAuthCookie(jwtToken);
-
-        const response = NextResponse.redirect(
-          new URL("/dashboard", process.env.NEXT_PUBLIC_APP_URL)
+      if (existingUser && !existingUser.isActive) {
+        return NextResponse.redirect(
+          new URL("/login?error=account_inactive", process.env.NEXT_PUBLIC_APP_URL)
         );
-        response.cookies.delete("oauth_state");
-        return response;
-      } else {
-        // User doesn't exist - redirect to registration with prefilled email
-        const response = NextResponse.redirect(
-          new URL(
-            `/register?email=${encodeURIComponent(tokens.email)}&provider=microsoft`,
-            process.env.NEXT_PUBLIC_APP_URL
-          )
-        );
-        response.cookies.delete("oauth_state");
-        return response;
       }
+
+      // First Microsoft sign-in makes the account. Either way the Microsoft connection
+      // (email, calendar, Teams) is saved now, so nobody has to connect it again in Settings.
+      const user =
+        existingUser ??
+        (await createUserFromMicrosoft({
+          email: tokens.email,
+          fullName: tokens.name?.trim() || tokens.email.split("@")[0],
+        }));
+
+      await saveMicrosoftTokens(user.id, tokens);
+
+      // Generate JWT and set auth cookie (includes fullName for zero-DB auth)
+      const jwtToken = await generateToken({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        companyId: user.companyId,
+        fullName: user.fullName,
+      });
+      await setAuthCookie(jwtToken);
+
+      const response = NextResponse.redirect(new URL("/dashboard", process.env.NEXT_PUBLIC_APP_URL));
+      response.cookies.delete("oauth_state");
+      return response;
     }
 
     // Unknown mode

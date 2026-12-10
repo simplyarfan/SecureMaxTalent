@@ -11,6 +11,7 @@ import {
   HR_AUTH_COOKIE,
   type HRSessionPayload,
 } from "@apex-talent/auth";
+import type { UserRole } from "@prisma/client";
 
 // ============================================
 // Configuration
@@ -196,6 +197,46 @@ export function generateResetToken(): { token: string; expires: Date } {
 /**
  * Register a new user
  */
+/**
+ * Create a hiring team account from a first "Continue with Microsoft" sign-in.
+ * Microsoft has already proved the email, so there is no password and no verification email.
+ * Joins the same company the register page would use, and admins are told as they are for sign-ups.
+ */
+export async function createUserFromMicrosoft(data: {
+  email: string;
+  fullName: string;
+}): Promise<{ id: string; email: string; fullName: string; role: UserRole; companyId: string }> {
+  const company = await prisma.company.findFirst({ select: { id: true } });
+  if (!company) throw new Error("No company found");
+
+  const user = await prisma.user.create({
+    data: {
+      email: data.email.toLowerCase(),
+      fullName: data.fullName,
+      companyId: company.id,
+      emailVerified: true,
+    },
+    select: { id: true, email: true, fullName: true, role: true, companyId: true },
+  });
+
+  try {
+    const admins = await prisma.user.findMany({
+      where: { companyId: company.id, role: "ADMIN", isActive: true },
+      select: { email: true },
+    });
+    const adminEmails = admins.map((admin) => admin.email);
+    if (adminEmails.length > 0) {
+      sendNewUserRegistrationNotification(adminEmails, user.fullName, user.email).catch((err) =>
+        console.error("Failed to send admin notification:", err)
+      );
+    }
+  } catch (notifyError) {
+    console.error("Failed to notify admins:", notifyError);
+  }
+
+  return user;
+}
+
 export async function registerUser(data: {
   email: string;
   password: string;
