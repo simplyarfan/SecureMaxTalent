@@ -556,7 +556,7 @@ function CandidatesContent() {
                 <th scope="col" className="px-5 py-3 font-medium">Added</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="motion-stagger">
               {filteredCandidates.map((candidate) => {
                 const isAnonymous = !!candidate.isAnonymous;
                 const href =

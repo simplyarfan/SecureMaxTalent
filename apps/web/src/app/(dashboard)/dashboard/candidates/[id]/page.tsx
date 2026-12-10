@@ -358,7 +358,7 @@ export default function CandidateDetailPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-4">
+        <div key={tab} className="motion-tab flex min-w-0 flex-col gap-4">
           {tab === "overview" &&
             (hasCv ? (
               <DocumentViewer

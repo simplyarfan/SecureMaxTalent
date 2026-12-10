@@ -104,7 +104,7 @@ export default function NotificationsPage() {
           grouped.map(({ group, items }) => (
             <section key={group}>
               <h2 className="border-b border-line bg-surface/50 px-6 py-2 text-xs font-medium text-ink-muted">{group}</h2>
-              <ul>
+              <ul className="motion-stagger">
                 {items.map((n) => {
                   const href = safeInternalHref(n.actionUrl);
                   const body = (

@@ -324,7 +324,7 @@ export default function JobsPage() {
                 <th scope="col" className="px-6 py-3 text-right font-medium"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="motion-stagger">
               {jobs.map((job) => {
                 const active = job.pipeline.new + job.pipeline.screening + job.pipeline.interview + job.pipeline.offer;
                 const meta = [job.department, job.location, tab === "ALL" || job.status !== tab ? STATUS_LABEL[job.status] : null]

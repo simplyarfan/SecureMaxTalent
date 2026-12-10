@@ -204,6 +204,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -245,4 +246,138 @@ input:-webkit-autofill:focus {
   -webkit-text-fill-color: theme("colors.gray.900");
   caret-color: theme("colors.gray.900");
   transition: background-color 9999s ease-out;
+}
+
+/* ------------------------------------------------------------------
+   Motion: iOS-style springs.
+   Everything below is CSS only, so pages stay light. MotionLayer
+   (components/MotionLayer.tsx) adds the exit half for dialogs and toasts.
+   The reduced-motion block above already shortens all of it to nothing.
+   ------------------------------------------------------------------ */
+:root {
+  /* The curve iOS uses for sheets and navigation pushes */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A soft spring: overshoots about 2% and settles, like a UIKit spring with damping 0.8 */
+  --ease-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%,
+    1.061 22.2%, 1.076 24.6%, 1.073 27.4%, 1.044 33.1%, 1.008 40.3%, 0.993 47.4%,
+    0.996 59.4%, 1.001 75.4%, 1
+  );
+  /* A firmer spring for small things like menus and toasts */
+  --ease-snap: linear(
+    0, 0.024 1.4%, 0.106 3.1%, 0.505 9.4%, 0.814 15.3%, 0.931 18.9%, 1.018 23.5%,
+    1.035 26.7%, 1.032 30.6%, 1.006 39.7%, 0.997 48.6%, 1
+  );
+  --motion-fast: 180ms;
+  --motion-base: 320ms;
+  --motion-sheet: 520ms;
+}
+
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-fade-out { to { opacity: 0; } }
+@keyframes m-pop-in { from { opacity: 0; transform: translateY(12px) scale(0.94); } }
+@keyframes m-pop-out { to { opacity: 0; transform: translateY(6px) scale(0.96); } }
+@keyframes m-sheet-in { from { transform: translateY(100%); } }
+@keyframes m-sheet-out { to { transform: translateY(100%); } }
+@keyframes m-menu-in { from { opacity: 0; scale: 0.9; } }
+@keyframes m-rise-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes m-page-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes m-toast-in { from { opacity: 0; transform: translateY(24px) scale(0.92); } }
+@keyframes m-toast-out { to { opacity: 0; transform: translateX(40px) scale(0.96); } }
+
+/* Dialogs. Two shapes exist in the app:
+   1. overlay[aria-modal] > backdrop.absolute + panel.relative
+   2. overlay.bg-ink/40 > panel[aria-modal]                         */
+.fixed[aria-modal="true"] > .absolute.inset-0,
+.fixed.inset-0:has(> [aria-modal="true"]:not(.fixed)) {
+  animation: m-fade-in 240ms ease-out backwards;
+}
+.fixed[aria-modal="true"] > .relative,
+.fixed.inset-0 > [aria-modal="true"]:not(.fixed) {
+  animation: m-pop-in var(--motion-sheet) var(--ease-spring) backwards;
+  transform-origin: 50% 60%;
+}
+/* Leaving copies made by MotionLayer */
+.motion-leaving.fixed > .absolute.inset-0,
+.motion-leaving.motion-leaving.fixed.inset-0 {
+  animation: m-fade-out 200ms ease-in forwards;
+}
+.motion-leaving.fixed > .relative,
+.motion-leaving.fixed.inset-0 > [aria-modal="true"] {
+  animation: m-pop-out 200ms var(--ease-ios) forwards;
+}
+.motion-leaving.fixed.inset-0:has(> [aria-modal="true"]) > [aria-modal="true"] {
+  animation: m-pop-out 200ms var(--ease-ios) forwards;
+}
+.motion-leaving { pointer-events: none !important; }
+
+/* On a phone, dialogs rise from the bottom as a sheet, like iOS */
+@media (max-width: 639px) {
+  .fixed[aria-modal="true"].items-center,
+  .fixed.inset-0.items-center:has(> [aria-modal="true"]:not(.fixed)) {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .fixed[aria-modal="true"] > .relative,
+  .fixed.inset-0 > [aria-modal="true"]:not(.fixed) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    max-height: 92vh;
+    animation: m-sheet-in var(--motion-sheet) var(--ease-ios) backwards;
+  }
+  .motion-leaving.fixed > .relative,
+  .motion-leaving.fixed.inset-0 > [aria-modal="true"] {
+    animation: m-sheet-out 280ms var(--ease-ios) forwards;
+  }
+}
+
+/* Menus pop from the corner they hang from */
+[role="menu"] {
+  transform-origin: top right;
+  animation: m-menu-in 260ms var(--ease-snap) backwards;
+}
+[role="menu"].bottom-full { transform-origin: bottom left; }
+[role="menu"].fixed { transform-origin: top left; }
+
+/* Page changes: a short push up and fade. Fill mode "backwards" leaves no
+   transform behind, so fixed dialogs and sticky headers inside still work. */
+.motion-page {
+  animation: m-page-in 460ms var(--ease-ios) backwards;
+}
+
+/* Tab panels settle in when you switch tabs */
+.motion-tab {
+  animation: m-rise-in var(--motion-base) var(--ease-ios) backwards;
+}
+
+/* Lists and boards: children rise in one after another */
+.motion-stagger > * {
+  animation: m-rise-in 420ms var(--ease-ios) backwards;
+}
+.motion-stagger > :nth-child(2) { animation-delay: 30ms; }
+.motion-stagger > :nth-child(3) { animation-delay: 60ms; }
+.motion-stagger > :nth-child(4) { animation-delay: 90ms; }
+.motion-stagger > :nth-child(5) { animation-delay: 120ms; }
+.motion-stagger > :nth-child(6) { animation-delay: 150ms; }
+.motion-stagger > :nth-child(7) { animation-delay: 170ms; }
+.motion-stagger > :nth-child(8) { animation-delay: 190ms; }
+.motion-stagger > :nth-child(9) { animation-delay: 210ms; }
+.motion-stagger > :nth-child(n + 10) { animation-delay: 230ms; }
+
+/* Toasts spring up from the corner and slide away to the right */
+.motion-toast {
+  animation: m-toast-in 480ms var(--ease-spring) backwards;
+}
+.motion-toast.motion-leaving {
+  animation: m-toast-out 220ms var(--ease-ios) forwards;
+}
+
+/* Buttons squeeze on press and spring back on release */
+.btn {
+  transition-timing-function: var(--ease-spring);
+  transition-duration: var(--motion-base);
+}
+.btn:active {
+  transition-timing-function: var(--ease-ios);
+  transition-duration: 90ms;
 }
