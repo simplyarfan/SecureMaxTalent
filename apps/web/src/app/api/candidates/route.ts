@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { compactPhone, isInternationalPhone } from "@/lib/phone";
 import {
   parsePaginationParams,
   calculateSkip,
@@ -328,6 +329,7 @@ function parseIdList(value: string | null): string[] {
 
 const MAX_CV_SIZE = 10 * 1024 * 1024; // 10MB
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_LOCATION_LENGTH = 2;
 const CV_MIME_BY_EXTENSION: Record<string, string> = {
   pdf: "application/pdf",
   doc: "application/msword",
@@ -346,8 +348,8 @@ function optionalText(formData: FormData, key: string, maxLength = 300): string 
  * as uploaded; nothing is read or extracted from it. With a jobId, the
  * candidate is also added to that job's pipeline with the CV on the application.
  *
- * Body (FormData): fullName, email, phone?, location?, currentTitle?,
- * linkedinUrl?, jobId?, cv?
+ * Body (FormData): fullName, email, phone (with country code), location, cv,
+ * currentTitle?, linkedinUrl?, jobId?
  */
 export async function POST(request: Request) {
   try {
@@ -365,6 +367,11 @@ export async function POST(request: Request) {
 
     if (!fullName || fullName.length < 2) return badRequest("Full name is required");
     if (!email || !EMAIL_PATTERN.test(email)) return badRequest("A valid email is required");
+    const phone = optionalText(formData, "phone", 40);
+    if (!phone || !isInternationalPhone(phone)) return badRequest("A phone number with its country code is required");
+    const location = optionalText(formData, "location", 120);
+    if (!location || location.length < MIN_LOCATION_LENGTH) return badRequest("Location is required");
+    if (!(cv instanceof File) || cv.size === 0) return badRequest("A CV file is required");
 
     let cvFile: { buffer: Buffer; fileName: string; mimeType: string } | null = null;
     if (cv instanceof File && cv.size > 0) {
@@ -434,8 +441,8 @@ export async function POST(request: Request) {
         data: {
           email,
           fullName,
-          phone: optionalText(formData, "phone", 40),
-          location: optionalText(formData, "location", 120),
+          phone: compactPhone(phone),
+          location,
           currentTitle: optionalText(formData, "currentTitle", 120),
           linkedinUrl: optionalText(formData, "linkedinUrl", 300),
           resumeUrl,

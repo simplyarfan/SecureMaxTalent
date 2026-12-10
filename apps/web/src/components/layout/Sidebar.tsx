@@ -131,21 +131,17 @@ export function Sidebar({ variant = "desktop", onNavigate }: SidebarProps) {
         compact ? "w-[72px]" : "w-[232px]"
       )}
     >
-      {/* Brand: one logo; collapsing clips it down to the mark and enlarges it a little */}
+      {/* Brand: the mark never moves or resizes; only the "SecureMax" wordmark fades beside it */}
       <Link
         href="/dashboard"
         onClick={onNavigate}
         aria-label="SecureMax Talent home"
-        className="mb-7 flex h-9 items-center px-3"
+        className="mb-7 flex h-9 items-center gap-1 px-3"
       >
-        <span
-          className={clsx(
-            "block origin-[12px_50%] overflow-hidden",
-            ready && clsx("transition-[width,transform] duration-300 motion-reduce:transition-none", SIDEBAR_EASE),
-            compact ? "w-6 scale-[1.35]" : "w-32 scale-100"
-          )}
-        >
-          <img src="/brand/securemax-logo-white.svg" alt="SecureMax" width={128} height={25} className="h-auto w-32 max-w-none" />
+        <img src="/brand/securemax-logomark.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0" />
+        {/* The full logo, shifted left so only its wordmark shows */}
+        <span aria-hidden="true" className={clsx("block w-[104px] shrink-0 overflow-hidden", fadeLabel(compact))}>
+          <img src="/brand/securemax-logo-white.svg" alt="" width={128} height={25} className="-ml-6 h-auto w-32 max-w-none" />
         </span>
       </Link>
 
