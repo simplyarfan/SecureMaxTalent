@@ -47,7 +47,6 @@ export async function notifyNewApplication(
         console.error(`[Notifications] Failed to invalidate cache for user ${userId}:`, err)
       );
     }
-    console.log(`[Notifications] Notified ${data.notifyUserIds.length} users about new application`);
   } catch (error) {
     console.error("[Notifications] Failed to create notifications:", error);
   }
@@ -147,7 +146,6 @@ export async function notifyApplicationWithdrawn(
         console.error(`[Notifications] Failed to invalidate cache for user ${userId}:`, err)
       );
     }
-    console.log(`[Notifications] Notified ${userIds.length} users about application withdrawal`);
   } catch (error) {
     console.error("[Notifications] Failed to create withdrawal notifications:", error);
   }
@@ -170,7 +168,6 @@ export async function createCandidateNotification(
         read: false,
       },
     });
-    console.log(`[Notifications] Created candidate notification for ${data.candidateAccountId}`);
   } catch (error) {
     console.error("[Notifications] Failed to create candidate notification:", error);
   }

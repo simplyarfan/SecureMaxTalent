@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { requestPasswordReset } from "@/lib/auth";
-import { checkRateLimit, getClientIP, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { checkSharedRateLimit, getClientIP, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   try {
     // Strict rate limiting for password reset - prevent abuse
     const clientIP = getClientIP(request);
-    const rateLimitResult = checkRateLimit(`password-reset:${clientIP}`, RATE_LIMIT_PRESETS.passwordReset);
+    const rateLimitResult = await checkSharedRateLimit(`password-reset:${clientIP}`, RATE_LIMIT_PRESETS.passwordReset);
 
     if (!rateLimitResult.success) {
       const retryAfter = Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000);

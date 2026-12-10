@@ -130,6 +130,7 @@ function StagePill({ status }: { status: string }) {
 
 import { getInitials } from "@/lib/shared-utils";
 import { Select } from "@/components/ui/Select";
+import { formatSource } from "@/lib/source-label";
 
 interface PaginationInfo {
   page: number;
@@ -331,7 +332,7 @@ function CandidatesContent() {
       c.email,
       c.phone || "",
       c.location || "",
-      c.source || "",
+      c.source ? formatSource(c.source) : "",
       c.currentTitle || "",
       c.currentCompany || "",
       c.experienceYears?.toString() || "",

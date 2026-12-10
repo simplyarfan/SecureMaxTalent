@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser, comparePassword, hashPassword, validatePassword } from "@/lib/auth";
+import { checkSharedRateLimit, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
 // POST /api/auth/change-password - Change current user's password
 export async function POST(request: NextRequest) {
@@ -10,6 +11,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
+      );
+    }
+
+    // Stops someone with a borrowed session from guessing the current password
+    const limit = await checkSharedRateLimit(`change-password:${authUser.id}`, RATE_LIMIT_PRESETS.auth);
+    if (!limit.success) {
+      const retryAfter = Math.ceil((limit.resetTime - Date.now()) / 1000);
+      return NextResponse.json(
+        { success: false, error: "Too many attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
       );
     }
 

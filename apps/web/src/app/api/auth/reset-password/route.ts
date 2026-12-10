@@ -1,8 +1,18 @@
 import { NextResponse } from "next/server";
 import { resetPassword } from "@/lib/auth";
+import { checkSharedRateLimit, getClientIP, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   try {
+    const limit = await checkSharedRateLimit(`reset-password:${getClientIP(request)}`, RATE_LIMIT_PRESETS.auth);
+    if (!limit.success) {
+      const retryAfter = Math.ceil((limit.resetTime - Date.now()) / 1000);
+      return NextResponse.json(
+        { success: false, error: "Too many attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
+
     const body = await request.json();
     const { token, password } = body;
 

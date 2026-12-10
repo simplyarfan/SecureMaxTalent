@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import { AuthShell, AuthDivider, OAuthButtons, authInputClass, authLabelClass } from "@/components/portal/AuthShell";
+import { safeReturnPath } from "@/lib/safe-return";
 
 // Matches LOGIN_CODE_LENGTH and the resend cooldown on the server
 const CODE_LENGTH = 6;
@@ -33,7 +34,7 @@ async function post(url: string, body: Record<string, string>): Promise<{ ok: bo
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnUrl = searchParams.get("returnUrl");
+  const returnUrl = safeReturnPath(searchParams.get("returnUrl"), "");
 
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
@@ -194,7 +195,7 @@ function LoginContent() {
               </button>
             </form>
             <AuthDivider label="or continue with" />
-            <OAuthButtons returnUrl={returnUrl} />
+            <OAuthButtons returnUrl={returnUrl || null} />
           </>
         )}
 

@@ -102,6 +102,16 @@ export async function PATCH(request: Request) {
       summary,
     } = body;
 
+    // Links show up as clickable links for the hiring team, so only plain web links are kept
+    for (const link of [linkedinUrl, portfolioUrl]) {
+      if (link && (typeof link !== "string" || !/^https?:\/\/\S+$/i.test(link.trim()))) {
+        return NextResponse.json(
+          { success: false, error: "Links must start with https://" },
+          { status: 400 }
+        );
+      }
+    }
+
     // Validate full name if provided
     if (fullName !== undefined && !fullName.trim()) {
       return NextResponse.json(
@@ -195,7 +205,7 @@ export async function PATCH(request: Request) {
             data: {
               ...candidateData,
               companyId: company.id,
-              source: "Careers Portal",
+              source: "CAREERS_PORTAL",
             },
           });
         }

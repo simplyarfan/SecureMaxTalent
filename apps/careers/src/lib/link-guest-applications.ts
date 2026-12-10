@@ -73,7 +73,7 @@ export async function linkGuestApplications(
                   ?.skills || [],
               companyId,
               accountId: account.id,
-              source: "Direct",
+              source: "DIRECT",
             },
           });
         } else {

@@ -188,9 +188,6 @@ export async function POST(
         })),
       });
 
-      console.log(
-        `[Withdraw Application] Auto-cancelled ${scheduledInterviews.length} scheduled interview(s) for ${application.candidate?.fullName ?? "Unknown"}`
-      );
     }
 
     // Create activity record
@@ -220,7 +217,6 @@ export async function POST(
         reason: finalReason || reason,
         reasonCategory: reason,
       });
-      console.log(`[Withdraw Application] Notification sent for ${application.candidate.fullName} withdrawing from ${application.job.title}`);
     } catch (notifError) {
       // Log but don't fail the request - withdrawal already happened
       console.error("[Withdraw Application] Failed to send notification:", notifError);

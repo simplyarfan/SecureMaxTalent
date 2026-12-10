@@ -136,7 +136,7 @@ export async function POST(request: Request) {
               ...candidateDetails,
               companyId: job.companyId,
               accountId: account.id,
-              source: "Careers portal",
+              source: "CAREERS_PORTAL",
             },
             select: { id: true, fullName: true, email: true },
           });

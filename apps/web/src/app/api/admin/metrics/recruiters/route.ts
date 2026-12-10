@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { cacheGet, cacheSet } from "@/lib/redis";
 
 const CACHE_TTL = 60; // 1 minute cache
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // GET /api/admin/metrics/recruiters - Get per-recruiter performance metrics
 export async function GET(request: Request) {
@@ -31,12 +32,11 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: true, ...cached, cached: true });
     }
 
-    const dateFilter: Record<string, unknown> = {};
-    if (startDate) {
-      dateFilter.gte = new Date(startDate);
-    }
-    if (endDate) {
-      dateFilter.lte = new Date(endDate);
+    const dateFilter: { gte?: Date; lte?: Date } = {};
+    if (startDate) dateFilter.gte = new Date(startDate);
+    if (endDate) dateFilter.lte = new Date(endDate);
+    if ((dateFilter.gte && isNaN(dateFilter.gte.getTime())) || (dateFilter.lte && isNaN(dateFilter.lte.getTime()))) {
+      return NextResponse.json({ success: false, error: "Dates must be valid, like 2026-12-01" }, { status: 400 });
     }
 
     // Get all team members (RECRUITER, ADMIN, and HIRING_MANAGER)
@@ -55,114 +55,60 @@ export async function GET(request: Request) {
       },
     });
 
-    // Get metrics for each recruiter
-    const recruiterMetrics = await Promise.all(
-      recruiters.map(async (recruiter) => {
-        const [
-          jobsCreated,
-          candidatesAdded,
+    // Four grouped queries for the whole team, instead of five queries per person
+    const ids = recruiters.map((r) => r.id);
+    const hasDates = Object.keys(dateFilter).length > 0;
+    const [jobGroups, candidateGroups, applications] = await Promise.all([
+      prisma.job.groupBy({
+        by: ["createdById"],
+        where: { companyId, createdById: { in: ids }, ...(hasDates && { createdAt: dateFilter }) },
+        _count: { _all: true },
+      }),
+      prisma.candidate.groupBy({
+        by: ["addedById"],
+        where: { companyId, addedById: { in: ids }, ...(hasDates && { createdAt: dateFilter }) },
+        _count: { _all: true },
+      }),
+      prisma.application.findMany({
+        where: { job: { companyId, createdById: { in: ids } } },
+        select: { status: true, createdAt: true, updatedAt: true, job: { select: { createdById: true } } },
+      }),
+    ]);
+
+    const jobsBy = new Map(jobGroups.map((g) => [g.createdById, g._count._all]));
+    const candidatesBy = new Map(candidateGroups.map((g) => [g.addedById, g._count._all]));
+    const inRange = (d: Date) =>
+      (!dateFilter.gte || d >= dateFilter.gte) && (!dateFilter.lte || d <= dateFilter.lte);
+
+    const recruiterMetrics = recruiters.map((recruiter) => {
+      const mine = applications.filter((a) => a.job.createdById === recruiter.id);
+      // Same date rules as before: processed by when they applied, hires by when they were hired
+      const applicationsProcessed = mine.filter((a) => inRange(a.createdAt)).length;
+      const hired = mine.filter((a) => a.status === "HIRED" && inRange(a.updatedAt));
+      const hires = hired.length;
+      const avgDaysToHire =
+        hires > 0
+          ? Math.round((hired.reduce((sum, a) => sum + (a.updatedAt.getTime() - a.createdAt.getTime()) / MS_PER_DAY, 0) / hires) * 10) / 10
+          : 0;
+
+      return {
+        recruiter: {
+          id: recruiter.id,
+          fullName: recruiter.fullName,
+          email: recruiter.email,
+          role: recruiter.role,
+          avatarUrl: recruiter.avatarUrl,
+        },
+        metrics: {
+          jobsCreated: jobsBy.get(recruiter.id) ?? 0,
+          candidatesAdded: candidatesBy.get(recruiter.id) ?? 0,
           applicationsProcessed,
           hires,
-          avgTimeToHire,
-        ] = await Promise.all([
-          // Jobs created by this recruiter
-          prisma.job.count({
-            where: {
-              companyId,
-              createdById: recruiter.id,
-              ...(Object.keys(dateFilter).length > 0 && {
-                createdAt: dateFilter,
-              }),
-            },
-          }),
-          // Candidates added by this recruiter
-          prisma.candidate.count({
-            where: {
-              companyId,
-              addedById: recruiter.id,
-              ...(Object.keys(dateFilter).length > 0 && {
-                createdAt: dateFilter,
-              }),
-            },
-          }),
-          // Applications on jobs created by this recruiter
-          prisma.application.count({
-            where: {
-              job: {
-                companyId,
-                createdById: recruiter.id,
-              },
-              ...(Object.keys(dateFilter).length > 0 && {
-                createdAt: dateFilter,
-              }),
-            },
-          }),
-          // Hires from jobs created by this recruiter
-          prisma.application.count({
-            where: {
-              job: {
-                companyId,
-                createdById: recruiter.id,
-              },
-              status: "HIRED",
-              ...(Object.keys(dateFilter).length > 0 && {
-                updatedAt: dateFilter,
-              }),
-            },
-          }),
-          // Average time to hire (hired applications)
-          prisma.application.findMany({
-            where: {
-              job: {
-                companyId,
-                createdById: recruiter.id,
-              },
-              status: "HIRED",
-              ...(Object.keys(dateFilter).length > 0 && {
-                updatedAt: dateFilter,
-              }),
-            },
-            select: {
-              createdAt: true,
-              updatedAt: true,
-            },
-          }),
-        ]);
-
-        // Calculate average days to hire
-        let avgDaysToHire = 0;
-        if (avgTimeToHire.length > 0) {
-          const totalDays = avgTimeToHire.reduce((sum, app) => {
-            const days =
-              (app.updatedAt.getTime() - app.createdAt.getTime()) /
-              (1000 * 60 * 60 * 24);
-            return sum + days;
-          }, 0);
-          avgDaysToHire = Math.round((totalDays / avgTimeToHire.length) * 10) / 10;
-        }
-
-        return {
-          recruiter: {
-            id: recruiter.id,
-            fullName: recruiter.fullName,
-            email: recruiter.email,
-            role: recruiter.role,
-            avatarUrl: recruiter.avatarUrl,
-          },
-          metrics: {
-            jobsCreated,
-            candidatesAdded,
-            applicationsProcessed,
-            hires,
-            avgDaysToHire,
-            conversionRate:
-              applicationsProcessed > 0
-                ? Math.round((hires / applicationsProcessed) * 100 * 100) / 100
-                : 0,
-          },
-        };
-      })
-    );
+          avgDaysToHire,
+          conversionRate: applicationsProcessed > 0 ? Math.round((hires / applicationsProcessed) * 100 * 100) / 100 : 0,
+        },
+      };
+    });
 
     const responseData = {
       data: {

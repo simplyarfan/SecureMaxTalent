@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { registerUser, generateToken, setAuthCookie } from "@/lib/auth";
 import {
-  checkRateLimit,
+  checkSharedRateLimit,
   createRateLimitKey,
   createRateLimitHeaders,
   RATE_LIMIT_PRESETS,
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   try {
     // Rate limit registration attempts
     const rateLimitKey = createRateLimitKey(request, "register");
-    const rateLimitResult = checkRateLimit(rateLimitKey, RATE_LIMIT_PRESETS.auth);
+    const rateLimitResult = await checkSharedRateLimit(rateLimitKey, RATE_LIMIT_PRESETS.auth);
 
     if (!rateLimitResult.success) {
       logger.securityEvent("rate_limit_exceeded", "medium", { ip: getClientIP(request), endpoint: "register" });

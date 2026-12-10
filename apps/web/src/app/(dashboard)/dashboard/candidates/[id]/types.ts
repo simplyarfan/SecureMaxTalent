@@ -1,3 +1,5 @@
+import { safeHref } from "@/lib/safe-href";
+
 export interface Community {
   id: string;
   name: string;
@@ -177,5 +179,5 @@ export const getFileDownloadUrl = (
   // Stored files always go through the app's file endpoint: OneDrive links expire after an hour.
   if (fileUrl?.startsWith("/api/files/")) return `${fileUrl.split("?")[0]}?download=true`;
   if (storagePath) return `/api/files/${encodeURIComponent(storagePath)}?download=true`;
-  return fileUrl || "#";
+  return safeHref(fileUrl);
 };

@@ -8,6 +8,7 @@ import {
   fetchUserInfo,
   OAuthProvider,
 } from "@/lib/portal-oauth";
+import { safeReturnPath } from "@/lib/safe-return";
 
 // GET /api/portal/auth/oauth/[provider]/callback - Handle OAuth callback
 export async function GET(
@@ -121,8 +122,8 @@ export async function GET(
     // Applications they made before having an account show up in their portal
     await linkGuestApplications(account);
 
-    // Check if this is a new OAuth user (no password set)
-    const isNewOAuthUser = !account.passwordHash;
+    // Accounts sign in with an emailed code or Google/Microsoft, never a password,
+    // so there's no "set a password" step after the first OAuth sign-in.
 
     // Create session
     await createSession({
@@ -135,15 +136,8 @@ export async function GET(
     const returnUrl = cookieStore.get("oauth_return_url")?.value;
     cookieStore.delete("oauth_return_url");
 
-    // For new OAuth users, redirect to set password first
-    if (isNewOAuthUser) {
-      return NextResponse.redirect(new URL("/portal/set-password", request.url));
-    }
-
     // Redirect to return URL or portal dashboard
-    const redirectUrl = returnUrl && returnUrl.startsWith("/")
-      ? returnUrl
-      : "/portal";
+    const redirectUrl = safeReturnPath(returnUrl);
 
     return NextResponse.redirect(new URL(redirectUrl, request.url));
   } catch (error) {

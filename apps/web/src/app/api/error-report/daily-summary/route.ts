@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { hasBearerSecret } from "@/lib/bearer-secret";
 import { sendEmail } from "@/lib/smtp-email";
 import { getEmailWrapper, createNoticeBox } from "@apex-talent/utils/email";
 
@@ -29,8 +30,7 @@ export async function GET(request: Request) {
     }
 
     if (CRON_SECRET) {
-      const authHeader = request.headers.get("authorization");
-      if (authHeader !== `Bearer ${CRON_SECRET}`) {
+      if (!hasBearerSecret(request, CRON_SECRET)) {
         return NextResponse.json(
           { success: false, error: "Unauthorized" },
           { status: 401 }

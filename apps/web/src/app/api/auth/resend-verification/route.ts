@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { generateEmailVerifyToken } from "@/lib/auth";
 import { sendVerificationEmail } from "@/lib/smtp-email";
-import { checkRateLimit, getClientIP, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
+import { checkSharedRateLimit, getClientIP, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 import { createLogger } from "@/lib/logger";
 import crypto from "crypto";
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   try {
     // Rate limiting - prevent abuse
     const clientIP = getClientIP(request);
-    const rateLimitResult = checkRateLimit(`resend-verification:${clientIP}`, RATE_LIMIT_PRESETS.auth);
+    const rateLimitResult = await checkSharedRateLimit(`resend-verification:${clientIP}`, RATE_LIMIT_PRESETS.auth);
 
     if (!rateLimitResult.success) {
       const retryAfter = Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000);

@@ -8,7 +8,7 @@ import {
   LOGIN_CODE_ERRORS,
   MIN_NAME_LENGTH,
 } from "@/lib/login-code";
-import { checkRateLimit, createRateLimitKey, createRateLimitHeaders } from "@/lib/rate-limit";
+import { checkSharedRateLimit, createRateLimitKey, createRateLimitHeaders } from "@/lib/rate-limit";
 
 // Each code also locks after 5 wrong tries; this stops one address guessing across many emails
 const VERIFY_RATE_LIMIT = { limit: 20, windowMs: 15 * 60 * 1000 };
@@ -23,7 +23,7 @@ interface VerifyCodeBody {
 // POST /api/portal/auth/code/verify - Sign in, or sign up when the email is new
 export async function POST(request: Request) {
   try {
-    const rateLimitResult = checkRateLimit(createRateLimitKey(request, "portal-code-verify"), VERIFY_RATE_LIMIT);
+    const rateLimitResult = await checkSharedRateLimit(createRateLimitKey(request, "portal-code-verify"), VERIFY_RATE_LIMIT);
     if (!rateLimitResult.success) {
       return NextResponse.json(
         { success: false, error: "Too many tries. Wait a few minutes and send a new code." },

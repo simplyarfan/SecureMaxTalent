@@ -1,3 +1,5 @@
+import { safeHref } from "@/lib/safe-href";
+
 // Shared types for the applicant detail page and its modal components
 
 export interface Experience {
@@ -296,7 +298,7 @@ export function getAttachmentUrl(attachment: ApplicationAttachment, mode: 'view'
     const baseUrl = `/api/files/${encodeURIComponent(attachment.storagePath)}`;
     return mode === 'download' ? `${baseUrl}?download=true` : `${baseUrl}?view=true`;
   }
-  return attachment.fileUrl;
+  return safeHref(attachment.fileUrl);
 }
 
 // Helper to get a working resume download URL.
@@ -307,5 +309,5 @@ export function getResumeDownloadUrl(candidate: Candidate): string {
     return `/api/files/${encodeURIComponent(candidate.resumeDocumentId)}?download=true`;
   }
   if (candidate.resumeUrl?.startsWith("/api/files/")) return `${candidate.resumeUrl.split("?")[0]}?download=true`;
-  return candidate.resumeUrl || "#";
+  return safeHref(candidate.resumeUrl);
 }

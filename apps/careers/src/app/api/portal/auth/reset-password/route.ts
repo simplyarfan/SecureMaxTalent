@@ -2,10 +2,20 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { hashPassword, validatePassword } from "@/lib/portal-auth";
 import { sendPasswordResetConfirmationEmail } from "@/lib/smtp-email";
+import { checkSharedRateLimit, createRateLimitKey, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
 // POST /api/portal/auth/reset-password - Reset password with token
 export async function POST(request: Request) {
   try {
+    const limit = await checkSharedRateLimit(createRateLimitKey(request, "portal-reset-password"), RATE_LIMIT_PRESETS.auth);
+    if (!limit.success) {
+      const retryAfter = Math.ceil((limit.resetTime - Date.now()) / 1000);
+      return NextResponse.json(
+        { success: false, error: "Too many attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
+
     const body = await request.json();
     const { token, password } = body;
 

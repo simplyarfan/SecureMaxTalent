@@ -2,10 +2,21 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { generateToken, validateEmail } from "@/lib/portal-auth";
 import { sendPasswordResetEmail } from "@/lib/smtp-email";
+import { checkSharedRateLimit, createRateLimitKey, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
 // POST /api/portal/auth/forgot-password - Request password reset
 export async function POST(request: Request) {
   try {
+    // Each request sends an email, so cap it to stop inbox flooding
+    const limit = await checkSharedRateLimit(createRateLimitKey(request, "portal-forgot-password"), RATE_LIMIT_PRESETS.passwordReset);
+    if (!limit.success) {
+      const retryAfter = Math.ceil((limit.resetTime - Date.now()) / 1000);
+      return NextResponse.json(
+        { success: false, error: "Too many attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
+
     const body = await request.json();
     const { email } = body;
 
