@@ -106,7 +106,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={toast.id}
               role={toast.tone === "error" ? "alert" : "status"}
-              className="pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 shadow-lg"
+              data-motion-exit="toast"
+              className="motion-toast pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 shadow-lg"
             >
               <Icon className={clsx("mt-0.5 h-5 w-5 flex-shrink-0", className)} aria-hidden="true" />
               <p className="flex-1 whitespace-pre-line text-sm text-ink">{toast.message}</p>

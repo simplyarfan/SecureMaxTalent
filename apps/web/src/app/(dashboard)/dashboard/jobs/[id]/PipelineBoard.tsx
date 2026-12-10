@@ -186,7 +186,7 @@ export function PipelineBoard({ jobId, jobTitle, applications, onChanged }: Pipe
                 if (app && canDropOn(app, col.status)) move(app, col.status);
               }}
               className={clsx(
-                "flex min-h-[320px] flex-col gap-2.5 rounded-2xl p-3 transition-colors",
+                "motion-stagger flex min-h-[320px] flex-col gap-2.5 rounded-2xl p-3 transition-colors",
                 col.status === "HIRED" ? "bg-emerald-50/50" : "bg-surface",
                 dropTarget === col.status && "ring-2 ring-ink/20",
                 dragged && dragged.status !== col.status && !canDropOn(dragged, col.status) && "opacity-40"
@@ -331,7 +331,7 @@ export function PipelineBoard({ jobId, jobTitle, applications, onChanged }: Pipe
             <ChevronDown className={clsx("h-4 w-4 shrink-0 text-ink-muted transition-transform", showClosed && "rotate-180")} />
           </button>
           {showClosed && (
-            <ul className="divide-y divide-line border-t border-line">
+            <ul className="motion-stagger divide-y divide-line border-t border-line">
               {closed.map((app) => (
                 <li key={app.id} className="flex items-center gap-3 px-5 py-3">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface text-[11.5px] font-semibold text-ink-muted">

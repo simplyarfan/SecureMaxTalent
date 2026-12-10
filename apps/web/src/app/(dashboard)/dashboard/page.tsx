@@ -171,7 +171,7 @@ export default function DashboardHome() {
       </section>
 
       {/* Summary */}
-      <section aria-label="Summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section aria-label="Summary" className="motion-stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
         {dashboard ? (
           <>
             <SummaryCard
@@ -229,7 +229,7 @@ export default function DashboardHome() {
                 You&apos;re all caught up.
               </p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="motion-stagger divide-y divide-line">
                 {attention.map((item) => (
                   <li key={item.id}>
                     <Link href={item.href} className="group flex items-center gap-3 py-3.5">
@@ -351,7 +351,7 @@ export default function DashboardHome() {
             ) : shownTasks.length === 0 ? (
               <p className="rounded-xl bg-surface px-4 py-6 text-center text-[14px] text-ink-muted">No open tasks.</p>
             ) : (
-              <ul className="flex flex-col">
+              <ul className="motion-stagger flex flex-col">
                 {shownTasks.map((task) => {
                   const due = describeDueDate(task.dueDate);
                   const canToggle = canUserToggleTask(task, user?.id || "");
@@ -400,7 +400,7 @@ export default function DashboardHome() {
             ) : dashboard.upcomingInterviews.length === 0 ? (
               <p className="rounded-xl bg-surface px-4 py-6 text-center text-[14px] text-ink-muted">No interviews booked.</p>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className="motion-stagger flex flex-col gap-3">
                 {dashboard.upcomingInterviews.slice(0, MAX_INTERVIEWS_SHOWN).map((iv) => {
                   const when = new Date(iv.scheduledAt);
                   return (

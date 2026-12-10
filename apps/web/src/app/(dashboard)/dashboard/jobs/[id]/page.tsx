@@ -381,7 +381,7 @@ export default function JobPage() {
         </div>
       </div>
 
-      <div className="px-4 py-6 sm:px-8">
+      <div key={tab} className="motion-tab px-4 py-6 sm:px-8">
         {tab === "pipeline" && <PipelineBoard jobId={jobId} jobTitle={job.title} applications={job.applications} onChanged={() => mutate()} />}
         {tab === "details" && <JobDetailsTab job={job} />}
         {tab === "interviews" && <JobInterviewsTab jobId={jobId} />}
