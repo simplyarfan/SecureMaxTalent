@@ -8,6 +8,7 @@ import { Building2, Loader2, Search, Mail, X, Video, MapPin, Phone, ArrowUpRight
 import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
 import { PickTimeCards } from "@/components/portal/PickTimeCard";
+import { useDialog } from "@/hooks/useDialog";
 
 interface Interview {
   id: string;
@@ -255,6 +256,7 @@ export default function PortalDashboardClient() {
   };
 
   const closeWithdraw = () => setWithdrawApp(null);
+  const withdrawDialogRef = useDialog(closeWithdraw, { open: !!withdrawApp, focusField: false });
 
   const handleWithdraw = async () => {
     if (!withdrawApp || !withdrawReason) return;
@@ -531,7 +533,7 @@ export default function PortalDashboardClient() {
 
       {/* Withdraw dialog */}
       {withdrawApp && (
-        <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="withdraw-title">
+        <div ref={withdrawDialogRef} className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="withdraw-title">
           <div className="fixed inset-0 bg-black/40" onClick={closeWithdraw} />
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-md rounded-2xl bg-white shadow-xl">

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
+import { useDialog } from "@/hooks/useDialog";
 
 interface UserData {
   id: string;
@@ -185,6 +186,7 @@ export default function ProfileSettingsClient() {
     setDeleteReason("");
     setDeleteReasonDetail("");
   };
+  const deleteDialogRef = useDialog(closeDeleteModal, { open: showDeleteModal, preventClose: isDeleting });
 
   if (isLoading) {
     return (
@@ -374,7 +376,7 @@ export default function ProfileSettingsClient() {
 
       {/* Delete Account Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
+        <div ref={deleteDialogRef} className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-black/50 transition-opacity"

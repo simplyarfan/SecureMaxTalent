@@ -35,6 +35,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { clsx } from "clsx";
 import { GuestApplicationForm } from "@/components/GuestApplicationForm";
 import { parseJobDescription, type DescriptionBlock } from "@/lib/job-format";
+import { useDialog } from "@/hooks/useDialog";
 
 
 interface Job {
@@ -198,6 +199,11 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [showGuestModal, setShowGuestModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const applyDialogRef = useDialog(() => setShowApplyModal(false), {
+    open: showApplyModal && !!profileData?.data,
+    preventClose: isSubmitting,
+  });
+  const guestDialogRef = useDialog(() => setShowGuestModal(false), { open: showGuestModal });
   const [applyError, setApplyError] = useState("");
   const [applySuccess, setApplySuccess] = useState(false);
   const [guestSuccess, setGuestSuccess] = useState(false);
@@ -992,7 +998,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 
       {/* Apply Modal */}
       {showApplyModal && profileData?.data && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div ref={applyDialogRef} role="dialog" aria-modal="true" className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-line flex items-center justify-between">
               <div>
@@ -1150,7 +1156,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
 
       {/* Guest Application Modal */}
       {showGuestModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div ref={guestDialogRef} role="dialog" aria-modal="true" className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 pb-4">
               <div className="flex items-start justify-between">
