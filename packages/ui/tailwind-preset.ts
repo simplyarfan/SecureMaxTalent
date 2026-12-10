@@ -56,6 +56,8 @@ const preset: Partial<Config> = {
         "success-green": "#10B981",
         "alert-amber": "#F59E0B",
         "error-red": "#EF4444",
+        // LinkedIn's own brand blue, only for the LinkedIn profile button
+        linkedin: { DEFAULT: "#0A66C2", hover: "#004182" },
       },
       fontFamily: {
         sans: ["'Inter Variable'", "Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],

@@ -46,6 +46,7 @@ import { ApplicantEmails } from "./ApplicantEmails";
 import { ApplicantInterviews } from "./ApplicantInterviews";
 import { ApplicantActivity, ApplicantNotes } from "./ApplicantNotes";
 
+import { LinkedInButton } from "@/components/ui/LinkedInButton";
 import type { ApplicationData, CommunicationItem, Interview } from "./types";
 import { PIPELINE_STAGES, formatFullDate, formatFullDateTime, getAttachmentUrl, getResumeDownloadUrl, getStageIndex } from "./types";
 
@@ -337,6 +338,7 @@ export default function ApplicantPage() {
 
         {/* Actions */}
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <LinkedInButton url={candidate.linkedinUrl} />
           <button
             type="button"
             onClick={() => needsMailbox(() => setShowEmail(true))}
@@ -501,7 +503,7 @@ export default function ApplicantPage() {
       </section>
 
       {/* Tabs */}
-      <div className="mt-6 flex gap-5 overflow-x-auto border-b border-line sm:gap-6" role="tablist">
+      <div className="mt-6 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden" role="tablist">
         {tabs.map((t) => (
           <button
             key={t.key}

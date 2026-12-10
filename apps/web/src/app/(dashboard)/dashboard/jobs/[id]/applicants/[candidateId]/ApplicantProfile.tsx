@@ -53,16 +53,6 @@ export function ApplicantProfile({ application, hasResume, canAddFiles, onAddFil
               </button>
             ))}
         </div>
-        {candidate.linkedinUrl && (
-          <a
-            href={candidate.linkedinUrl.startsWith("http") ? candidate.linkedinUrl : `https://${candidate.linkedinUrl}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-ink-muted hover:text-ink"
-          >
-            LinkedIn <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
-        )}
       </div>
 
       <div className="p-5">

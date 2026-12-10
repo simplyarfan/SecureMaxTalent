@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import useSWR, { useSWRConfig } from "swr";
+import useSWR, { preload, useSWRConfig } from "swr";
 import { Search, Plus, Link2, Check, Pencil, Trash2, Loader2, ExternalLink, ArrowRight, Send } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import SuccessModal from "@/components/modals/SuccessModal";
@@ -66,7 +66,7 @@ function formatDate(value: string | null): string {
 }
 
 export default function JobsPage() {
-  const { mutate } = useSWRConfig();
+  const { mutate, fetcher, cache } = useSWRConfig();
   const { isHiringManager, canApproveJobs } = useUser();
   // ?tab=DRAFT opens a tab directly (the old drafts page links here)
   const [tab, setTab] = useState<TabKey>("ACTIVE");
@@ -89,21 +89,48 @@ export default function JobsPage() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Any new filter starts again at page 1
-  useEffect(() => setPage(1), [tab, debouncedSearch, department]);
+  // A new search or department starts again at page 1 (tab clicks reset it themselves)
+  useEffect(() => setPage(1), [debouncedSearch, department]);
 
-  const jobsUrl = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
-    if (tab !== "ALL") params.set("status", tab);
-    if (debouncedSearch) params.set("search", debouncedSearch);
-    if (department) params.set("department", department);
-    return `/api/jobs?${params}`;
-  }, [page, tab, debouncedSearch, department]);
+  const urlFor = useCallback(
+    (tabKey: TabKey, pageNumber: number) => {
+      const params = new URLSearchParams({ page: String(pageNumber), limit: String(PAGE_LIMIT) });
+      if (tabKey !== "ALL") params.set("status", tabKey);
+      if (debouncedSearch) params.set("search", debouncedSearch);
+      if (department) params.set("department", department);
+      return `/api/jobs?${params}`;
+    },
+    [debouncedSearch, department]
+  );
+  const jobsUrl = urlFor(tab, page);
 
   const { data: jobsData } = useSWR<JobsResponse>(jobsUrl, { refreshInterval: 30000, keepPreviousData: true });
+
+  // Load every tab's first page in the background, so switching tabs is instant
+  const prefetchTab = useCallback(
+    (tabKey: TabKey) => {
+      const url = urlFor(tabKey, 1);
+      if (fetcher && cache.get(url) === undefined) preload(url, fetcher);
+    },
+    [cache, fetcher, urlFor]
+  );
+  const firstPageLoaded = jobsData !== undefined;
+  useEffect(() => {
+    if (firstPageLoaded) TABS.forEach((t) => prefetchTab(t.key));
+  }, [firstPageLoaded, prefetchTab]);
+
+  const selectTab = (tabKey: TabKey) => {
+    setPage(1);
+    setTab(tabKey);
+  };
   const { data: approvalsData } = useSWR<ApprovalsResponse>("/api/jobs/approvals", { refreshInterval: 30000 });
 
-  const jobs = useMemo(() => (jobsData?.success ? jobsData.data : []), [jobsData]);
+  // While another tab's list is still on screen, show only the jobs that belong to this tab,
+  // so the old list never shows under the new tab
+  const jobs = useMemo(() => {
+    const list = jobsData?.success ? jobsData.data : [];
+    return tab === "ALL" ? list : list.filter((job) => job.status === tab);
+  }, [jobsData, tab]);
   const counts = jobsData?.statusCounts ?? {};
   const totalAll = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
 
@@ -230,7 +257,9 @@ export default function JobsPage() {
               type="button"
               role="tab"
               aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
+              onClick={() => selectTab(t.key)}
+              onMouseEnter={() => prefetchTab(t.key)}
+              onFocus={() => prefetchTab(t.key)}
               className={clsx(
                 "flex h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-[14px] font-medium transition-colors",
                 tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
