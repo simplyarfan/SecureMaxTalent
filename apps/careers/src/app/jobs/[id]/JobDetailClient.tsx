@@ -947,13 +947,11 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
               </h3>
 
               <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 rounded-lg bg-black/[0.04] flex items-center justify-center">
-                  <img
-                    src="/brand/securemax-logomark.svg"
-                    alt={job.company.name}
-                    className="w-8 h-8"
-                  />
-                </div>
+                <img
+                  src="/brand/securemax-logomark.svg"
+                  alt={job.company.name}
+                  className="h-11 w-11 flex-shrink-0"
+                />
                 <div>
                   <p className="font-semibold text-ink">{job.company.name}</p>
                   <p className="text-sm text-ink-muted">IT Services, Solutions &amp; Consulting</p>
@@ -1200,9 +1198,7 @@ export default function JobDetailClient({ initialJob }: JobDetailClientProps) {
             <div className="p-6 pb-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <img src="/brand/securemax-logomark.svg" alt="SecureMax" className="w-6 h-6" />
-                  </div>
+                  <img src="/brand/securemax-logomark.svg" alt="SecureMax" className="h-10 w-10 flex-shrink-0" />
                   <div>
                     <h2 className="text-lg font-bold text-ink">Apply for {job.title}</h2>
                     <p className="text-sm text-ink-muted">at {job.company.name}</p>
