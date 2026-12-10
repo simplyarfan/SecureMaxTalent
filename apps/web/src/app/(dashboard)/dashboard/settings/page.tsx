@@ -386,7 +386,7 @@ export default function SettingsClient() {
                       <div className="flex flex-col gap-1">
                         <h2 className="text-[17px] font-semibold text-ink">Approve Microsoft for SecureMax</h2>
                         <p className="text-[14px] text-ink-muted">
-                          Microsoft asks each person to allow sending and reading email, calendar and Teams, and may
+                          Microsoft asks each person to allow sending email, calendar and Teams, and may
                           block them until an admin agrees. Approve once for the whole company so everyone who signs
                           in with Microsoft is connected straight away.
                         </p>

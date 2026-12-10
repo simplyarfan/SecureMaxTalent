@@ -17,13 +17,12 @@ const REDIRECT_URI = process.env.NEXT_PUBLIC_APP_URL
 const AUTHORITY_URL = `https://login.microsoftonline.com/${MICROSOFT_TENANT_ID}`;
 const GRAPH_API_URL = "https://graph.microsoft.com/v1.0";
 
-// Scopes for email sending/reading and calendar access
-// Must match exactly what's configured in Azure AD app registration
+// Scopes for sending email, calendar and Teams access (the app never reads mail, so Mail.Read is not asked for)
+// Each must also be listed under API permissions in the Azure app registration
 // offline_access is required to get refresh tokens
 const SCOPES = [
   "offline_access",
   "User.Read",
-  "Mail.Read",
   "Mail.Send",
   "Calendars.ReadWrite",
   "OnlineMeetings.ReadWrite",
