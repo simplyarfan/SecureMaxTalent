@@ -249,8 +249,8 @@ export default function JobsPage() {
       </section>
 
       {/* Tabs and filters */}
-      <section className="flex flex-wrap items-center justify-between gap-3 border-b border-line">
-        <div role="tablist" aria-label="Job status" className="-mb-px flex gap-1 overflow-x-auto">
+      <section className="flex flex-col gap-4">
+        <div role="tablist" aria-label="Job status" className="flex flex-wrap gap-2">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -260,18 +260,15 @@ export default function JobsPage() {
               onClick={() => selectTab(t.key)}
               onMouseEnter={() => prefetchTab(t.key)}
               onFocus={() => prefetchTab(t.key)}
-              className={clsx(
-                "flex h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-[14px] font-medium transition-colors",
-                tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"
-              )}
+              className={clsx("btn h-9 gap-2 rounded-[10px]", tab === t.key ? "btn-dark" : "btn-secondary")}
             >
               {t.label}
-              <span className="rounded-full bg-surface px-1.5 font-mono text-[11.5px] text-ink-muted">{tabCount(t.key)}</span>
+              <span className={clsx("font-mono text-[12px]", tab === t.key ? "text-white/70" : "text-ink-muted")}>{tabCount(t.key)}</span>
             </button>
           ))}
         </div>
-        <div className="flex w-full items-center gap-2 pb-2 sm:w-auto">
-          <div className="relative flex-1 sm:w-64 sm:flex-none">
+        <div className="flex w-full items-center gap-2">
+          <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
             <input
               type="search"
