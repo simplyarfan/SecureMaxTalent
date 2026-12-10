@@ -3,7 +3,7 @@
 export const MIN_PROPOSAL_SLOTS = 2;
 export const MAX_PROPOSAL_SLOTS = 8;
 export const MAX_PROPOSAL_MESSAGE = 1000;
-export const PROPOSAL_DURATIONS = [30, 45, 60, 90] as const;
+export const PROPOSAL_DURATIONS = [15, 30, 45, 60] as const;
 /** Slots closer than this to now can't be offered or booked. */
 export const MIN_LEAD_MINUTES = 60;
 const MINUTE_MS = 60 * 1000;
@@ -42,7 +42,7 @@ export function validateProposalInput(body: unknown, now: Date = new Date()): Re
 
   const durationMinutes = Number(b.durationMinutes);
   if (!(PROPOSAL_DURATIONS as readonly number[]).includes(durationMinutes)) {
-    return { ok: false, error: "Pick a length of 30, 45, 60 or 90 minutes" };
+    return { ok: false, error: "Pick a length of 15, 30, 45 or 60 minutes" };
   }
 
   if (!Array.isArray(b.slots)) return { ok: false, error: "Add the times you can do" };

@@ -217,7 +217,7 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="schedule-title">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative flex max-h-[90vh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-white shadow-modal">
+      <div className="relative flex max-h-[90vh] w-full max-w-[980px] flex-col overflow-hidden rounded-2xl bg-white shadow-modal">
         <header className="border-b border-line px-6 pb-4 pt-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -324,25 +324,29 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
 
           {step === 1 && mode === "pick" && (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Length">
-                <span className="mr-1 text-[14px] font-medium text-ink">Length</span>
-                {PROPOSAL_DURATIONS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    role="radio"
-                    aria-checked={duration === d}
-                    onClick={() => setDuration(d)}
-                    className={clsx(
-                      "h-8 rounded-full border px-3 text-[13px] transition-colors",
-                      duration === d ? "border-ink bg-ink font-medium text-white" : "border-line text-ink hover:border-ink/30"
-                    )}
-                  >
-                    {d < 60 ? `${d} min` : d % 60 === 0 ? `${d / 60} hr` : `${Math.floor(d / 60)} hr ${d % 60} min`}
-                  </button>
-                ))}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[14px] font-medium text-ink" id="schedule-length">
+                  Length
+                </span>
+                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-labelledby="schedule-length">
+                  {PROPOSAL_DURATIONS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={duration === d}
+                      onClick={() => setDuration(d)}
+                      className={clsx(
+                        "h-9 rounded-lg border text-[13.5px] transition-colors",
+                        duration === d ? "border-ink bg-ink font-medium text-white" : "border-line text-ink hover:border-ink/30"
+                      )}
+                    >
+                      {d < 60 ? `${d}m` : `${d / 60}hr`}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <SlotPicker value={picked} onChange={setPicked} />
+              <SlotPicker value={picked} onChange={setPicked} durationMinutes={duration} />
               <p className="text-[13px] text-ink-muted">
                 {picked[0] ? `${formatSlot(picked[0])}, ` : ""}
                 {duration} minutes, your local time.
@@ -352,31 +356,32 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
 
           {step === 1 && mode === "offer" && (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Length">
-                <span className="mr-1 text-[14px] font-medium text-ink">Length</span>
-                {PROPOSAL_DURATIONS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    role="radio"
-                    aria-checked={duration === d}
-                    onClick={() => setDuration(d)}
-                    className={clsx(
-                      "h-8 rounded-full border px-3 text-[13px] transition-colors",
-                      duration === d ? "border-ink bg-ink font-medium text-white" : "border-line text-ink hover:border-ink/30"
-                    )}
-                  >
-                    {d < 60 ? `${d} min` : d % 60 === 0 ? `${d / 60} hr` : `${Math.floor(d / 60)} hr ${d % 60} min`}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-baseline justify-between">
-                <span className="text-[14px] font-medium text-ink">Times you can do</span>
-                <span className="text-[12.5px] text-ink-muted">
-                  Pick {MIN_PROPOSAL_SLOTS} to {MAX_PROPOSAL_SLOTS}, your local time
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[14px] font-medium text-ink" id="schedule-length">
+                  Length
                 </span>
+                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-labelledby="schedule-length">
+                  {PROPOSAL_DURATIONS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={duration === d}
+                      onClick={() => setDuration(d)}
+                      className={clsx(
+                        "h-9 rounded-lg border text-[13.5px] transition-colors",
+                        duration === d ? "border-ink bg-ink font-medium text-white" : "border-line text-ink hover:border-ink/30"
+                      )}
+                    >
+                      {d < 60 ? `${d}m` : `${d / 60}hr`}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <SlotPicker multiple max={MAX_PROPOSAL_SLOTS} value={offered} onChange={setOffered} />
+              <SlotPicker multiple max={MAX_PROPOSAL_SLOTS} value={offered} onChange={setOffered} durationMinutes={duration} />
+              <p className="text-[13px] text-ink-muted">
+                At least {MIN_PROPOSAL_SLOTS}. Times are in your local time; {firstName} sees them in theirs.
+              </p>
             </div>
           )}
 

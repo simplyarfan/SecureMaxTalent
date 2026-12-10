@@ -843,3 +843,74 @@ export async function deleteCalendarEvent(
     return { success: false, error: "Failed to delete calendar event" };
   }
 }
+
+// ============================================
+// Reading the interviewer's own calendar
+// ============================================
+
+/** One meeting on someone's calendar, enough to see when they're busy. */
+export interface BusyBlock {
+  subject: string;
+  /** ISO, UTC */
+  start: string;
+  end: string;
+  isAllDay: boolean;
+  /** Outlook's free/busy state: free, tentative, busy, oof, workingElsewhere */
+  showAs: string;
+}
+
+export type CalendarDayResult =
+  | { ok: true; events: BusyBlock[] }
+  | { ok: false; reason: "not-connected" | "error" };
+
+const MAX_CALENDAR_EVENTS = 100;
+
+interface GraphCalendarEvent {
+  subject?: string;
+  isAllDay?: boolean;
+  isCancelled?: boolean;
+  showAs?: string;
+  start: { dateTime: string; timeZone: string };
+  end: { dateTime: string; timeZone: string };
+}
+
+/**
+ * The user's meetings between two times, from their Outlook calendar.
+ * Times come back in UTC (we ask for it), so the browser can show them in local time.
+ */
+export async function getCalendarEvents(userId: string, from: Date, to: Date): Promise<CalendarDayResult> {
+  const accessToken = await getValidAccessToken(userId);
+  if (!accessToken) return { ok: false, reason: "not-connected" };
+
+  const params = new URLSearchParams({
+    startDateTime: from.toISOString(),
+    endDateTime: to.toISOString(),
+    $select: "subject,start,end,isAllDay,isCancelled,showAs",
+    $orderby: "start/dateTime",
+    $top: String(MAX_CALENDAR_EVENTS),
+  });
+  try {
+    const res = await fetch(`${GRAPH_API_URL}/me/calendarView?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${accessToken}`, Prefer: 'outlook.timezone="UTC"' },
+    });
+    if (!res.ok) {
+      console.error("Calendar read failed:", res.status);
+      return { ok: false, reason: "error" };
+    }
+    const json = (await res.json()) as { value?: GraphCalendarEvent[] };
+    const toIso = (dt: string) => new Date(/[zZ]|[+-]\d\d:\d\d$/.test(dt) ? dt : `${dt}Z`).toISOString();
+    const events = (json.value ?? [])
+      .filter((e) => !e.isCancelled)
+      .map((e) => ({
+        subject: e.subject?.trim() || "Busy",
+        start: toIso(e.start.dateTime),
+        end: toIso(e.end.dateTime),
+        isAllDay: !!e.isAllDay,
+        showAs: e.showAs ?? "busy",
+      }));
+    return { ok: true, events };
+  } catch (error) {
+    console.error("Calendar read failed:", error);
+    return { ok: false, reason: "error" };
+  }
+}

@@ -7,6 +7,7 @@ import { useDialog } from "@/hooks/useDialog";
 import { Select } from "@/components/ui/Select";
 import { TeamsLogo } from "@/components/ui/TeamsLogo";
 import { SlotPicker, formatSlot } from "@/components/ui/SlotPicker";
+import { PROPOSAL_DURATIONS } from "@/lib/interview-proposals";
 
 export default function RescheduleInterviewModal({
   interview,
@@ -47,13 +48,11 @@ export default function RescheduleInterviewModal({
       .filter((e) => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
   };
 
-  const durationOptions = [
-    { value: 30, label: "30 minutes" },
-    { value: 45, label: "45 minutes" },
-    { value: 60, label: "1 hour" },
-    { value: 90, label: "1.5 hours" },
-    { value: 120, label: "2 hours" },
-  ];
+  // The usual lengths, plus this interview's own if it was set to something else
+  const lengths: number[] = (PROPOSAL_DURATIONS as readonly number[]).includes(interview.durationMinutes)
+    ? [...PROPOSAL_DURATIONS]
+    : [...PROPOSAL_DURATIONS, interview.durationMinutes];
+  const durationOptions = lengths.map((m) => ({ value: m, label: m < 60 ? `${m} minutes` : m % 60 === 0 ? `${m / 60} hour${m > 60 ? "s" : ""}` : `${m} minutes` }));
 
   const handleReschedule = async () => {
     if (!slot[0]) {
@@ -112,7 +111,7 @@ export default function RescheduleInterviewModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative w-full max-w-[640px] bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-[980px] bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line flex-shrink-0">
           <div>
             <h2 className="text-lg font-semibold text-ink">
@@ -152,7 +151,7 @@ export default function RescheduleInterviewModal({
             <p className="block text-sm font-medium text-ink mb-2">
               New day and time <span className="text-red-500">*</span>
             </p>
-            <SlotPicker value={slot} onChange={setSlot} />
+            <SlotPicker value={slot} onChange={setSlot} durationMinutes={durationMinutes} />
             {slot[0] && <p className="text-xs text-ink-muted mt-2">{formatSlot(slot[0])}, your local time.</p>}
           </div>
 
