@@ -6,6 +6,7 @@ import type { Interview } from "./types";
 import { useDialog } from "@/hooks/useDialog";
 import { Select } from "@/components/ui/Select";
 import { TeamsLogo } from "@/components/ui/TeamsLogo";
+import { SlotPicker, formatSlot } from "@/components/ui/SlotPicker";
 
 export default function RescheduleInterviewModal({
   interview,
@@ -26,14 +27,11 @@ export default function RescheduleInterviewModal({
 }) {
   const dialogRef = useDialog(onClose);
   const currentDate = new Date(interview.scheduledAt);
-  // Date and time inputs work in the browser's local time, so build both from local parts
+  // Slots are in the browser's local time, so build the current one from local parts
   const pad = (n: number) => String(n).padStart(2, "0");
-  const [scheduledDate, setScheduledDate] = useState(
-    `${currentDate.getFullYear()}-${pad(currentDate.getMonth() + 1)}-${pad(currentDate.getDate())}`
-  );
-  const [scheduledTime, setScheduledTime] = useState(
-    `${pad(currentDate.getHours())}:${pad(currentDate.getMinutes())}`
-  );
+  const [slot, setSlot] = useState<string[]>([
+    `${currentDate.getFullYear()}-${pad(currentDate.getMonth() + 1)}-${pad(currentDate.getDate())}T${pad(currentDate.getHours())}:${pad(currentDate.getMinutes())}`,
+  ]);
   const [durationMinutes, setDurationMinutes] = useState(interview.durationMinutes);
   const [location, setLocation] = useState(interview.location || "");
   const [reason, setReason] = useState("");
@@ -58,12 +56,12 @@ export default function RescheduleInterviewModal({
   ];
 
   const handleReschedule = async () => {
-    if (!scheduledDate || !scheduledTime) {
-      setError("Please select date and time");
+    if (!slot[0]) {
+      setError("Pick a day and a time");
       return;
     }
 
-    const scheduledAt = new Date(`${scheduledDate}T${scheduledTime}`);
+    const scheduledAt = new Date(slot[0]);
     if (scheduledAt <= new Date()) {
       setError("Interview time must be in the future");
       return;
@@ -105,9 +103,6 @@ export default function RescheduleInterviewModal({
     }
   };
 
-  const now = new Date();
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-
   const interviewTypeLabels: Record<string, string> = {
     VIDEO: "Video Call",
     IN_PERSON: "In-Person",
@@ -117,7 +112,7 @@ export default function RescheduleInterviewModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-[640px] bg-white rounded-2xl shadow-modal max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line flex-shrink-0">
           <div>
             <h2 className="text-lg font-semibold text-ink">
@@ -154,57 +149,11 @@ export default function RescheduleInterviewModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-ink mb-1">
-              New Date <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="date"
-              value={scheduledDate}
-              onChange={(e) => setScheduledDate(e.target.value)}
-              min={today}
-              className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-ink/10 focus:border-ink/30"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-ink mb-2">
-              New Time <span className="text-red-500">*</span>
-            </label>
-            <div className="grid grid-cols-4 gap-2">
-              {[
-                "09:00", "09:30", "10:00", "10:30",
-                "11:00", "11:30", "12:00", "12:30",
-                "13:00", "13:30", "14:00", "14:30",
-                "15:00", "15:30", "16:00", "16:30",
-                "17:00", "17:30", "18:00", "18:30",
-              ].map((time) => (
-                <button
-                  key={time}
-                  type="button"
-                  onClick={() => setScheduledTime(time)}
-                  className={`py-2 px-2 text-sm rounded-lg border transition-colors ${
-                    scheduledTime === time
-                      ? "border-ink bg-surface text-ink font-medium"
-                      : "border-line hover:border-line hover:bg-surface"
-                  }`}
-                >
-                  {new Date(`2000-01-01T${time}`).toLocaleTimeString("en-US", {
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hour12: true,
-                  })}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-ink-muted mt-2">
-              Need a different time?{" "}
-              <input
-                type="time"
-                value={scheduledTime}
-                onChange={(e) => setScheduledTime(e.target.value)}
-                className="inline-block w-24 px-2 py-1 ml-1 text-xs border border-line rounded focus:ring-1 focus:ring-ink/10 focus:border-ink/30"
-              />
+            <p className="block text-sm font-medium text-ink mb-2">
+              New day and time <span className="text-red-500">*</span>
             </p>
+            <SlotPicker value={slot} onChange={setSlot} />
+            {slot[0] && <p className="text-xs text-ink-muted mt-2">{formatSlot(slot[0])}, your local time.</p>}
           </div>
 
           <div>
@@ -310,7 +259,7 @@ export default function RescheduleInterviewModal({
           </button>
           <button
             onClick={handleReschedule}
-            disabled={!scheduledDate || !scheduledTime || isRescheduling}
+            disabled={!slot[0] || isRescheduling}
             className="btn btn-dark"
           >
             {isRescheduling ? (

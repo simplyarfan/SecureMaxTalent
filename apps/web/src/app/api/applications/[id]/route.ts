@@ -3,6 +3,8 @@ import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { invalidateCandidateLists, invalidateJobCaches } from "@/lib/redis";
 import { notifyApplicationStatusChange } from "@/lib/notifications";
+import { sendScreeningEmail } from "@/lib/screening-email";
+import type { ScreeningEmailResult } from "@/lib/screening-email";
 import type { ApplicationStatus } from "@prisma/client";
 
 // Applications still moving through a pipeline
@@ -471,9 +473,19 @@ export async function PATCH(
     // Stage filters and counts on the candidates list depend on this
     invalidateCandidateLists(user.companyId).catch(() => {});
 
+    // People who applied themselves hear that their application is being reviewed
+    let screeningEmail: ScreeningEmailResult | undefined;
+    if (application.status === "NEW" && nextStatus === "SCREENING") {
+      screeningEmail = await sendScreeningEmail(id, user, new URL(request.url).origin).catch((err) => {
+        console.error("Screening email failed:", err);
+        return "failed" as const;
+      });
+    }
+
     return NextResponse.json({
       success: true,
       data: updatedApplication,
+      screeningEmail,
     });
   } catch (error) {
     console.error("Error updating application:", error);

@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { getSession } from "@/lib/portal-auth";
 import { deleteFile, uploadCandidateFile } from "@/lib/onedrive";
 import { CV_STORAGE_ERROR, readCvUpload } from "@/lib/application-cv";
+import { MAX_PROFILE_FILES, readAccountDocuments } from "@/lib/account-documents";
 
 /** Where the candidate opens their own saved CV. It never expires. */
 const OWN_CV_PATH = "/api/portal/my-profile/cv/file";
@@ -37,6 +38,17 @@ export async function POST(request: Request) {
       where: { id: session.accountId },
       select: { resumeStoragePath: true },
     });
+
+    // A first CV takes one of the profile's file slots
+    if (!account?.resumeStoragePath) {
+      const { documents } = await readAccountDocuments(session.accountId);
+      if (documents.length >= MAX_PROFILE_FILES) {
+        return NextResponse.json(
+          { success: false, error: `You can keep up to ${MAX_PROFILE_FILES} files. Remove one to add your CV.` },
+          { status: 400 }
+        );
+      }
+    }
 
     let storagePath: string;
     try {

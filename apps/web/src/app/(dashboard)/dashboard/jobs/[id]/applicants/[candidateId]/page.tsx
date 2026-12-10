@@ -27,6 +27,7 @@ import {
 import { useUser } from "@/contexts/UserContext";
 import { useToast } from "@/contexts/ToastContext";
 import { formatSource } from "@/lib/source-label";
+import { screeningEmailNote } from "@/lib/application-source";
 import { getInitials } from "@/lib/shared-utils";
 import { RejectDialog } from "@/components/applications/RejectDialog";
 import { ScheduleInterviewDialog } from "@/components/interviews/ScheduleInterviewDialog";
@@ -163,10 +164,13 @@ export default function ApplicantPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
-      const body: { success: boolean; error?: string } = await res.json();
+      const body: { success: boolean; error?: string; screeningEmail?: string } = await res.json();
       if (!res.ok || !body.success) throw new Error(body.error || "Couldn't move them");
 
-      toast.success(status === "HIRED" ? `${application.candidate.fullName} is hired` : `Moved to ${label}`);
+      const firstName = application.candidate.fullName.split(" ")[0];
+      toast.success(
+        status === "HIRED" ? `${application.candidate.fullName} is hired` : `Moved to ${label}.${screeningEmailNote(body.screeningEmail, firstName)}`
+      );
       await mutate();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't move them");
@@ -236,7 +240,6 @@ export default function ApplicantPage() {
   const stageIndex = getStageIndex(status);
   // One stage at a time: forward with the main button, or one step back to undo
   const next = isOpen ? PIPELINE_STAGES[stageIndex + 1] : undefined;
-  const prev = isOpen && stageIndex > 0 ? PIPELINE_STAGES[stageIndex - 1] : undefined;
   const hasResume = !!(candidate.resumeUrl || candidate.resumeDocumentId);
   const fileCount = (hasResume ? 1 : 0) + (application.attachments?.length ?? 0);
   const firstName = firstNameOf(application);
@@ -355,16 +358,6 @@ export default function ApplicantPage() {
                       setShowSchedule(true);
                     }}
                   />
-                  {prev && (
-                    <MenuItem
-                      icon={RotateCcw}
-                      label={`Back to ${prev.label}`}
-                      onSelect={() => {
-                        setActionsOpen(false);
-                        moveTo(prev.key);
-                      }}
-                    />
-                  )}
                   <div className="my-1 border-t border-line" />
                   <MenuItem
                     icon={UserX}
@@ -487,7 +480,7 @@ export default function ApplicantPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
           {tab === "profile" && (
-            <ApplicantProfile application={application} hasResume={hasResume} canAddFiles={isOpen || status === "HIRED"} onAddFile={() => setShowUpload(true)} />
+            <ApplicantProfile application={application} hasResume={hasResume} canAddFiles={isOpen || status === "HIRED"} />
           )}
           {tab === "emails" && (
             <ApplicantEmails
@@ -559,6 +552,7 @@ export default function ApplicantPage() {
                   <FileLine
                     key={a.id}
                     name={a.displayName}
+                    viewHref={getAttachmentUrl(a, "view")}
                     href={getAttachmentUrl(a, "download")}
                     download={a.fileName}
                     deleting={deletingFile === a.id}
@@ -736,12 +730,15 @@ function SideCard({ title, meta, action, children }: { title: string; meta?: str
 
 function FileLine({
   name,
+  viewHref,
   href,
   download,
   deleting,
   onDelete,
 }: {
   name: string;
+  /** Opens the file in a new tab to read it */
+  viewHref?: string;
   href: string;
   download: string;
   deleting?: boolean;
@@ -750,7 +747,13 @@ function FileLine({
   const [confirm, setConfirm] = useState(false);
   return (
     <li className={clsx("-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-surface", deleting && "opacity-50")}>
-      <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">{name}</span>
+      {viewHref ? (
+        <a href={viewHref} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[13.5px] text-ink hover:underline">
+          {name}
+        </a>
+      ) : (
+        <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">{name}</span>
+      )}
       {confirm ? (
         <span className="flex items-center gap-1">
           <button type="button" onClick={() => setConfirm(false)} className="btn btn-ghost btn-sm">

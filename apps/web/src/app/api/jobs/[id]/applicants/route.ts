@@ -320,7 +320,7 @@ export async function POST(
         jobId,
         candidateId,
         status: "NEW",
-        source: source || "Direct Add",
+        source: "RECRUITER",
         addedById: user.id, // Track who added this application
       },
       include: {
@@ -337,7 +337,7 @@ export async function POST(
         applicationId: application.id,
         userId: user.id,
         metadata: {
-          source: source || "Direct Add",
+          source: "RECRUITER",
           addedBy: user.fullName,
         },
       },

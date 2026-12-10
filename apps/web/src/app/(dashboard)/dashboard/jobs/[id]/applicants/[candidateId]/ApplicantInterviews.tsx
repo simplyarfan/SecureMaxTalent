@@ -152,7 +152,7 @@ export function ApplicantInterviews({ interviews, candidateName, canSchedule, on
                       onClick={() => onReschedule(iv)}
                       className="btn btn-ghost btn-sm"
                     >
-                      Move
+                      Reschedule
                     </button>
                     <button
                       type="button"

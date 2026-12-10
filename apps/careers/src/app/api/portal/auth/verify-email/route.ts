@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { linkGuestApplications } from "@/lib/link-guest-applications";
 
 // POST /api/portal/auth/verify-email - Verify email with token
 export async function POST(request: Request) {
@@ -42,6 +43,9 @@ export async function POST(request: Request) {
         verificationToken: null,
       },
     });
+
+    // Now the inbox is proven theirs, applications made with it show in their portal
+    await linkGuestApplications(account);
 
     return NextResponse.json({
       success: true,
@@ -97,6 +101,9 @@ export async function GET(request: Request) {
         verificationToken: null,
       },
     });
+
+    // Now the inbox is proven theirs, applications made with it show in their portal
+    await linkGuestApplications(account);
 
     return NextResponse.json({
       success: true,

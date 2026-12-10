@@ -3,7 +3,7 @@ import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getThreadMessages, replyToMessage, sendEmail as sendMicrosoftEmail, EmailOptions } from "@/lib/microsoft-graph";
 import type { ThreadMessage, ThreadResult } from "@/lib/microsoft-graph";
-import { letterParagraphsHtml } from "@/lib/email-templates";
+import { generateGeneralEmail } from "@/lib/email-templates";
 import { memDelete, memGet, memSet } from "@/lib/memory-cache";
 import { EmailTemplateType } from "@prisma/client";
 
@@ -19,6 +19,8 @@ function mapTemplateTypeToPrisma(templateType: string): EmailTemplateType {
 }
 
 const MAX_THREADS_LOOKED_UP = 20;
+const LOGO_PATH = "/brand/securemax-logo.png";
+const REPLY_COMPANY_FALLBACK = "SecureMax";
 const THREAD_CACHE_SECONDS = 30;
 const threadKey = (logId: string) => `email_thread:${logId}`;
 
@@ -179,7 +181,19 @@ export async function POST(
       }
       const log = await prisma.emailLog.findFirst({
         where: { id: body.threadLogId, applicationId, application: { job: { companyId: user.companyId } } },
-        select: { id: true, sentById: true, sentBy: { select: { fullName: true } } },
+        select: {
+          id: true,
+          subject: true,
+          sentById: true,
+          sentBy: { select: { fullName: true } },
+          application: {
+            select: {
+              candidate: { select: { fullName: true } },
+              guestApplicant: { select: { fullName: true } },
+              job: { select: { title: true, company: { select: { name: true } } } },
+            },
+          },
+        },
       });
       if (!log) return NextResponse.json({ success: false, error: "Email not found" }, { status: 404 });
       if (log.sentById !== user.id) {
@@ -188,7 +202,20 @@ export async function POST(
           { status: 403 }
         );
       }
-      const sent = await replyToMessage(user.id, body.replyToMessageId, letterParagraphsHtml(content));
+      // Same branded letter as a first email: logo, greeting, signature and footer
+      const app = log.application;
+      const replyHtml = generateGeneralEmail({
+        candidateName: app?.candidate?.fullName ?? app?.guestApplicant?.fullName ?? "Candidate",
+        candidateEmail: "",
+        jobTitle: app?.job.title ?? "",
+        companyName: app?.job.company.name ?? REPLY_COMPANY_FALLBACK,
+        companyLogoUrl: `${new URL(request.url).origin}${LOGO_PATH}`,
+        senderName: user.fullName,
+        senderTitle: "Talent Acquisition",
+        subject: log.subject.replace(/^(re:\s*)+/i, ""),
+        messageBody: content.trim(),
+      });
+      const sent = await replyToMessage(user.id, body.replyToMessageId, replyHtml);
       if (!sent.success) {
         return NextResponse.json({ success: false, error: sent.error || "Couldn't send the reply" }, { status: 502 });
       }

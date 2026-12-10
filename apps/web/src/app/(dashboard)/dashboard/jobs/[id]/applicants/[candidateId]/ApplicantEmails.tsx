@@ -22,32 +22,67 @@ interface ApplicantEmailsProps {
   onSent: () => void;
 }
 
-/** One message inside a conversation: who wrote it, when, and what it said. */
-function MessageBlock({ m, firstName }: { m: CommunicationItem; firstName: string }) {
+const PREVIEW_CHARS = 140;
+
+/** A one-line text preview of a message, skipping the logo and heading of our branded emails. */
+function previewOf(m: CommunicationItem): string {
+  if (m.bodyPreview) return m.bodyPreview.replace(/\s+/g, " ").trim().slice(0, PREVIEW_CHARS);
+  if (!m.body) return "";
+  const text = m.body
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  const greeting = text.search(/\b(Dear|Hi|Hello)\b/);
+  return (greeting > 0 ? text.slice(greeting) : text).slice(0, PREVIEW_CHARS);
+}
+
+/** One message inside a conversation. Small row by default; click to read it in full. */
+function MessageBlock({
+  m,
+  firstName,
+  open,
+  unread,
+  onToggle,
+}: {
+  m: CommunicationItem;
+  firstName: string;
+  open: boolean;
+  unread: boolean;
+  onToggle: () => void;
+}) {
+  const who = m.isFromCandidate ? m.fromName || firstName : m.sentBy?.fullName || m.fromName || "Your team";
   return (
-    <div className="flex gap-3">
-      <span
-        className={clsx(
-          "mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full",
-          m.isFromCandidate ? "bg-ink text-white" : "bg-surface text-ink-muted"
-        )}
-        aria-hidden="true"
+    <div className={clsx("rounded-xl border", unread ? "border-ink/20 bg-white" : "border-line bg-white")}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-surface/60"
       >
-        {m.isFromCandidate ? <ArrowDownLeft className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
-          <span className="font-medium text-ink">
-            {m.isFromCandidate ? m.fromName || firstName : m.sentBy?.fullName || m.fromName || "Your team"}
-            {(m.hasAttachment || m.hasAttachments) && (
-              <span className="ml-2 inline-flex items-center gap-1 font-normal text-ink-muted">
-                <Paperclip className="h-3 w-3" aria-hidden="true" /> {m.attachmentName || "Attachment"}
-              </span>
-            )}
-          </span>
-          <span className="whitespace-nowrap text-ink-soft">{formatFullDateTime(m.sentAt)}</span>
-        </p>
-        <div className="mt-2">
+        <span
+          className={clsx(
+            "grid h-6 w-6 shrink-0 place-items-center rounded-full",
+            m.isFromCandidate ? "bg-ink text-white" : "bg-surface text-ink-muted"
+          )}
+          aria-hidden="true"
+        >
+          {m.isFromCandidate ? <ArrowDownLeft className="h-3 w-3" /> : <ArrowUpRight className="h-3 w-3" />}
+        </span>
+        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+          <span className={clsx("shrink-0 text-[13px] text-ink", unread ? "font-semibold" : "font-medium")}>{who}</span>
+          {unread && (
+            <span className="shrink-0 rounded-full bg-ink px-1.5 py-px text-[10.5px] font-medium text-white">Unread</span>
+          )}
+          {(m.hasAttachment || m.hasAttachments) && <Paperclip className="h-3 w-3 shrink-0 self-center text-ink-muted" aria-label="Has attachment" />}
+          {!open && <span className={clsx("truncate text-[13px]", unread ? "text-ink" : "text-ink-soft")}>{previewOf(m)}</span>}
+        </span>
+        <span className="shrink-0 whitespace-nowrap text-[12px] text-ink-soft">{formatFullDateTime(m.sentAt)}</span>
+      </button>
+      {open && (
+        <div className="border-t border-line px-3 pb-3 pt-3">
           {m.body ? (
             <EmailBodyFrame html={m.body} title={m.subject || "Email"} initialHeight={m.isFromCandidate ? 120 : 320} />
           ) : m.bodyPreview ? (
@@ -56,7 +91,7 @@ function MessageBlock({ m, firstName }: { m: CommunicationItem; firstName: strin
             <p className="text-[13.5px] text-ink-muted">The full text of this email wasn&apos;t saved.</p>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -67,6 +102,18 @@ export function ApplicantEmails({ applicationId, candidateName, items, loading, 
   const [openId, setOpenId] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
+  // Messages opened in full, and replies read here (Outlook keeps its own read state)
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [seen, setSeen] = useState<Set<string>>(new Set());
+  const toggleMessage = (id: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    setSeen((prev) => new Set(prev).add(id));
+  };
   const firstName = candidateName.split(" ")[0] || candidateName;
 
   const sendReply = async (thread: CommunicationItem, messageId: string) => {
@@ -126,7 +173,7 @@ export function ApplicantEmails({ applicationId, candidateName, items, loading, 
             const replies = thread.replies ?? [];
             const latest = replies[replies.length - 1];
             const lastFromCandidate = [...replies].reverse().find((r) => r.isFromCandidate);
-            const unread = replies.some((r) => r.isFromCandidate && !r.isRead);
+            const unread = replies.some((r) => r.isFromCandidate && !r.isRead && !seen.has(r.id));
             const canAnswer = canReply && !!thread.canReplyInThread && !!lastFromCandidate;
             return (
               <li key={thread.id} className={clsx(thread.awaitingReply && "bg-amber-50/40")}>
@@ -173,24 +220,37 @@ export function ApplicantEmails({ applicationId, candidateName, items, loading, 
                 </button>
 
                 {open && (
-                  <div className="flex flex-col gap-5 px-5 pb-5 pl-16">
-                    <MessageBlock m={thread} firstName={firstName} />
+                  <div className="flex flex-col gap-2 px-5 pb-5 pl-16">
+                    <MessageBlock
+                      m={thread}
+                      firstName={firstName}
+                      open={expanded.has(thread.id)}
+                      unread={false}
+                      onToggle={() => toggleMessage(thread.id)}
+                    />
                     {replies.map((r) => (
-                      <MessageBlock key={r.id} m={r} firstName={firstName} />
+                      <MessageBlock
+                        key={r.id}
+                        m={r}
+                        firstName={firstName}
+                        open={expanded.has(r.id)}
+                        unread={!!r.isFromCandidate && !r.isRead && !seen.has(r.id)}
+                        onToggle={() => toggleMessage(r.id)}
+                      />
                     ))}
 
                     {canAnswer && lastFromCandidate && (
-                      <div>
+                      <div className="mt-2">
                         <textarea
                           value={reply}
                           onChange={(e) => setReply(e.target.value)}
-                          placeholder={`Reply to ${firstName}…`}
+                          placeholder={`Reply to ${firstName}. The greeting and your signature are added for you.`}
                           aria-label="Reply"
                           rows={4}
                           className="w-full resize-none rounded-xl border border-line p-3 text-[14px] focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10"
                         />
                         <div className="mt-2 flex items-center justify-between gap-3">
-                          <span className="text-[12.5px] text-ink-muted">Sent from your Outlook, in this same conversation.</span>
+                          <span className="text-[12.5px] text-ink-muted">Goes out in your branded email style, in this same conversation.</span>
                           <button
                             type="button"
                             onClick={() => sendReply(thread, lastFromCandidate.id)}
