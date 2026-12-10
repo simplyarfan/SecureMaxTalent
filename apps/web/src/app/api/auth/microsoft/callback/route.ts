@@ -24,6 +24,25 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Admin approval for the whole organisation comes back with admin_consent instead of a code
+    if (stateParam?.startsWith("consent:")) {
+      const storedConsentState = (await cookies()).get("oauth_state")?.value?.split(":")[0];
+      const approved =
+        searchParams.get("admin_consent")?.toLowerCase() === "true" &&
+        !!storedConsentState &&
+        stateParam === `consent:${storedConsentState}`;
+      const response = NextResponse.redirect(
+        new URL(
+          approved
+            ? "/dashboard/settings?success=microsoft_admin_consent"
+            : "/dashboard/settings?error=microsoft_admin_consent_failed",
+          process.env.NEXT_PUBLIC_APP_URL
+        )
+      );
+      response.cookies.delete("oauth_state");
+      return response;
+    }
+
     if (!code || !stateParam) {
       return NextResponse.redirect(
         new URL("/dashboard/settings?error=missing_params", process.env.NEXT_PUBLIC_APP_URL)

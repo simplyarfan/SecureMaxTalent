@@ -94,6 +94,26 @@ export function getMicrosoftAuthUrl(state: string, mode: "login" | "connect" = "
   return `${AUTHORITY_URL}/oauth2/v2.0/authorize?${params.toString()}`;
 }
 
+// Admin consent must target a real directory, so "common" falls back to "organizations"
+const ADMIN_CONSENT_TENANT = MICROSOFT_TENANT_ID === "common" ? "organizations" : MICROSOFT_TENANT_ID;
+
+/**
+ * Microsoft's one-time "approve for the whole organisation" page.
+ * A Microsoft 365 admin approves the mail, calendar and Teams permissions once, after which
+ * nobody at SecureMax sees a permissions screen when they sign in with Microsoft.
+ * @param state - State parameter for CSRF protection
+ */
+export function getAdminConsentUrl(state: string): string {
+  const params = new URLSearchParams({
+    client_id: MICROSOFT_CLIENT_ID,
+    redirect_uri: REDIRECT_URI,
+    scope: "https://graph.microsoft.com/.default",
+    state: `consent:${state}`,
+  });
+
+  return `https://login.microsoftonline.com/${ADMIN_CONSENT_TENANT}/v2.0/adminconsent?${params.toString()}`;
+}
+
 /**
  * Exchange authorization code for tokens
  */

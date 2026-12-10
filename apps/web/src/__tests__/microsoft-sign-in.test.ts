@@ -89,3 +89,21 @@ describe("Microsoft sign-in", () => {
     expect(res.headers.get("location")).toContain("/login?error=account_inactive");
   });
 });
+
+describe("Microsoft approval for the whole company", () => {
+  const consentCallback = (query: string) =>
+    GET(new NextRequest(`http://test/api/auth/microsoft/callback?${query}`));
+
+  it("confirms the approval when Microsoft says it was granted", async () => {
+    const res = await consentCallback("admin_consent=True&tenant=t&state=consent:abc");
+
+    expect(graph.exchangeCodeForTokens).not.toHaveBeenCalled();
+    expect(res.headers.get("location")).toBe("http://test/dashboard/settings?success=microsoft_admin_consent");
+  });
+
+  it("rejects an approval whose state doesn't match", async () => {
+    const res = await consentCallback("admin_consent=True&tenant=t&state=consent:other");
+
+    expect(res.headers.get("location")).toContain("error=microsoft_admin_consent_failed");
+  });
+});

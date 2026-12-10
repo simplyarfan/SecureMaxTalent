@@ -10,12 +10,31 @@ import {
   Loader2,
   Eye,
   EyeOff,
+  ShieldCheck,
 } from "lucide-react";
 import { clsx } from "clsx";
 import type { ServiceStatus } from "@/app/api/settings/services/route";
 import { TemplatesEditor } from "@/components/settings/TemplatesEditor";
 
 const NAV_SCROLL_INSET_PX = 16;
+
+// Messages shown after a round trip to Microsoft, keyed by the success or error code it returns
+const OAUTH_MESSAGES: Record<string, { type: "success" | "error"; text: string }> = {
+  microsoft_connected: { type: "success", text: "Your Microsoft account is connected." },
+  microsoft_admin_consent: {
+    type: "success",
+    text: "Approved for SecureMax. Everyone can now sign in with Microsoft without a permissions screen, and stays connected.",
+  },
+  microsoft_admin_consent_failed: {
+    type: "error",
+    text: "Microsoft didn't approve the permissions. Use a Microsoft 365 admin account (Global or Cloud Application Administrator) and try again.",
+  },
+  admin_only: { type: "error", text: "Only Talent admins can approve Microsoft for the whole company." },
+  default: {
+    type: "error",
+    text: "Microsoft didn't connect. Please try again, or ask an admin to check the Microsoft app settings.",
+  },
+};
 
 interface ProfileData {
   id: string;
@@ -58,11 +77,7 @@ export default function SettingsClient() {
     const error = params.get("error");
     if (!success && !error) return;
     setTab("connections");
-    setOauthMessage(
-      success === "microsoft_connected"
-        ? { type: "success", text: "Your Microsoft account is connected." }
-        : { type: "error", text: "Microsoft didn't connect. Please try again, or ask an admin to check the Microsoft app settings." }
-    );
+    setOauthMessage(OAUTH_MESSAGES[success ?? error ?? ""] ?? OAUTH_MESSAGES.default);
     window.history.replaceState(null, "", "/dashboard/settings");
   }, []);
 
@@ -362,6 +377,30 @@ export default function SettingsClient() {
                   )}
                 </div>
               </section>
+
+              {user?.role === "ADMIN" && (
+                <section className={card}>
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex max-w-lg items-start gap-4">
+                      <ShieldCheck className="mt-1 h-7 w-7 shrink-0 text-ink" aria-hidden="true" />
+                      <div className="flex flex-col gap-1">
+                        <h2 className="text-[17px] font-semibold text-ink">Approve Microsoft for SecureMax</h2>
+                        <p className="text-[14px] text-ink-muted">
+                          Microsoft asks each person to allow sending and reading email, calendar and Teams, and may
+                          block them until an admin agrees. Approve once for the whole company so everyone who signs
+                          in with Microsoft is connected straight away.
+                        </p>
+                        <p className="text-[13px] text-ink-soft">
+                          Needs a Microsoft 365 Global or Cloud Application Administrator account.
+                        </p>
+                      </div>
+                    </div>
+                    <a href="/api/auth/microsoft/admin-consent" className="btn btn-secondary">
+                      Approve for SecureMax
+                    </a>
+                  </div>
+                </section>
+              )}
 
               <section className={card}>
                 <h2 className="text-[17px] font-semibold text-ink">Company services</h2>
