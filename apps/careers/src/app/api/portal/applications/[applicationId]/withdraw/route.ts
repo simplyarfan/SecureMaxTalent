@@ -2,18 +2,9 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/portal-auth";
 import prisma from "@/lib/db";
 import { notifyApplicationWithdrawn } from "@/lib/notifications";
+import { WITHDRAWAL_REASONS, isWithdrawalReason } from "@/lib/withdrawal-reasons";
 
-// Predefined withdrawal reasons
-const WITHDRAWAL_REASONS = [
-  "Accepted another offer",
-  "Salary/compensation not meeting expectations",
-  "Role not a good fit for my career goals",
-  "Personal/family circumstances",
-  "Relocation issues",
-  "Timeline doesn't work for me",
-  "Found a better opportunity",
-  "Other",
-];
+const MAX_REASON_DETAIL_CHARS = 1000;
 
 // GET - Get available withdrawal reasons
 export async function GET() {
@@ -52,8 +43,8 @@ export async function POST(
       // No body or invalid JSON
     }
 
-    // Require a reason
-    if (!reason) {
+    // Require one of the listed reasons
+    if (!isWithdrawalReason(reason)) {
       return NextResponse.json(
         { success: false, error: "A reason for withdrawal is required" },
         { status: 400 }
@@ -61,6 +52,7 @@ export async function POST(
     }
 
     // If "Other" is selected, require detail
+    reasonDetail = typeof reasonDetail === "string" ? reasonDetail.trim().slice(0, MAX_REASON_DETAIL_CHARS) : undefined;
     if (reason === "Other" && !reasonDetail) {
       return NextResponse.json(
         { success: false, error: "Please provide details for your withdrawal reason" },
@@ -106,8 +98,8 @@ export async function POST(
     // Verify the candidate belongs to this user
     if (!application.candidate || application.candidate.accountId !== session.accountId) {
       return NextResponse.json(
-        { success: false, error: "Not authorized to withdraw this application" },
-        { status: 403 }
+        { success: false, error: "Application not found" },
+        { status: 404 }
       );
     }
 
@@ -125,85 +117,90 @@ export async function POST(
 
     const finalReason = reason === "Other" ? reasonDetail : reason;
 
-    // Update application status to WITHDRAWN, storing what stage they withdrew from
-    const updatedApplication = await prisma.application.update({
-      where: { id: applicationId },
-      data: {
-        status: "WITHDRAWN",
-        withdrawnAtStage: application.status,
-        withdrawnAt: new Date(),
-        withdrawnReason: finalReason,
-      },
-      select: {
-        id: true,
-        status: true,
-        job: {
-          select: {
-            id: true,
-            title: true,
-            company: {
-              select: {
-                name: true,
+    // Withdraw, cancel interviews and record activity together, so a failure leaves nothing half done
+    const updatedApplication = await prisma.$transaction(async (tx) => {
+      // Update application status to WITHDRAWN, storing what stage they withdrew from
+      const updated = await tx.application.update({
+        where: { id: applicationId },
+        data: {
+          status: "WITHDRAWN",
+          withdrawnAtStage: application.status,
+          withdrawnAt: new Date(),
+          withdrawnReason: finalReason,
+        },
+        select: {
+          id: true,
+          status: true,
+          job: {
+            select: {
+              id: true,
+              title: true,
+              company: {
+                select: {
+                  name: true,
+                },
               },
             },
           },
         },
-      },
-    });
+      });
 
-    // Auto-cancel all scheduled interviews for this application (NO email sent)
-    const scheduledInterviews = await prisma.interview.findMany({
-      where: {
-        applicationId,
-        status: "SCHEDULED",
-      },
-      select: { id: true },
-    });
-
-    if (scheduledInterviews.length > 0) {
-      // Cancel all scheduled interviews
-      await prisma.interview.updateMany({
+      // Auto-cancel all scheduled interviews for this application (NO email sent)
+      const scheduledInterviews = await tx.interview.findMany({
         where: {
           applicationId,
           status: "SCHEDULED",
         },
-        data: {
-          status: "CANCELLED",
-        },
+        select: { id: true },
       });
 
-      // Create activity records for each cancelled interview
-      await prisma.activity.createMany({
-        data: scheduledInterviews.map((interview) => ({
-          entityType: "interview",
-          entityId: interview.id,
-          action: "interview_cancelled",
+      if (scheduledInterviews.length > 0) {
+        // Cancel all scheduled interviews
+        await tx.interview.updateMany({
+          where: {
+            applicationId,
+            status: "SCHEDULED",
+          },
+          data: {
+            status: "CANCELLED",
+          },
+        });
+
+        // Create activity records for each cancelled interview
+        await tx.activity.createMany({
+          data: scheduledInterviews.map((interview) => ({
+            entityType: "interview",
+            entityId: interview.id,
+            action: "interview_cancelled",
+            applicationId,
+            metadata: {
+              candidateName: application.candidate?.fullName ?? "Unknown",
+              jobTitle: application.job.title,
+              reason: "Application withdrawn - interview auto-cancelled",
+              autoCancelled: true,
+            },
+          })),
+        });
+
+      }
+
+      // Create activity record
+      await tx.activity.create({
+        data: {
+          entityType: "application",
+          entityId: applicationId,
+          action: "application_withdrawn",
           applicationId,
           metadata: {
-            candidateName: application.candidate?.fullName ?? "Unknown",
-            jobTitle: application.job.title,
-            reason: "Application withdrawn - interview auto-cancelled",
-            autoCancelled: true,
+            reason: finalReason,
+            reasonCategory: reason,
+            withdrawnAt: new Date().toISOString(),
+            withdrawnBy: "candidate",
           },
-        })),
+        },
       });
 
-    }
-
-    // Create activity record
-    await prisma.activity.create({
-      data: {
-        entityType: "application",
-        entityId: applicationId,
-        action: "application_withdrawn",
-        applicationId,
-        metadata: {
-          reason: finalReason,
-          reasonCategory: reason,
-          withdrawnAt: new Date().toISOString(),
-          withdrawnBy: "candidate",
-        },
-      },
+      return updated;
     });
 
     // Create notification for webapp users - this MUST succeed

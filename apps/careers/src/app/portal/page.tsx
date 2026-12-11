@@ -9,6 +9,7 @@ import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
 import { PickTimeCards } from "@/components/portal/PickTimeCard";
 import { useDialog } from "@/hooks/useDialog";
+import { WITHDRAWAL_REASONS } from "@/lib/withdrawal-reasons";
 
 interface Interview {
   id: string;
@@ -87,15 +88,6 @@ const INTERVIEW_TYPES: Record<string, string> = {
   TECHNICAL: "Technical",
 };
 
-const WITHDRAWAL_REASONS = [
-  "Accepted another offer",
-  "Salary or compensation doesn't meet my expectations",
-  "The role isn't the right fit for me",
-  "Personal or family circumstances",
-  "Relocation isn't possible",
-  "The timeline doesn't work for me",
-  "Other",
-];
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
