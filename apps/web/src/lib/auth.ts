@@ -28,6 +28,9 @@ const REMEMBER_SECONDS = REMEMBER_DAYS * 24 * 60 * 60;
 const REVOKED_KEY = (jti: string) => `revoked_session:${jti}`;
 // How long one server instance trusts a session before checking it again
 const SESSION_CHECK_SECONDS = 60;
+// A bcrypt hash (12 rounds) of a random value nobody knows. Comparing against it when an email
+// has no account makes that sign-in take as long as a real one, so timing can't reveal who has an account.
+const NO_ACCOUNT_HASH = "$2b$12$9ev0KpsZ.enq3USjbmXdSekIg0Jw2Izk2od/HCSNEwhMU5o2SMApy";
 
 // ============================================
 // Types
@@ -440,11 +443,8 @@ export async function loginUser(
     });
 
     if (!user) {
+      await comparePassword(password, NO_ACCOUNT_HASH);
       return { success: false, error: "Invalid email or password" };
-    }
-
-    if (!user.isActive) {
-      return { success: false, error: "Your account has been deactivated. Please contact support." };
     }
 
     // Check if user has password (could be OAuth-only user)
@@ -452,10 +452,15 @@ export async function loginUser(
       return { success: false, error: "Please sign in with Microsoft" };
     }
 
-    // Verify password
+    // Verify password before saying anything about the account, so a wrong
+    // password can't be used to learn that an account exists or is deactivated
     const isValid = await comparePassword(password, user.passwordHash);
     if (!isValid) {
       return { success: false, error: "Invalid email or password" };
+    }
+
+    if (!user.isActive) {
+      return { success: false, error: "Your account has been deactivated. Please contact support." };
     }
 
     // Check if email is verified
