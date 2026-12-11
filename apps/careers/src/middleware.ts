@@ -21,6 +21,7 @@ const publicRoutes = [
   "/portal/reset-password",
   "/portal/verify-email",
   "/api/health",
+  "/api/version", // Which release is live, for the new-version prompt
   "/api/careers", // Job listings, CV validation and applications (signed-in or guest)
   "/api/portal/auth/code", // Emailed sign-in code (send and verify)
   "/api/portal/auth/logout",

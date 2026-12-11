@@ -25,6 +25,7 @@ const publicRoutes = [
   "/api/files", // Files API handles its own auth (supports both auth token and candidate sessions)
   "/api/error-report", // Error reporting from frontend (no auth needed)
   "/api/warmup", // DB connection warmup (no auth needed)
+  "/api/version", // Which release is live, for the new-version prompt
   "/api/internal", // Server-to-server calls from the careers site, checked against INTERNAL_API_SECRET
 ];
 

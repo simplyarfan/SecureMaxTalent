@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hashToken } from "@apex-talent/auth";
 import prisma from "@/lib/db";
 import { getSession, generateToken } from "@/lib/portal-auth";
 import { sendVerificationEmail } from "@/lib/smtp-email";
@@ -41,7 +42,7 @@ export async function POST() {
     // Update account with new token
     await prisma.candidateAccount.update({
       where: { id: account.id },
-      data: { verificationToken },
+      data: { verificationToken: hashToken(verificationToken) },
     });
 
     // Send verification email - throws on failure
