@@ -28,6 +28,9 @@ const REMEMBER_SECONDS = REMEMBER_DAYS * 24 * 60 * 60;
 const REVOKED_KEY = (jti: string) => `revoked_session:${jti}`;
 // How long one server instance trusts a session before checking it again
 const SESSION_CHECK_SECONDS = 60;
+// A bcrypt hash (12 rounds) of a random value nobody knows. Comparing against it when an email
+// has no account makes that sign-in take as long as a real one, so timing can't reveal who has an account.
+const NO_ACCOUNT_HASH = "$2b$12$9ev0KpsZ.enq3USjbmXdSekIg0Jw2Izk2od/HCSNEwhMU5o2SMApy";
 
 // ============================================
 // Types
@@ -193,10 +196,12 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       microsoftConnected: true,
       microsoftEmail: true,
       isActive: true,
+      sessionsValidFrom: true,
     },
   });
 
   if (!dbUser || !dbUser.isActive) return null;
+  if (issuedBefore(payload.iat, dbUser.sessionsValidFrom)) return null;
   if (dbUser.companyId !== payload.companyId) return null;
   if (dbUser.role !== payload.role) return null;
 
@@ -214,6 +219,38 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 
   memSet(cacheKey, authUser, SESSION_CHECK_SECONDS);
   return authUser;
+}
+
+/** True when a session was issued before the account's sign-out-everywhere time. */
+export function issuedBefore(iat: number | undefined, validFrom: Date | null): boolean {
+  if (!validFrom) return false;
+  return (iat ?? 0) < Math.floor(validFrom.getTime() / 1000);
+}
+
+/**
+ * Signs out every session of this user, on every device. If the request comes from one of
+ * that user's own sessions (a password change), that session gets a fresh cookie and stays in.
+ */
+export async function signOutEverywhere(userId: string, keepCurrentSession = false): Promise<void> {
+  // Whole seconds, so a token issued in this same second still counts as new
+  const validFrom = new Date(Math.floor(Date.now() / 1000) * 1000);
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { sessionsValidFrom: validFrom },
+    select: { id: true, email: true, role: true, companyId: true, fullName: true },
+  });
+
+  if (!keepCurrentSession) return;
+  const token = await getAuthToken();
+  const payload = token ? await verifyToken(token) : null;
+  if (!payload || payload.userId !== userId) return;
+
+  const remember = payload.remember === true;
+  const fresh = await generateToken(
+    { userId: user.id, email: user.email, role: user.role, companyId: user.companyId, fullName: user.fullName },
+    { remember }
+  );
+  await setAuthCookie(fresh, remember);
 }
 
 /**
@@ -440,11 +477,8 @@ export async function loginUser(
     });
 
     if (!user) {
+      await comparePassword(password, NO_ACCOUNT_HASH);
       return { success: false, error: "Invalid email or password" };
-    }
-
-    if (!user.isActive) {
-      return { success: false, error: "Your account has been deactivated. Please contact support." };
     }
 
     // Check if user has password (could be OAuth-only user)
@@ -452,10 +486,15 @@ export async function loginUser(
       return { success: false, error: "Please sign in with Microsoft" };
     }
 
-    // Verify password
+    // Verify password before saying anything about the account, so a wrong
+    // password can't be used to learn that an account exists or is deactivated
     const isValid = await comparePassword(password, user.passwordHash);
     if (!isValid) {
       return { success: false, error: "Invalid email or password" };
+    }
+
+    if (!user.isActive) {
+      return { success: false, error: "Your account has been deactivated. Please contact support." };
     }
 
     // Check if email is verified
@@ -615,6 +654,9 @@ export async function resetPassword(
         resetTokenExpires: null,
       },
     });
+
+    // Whoever had the old password may still be signed in somewhere
+    await signOutEverywhere(user.id);
 
     return { success: true };
   } catch (error) {

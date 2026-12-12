@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { hashToken } from "@apex-talent/auth";
 import prisma from "@/lib/db";
-import { hashPassword, validatePassword } from "@/lib/portal-auth";
+import { hashPassword, sessionCutoff, validatePassword } from "@/lib/portal-auth";
 import { sendPasswordResetConfirmationEmail } from "@/lib/smtp-email";
 import { checkSharedRateLimit, createRateLimitKey, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
     // Find account with valid reset token
     const account = await prisma.candidateAccount.findFirst({
       where: {
-        resetToken: token,
+        resetToken: hashToken(token),
         resetTokenExpiry: {
           gt: new Date(),
         },
@@ -63,6 +64,8 @@ export async function POST(request: Request) {
         passwordHash,
         resetToken: null,
         resetTokenExpiry: null,
+        // Whoever had the old password may still be signed in somewhere
+        sessionsValidFrom: sessionCutoff(),
       },
     });
 

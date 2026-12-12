@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hashToken } from "@apex-talent/auth";
 import prisma from "@/lib/db";
 import { generateToken, validateEmail } from "@/lib/portal-auth";
 import { sendPasswordResetEmail } from "@/lib/smtp-email";
@@ -49,7 +50,8 @@ export async function POST(request: Request) {
     await prisma.candidateAccount.update({
       where: { id: account.id },
       data: {
-        resetToken,
+        // Only a hash is stored; the link in the email carries the token itself
+        resetToken: hashToken(resetToken),
         resetTokenExpiry,
       },
     });
