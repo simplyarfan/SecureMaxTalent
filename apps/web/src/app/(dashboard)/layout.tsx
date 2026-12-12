@@ -10,7 +10,6 @@ import { DataGate } from "@/components/DataGate";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { MotionLayer } from "@/components/MotionLayer";
-import { UpdatePrompt } from "@/components/UpdatePrompt";
 
 export default function DashboardLayout({
   children,
@@ -25,7 +24,6 @@ export default function DashboardLayout({
           <DataGate>
             <NavigationProgress />
             <MotionLayer />
-            <UpdatePrompt />
             <div className="flex min-h-screen bg-surface/60">
               {/* Floating glass sidebar on large screens; a drawer on small ones */}
               <aside className="sticky top-0 hidden h-screen shrink-0 p-3 pr-0 lg:block">

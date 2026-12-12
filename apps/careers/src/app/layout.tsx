@@ -4,7 +4,6 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import { SWRProvider } from "@/lib/swr-config";
 import { NavigationProgress } from "@/components/NavigationProgress";
-import { UpdatePrompt } from "@/components/UpdatePrompt";
 
 export const metadata: Metadata = {
   title: {
@@ -42,7 +41,6 @@ export default function RootLayout({
           <NavigationProgress />
         </Suspense>
         <SWRProvider>{children}</SWRProvider>
-        <UpdatePrompt />
       </body>
     </html>
   );
