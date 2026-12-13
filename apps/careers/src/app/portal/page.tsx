@@ -476,13 +476,17 @@ export default function PortalDashboardClient() {
                   {list.map((app) => {
                     const upcoming = (app.interviews || []).find((iv) => new Date(iv.scheduledAt).getTime() >= now);
                     return (
-                      <li key={app.id} className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_300px_auto] md:items-center md:gap-8">
+                      <li
+                        key={app.id}
+                        className="group relative grid gap-4 p-5 transition-colors hover:bg-surface/70 md:grid-cols-[minmax(0,1fr)_300px_auto] md:items-center md:gap-8"
+                      >
                         <div className="flex min-w-0 items-center gap-4">
                           <CompanyTile name={app.job.company.name} logoUrl={app.job.company.logoUrl} />
                           <div className="min-w-0">
+                            {/* The link's ::after covers the whole row, so the full card opens the job. */}
                             <Link
-                              href={`/jobs/${app.job.id}`}
-                              className="block truncate text-[15px] font-semibold text-ink hover:underline"
+                              href={`/portal/jobs/${app.job.id}`}
+                              className="block truncate text-[15px] font-semibold text-ink after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] group-hover:underline"
                             >
                               {app.job.title}
                             </Link>
@@ -506,7 +510,7 @@ export default function PortalDashboardClient() {
                           <StageProgress app={app} />
                         </div>
 
-                        <div className="-ml-4 flex md:ml-0 md:justify-end">
+                        <div className="relative z-10 -ml-4 flex md:ml-0 md:justify-end">
                           {tab === "open" && (
                             <button onClick={() => openWithdraw(app)} className="btn-ghost btn-sm">
                               Withdraw

@@ -128,6 +128,42 @@ export async function copySavedCvToApplication(params: {
   });
 }
 
+/**
+ * Copy one of the extra documents saved on a candidate's profile (certificate,
+ * portfolio, references) into a new application, the same way as the saved CV.
+ */
+export async function copySavedDocumentToApplication(params: {
+  storagePath: string;
+  fileName: string;
+  mimeType: string;
+  jobId: string;
+  candidateId?: string;
+}): Promise<{ documentId: string }> {
+  const buffer = await downloadFile(params.storagePath);
+  const upload = await uploadApplicationFile(
+    buffer,
+    params.fileName,
+    params.jobId,
+    generateVisitorId(),
+    "document",
+    params.mimeType
+  );
+  const document = await prisma.document.create({
+    data: {
+      oneDriveId: upload.fileId,
+      fileName: params.fileName,
+      fileSize: upload.fileSize,
+      mimeType: params.mimeType,
+      webUrl: upload.webUrl,
+      downloadUrl: upload.downloadUrl,
+      folderPath: upload.folderPath,
+      documentType: DocumentType.OTHER,
+      candidateId: params.candidateId ?? null,
+    },
+  });
+  return { documentId: document.id };
+}
+
 /** The URL recruiters use to open a stored CV. It never expires. */
 export function cvViewPath(documentId: string): string {
   return `/api/files/${documentId}?view=true`;

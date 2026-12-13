@@ -202,7 +202,7 @@ export default function PortalJobsClient() {
                 return (
                   <li key={job.id}>
                     <Link
-                      href={`/jobs/${job.id}`}
+                      href={`/portal/jobs/${job.id}`}
                       className="group grid gap-3 p-5 transition-colors hover:bg-surface/70 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8"
                     >
                       <div className="flex min-w-0 items-center gap-4">

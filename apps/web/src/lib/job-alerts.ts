@@ -1,6 +1,14 @@
 // Job alerts: when a job goes live on the careers site, tell candidates whose saved search matches.
 
-import { getEmailWrapper, sendEmail as sendSystemEmail } from "@apex-talent/utils/email";
+import {
+  EMAIL_COLORS,
+  EMAIL_FONT,
+  emailButton,
+  emailHeading,
+  emailText,
+  getEmailWrapper,
+  sendEmail as sendSystemEmail,
+} from "@apex-talent/utils/email";
 
 import prisma from "@/lib/db";
 import { escapeHtml } from "@/lib/email-templates";
@@ -73,13 +81,11 @@ export function jobSummary(description: string | undefined): string {
   return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }
 
-const INK = "#0b0b0f";
-const MUTED = "#5c5c66";
-const LINE = "#e2e2e6";
+const { ink: INK, muted: MUTED, line: LINE, surface: SURFACE } = EMAIL_COLORS;
 
 function factCell(label: string, value: string): string {
-  return `<td valign="top" style="padding: 14px 0; width: 50%;">
-      <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: ${MUTED};">${label}</p>
+  return `<td valign="top" width="50%" style="padding: 14px 0; font-family: ${EMAIL_FONT};">
+      <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: ${MUTED};">${label}</p>
       <p style="margin: 4px 0 0; font-size: 15px; font-weight: 500; color: ${INK};">${value}</p>
     </td>`;
 }
@@ -100,57 +106,33 @@ export function renderJobAlertEmail(job: AlertEmailJob, candidateName: string): 
     ["Pay", pay ? escapeHtml(pay) : "Shared at interview"],
   ];
   const factRows = [facts.slice(0, 2), facts.slice(2, 4)]
-    .map(
-      (pair, i) =>
-        `<tr style="${i === 0 ? `border-bottom: 1px solid ${LINE};` : ""}">${pair.map(([l, v]) => factCell(l, v)).join("")}</tr>`
-    )
+    .map((pair, i) => `<tr><td colspan="2" style="${i === 0 ? "" : `border-top: 1px solid ${LINE};`} font-size: 0; line-height: 0;"></td></tr><tr>${pair.map(([l, v]) => factCell(l, v)).join("")}</tr>`)
     .join("");
 
   const skillPills = skills.length
-    ? `<p style="margin: 20px 0 0; line-height: 2.1;">${skills
+    ? `<p style="margin: 0 0 20px; line-height: 2.2; font-family: ${EMAIL_FONT};">${skills
         .map(
           (s) =>
-            `<span style="display: inline-block; margin: 0 6px 0 0; padding: 3px 12px; border-radius: 999px; background: #f4f4f6; border: 1px solid ${LINE}; font-size: 13px; color: ${INK};">${escapeHtml(s)}</span>`
+            `<span style="display: inline-block; margin: 0 6px 0 0; padding: 3px 12px; border-radius: 999px; background: ${SURFACE}; border: 1px solid ${LINE}; font-size: 13px; color: ${INK};">${escapeHtml(s)}</span>`
         )
         .join("")}</p>`
     : "";
 
   const content = `
-    <p style="margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: #c8161d;">
-      <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e31b23; margin-right: 6px; vertical-align: 1px;"></span>New role for you
-    </p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${MUTED};">Hi ${escapeHtml(firstName)}, this one matches a job alert you saved.</p>
-
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border: 1px solid ${LINE}; border-radius: 16px; border-collapse: separate;">
-      <tr>
-        <td style="padding: 28px 28px 8px;">
-          <p style="margin: 0; font-size: 13px; color: ${MUTED};">${escapeHtml(job.companyName)}</p>
-          <h1 style="margin: 4px 0 0; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.4px; color: ${INK};">${escapeHtml(job.title)}</h1>
-          ${summary ? `<p style="margin: 14px 0 0; font-size: 15px; line-height: 1.6; color: #3a3a42;">${escapeHtml(summary)}</p>` : ""}
-          ${skillPills}
-        </td>
-      </tr>
-      <tr>
-        <td style="padding: 8px 28px 4px;">
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top: 1px solid ${LINE}; border-collapse: collapse;">${factRows}</table>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding: 8px 28px 28px;">
-          <a href="${jobUrl}" style="display: block; text-align: center; background: ${INK}; color: #ffffff; text-decoration: none; padding: 15px 24px; border-radius: 12px; font-size: 16px; font-weight: 600;">View the role and apply</a>
-          <p style="margin: 12px 0 0; text-align: center; font-size: 13px; color: ${MUTED};">Applying takes a few minutes with the CV you saved.</p>
-        </td>
-      </tr>
-    </table>
-
-    <p style="margin: 28px 0 0; font-size: 13px; line-height: 1.6; color: ${MUTED};">
-      You get these emails because you saved a job alert.
-      <a href="${base}/portal/jobs" style="color: ${INK}; text-decoration: underline;">Change or turn off your alerts</a>.
-    </p>
+    <p style="margin: 0 0 12px; font-family: ${EMAIL_FONT}; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: ${EMAIL_COLORS.brandDark};">New role for you</p>
+    ${emailHeading(escapeHtml(job.title))}
+    ${emailText(`Hi ${escapeHtml(firstName)}, a new role at ${escapeHtml(job.companyName)} matches a job alert you saved.`)}
+    ${summary ? emailText(escapeHtml(summary)) : ""}
+    ${skillPills}
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 0 0 24px; border-top: 1px solid ${LINE}; border-bottom: 1px solid ${LINE};">${factRows}</table>
+    ${emailButton("View the role and apply", jobUrl)}
+    ${emailText(`You get these emails because you saved a job alert. <a href="${base}/portal/jobs" style="color: ${INK}; text-decoration: underline;">Change or turn off your alerts</a>.`, { small: true, last: true })}
   `;
   return getEmailWrapper(content, escapeHtml(jobAlertSubject(job)), {
     portalType: "candidate",
     companyName: escapeHtml(job.companyName),
+    preheader: summary ? escapeHtml(summary) : `${escapeHtml(job.title)} in ${escapeHtml(job.location)}`,
+    footerText: "You're receiving this because you saved a job alert.",
   });
 }
 

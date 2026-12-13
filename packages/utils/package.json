@@ -36,6 +36,11 @@
       "require": "./dist/email/index.js",
       "types": "./dist/email/index.d.ts"
     },
+    "./email/layout": {
+      "import": "./dist/email/layout.mjs",
+      "require": "./dist/email/layout.js",
+      "types": "./dist/email/layout.d.ts"
+    },
     "./oauth": {
       "import": "./dist/oauth/index.mjs",
       "require": "./dist/oauth/index.js",

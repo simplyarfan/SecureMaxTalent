@@ -1,115 +1,58 @@
 /**
- * Gmail SMTP Email Service for HR Portal
- * Professional HTML Email Templates matching SecureMax branding
+ * Account emails from the Talent app (sign-up, password, invitations).
  *
- * Uses shared email core from @apex-talent/utils/email
+ * Every email is built from the shared SecureMax email kit
+ * (@apex-talent/utils/email), so they all look the same.
  */
 
 import {
   sendEmail as sharedSendEmail,
   getEmailWrapper,
-  testEmailConnection as sharedTestEmailConnection,
-  createActionBox,
-  createAlternativeLinkBox,
-  createNoticeBox,
-  createSignature,
+  emailButton,
+  emailDetails,
+  emailHeading,
+  emailLinkFallback,
+  emailNotice,
+  emailSignature,
+  emailSteps,
+  emailSubheading,
+  emailText,
+  escapeHtml,
   type SendEmailOptions,
 } from "@apex-talent/utils/email";
-import { escapeHtml } from "./email-templates";
 
 // Re-export core functions
 export { testEmailConnection } from "@apex-talent/utils/email";
 
-// Re-export sendEmail with HR portal type
 export async function sendEmail(options: SendEmailOptions): Promise<void> {
   await sharedSendEmail(options);
+}
+
+function appUrl(): string {
+  return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 }
 
 /**
  * Send email verification email (HR Portal)
  * @throws Error if email fails to send
  */
-export async function sendVerificationEmail(
-  email: string,
-  name: string,
-  verificationToken: string
-): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const verificationUrl = `${appUrl}/verify-email?token=${verificationToken}`;
+export async function sendVerificationEmail(email: string, name: string, verificationToken: string): Promise<void> {
+  const verificationUrl = `${appUrl()}/verify-email?token=${verificationToken}`;
 
   const content = `
-    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Verify Your Email</h2>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${escapeHtml(name)},
-    </p>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Welcome to SecureMax! To complete your registration and access the HR platform, please verify your email address.
-    </p>
-
-    ${createActionBox(
-      "Action Required",
-      "Click the button below to verify your email address and activate your account.",
-      "Verify Email Address",
-      verificationUrl,
-      "brand"
-    )}
-
-    ${createAlternativeLinkBox(verificationUrl)}
-
-    <!-- What's Next Section -->
-    <p style="margin: 24px 0 16px 0; color: #0b0b0f; font-size: 15px; font-weight: 600;">What's Next?</p>
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f4f4f6; border: 1px solid #e2e2e6; border-radius: 8px;">
-      <tr>
-        <td style="padding: 24px;">
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
-            <tr>
-              <td style="padding: 8px 0; vertical-align: top; width: 40px;">
-                <span style="background-color: #c8161d; color: white; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">1</span>
-              </td>
-              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
-                <strong style="color: #0b0b0f;">Verify Email</strong><br>
-                <span style="color: #5c5c66;">Click the link above to confirm your email</span>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; vertical-align: top;">
-                <span style="background-color: #e2e2e6; color: #5c5c66; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">2</span>
-              </td>
-              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
-                <strong style="color: #0b0b0f;">Access Dashboard</strong><br>
-                <span style="color: #5c5c66;">Sign in to your HR dashboard</span>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; vertical-align: top;">
-                <span style="background-color: #e2e2e6; color: #5c5c66; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">3</span>
-              </td>
-              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
-                <strong style="color: #0b0b0f;">Start Recruiting</strong><br>
-                <span style="color: #5c5c66;">Post jobs and manage candidates</span>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-
-    ${createNoticeBox(
-      "<strong>Note:</strong> This verification link will expire in 24 hours. If you didn't create an account, you can safely ignore this email.",
-      "warning"
-    )}
-
-    ${createSignature()}
+    ${emailHeading("Confirm your email")}
+    ${emailText(`Hi ${escapeHtml(name)},`)}
+    ${emailText("Confirm this is your email address to finish setting up your SecureMax Talent account.")}
+    ${emailButton("Confirm email address", verificationUrl)}
+    ${emailText("This link works for 24 hours. If you didn't create an account, you can ignore this email.", { small: true })}
+    ${emailLinkFallback(verificationUrl)}
+    ${emailSignature("The SecureMax Talent Team", "")}
   `;
-
-  const html = getEmailWrapper(content, "Verify Your Email - SecureMax Talent", { portalType: "hr" });
 
   await sendEmail({
     to: email,
-    subject: "Verify your email - SecureMax Talent",
-    html,
+    subject: "Confirm your email for SecureMax Talent",
+    html: getEmailWrapper(content, "Confirm your email", { portalType: "hr", preheader: "One click to finish setting up your account." }),
   });
 }
 
@@ -117,58 +60,23 @@ export async function sendVerificationEmail(
  * Send password reset email (HR Portal)
  * @throws Error if email fails to send
  */
-export async function sendPasswordResetEmail(
-  email: string,
-  name: string,
-  resetToken: string
-): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const resetUrl = `${appUrl}/reset-password?token=${resetToken}`;
+export async function sendPasswordResetEmail(email: string, name: string, resetToken: string): Promise<void> {
+  const resetUrl = `${appUrl()}/reset-password?token=${resetToken}`;
 
   const content = `
-    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Reset Your Password</h2>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${escapeHtml(name)},
-    </p>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      We received a request to reset your password for your SecureMax account. If you didn't make this request, you can safely ignore this email.
-    </p>
-
-    ${createActionBox(
-      "Password Reset Request",
-      "Click the button below to create a new password for your account.",
-      "Reset Password",
-      resetUrl,
-      "red"
-    )}
-
-    ${createAlternativeLinkBox(resetUrl)}
-
-    <!-- Security Tips -->
-    <p style="margin: 24px 0 16px 0; color: #0b0b0f; font-size: 15px; font-weight: 600;">Security Tips</p>
-    <ul style="margin: 0; padding-left: 20px; color: #3a3a42; font-size: 14px; line-height: 1.8;">
-      <li>Choose a strong, unique password</li>
-      <li>Don't reuse passwords from other sites</li>
-      <li>Consider using a password manager</li>
-      <li>Never share your password with anyone</li>
-    </ul>
-
-    ${createNoticeBox(
-      "<strong>Important:</strong> This password reset link will expire in 1 hour. If you didn't request this reset, please contact our support team immediately.",
-      "warning"
-    )}
-
-    ${createSignature()}
+    ${emailHeading("Reset your password")}
+    ${emailText(`Hi ${escapeHtml(name)},`)}
+    ${emailText("We received a request to reset the password for your SecureMax Talent account. Choose a new one below.")}
+    ${emailButton("Choose a new password", resetUrl)}
+    ${emailNotice("This link works for 1 hour. If you didn't ask for it, you can ignore this email and your password stays the same.", "warning")}
+    ${emailLinkFallback(resetUrl)}
+    ${emailSignature("The SecureMax Talent Team", "")}
   `;
-
-  const html = getEmailWrapper(content, "Reset Your Password - SecureMax Talent", { portalType: "hr" });
 
   await sendEmail({
     to: email,
-    subject: "Reset your password - SecureMax Talent",
-    html,
+    subject: "Reset your SecureMax Talent password",
+    html: getEmailWrapper(content, "Reset your password", { portalType: "hr", preheader: "This link works for 1 hour." }),
   });
 }
 
@@ -176,179 +84,58 @@ export async function sendPasswordResetEmail(
  * Send welcome email after verification (HR Portal)
  * @throws Error if email fails to send
  */
-export async function sendWelcomeEmail(
-  email: string,
-  name: string
-): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const loginUrl = `${appUrl}/login`;
+export async function sendWelcomeEmail(email: string, name: string): Promise<void> {
+  const loginUrl = `${appUrl()}/login`;
 
   const content = `
-    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">Welcome to SecureMax!</h2>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${escapeHtml(name)},
-    </p>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Congratulations! Your email has been verified and your SecureMax account is now active. You're all set to start using our HR platform to streamline your recruitment process.
-    </p>
-
-    ${createActionBox(
-      "Account Activated",
-      "Your account is ready to use. Access your dashboard to start managing your talent acquisition.",
-      "Go to Dashboard",
-      loginUrl,
-      "green"
-    )}
-
-    <!-- Features Section -->
-    <p style="margin: 24px 0 16px 0; color: #0b0b0f; font-size: 15px; font-weight: 600;">What You Can Do</p>
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f4f4f6; border: 1px solid #e2e2e6; border-radius: 8px;">
-      <tr>
-        <td style="padding: 24px;">
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
-            <tr>
-              <td style="padding: 8px 0; vertical-align: top; width: 40px;">
-                <span style="background-color: #c8161d; color: white; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">1</span>
-              </td>
-              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
-                <strong style="color: #0b0b0f;">Post Job Listings</strong><br>
-                <span style="color: #5c5c66;">Create and publish job openings</span>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; vertical-align: top;">
-                <span style="background-color: #c8161d; color: white; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">2</span>
-              </td>
-              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
-                <strong style="color: #0b0b0f;">Manage Candidates</strong><br>
-                <span style="color: #5c5c66;">Track applications through your pipeline</span>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; vertical-align: top;">
-                <span style="background-color: #c8161d; color: white; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">3</span>
-              </td>
-              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
-                <strong style="color: #0b0b0f;">Schedule Interviews</strong><br>
-                <span style="color: #5c5c66;">Coordinate with calendar integration</span>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; vertical-align: top;">
-                <span style="background-color: #c8161d; color: white; width: 24px; height: 24px; border-radius: 50%; display: inline-block; text-align: center; line-height: 24px; font-size: 12px; font-weight: bold;">4</span>
-              </td>
-              <td style="padding: 8px 0; color: #3a3a42; font-size: 14px;">
-                <strong style="color: #0b0b0f;">Plan your day</strong><br>
-                <span style="color: #5c5c66;">See interviews, tasks and suggested next steps on your dashboard</span>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-
-    ${createNoticeBox(
-      "<strong>Need Help?</strong> Our support team is here to assist you. Contact us at support@securemaxtech.com",
-      "info"
-    )}
-
-    ${createSignature("The SecureMax Talent Team", "Welcome aboard!")}
+    ${emailHeading("Welcome to SecureMax Talent")}
+    ${emailText(`Hi ${escapeHtml(name)},`)}
+    ${emailText("Your email is confirmed and your account is ready. Here's where to start.")}
+    ${emailButton("Open SecureMax Talent", loginUrl)}
+    ${emailSubheading("What you can do")}
+    ${emailSteps([
+      { title: "Post jobs", text: "Write a role, get it approved and publish it to the careers site." },
+      { title: "Review candidates", text: "Move applicants through your pipeline in one place." },
+      { title: "Schedule interviews", text: "Pick times that work with everyone's calendar." },
+      { title: "Plan your day", text: "See interviews, tasks and suggested next steps on Home." },
+    ])}
+    ${emailText('Questions? Write to <a href="mailto:support@securemaxtech.com" style="color: inherit;">support@securemaxtech.com</a>.', { small: true })}
+    ${emailSignature("The SecureMax Talent Team", "")}
   `;
-
-  const html = getEmailWrapper(content, "Welcome to SecureMax Talent!", { portalType: "hr" });
 
   await sendEmail({
     to: email,
-    subject: "Welcome to SecureMax Talent!",
-    html,
+    subject: "Welcome to SecureMax Talent",
+    html: getEmailWrapper(content, "Welcome to SecureMax Talent", { portalType: "hr", preheader: "Your account is ready." }),
   });
 }
-
-/**
- * Status display names for user-friendly emails
- */
-const STATUS_DISPLAY_NAMES: Record<string, string> = {
-  NEW: "Received",
-  SCREENING: "Under Review",
-  INTERVIEW: "Interview Stage",
-  ASSESSMENT: "Assessment Stage",
-  OFFER: "Offer Stage",
-  HIRED: "Hired",
-  REJECTED: "Not Selected",
-  WITHDRAWN: "Withdrawn",
-};
 
 /**
  * Send team invitation email with temporary password
  * @throws Error if email fails to send
  */
-export async function sendTeamInvitationEmail(
-  email: string,
-  name: string,
-  tempPassword: string,
-  companyName: string
-): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const loginUrl = `${appUrl}/login`;
+export async function sendTeamInvitationEmail(email: string, name: string, tempPassword: string, companyName: string): Promise<void> {
+  const loginUrl = `${appUrl()}/login`;
+  const company = escapeHtml(companyName);
 
   const content = `
-    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">You're Invited!</h2>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      Dear ${escapeHtml(name)},
-    </p>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      You've been invited to join <strong>${escapeHtml(companyName)}</strong> on SecureMax Talent. An account has been created for you with a temporary password.
-    </p>
-
-    <!-- Credentials Box -->
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; margin: 24px 0;">
-      <tr>
-        <td style="padding: 24px;">
-          <p style="margin: 0 0 16px 0; color: #1e40af; font-size: 14px; font-weight: 600;">
-            Your Login Credentials
-          </p>
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
-            <tr>
-              <td style="padding: 6px 0; color: #5c5c66; font-size: 13px; width: 120px;">Email:</td>
-              <td style="padding: 6px 0; color: #0b0b0f; font-size: 14px; font-weight: 500;">${escapeHtml(email)}</td>
-            </tr>
-            <tr>
-              <td style="padding: 6px 0; color: #5c5c66; font-size: 13px;">Temporary Password:</td>
-              <td style="padding: 6px 0; color: #0b0b0f; font-size: 14px; font-weight: 500; font-family: monospace;">${escapeHtml(tempPassword)}</td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-
-    ${createActionBox(
-      "Get Started",
-      "Sign in with your credentials above and change your password after your first login.",
-      "Sign In to SecureMax",
-      loginUrl,
-      "brand"
-    )}
-
-    ${createAlternativeLinkBox(loginUrl)}
-
-    ${createNoticeBox(
-      "<strong>Security Notice:</strong> Please change your password immediately after your first sign-in. Do not share this email with anyone.",
-      "warning"
-    )}
-
-    ${createSignature()}
+    ${emailHeading("You're invited to SecureMax Talent")}
+    ${emailText(`Hi ${escapeHtml(name)},`)}
+    ${emailText(`You've been invited to join the <strong style="color: #0b0b0f;">${company}</strong> hiring team. Sign in with these details:`)}
+    ${emailDetails([
+      ["Email", escapeHtml(email)],
+      ["Temporary password", `<span style="font-variant-numeric: tabular-nums; letter-spacing: 0.04em;">${escapeHtml(tempPassword)}</span>`],
+    ])}
+    ${emailButton("Sign in", loginUrl)}
+    ${emailNotice("You'll be asked to choose your own password after you sign in. Please don't forward this email.", "warning")}
+    ${emailLinkFallback(loginUrl)}
+    ${emailSignature("The SecureMax Talent Team", "")}
   `;
-
-  const html = getEmailWrapper(content, `You're Invited - ${escapeHtml(companyName)}`, { portalType: "hr" });
 
   await sendEmail({
     to: email,
     subject: `You're invited to join ${companyName} on SecureMax Talent`,
-    html,
+    html: getEmailWrapper(content, "You're invited to SecureMax Talent", { portalType: "hr", preheader: "Your account is ready. Sign in to get started." }),
   });
 }
 
@@ -363,80 +150,42 @@ export async function sendNewUserRegistrationNotification(
   newUserEmail: string,
   registrationDate: Date = new Date()
 ): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const adminUrl = `${appUrl}/dashboard/admin`;
-  const formattedDate = registrationDate.toLocaleDateString("en-US", {
+  const adminUrl = `${appUrl()}/dashboard/admin`;
+  const when = registrationDate.toLocaleString("en-GB", {
     weekday: "long",
-    year: "numeric",
-    month: "long",
     day: "numeric",
+    month: "long",
+    year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Asia/Riyadh",
   });
 
   const content = `
-    <h2 style="margin: 0 0 24px 0; color: #0b0b0f; font-size: 20px; font-weight: 600;">New User Registration</h2>
-
-    <p style="margin: 0 0 16px 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      A new user has registered on the SecureMax Talent platform and requires role assignment.
-    </p>
-
-    <!-- User Details -->
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; margin: 24px 0;">
-      <tr>
-        <td style="padding: 24px;">
-          <p style="margin: 0 0 12px 0; color: #92400e; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
-            New User Details
-          </p>
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
-            <tr>
-              <td style="padding: 8px 0; color: #78350f; font-size: 14px; width: 100px;"><strong>Name:</strong></td>
-              <td style="padding: 8px 0; color: #1f1f24; font-size: 14px;">${escapeHtml(newUserName)}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #78350f; font-size: 14px;"><strong>Email:</strong></td>
-              <td style="padding: 8px 0; color: #1f1f24; font-size: 14px;">${escapeHtml(newUserEmail)}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #78350f; font-size: 14px;"><strong>Registered:</strong></td>
-              <td style="padding: 8px 0; color: #1f1f24; font-size: 14px;">${formattedDate}</td>
-            </tr>
-            <tr>
-              <td style="padding: 8px 0; color: #78350f; font-size: 14px;"><strong>Status:</strong></td>
-              <td style="padding: 8px 0;">
-                <span style="display: inline-block; background-color: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid #fcd34d;">
-                  Pending Role Assignment
-                </span>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-
-    ${createActionBox(
-      "Action Required",
-      "Please review this user and assign an appropriate role (Recruiter, Hiring Manager, or Admin) to grant them access to the platform.",
-      "Assign Role",
-      adminUrl,
-      "brand"
+    ${emailHeading("A new teammate is waiting for access")}
+    ${emailText("Someone signed up to SecureMax Talent and needs a role before they can use it.")}
+    ${emailDetails(
+      [
+        ["Name", escapeHtml(newUserName)],
+        ["Email", escapeHtml(newUserEmail)],
+        ["Signed up", `${when} (Riyadh)`],
+      ],
+      { badge: { label: "Waiting for a role", tone: "warning" } }
     )}
-
-    ${createNoticeBox(
-      "<strong>Note:</strong> The user is currently on a waiting screen and cannot access the platform until a role is assigned. They will be automatically redirected once you assign their role.",
-      "warning"
-    )}
-
-    ${createSignature()}
+    ${emailText("Choose Recruiter, Hiring manager or Admin. They'll get in as soon as you do.")}
+    ${emailButton("Assign a role", adminUrl)}
+    ${emailSignature("SecureMax Talent", "")}
   `;
 
-  const html = getEmailWrapper(content, "New User Registration - Action Required", { portalType: "hr" });
+  const html = getEmailWrapper(content, "A new teammate is waiting for access", {
+    portalType: "hr",
+    preheader: `${escapeHtml(newUserName)} needs a role to get started.`,
+  });
 
-  // Send to all admin emails
   for (const adminEmail of adminEmails) {
     await sendEmail({
       to: adminEmail,
-      subject: `[Action Required] New User Registration: ${newUserName}`,
+      subject: `New sign-up waiting for a role: ${newUserName}`,
       html,
     });
   }
