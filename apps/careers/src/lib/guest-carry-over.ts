@@ -25,6 +25,65 @@ export async function guestNameForEmail(email: string): Promise<string | null> {
 }
 
 /**
+ * Fill the empty parts of an account's profile from their latest application
+ * made before they had an account: phone, location, links, title and skills.
+ * Only empty fields are filled, so nothing they typed on their profile is lost.
+ * Run it after linkGuestApplications, which attaches those applications.
+ */
+export async function carryOverGuestDetails(accountId: string): Promise<void> {
+  try {
+    const [account, latest] = await Promise.all([
+      prisma.candidateAccount.findUnique({
+        where: { id: accountId },
+        select: {
+          phone: true,
+          location: true,
+          linkedinUrl: true,
+          portfolioUrl: true,
+          currentTitle: true,
+          currentCompany: true,
+          experienceYears: true,
+          skills: true,
+          summary: true,
+        },
+      }),
+      prisma.candidate.findFirst({
+        where: { accountId },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          phone: true,
+          location: true,
+          linkedinUrl: true,
+          portfolioUrl: true,
+          currentTitle: true,
+          currentCompany: true,
+          experienceYears: true,
+          skills: true,
+          summary: true,
+        },
+      }),
+    ]);
+    if (!account || !latest) return;
+
+    const data = {
+      ...(!account.phone && latest.phone ? { phone: latest.phone } : {}),
+      ...(!account.location && latest.location ? { location: latest.location } : {}),
+      ...(!account.linkedinUrl && latest.linkedinUrl ? { linkedinUrl: latest.linkedinUrl } : {}),
+      ...(!account.portfolioUrl && latest.portfolioUrl ? { portfolioUrl: latest.portfolioUrl } : {}),
+      ...(!account.currentTitle && latest.currentTitle ? { currentTitle: latest.currentTitle } : {}),
+      ...(!account.currentCompany && latest.currentCompany ? { currentCompany: latest.currentCompany } : {}),
+      ...(account.experienceYears === null && latest.experienceYears !== null ? { experienceYears: latest.experienceYears } : {}),
+      ...(account.skills.length === 0 && latest.skills.length > 0 ? { skills: latest.skills } : {}),
+      ...(!account.summary && latest.summary ? { summary: latest.summary } : {}),
+    };
+    if (Object.keys(data).length === 0) return;
+    await prisma.candidateAccount.update({ where: { id: accountId }, data });
+  } catch (error) {
+    console.error("Couldn't carry over guest details:", error instanceof Error ? error.message : error);
+  }
+}
+
+/**
  * Copy the CV from their latest application onto a new account's profile.
  * The file is copied, not shared, so the application keeps its own CV if they
  * later replace or remove the one on their profile. Best effort.

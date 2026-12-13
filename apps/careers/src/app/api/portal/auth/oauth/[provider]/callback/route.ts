@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import prisma from "@/lib/db";
 import { createSession } from "@/lib/portal-auth";
+import { carryOverGuestCv, carryOverGuestDetails } from "@/lib/guest-carry-over";
 import { linkGuestApplications } from "@/lib/link-guest-applications";
 import {
   exchangeCodeForTokens,
@@ -73,6 +74,7 @@ export async function GET(
     }
 
     // Find or create candidate account
+    let isNewAccount = false;
     let account = await prisma.candidateAccount.findFirst({
       where: {
         OR: [
@@ -103,6 +105,7 @@ export async function GET(
         });
       }
     } else {
+      isNewAccount = true;
       // Create new account
       account = await prisma.candidateAccount.create({
         data: {
@@ -121,6 +124,9 @@ export async function GET(
 
     // Applications they made before having an account show up in their portal
     await linkGuestApplications(account);
+    // ...and what they gave us then fills the gaps in their profile
+    await carryOverGuestDetails(account.id);
+    if (isNewAccount) await carryOverGuestCv(account.id);
 
     // Accounts sign in with an emailed code or Google/Microsoft, never a password,
     // so there's no "set a password" step after the first OAuth sign-in.

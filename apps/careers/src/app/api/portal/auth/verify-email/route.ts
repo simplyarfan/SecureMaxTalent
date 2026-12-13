@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hashToken } from "@apex-talent/auth";
 import prisma from "@/lib/db";
+import { carryOverGuestCv, carryOverGuestDetails } from "@/lib/guest-carry-over";
 import { linkGuestApplications } from "@/lib/link-guest-applications";
 
 // POST /api/portal/auth/verify-email - Verify email with token
@@ -47,6 +48,9 @@ export async function POST(request: Request) {
 
     // Now the inbox is proven theirs, applications made with it show in their portal
     await linkGuestApplications(account);
+    // What they gave us when applying as a guest fills their new profile
+    await carryOverGuestDetails(account.id);
+    await carryOverGuestCv(account.id);
 
     return NextResponse.json({
       success: true,
@@ -105,6 +109,9 @@ export async function GET(request: Request) {
 
     // Now the inbox is proven theirs, applications made with it show in their portal
     await linkGuestApplications(account);
+    // What they gave us when applying as a guest fills their new profile
+    await carryOverGuestDetails(account.id);
+    await carryOverGuestCv(account.id);
 
     return NextResponse.json({
       success: true,

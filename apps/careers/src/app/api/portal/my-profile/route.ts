@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/portal-auth";
 import prisma from "@/lib/db";
+import { DETAIL_ERRORS, MAX_LOCATION_LENGTH, MIN_LOCATION_LENGTH } from "@/lib/applicant-details";
+import { compactPhone, isInternationalPhone } from "@/lib/phone";
 
 // GET /api/portal/my-profile - Get the user's complete profile
 export async function GET() {
@@ -108,6 +110,18 @@ export async function PATCH(request: Request) {
       }
     }
 
+    // Phone and location follow the same rules as the apply form
+    if (phone !== undefined && phone !== null && phone !== "") {
+      if (typeof phone !== "string" || !isInternationalPhone(compactPhone(phone))) {
+        return NextResponse.json({ success: false, error: "Please enter a valid phone number" }, { status: 400 });
+      }
+    }
+    if (location !== undefined && location !== null && location !== "") {
+      if (typeof location !== "string" || location.trim().length < MIN_LOCATION_LENGTH || location.trim().length > MAX_LOCATION_LENGTH) {
+        return NextResponse.json({ success: false, error: DETAIL_ERRORS.location }, { status: 400 });
+      }
+    }
+
     // Validate full name if provided
     if (fullName !== undefined && !fullName.trim()) {
       return NextResponse.json(
@@ -120,8 +134,8 @@ export async function PATCH(request: Request) {
     const updateData: Record<string, unknown> = {};
 
     if (fullName !== undefined) updateData.fullName = fullName.trim();
-    if (phone !== undefined) updateData.phone = phone || null;
-    if (location !== undefined) updateData.location = location || null;
+    if (phone !== undefined) updateData.phone = phone ? compactPhone(phone) : null;
+    if (location !== undefined) updateData.location = location ? location.trim() : null;
     if (linkedinUrl !== undefined) updateData.linkedinUrl = linkedinUrl || null;
     if (portfolioUrl !== undefined) updateData.portfolioUrl = portfolioUrl || null;
     if (skills !== undefined) updateData.skills = Array.isArray(skills) ? skills : [];

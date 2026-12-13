@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { createSession } from "@/lib/portal-auth";
 import { linkGuestApplications } from "@/lib/link-guest-applications";
-import { carryOverGuestCv, guestNameForEmail } from "@/lib/guest-carry-over";
+import { carryOverGuestCv, carryOverGuestDetails, guestNameForEmail } from "@/lib/guest-carry-over";
 import {
   checkLoginCode,
   normalizeEmail,
@@ -85,6 +85,8 @@ export async function POST(request: Request) {
 
     // Every sign-in, so applications made as a guest before or after signing up are always theirs
     await linkGuestApplications(account);
+    // Details from any guest application fill the gaps in their profile
+    await carryOverGuestDetails(account.id);
     // A new account starts with the CV from their guest application, if there is one
     if (!existing) await carryOverGuestCv(account.id);
 
