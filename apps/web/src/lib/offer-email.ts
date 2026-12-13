@@ -2,7 +2,14 @@
  * Offer email: sent from the recruiter's Microsoft mailbox when connected,
  * otherwise from the system email address.
  */
-import { getEmailWrapper, createSignature, sendEmail as sendSystemEmail } from "@apex-talent/utils/email";
+import {
+  emailDetails,
+  emailHeading,
+  emailSignature,
+  emailText,
+  getEmailWrapper,
+  sendEmail as sendSystemEmail,
+} from "@apex-talent/utils/email";
 import { sendEmail as sendMicrosoftEmail } from "./microsoft-graph";
 import { escapeHtml } from "./email-templates";
 
@@ -42,41 +49,27 @@ export function renderOfferEmail(d: OfferEmailDetails): string {
   if (d.workLocation) rows.push(["Location", escapeHtml(d.workLocation)]);
   if (d.benefitsSummary) rows.push(["Benefits", escapeHtml(d.benefitsSummary).replace(/\n/g, "<br>")]);
 
-  const table = rows
-    .map(
-      ([label, value]) => `
-      <tr>
-        <td style="padding: 10px 0; color: #5c5c66; font-size: 14px; width: 120px; vertical-align: top;">${label}</td>
-        <td style="padding: 10px 0; color: #0b0b0f; font-size: 15px; font-weight: 500;">${value}</td>
-      </tr>`
-    )
-    .join("");
-
   const deadline = d.acceptanceDeadline
-    ? `<p style="margin: 20px 0 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">Please let us know your decision by <strong>${formatDate(d.acceptanceDeadline)}</strong>. You can simply reply to this email.</p>`
-    : `<p style="margin: 20px 0 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">You can reply to this email with your decision or any questions.</p>`;
+    ? emailText(`Please let us know your decision by <strong style="color: #0b0b0f;">${formatDate(d.acceptanceDeadline)}</strong>. You can simply reply to this email.`)
+    : emailText("You can reply to this email with your decision or any questions.");
 
-  const notes = d.additionalNotes
-    ? `<p style="margin: 16px 0 0; color: #3a3a42; font-size: 15px; line-height: 1.6;">${escapeHtml(d.additionalNotes).replace(/\n/g, "<br>")}</p>`
-    : "";
+  const notes = d.additionalNotes ? emailText(escapeHtml(d.additionalNotes).replace(/\n/g, "<br>")) : "";
 
   const content = `
-    <p style="margin: 0 0 16px; color: #0b0b0f; font-size: 16px;">Dear ${escapeHtml(d.candidateName)},</p>
-    <p style="margin: 0 0 20px; color: #3a3a42; font-size: 15px; line-height: 1.6;">
-      We're delighted to offer you the position of <strong>${escapeHtml(d.jobTitle)}</strong> at ${escapeHtml(d.companyName)}.
-      Here are the details:
-    </p>
-    <table role="presentation" style="width: 100%; border-collapse: collapse; border-top: 1px solid #e2e2e6; border-bottom: 1px solid #e2e2e6;">
-      ${table}
-    </table>
+    ${emailHeading("Congratulations, you have an offer")}
+    ${emailText(`Dear ${escapeHtml(d.candidateName)},`)}
+    ${emailText(`We're delighted to offer you the position of <strong style="color: #0b0b0f;">${escapeHtml(d.jobTitle)}</strong> at ${escapeHtml(d.companyName)}. Here are the details:`)}
+    ${emailDetails(rows, { title: "Your offer" })}
     ${notes}
     ${deadline}
-    ${createSignature(escapeHtml(d.senderName), escapeHtml(d.companyName))}
+    ${emailSignature(escapeHtml(d.senderName), escapeHtml(d.companyName))}
   `;
 
   return getEmailWrapper(content, escapeHtml(offerSubject(d)), {
     portalType: "candidate",
     companyName: escapeHtml(d.companyName),
+    preheader: `Your offer for ${escapeHtml(d.jobTitle)}`,
+    footerText: "You're receiving this about your job application.",
   });
 }
 

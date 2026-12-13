@@ -8,6 +8,7 @@ export default defineConfig({
     "src/rate-limit/index.ts",
     "src/storage/index.ts",
     "src/email/index.ts",
+    "src/email/layout.ts",
     "src/oauth/index.ts",
   ],
   format: ["cjs", "esm"],
