@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hashToken } from "@apex-talent/auth";
 import prisma from "@/lib/db";
 import { linkGuestApplications } from "@/lib/link-guest-applications";
 
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
 
     // Find account with matching verification token
     const account = await prisma.candidateAccount.findFirst({
-      where: { verificationToken: token },
+      where: { verificationToken: hashToken(token) },
     });
 
     if (!account) {
@@ -75,7 +76,7 @@ export async function GET(request: Request) {
 
     // Find account with matching verification token
     const account = await prisma.candidateAccount.findFirst({
-      where: { verificationToken: token },
+      where: { verificationToken: hashToken(token) },
     });
 
     if (!account) {

@@ -29,6 +29,8 @@ model User {
   microsoftTokenExpiry  DateTime?            @map("microsoft_token_expiry")
   resetToken            String?              @map("reset_token")
   resetTokenExpires     DateTime?            @map("reset_token_expires")
+  /// Sessions issued before this time are signed out (set on password reset or change, or "sign out everywhere")
+  sessionsValidFrom     DateTime?            @map("sessions_valid_from")
   phone                 String?
   activities            Activity[]
   addedApplications     Application[]        @relation("ApplicationsAdded")
@@ -85,6 +87,8 @@ model CandidateAccount {
   resetToken        String?   @map("reset_token")
   resetTokenExpiry  DateTime? @map("reset_token_expiry")
   lastLoginAt       DateTime? @map("last_login_at")
+  /// Sessions issued before this time are signed out
+  sessionsValidFrom DateTime? @map("sessions_valid_from")
   avatarUrl         String?   @map("avatar_url")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")

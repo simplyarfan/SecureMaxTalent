@@ -103,6 +103,10 @@ export default function SettingsClient() {
   // Microsoft disconnect state
   const [disconnecting, setDisconnecting] = useState(false);
 
+  // Sign out other devices state
+  const [signingOutOthers, setSigningOutOthers] = useState(false);
+  const [signOutMsg, setSignOutMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
   const startEditing = () => {
     setFullName(profile?.fullName || "");
     setEditingProfile(true);
@@ -162,7 +166,7 @@ export default function SettingsClient() {
       });
       const data = await res.json();
       if (data.success) {
-        setPasswordMsg({ type: "success", text: "Password changed successfully" });
+        setPasswordMsg({ type: "success", text: "Password changed. You've been signed out on your other devices." });
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
@@ -173,6 +177,24 @@ export default function SettingsClient() {
       setPasswordMsg({ type: "error", text: "Failed to change password" });
     } finally {
       setPasswordSaving(false);
+    }
+  };
+
+  const handleSignOutOthers = async () => {
+    setSigningOutOthers(true);
+    setSignOutMsg(null);
+    try {
+      const res = await fetch("/api/auth/sessions", { method: "DELETE" });
+      const data = await res.json();
+      setSignOutMsg(
+        data.success
+          ? { type: "success", text: "Signed out on every other device." }
+          : { type: "error", text: data.error || "Couldn't sign out other devices" }
+      );
+    } catch {
+      setSignOutMsg({ type: "error", text: "Couldn't sign out other devices" });
+    } finally {
+      setSigningOutOthers(false);
     }
   };
 
@@ -510,6 +532,26 @@ export default function SettingsClient() {
                   </button>
                 </div>
               </form>
+            </section>
+          )}
+
+          {tab === "password" && (
+            <section className={clsx(card, "mt-4")}>
+              <h2 className="text-[17px] font-semibold text-ink">Other devices</h2>
+              <p className="mt-1 text-[14px] text-ink-muted">
+                Signed in on a computer or phone you no longer use? Sign it out. You stay signed in here.
+              </p>
+              {signOutMsg && (
+                <p role={signOutMsg.type === "error" ? "alert" : "status"} className={clsx("mt-3 text-[14px]", signOutMsg.type === "error" ? "text-red-700" : "text-emerald-700")}>
+                  {signOutMsg.text}
+                </p>
+              )}
+              <div className="mt-4 flex justify-end">
+                <button type="button" onClick={handleSignOutOthers} disabled={signingOutOthers} className="btn btn-outline">
+                  {signingOutOthers && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Sign out other devices
+                </button>
+              </div>
             </section>
           )}
         </div>

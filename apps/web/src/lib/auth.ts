@@ -196,10 +196,12 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       microsoftConnected: true,
       microsoftEmail: true,
       isActive: true,
+      sessionsValidFrom: true,
     },
   });
 
   if (!dbUser || !dbUser.isActive) return null;
+  if (issuedBefore(payload.iat, dbUser.sessionsValidFrom)) return null;
   if (dbUser.companyId !== payload.companyId) return null;
   if (dbUser.role !== payload.role) return null;
 
@@ -217,6 +219,38 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 
   memSet(cacheKey, authUser, SESSION_CHECK_SECONDS);
   return authUser;
+}
+
+/** True when a session was issued before the account's sign-out-everywhere time. */
+export function issuedBefore(iat: number | undefined, validFrom: Date | null): boolean {
+  if (!validFrom) return false;
+  return (iat ?? 0) < Math.floor(validFrom.getTime() / 1000);
+}
+
+/**
+ * Signs out every session of this user, on every device. If the request comes from one of
+ * that user's own sessions (a password change), that session gets a fresh cookie and stays in.
+ */
+export async function signOutEverywhere(userId: string, keepCurrentSession = false): Promise<void> {
+  // Whole seconds, so a token issued in this same second still counts as new
+  const validFrom = new Date(Math.floor(Date.now() / 1000) * 1000);
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { sessionsValidFrom: validFrom },
+    select: { id: true, email: true, role: true, companyId: true, fullName: true },
+  });
+
+  if (!keepCurrentSession) return;
+  const token = await getAuthToken();
+  const payload = token ? await verifyToken(token) : null;
+  if (!payload || payload.userId !== userId) return;
+
+  const remember = payload.remember === true;
+  const fresh = await generateToken(
+    { userId: user.id, email: user.email, role: user.role, companyId: user.companyId, fullName: user.fullName },
+    { remember }
+  );
+  await setAuthCookie(fresh, remember);
 }
 
 /**
@@ -620,6 +654,9 @@ export async function resetPassword(
         resetTokenExpires: null,
       },
     });
+
+    // Whoever had the old password may still be signed in somewhere
+    await signOutEverywhere(user.id);
 
     return { success: true };
   } catch (error) {

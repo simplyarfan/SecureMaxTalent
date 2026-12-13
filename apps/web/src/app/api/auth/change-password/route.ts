@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { getCurrentUser, comparePassword, hashPassword, validatePassword } from "@/lib/auth";
+import { getCurrentUser, comparePassword, hashPassword, validatePassword, signOutEverywhere } from "@/lib/auth";
 import { checkSharedRateLimit, RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
 // POST /api/auth/change-password - Change current user's password
@@ -103,6 +103,9 @@ export async function POST(request: NextRequest) {
         passwordHash: newPasswordHash,
       },
     });
+
+    // Sign out every other device; this one gets a fresh session
+    await signOutEverywhere(authUser.id, true);
 
     return NextResponse.json({
       success: true,

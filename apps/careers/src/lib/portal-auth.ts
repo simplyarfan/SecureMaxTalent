@@ -87,13 +87,35 @@ export async function createSession(account: {
   return token;
 }
 
+/** Whole seconds now, so a session issued in this same second still counts as new. */
+export function sessionCutoff(): Date {
+  return new Date(Math.floor(Date.now() / 1000) * 1000);
+}
+
+/** True when a session was issued before the account's sign-out-everywhere time. */
+export function issuedBefore(iat: number | undefined, validFrom: Date | null): boolean {
+  if (!validFrom) return false;
+  return (iat ?? 0) < Math.floor(validFrom.getTime() / 1000);
+}
+
 export async function getSession(): Promise<PortalSession | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_AUTH_COOKIE.name)?.value;
 
   if (!token) return null;
 
-  return verifyToken(token);
+  const session = await verifyToken(token);
+  if (!session) return null;
+
+  // A deleted account, or a session from before a password reset, is signed out
+  const account = await prisma.candidateAccount.findUnique({
+    where: { id: session.accountId },
+    select: { sessionsValidFrom: true },
+  });
+  if (!account) return null;
+  if (issuedBefore(typeof session.iat === "number" ? session.iat : undefined, account.sessionsValidFrom)) return null;
+
+  return session;
 }
 
 export async function destroySession(): Promise<void> {

@@ -30,6 +30,10 @@ import {
   verifyEmail,
   verifyToken,
   isStaffEmail,
+  generateToken,
+  getCurrentUser,
+  signOutEverywhere,
+  issuedBefore,
 } from "@/lib/auth";
 
 const PASSWORD = "Correct-Horse-9";
@@ -173,6 +177,17 @@ describe("resetPassword", () => {
     expect(data.passwordHash).not.toBe(NEW_PASSWORD);
     expect(data.passwordHash).toMatch(/^\$2[aby]\$12\$/);
   });
+
+  it("signs the account out on every device", async () => {
+    db.user.findFirst.mockResolvedValue(noura());
+    await resetPassword("token-from-email", NEW_PASSWORD);
+
+    const cutoff = db.user.update.mock.calls[1][0];
+    expect(cutoff.where).toEqual({ id: "noura" });
+    expect(cutoff.data.sessionsValidFrom).toBeInstanceOf(Date);
+    // A reset is not a sign-in: no cookie is handed out
+    expect(cookieJar.set).not.toHaveBeenCalled();
+  });
 });
 
 describe("verifyEmail", () => {
@@ -202,5 +217,45 @@ describe("isStaffEmail", () => {
     expect(isStaffEmail("Noura@SecureMaxTech.com")).toBe(true);
     expect(isStaffEmail("someone@gmail.com")).toBe(false);
     expect(isStaffEmail("attacker@securemaxtech.com.evil.io")).toBe(false);
+  });
+});
+
+describe("signing out everywhere", () => {
+  const SECOND_MS = 1000;
+  const sessionFor = (iat: number) => ({ ...noura(), sessionsValidFrom: new Date(iat * SECOND_MS) });
+
+  it("treats a session issued before the cut-off as signed out, and later ones as fine", () => {
+    expect(issuedBefore(100, null)).toBe(false);
+    expect(issuedBefore(99, new Date(100 * SECOND_MS))).toBe(true);
+    expect(issuedBefore(100, new Date(100 * SECOND_MS))).toBe(false);
+    expect(issuedBefore(undefined, new Date(100 * SECOND_MS))).toBe(true);
+  });
+
+  it("refuses a cookie from before the password changed", async () => {
+    const token = await generateToken({ userId: "noura", email: noura().email, role: "RECRUITER", companyId: "company-a", fullName: "Noura Al-Harbi" });
+    const { iat } = (await verifyToken(token)) as { iat: number };
+    cookieJar.get.mockReturnValue({ value: token });
+
+    db.user.findUnique.mockResolvedValue(sessionFor(iat + 1));
+    expect(await getCurrentUser()).toBeNull();
+  });
+
+  it("keeps the device that changed the password signed in with a fresh cookie", async () => {
+    const old = await generateToken(
+      { userId: "noura", email: noura().email, role: "RECRUITER", companyId: "company-a", fullName: "Noura Al-Harbi" },
+      { remember: true }
+    );
+    cookieJar.get.mockReturnValue({ value: old });
+    db.user.update.mockResolvedValue(noura());
+
+    await signOutEverywhere("noura", true);
+
+    const [, fresh, options] = cookieJar.set.mock.calls[0];
+    expect(fresh).not.toBe(old);
+    // Keep me signed in carries over to the new cookie
+    expect(options.maxAge).toBe(30 * 24 * 60 * 60);
+    const cutoff = db.user.update.mock.calls[0][0].data.sessionsValidFrom as Date;
+    const { iat } = (await verifyToken(fresh)) as { iat: number };
+    expect(issuedBefore(iat, cutoff)).toBe(false);
   });
 });
