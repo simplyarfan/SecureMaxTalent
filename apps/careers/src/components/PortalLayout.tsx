@@ -383,7 +383,8 @@ export function PortalLayout({ children }: PortalLayoutProps) {
           </div>
         </header>
 
-        <main className="flex-1">{children}</main>
+        {/* min-w-0 lets the page shrink beside the sidebar instead of scrolling sideways */}
+        <main className="min-w-0 flex-1">{children}</main>
 
         <PortalFooter />
       </div>

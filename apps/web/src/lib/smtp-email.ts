@@ -114,28 +114,25 @@ export async function sendWelcomeEmail(email: string, name: string): Promise<voi
  * Send team invitation email with temporary password
  * @throws Error if email fails to send
  */
-export async function sendTeamInvitationEmail(email: string, name: string, tempPassword: string, companyName: string): Promise<void> {
-  const loginUrl = `${appUrl()}/login`;
+export async function sendTeamInvitationEmail(email: string, name: string, inviteToken: string, companyName: string): Promise<void> {
+  const setPasswordUrl = `${appUrl()}/reset-password?token=${encodeURIComponent(inviteToken)}&invite=1`;
   const company = escapeHtml(companyName);
 
   const content = `
     ${emailHeading("You're invited to SecureMax Talent")}
     ${emailText(`Hi ${escapeHtml(name)},`)}
-    ${emailText(`You've been invited to join the <strong style="color: #0b0b0f;">${company}</strong> hiring team. Sign in with these details:`)}
-    ${emailDetails([
-      ["Email", escapeHtml(email)],
-      ["Temporary password", `<span style="font-variant-numeric: tabular-nums; letter-spacing: 0.04em;">${escapeHtml(tempPassword)}</span>`],
-    ])}
-    ${emailButton("Sign in", loginUrl)}
-    ${emailNotice("You'll be asked to choose your own password after you sign in. Please don't forward this email.", "warning")}
-    ${emailLinkFallback(loginUrl)}
+    ${emailText(`You've been invited to join the <strong style="color: #0b0b0f;">${company}</strong> hiring team. Choose a password to finish setting up your account.`)}
+    ${emailDetails([["Email", escapeHtml(email)]])}
+    ${emailButton("Set your password", setPasswordUrl)}
+    ${emailNotice("This link works once and expires in 7 days. If it expires, use Forgot password on the sign-in page. Please don't forward this email.", "warning")}
+    ${emailLinkFallback(setPasswordUrl)}
     ${emailSignature("The SecureMax Talent Team", "")}
   `;
 
   await sendEmail({
     to: email,
     subject: `You're invited to join ${companyName} on SecureMax Talent`,
-    html: getEmailWrapper(content, "You're invited to SecureMax Talent", { portalType: "hr", preheader: "Your account is ready. Sign in to get started." }),
+    html: getEmailWrapper(content, "You're invited to SecureMax Talent", { portalType: "hr", preheader: "Choose a password to get started." }),
   });
 }
 
@@ -162,31 +159,60 @@ export async function sendNewUserRegistrationNotification(
   });
 
   const content = `
-    ${emailHeading("A new teammate is waiting for access")}
-    ${emailText("Someone signed up to SecureMax Talent and needs a role before they can use it.")}
+    ${emailHeading("A new teammate just joined")}
+    ${emailText("Someone signed up to SecureMax Talent with a work email. They start as a Recruiter.")}
     ${emailDetails(
       [
         ["Name", escapeHtml(newUserName)],
         ["Email", escapeHtml(newUserEmail)],
         ["Signed up", `${when} (Riyadh)`],
       ],
-      { badge: { label: "Waiting for a role", tone: "warning" } }
+      { badge: { label: "Joined as Recruiter", tone: "info" } }
     )}
-    ${emailText("Choose Recruiter, Hiring manager or Admin. They'll get in as soon as you do.")}
-    ${emailButton("Assign a role", adminUrl)}
+    ${emailText("If they should be a Hiring manager or Admin, change their role on the Team page. If you don't know them, deactivate them there.")}
+    ${emailButton("Review on the Team page", adminUrl)}
     ${emailSignature("SecureMax Talent", "")}
   `;
 
-  const html = getEmailWrapper(content, "A new teammate is waiting for access", {
+  const html = getEmailWrapper(content, "A new teammate just joined", {
     portalType: "hr",
-    preheader: `${escapeHtml(newUserName)} needs a role to get started.`,
+    preheader: `${escapeHtml(newUserName)} joined as a Recruiter.`,
   });
 
   for (const adminEmail of adminEmails) {
     await sendEmail({
       to: adminEmail,
-      subject: `New sign-up waiting for a role: ${newUserName}`,
+      subject: `New teammate joined: ${newUserName}`,
       html,
     });
   }
+}
+
+/**
+ * Tell an approver (admin or hiring manager) a job is waiting for them.
+ * @throws Error if email fails to send
+ */
+export async function sendJobApprovalRequestEmail(params: {
+  to: string;
+  approverName: string;
+  jobTitle: string;
+  jobId: string;
+  heading: string;
+  message: string;
+}): Promise<void> {
+  const jobUrl = `${appUrl()}/dashboard/jobs/${params.jobId}`;
+  const content = `
+    ${emailHeading(escapeHtml(params.heading))}
+    ${emailText(`Hi ${escapeHtml(params.approverName)},`)}
+    ${emailText(escapeHtml(params.message))}
+    ${emailDetails([["Job", escapeHtml(params.jobTitle)]], { badge: { label: "Waiting for you", tone: "warning" } })}
+    ${emailText("Open it to approve and publish it, or send it back with a note.")}
+    ${emailButton("Review the job", jobUrl)}
+    ${emailSignature("SecureMax Talent", "")}
+  `;
+  await sendEmail({
+    to: params.to,
+    subject: `${params.heading}: ${params.jobTitle}`,
+    html: getEmailWrapper(content, escapeHtml(params.heading), { portalType: "hr", preheader: escapeHtml(params.message) }),
+  });
 }

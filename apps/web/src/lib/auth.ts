@@ -300,7 +300,7 @@ export async function createUserFromMicrosoft(data: {
   fullName: string;
 }): Promise<{ id: string; email: string; fullName: string; role: UserRole; companyId: string }> {
   if (!isStaffEmail(data.email)) throw new Error("Email domain not allowed");
-  const company = await prisma.company.findFirst({ select: { id: true } });
+  const company = await prisma.company.findFirst({ orderBy: { createdAt: "asc" }, select: { id: true } });
   if (!company) throw new Error("No company found");
 
   const user = await prisma.user.create({
@@ -361,7 +361,7 @@ export async function registerUser(data: {
     let companyId = data.companyId;
     if (!companyId) {
       // For demo purposes, use the first company
-      const company = await prisma.company.findFirst();
+      const company = await prisma.company.findFirst({ orderBy: { createdAt: "asc" } });
       if (!company) {
         return { success: false, error: "No company found. Please contact support." };
       }
@@ -483,7 +483,13 @@ export async function loginUser(
 
     // Check if user has password (could be OAuth-only user)
     if (!user.passwordHash) {
-      return { success: false, error: "Please sign in with Microsoft" };
+      // Invited teammates have no password until they open their invite link
+      return {
+        success: false,
+        error: user.emailVerified
+          ? "Please sign in with Microsoft"
+          : "Use the link in your invite email to set your password, or choose Forgot password.",
+      };
     }
 
     // Verify password before saying anything about the account, so a wrong
@@ -615,6 +621,23 @@ export async function requestPasswordReset(
   }
 }
 
+/** How long an invite's "set your password" link works */
+const INVITE_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Create a one-time "set your password" link for an invited teammate.
+ * Uses the reset token fields, so the reset page and its checks apply.
+ * Returns the plain token for the email; only its hash is stored.
+ */
+export async function createInviteToken(userId: string): Promise<string> {
+  const { token } = generateResetToken();
+  await prisma.user.update({
+    where: { id: userId },
+    data: { resetToken: hashToken(token), resetTokenExpires: new Date(Date.now() + INVITE_LINK_TTL_MS) },
+  });
+  return token;
+}
+
 /**
  * Reset password with token
  * SECURITY: Token is hashed before comparison
@@ -652,6 +675,10 @@ export async function resetPassword(
         passwordHash,
         resetToken: null,
         resetTokenExpires: null,
+        // The link was opened from their inbox, so the address is proven
+        emailVerified: true,
+        emailVerifyToken: null,
+        emailVerifyExpires: null,
       },
     });
 

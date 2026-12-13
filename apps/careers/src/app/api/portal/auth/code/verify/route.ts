@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { createSession } from "@/lib/portal-auth";
 import { linkGuestApplications } from "@/lib/link-guest-applications";
+import { carryOverGuestCv, guestNameForEmail } from "@/lib/guest-carry-over";
 import {
   checkLoginCode,
   normalizeEmail,
@@ -60,7 +61,9 @@ export async function POST(request: Request) {
     // New email: the code is good, but we need a name before making the account
     if (!existing && fullName.length < MIN_NAME_LENGTH) {
       await prisma.candidateLoginCode.update({ where: { id: record.id }, data: { verifiedAt: new Date() } });
-      return NextResponse.json({ success: true, data: { needsName: true } });
+      // If they applied as a guest before, start the name box with that name
+      const suggestedName = await guestNameForEmail(email);
+      return NextResponse.json({ success: true, data: { needsName: true, suggestedName } });
     }
 
     const now = new Date();
@@ -82,6 +85,8 @@ export async function POST(request: Request) {
 
     // Every sign-in, so applications made as a guest before or after signing up are always theirs
     await linkGuestApplications(account);
+    // A new account starts with the CV from their guest application, if there is one
+    if (!existing) await carryOverGuestCv(account.id);
 
     await createSession({ id: account.id, email: account.email, fullName: account.fullName });
 

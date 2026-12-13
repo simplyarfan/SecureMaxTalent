@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { getThreadMessages, replyToMessage, sendEmail as sendMicrosoftEmail, EmailOptions } from "@/lib/microsoft-graph";
+import { getThreadMessages, replyToMessage, EmailOptions } from "@/lib/microsoft-graph";
+import { sendCandidateEmail } from "@/lib/candidate-mail";
 import type { ThreadMessage, ThreadResult } from "@/lib/microsoft-graph";
 import { generateGeneralEmail } from "@/lib/email-templates";
 import { memDelete, memGet, memSet } from "@/lib/memory-cache";
@@ -277,15 +278,7 @@ export async function POST(
       );
     }
 
-    // Check if Microsoft is connected
-    if (!user.microsoftConnected) {
-      return NextResponse.json(
-        { success: false, error: "Microsoft account not connected. Please connect your Microsoft account in Settings to send emails." },
-        { status: 400 }
-      );
-    }
-
-    // Send email using Microsoft Graph
+    // From their Microsoft mailbox, or the system address with replies to them
     const emailOptions: EmailOptions = {
       to: applicantEmail,
       subject: subject.trim(),
@@ -294,7 +287,7 @@ export async function POST(
       bcc: bccEmails.length > 0 ? bccEmails : undefined,
     };
 
-    const result = await sendMicrosoftEmail(user.id, emailOptions);
+    const result = await sendCandidateEmail(user.id, emailOptions);
 
     if (!result.success) {
       console.error("[Communication] Email send failed:", result.error);

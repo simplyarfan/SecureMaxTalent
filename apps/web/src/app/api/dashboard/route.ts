@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { cacheAside, CACHE_KEYS } from "@/lib/redis";
 import { verifyToken } from "@/lib/auth";
+import { canApproveJobs } from "@/lib/job-approvals";
 import { cookies } from "next/headers";
 import { STAGE_CHANGE_ACTION_PREFIX, STAGE_TARGET_DAYS } from "@/lib/stage-targets";
 
@@ -419,18 +420,20 @@ async function fetchDashboardData(companyId: string, userId: string | null, user
     });
   }
 
+  // --- Approver focus items (admins and hiring managers) ---
+  if (canApproveJobs(userRole) && pendingJobApprovals > 0) {
+    focusItems.push({
+      id: "pending-job-approvals",
+      type: "approval",
+      count: pendingJobApprovals,
+      label: pendingJobApprovals === 1 ? "job awaiting approval" : "jobs awaiting approval",
+      href: "/dashboard/jobs/approvals",
+      priority: "high",
+    });
+  }
+
   // --- Admin focus items ---
   if (userRole === "ADMIN") {
-    if (pendingJobApprovals > 0) {
-      focusItems.push({
-        id: "pending-job-approvals",
-        type: "approval",
-        count: pendingJobApprovals,
-        label: pendingJobApprovals === 1 ? "job awaiting approval" : "jobs awaiting approval",
-        href: "/dashboard/jobs/approvals",
-        priority: "high",
-      });
-    }
     if (pendingOffers > 0) {
       focusItems.push({
         id: "pending-offers",

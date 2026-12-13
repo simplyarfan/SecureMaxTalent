@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { createTeamsMeeting, MeetingOptions } from "@/lib/microsoft-graph";
+import { resolveInterviewer } from "@/lib/interviewer";
 import { sendInterviewScheduledEmail, EmailAttachment } from "@/lib/email-service";
 import {
   addInterviewToCalendar,
@@ -160,6 +161,10 @@ export async function POST(
 
     // Teams meeting for video interviews when the interviewer has Microsoft connected
     // Or the interviewer's own link, when they chose not to make one
+    const interviewer = await resolveInterviewer(body.interviewerId, user);
+    if (!interviewer) {
+      return NextResponse.json({ success: false, error: "Pick someone on your team to run the interview" }, { status: 400 });
+    }
     const makeTeams = body.makeTeams !== false;
     const ownLink = typeof body.meetingUrl === "string" && /^https:\/\/\S+$/.test(body.meetingUrl.trim()) ? body.meetingUrl.trim() : null;
     let meetingUrl: string | null = interviewType === "VIDEO" && !makeTeams ? ownLink : null;
@@ -187,7 +192,7 @@ export async function POST(
       const created = await tx.interview.create({
         data: {
           applicationId,
-          interviewerId: user.id,
+          interviewerId: interviewer.id,
           type: interviewType,
           scheduledAt: scheduledDate,
           durationMinutes,
@@ -253,7 +258,7 @@ export async function POST(
         interviewTime: slot.time,
         interviewDuration: formatDuration(durationMinutes),
         interviewType: toInterviewMode(interview.type),
-        interviewers: [user.fullName],
+        interviewers: [interviewer.fullName],
         meetingLink: meetingUrl || undefined,
         meetingLocation: interview.location || undefined,
         startsAt: new Date(scheduledDate),
@@ -307,8 +312,9 @@ export async function POST(
           jobTitle: application.job.title,
           jobId: application.jobId,
           scheduledAt: scheduledDate,
-          interviewerName: user.fullName,
-          notifyUserIds: userIds,
+          interviewerName: interviewer.fullName,
+          // The chosen interviewer always hears about it, even if they don't follow the job
+          notifyUserIds: interviewer.id !== user.id && !userIds.includes(interviewer.id) ? [...userIds, interviewer.id] : userIds,
         });
       } catch (err) {
         console.error("Interview notifications failed:", err);

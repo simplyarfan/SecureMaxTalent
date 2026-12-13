@@ -44,6 +44,7 @@ import { ApplicantInterviews } from "./ApplicantInterviews";
 import { ApplicantActivity, ApplicantNotes } from "./ApplicantNotes";
 
 import { LinkedInButton } from "@/components/ui/LinkedInButton";
+import { FeedbackPanel } from "@/components/interviews/FeedbackPanel";
 import EditCandidateModal from "@/components/modals/EditCandidateModal";
 import type { LucideIcon } from "lucide-react";
 import type { ApplicationData, CommunicationItem, Interview } from "./types";
@@ -85,7 +86,6 @@ export default function ApplicantPage() {
   const [reschedule, setReschedule] = useState<Interview | null>(null);
   const [isRescheduling, setIsRescheduling] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
-  const [needsMicrosoft, setNeedsMicrosoft] = useState(false);
   const [copied, setCopied] = useState<"email" | "phone" | null>(null);
   const [deletingFile, setDeletingFile] = useState<string | null>(null);
   const [sendingRejection, setSendingRejection] = useState(false);
@@ -148,9 +148,28 @@ export default function ApplicantPage() {
     }
   }, [application]);
 
-  const needsMailbox = (then: () => void) => {
-    if (!user?.microsoftConnected) setNeedsMicrosoft(true);
-    else then();
+  // After a hire, offer to close the job so it stops taking applications
+  const [askCloseJob, setAskCloseJob] = useState(false);
+  const [closingJob, setClosingJob] = useState(false);
+
+  const closeJob = async () => {
+    if (!application) return;
+    setClosingJob(true);
+    try {
+      const res = await fetch(`/api/jobs/${application.job.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "ARCHIVED" }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(`${application.job.title} is closed`);
+      setAskCloseJob(false);
+      await mutate();
+    } catch {
+      toast.error("Couldn't close the job. You can close it from the job page.");
+    } finally {
+      setClosingJob(false);
+    }
   };
 
   const moveTo = async (status: string) => {
@@ -172,6 +191,7 @@ export default function ApplicantPage() {
         status === "HIRED" ? `${application.candidate.fullName} is hired` : `Moved to ${label}.${screeningEmailNote(body.screeningEmail, firstName)}`
       );
       await mutate();
+      if (status === "HIRED" && application.job.status === "ACTIVE") setAskCloseJob(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't move them");
     } finally {
@@ -241,7 +261,9 @@ export default function ApplicantPage() {
   // One stage at a time: forward with the main button, or one step back to undo
   const next = isOpen ? PIPELINE_STAGES[stageIndex + 1] : undefined;
   const hasResume = !!(candidate.resumeUrl || candidate.resumeDocumentId);
-  const fileCount = (hasResume ? 1 : 0) + (application.attachments?.length ?? 0);
+  // Extra documents the candidate sent with easy apply (the CV is shown on its own line)
+  const sentDocuments = (application.documents ?? []).filter((d) => d.documentType !== "CV");
+  const fileCount = (hasResume ? 1 : 0) + sentDocuments.length + (application.attachments?.length ?? 0);
   const firstName = firstNameOf(application);
   const awaitingReply = comms.filter((c) => c.awaitingReply).length;
   const otherApps = (linkedApplications ?? []).filter((l) => l.jobId !== jobId);
@@ -490,7 +512,7 @@ export default function ApplicantPage() {
               loading={commsLoading}
               canReply={mailboxConnected}
               repliesNeedReconnect={repliesNeedReconnect}
-              onCompose={() => needsMailbox(() => setShowEmail(true))}
+              onCompose={() => setShowEmail(true)}
               onSent={() => {
                 loadComms();
                 mutate();
@@ -515,6 +537,9 @@ export default function ApplicantPage() {
               onChanged={() => mutate()}
             />
           )}
+          {tab === "interviews" && application.interviews.length > 0 && (
+            <FeedbackPanel applicationId={application.id} candidateName={candidate.fullName} />
+          )}
           {tab === "notes" && <ApplicantNotes applicationId={application.id} notes={notes} canWrite onAdded={() => mutate()} />}
           {tab === "history" && <ApplicantActivity activities={activities} />}
         </div>
@@ -526,7 +551,7 @@ export default function ApplicantPage() {
             applicationId={application.id}
             applicationStatus={status}
             candidateName={candidate.fullName}
-            canEdit={user?.role !== "HIRING_MANAGER"}
+            canEdit={!!user}
             onStageChanged={() => mutate()}
           />
 
@@ -548,6 +573,15 @@ export default function ApplicantPage() {
                 {hasResume && (
                   <FileLine name={candidate.resumeFileName || "CV"} href={getResumeDownloadUrl(candidate)} download={candidate.resumeFileName || "cv"} />
                 )}
+                {sentDocuments.map((d) => (
+                  <FileLine
+                    key={d.id}
+                    name={d.fileName}
+                    viewHref={`/api/files/${encodeURIComponent(d.id)}?view=true`}
+                    href={`/api/files/${encodeURIComponent(d.id)}?download=true`}
+                    download={d.fileName}
+                  />
+                ))}
                 {application.attachments?.map((a) => (
                   <FileLine
                     key={a.id}
@@ -588,6 +622,23 @@ export default function ApplicantPage() {
       </div>
 
       {/* Dialogs */}
+      {askCloseJob && application && (
+        <Dialog title={`Close ${application.job.title}?`} onClose={() => setAskCloseJob(false)}>
+          <p className="text-[14px] text-ink-muted">
+            {application.candidate.fullName.split(" ")[0]} is hired. Close the job so it comes off the careers site and stops taking
+            applications? Anyone still in the pipeline stays where they are.
+          </p>
+          <div className="mt-6 flex justify-end gap-2">
+            <button type="button" onClick={() => setAskCloseJob(false)} className="btn btn-secondary">
+              Keep it open
+            </button>
+            <button type="button" onClick={closeJob} disabled={closingJob} className="btn btn-dark">
+              {closingJob ? "Closing..." : "Close job"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+
       {confirmStage === "HIRED" && (
         <Dialog title={`Hire ${candidate.fullName}?`} onClose={() => setConfirmStage(null)}>
           <p className="text-[14px] text-ink-muted">
@@ -597,21 +648,6 @@ export default function ApplicantPage() {
         </Dialog>
       )}
 
-      {needsMicrosoft && (
-        <Dialog title="Connect your Outlook first" onClose={() => setNeedsMicrosoft(false)}>
-          <p className="text-[14px] text-ink-muted">
-            Emails and interview invites go out from your own Outlook, so candidates can reply to you directly. It takes a minute in Settings.
-          </p>
-          <div className="mt-6 flex justify-end gap-2">
-            <button type="button" onClick={() => setNeedsMicrosoft(false)} className="btn btn-secondary">
-              Not now
-            </button>
-            <Link href="/dashboard/settings" className="btn btn-dark">
-              Open Settings
-            </Link>
-          </div>
-        </Dialog>
-      )}
 
       {showReject && (
         <RejectDialog

@@ -18,7 +18,7 @@ interface ApiResult {
   success: boolean;
   error?: string;
   retryAfter?: number;
-  data?: { needsName?: boolean };
+  data?: { needsName?: boolean; suggestedName?: string | null; isNew?: boolean };
 }
 
 async function post(url: string, body: Record<string, string>): Promise<{ ok: boolean; result: ApiResult }> {
@@ -58,8 +58,10 @@ function LoginContent() {
     if (step === "name") nameRef.current?.focus();
   }, [step]);
 
-  const finish = () => {
-    router.push(returnUrl || "/portal");
+  // New accounts go through onboarding (add a CV) first, then on to where they were going
+  const finish = (isNew = false) => {
+    const next = returnUrl || "/portal";
+    router.push(isNew ? `/portal/onboarding?returnUrl=${encodeURIComponent(next)}` : next);
     router.refresh();
   };
 
@@ -93,10 +95,11 @@ function LoginContent() {
       });
       if (!ok) throw new Error(result.error || "That code isn't right.");
       if (result.data?.needsName) {
+        if (result.data.suggestedName) setFullName(result.data.suggestedName);
         setStep("name");
         return;
       }
-      finish();
+      finish(result.data?.isNew === true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code isn't right.");
       if (step === "code") {

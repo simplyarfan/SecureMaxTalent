@@ -8,6 +8,8 @@ import { Eye, EyeOff, Lock, AlertCircle, CheckCircle } from "lucide-react";
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
+  // Invited teammates land here to choose their first password
+  const isInvite = searchParams.get("invite") === "1";
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -105,9 +107,13 @@ function ResetPasswordForm() {
           <div className="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
             <CheckCircle className="h-8 w-8 text-emerald-600" />
           </div>
-          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Password reset successful</h2>
+          <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">
+            {isInvite ? "You're all set" : "Password reset successful"}
+          </h2>
           <p className="text-ink-muted mt-4">
-            Your password has been reset successfully. You can now sign in with your new password.
+            {isInvite
+              ? "Your password is saved. Sign in to get started."
+              : "Your password has been reset successfully. You can now sign in with your new password."}
           </p>
         </div>
         <Link
@@ -123,8 +129,12 @@ function ResetPasswordForm() {
   return (
     <div className="bg-white">
       <div className="text-center mb-8">
-        <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">Reset your password</h2>
-        <p className="text-ink-muted mt-2">Enter your new password below.</p>
+        <h2 className="text-[32px] font-semibold leading-[1.1] tracking-tightest text-ink">
+          {isInvite ? "Choose your password" : "Reset your password"}
+        </h2>
+        <p className="text-ink-muted mt-2">
+          {isInvite ? "You'll use it to sign in to SecureMax Talent." : "Enter your new password below."}
+        </p>
       </div>
 
       {error && (
@@ -238,8 +248,10 @@ function ResetPasswordForm() {
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                 />
               </svg>
-              Resetting password...
+              {isInvite ? "Saving..." : "Resetting password..."}
             </>
+          ) : isInvite ? (
+            "Save password"
           ) : (
             "Reset password"
           )}

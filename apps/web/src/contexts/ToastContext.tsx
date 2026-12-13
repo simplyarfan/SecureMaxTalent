@@ -98,7 +98,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-6 right-6 z-[100] flex w-full max-w-sm flex-col gap-2"
+        // Top centre, over the header, so toasts never cover a form's buttons or the side cards
+        className="pointer-events-none fixed left-1/2 top-3 z-[100] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 flex-col gap-2"
       >
         {toasts.map((toast) => {
           const { icon: Icon, className } = TONE_STYLES[toast.tone];

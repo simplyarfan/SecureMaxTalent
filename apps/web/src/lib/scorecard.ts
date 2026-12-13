@@ -128,3 +128,11 @@ export function visibleScorecards(
     return { interviewId: iv.id, scorecard: hidden ? null : scorecard, hidden };
   });
 }
+
+/** Roles that can score any interview in their company, not only ones they ran */
+const FEEDBACK_ANY_INTERVIEW_ROLES = ["ADMIN", "HIRING_MANAGER"];
+
+/** The interviewer can always give feedback; hiring managers and admins can for any interview */
+export function canGiveInterviewFeedback(user: { id: string; role: string }, interviewerId: string | null): boolean {
+  return interviewerId === user.id || FEEDBACK_ANY_INTERVIEW_ROLES.includes(user.role);
+}

@@ -116,6 +116,16 @@ export interface LinkedApplication {
   appliedAt: string;
 }
 
+/** A file the candidate sent with their application (their CV is shown separately) */
+export interface ApplicationDocument {
+  id: string;
+  fileName: string;
+  documentType: string;
+  mimeType: string | null;
+  fileSize: number | null;
+  createdAt: string;
+}
+
 export interface ApplicationAttachment {
   id: string;
   displayName: string;
@@ -201,6 +211,7 @@ export interface ApplicationData {
   activities: Activity[];
   linkedApplications: LinkedApplication[];
   attachments: ApplicationAttachment[];
+  documents?: ApplicationDocument[];
   emailLogs: EmailLog[];
 }
 

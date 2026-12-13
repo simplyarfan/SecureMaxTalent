@@ -22,7 +22,7 @@ interface Proposal {
 interface PendingTimesCardProps {
   applicationId: string;
   candidateName: string;
-  /** The sender's Microsoft mailbox is connected, so the invite can go out from it */
+  /** The sender's Microsoft mailbox is connected, so a Teams link can be made */
   canSendInvite: boolean;
   onInviteSent?: () => void;
 }
@@ -50,6 +50,8 @@ export function PendingTimesCard({ applicationId, candidateName, canSendInvite, 
 
   if (!pending && needsInvite?.interviewId && needsInvite.booking) {
     const interviewId = needsInvite.interviewId;
+    // A video call with no link needs Microsoft to make the Teams meeting
+    const needsTeamsLink = needsInvite.type === "VIDEO" && !needsInvite.meetingUrl;
     const sendInvite = async () => {
       setBusy(true);
       try {
@@ -78,15 +80,15 @@ export function PendingTimesCard({ applicationId, candidateName, canSendInvite, 
                 {firstName} booked {new Date(needsInvite.booking.scheduledAt).toLocaleString("en-GB", TIME_FORMAT)}
               </h3>
               <p className="mt-0.5 text-[13.5px] text-ink-muted">
-                {canSendInvite
-                  ? needsInvite.type === "VIDEO" && !needsInvite.meetingUrl
+                {needsTeamsLink && !canSendInvite
+                  ? "Connect Microsoft in Settings to make the Teams link for this video call."
+                  : needsTeamsLink
                     ? "Send the invite to add a Teams link and put it in both calendars."
-                    : "Send the invite to put it in both calendars."
-                  : "Connect your Microsoft mailbox in Settings to send the calendar invite."}
+                    : "Send the invite with a calendar file they can add in one tap."}
               </p>
             </div>
           </div>
-          <button type="button" onClick={sendInvite} disabled={busy || !canSendInvite} className="btn btn-primary btn-sm">
+          <button type="button" onClick={sendInvite} disabled={busy || (needsTeamsLink && !canSendInvite)} className="btn btn-primary btn-sm">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
             Send invite
           </button>

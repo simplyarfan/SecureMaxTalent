@@ -1,16 +1,16 @@
 /**
  * Offer email: sent from the recruiter's Microsoft mailbox when connected,
- * otherwise from the system email address.
+ * otherwise from the system email address with replies going to the recruiter.
  */
 import {
+  emailButton,
   emailDetails,
   emailHeading,
   emailSignature,
   emailText,
   getEmailWrapper,
-  sendEmail as sendSystemEmail,
 } from "@apex-talent/utils/email";
-import { sendEmail as sendMicrosoftEmail } from "./microsoft-graph";
+import { sendCandidateEmail } from "./candidate-mail";
 import { escapeHtml } from "./email-templates";
 
 export interface OfferEmailDetails {
@@ -44,14 +44,17 @@ export function offerSubject(d: Pick<OfferEmailDetails, "jobTitle" | "companyNam
 export function renderOfferEmail(d: OfferEmailDetails): string {
   const rows: [string, string][] = [];
   rows.push(["Role", escapeHtml(d.jobTitle)]);
-  if (d.salary) rows.push(["Salary", escapeHtml(formatSalary(d.salary, d.currency))]);
+  if (d.salary) rows.push(["Monthly salary", `${escapeHtml(formatSalary(d.salary, d.currency))} per month`]);
   if (d.startDate) rows.push(["Start date", formatDate(d.startDate)]);
   if (d.workLocation) rows.push(["Location", escapeHtml(d.workLocation)]);
   if (d.benefitsSummary) rows.push(["Benefits", escapeHtml(d.benefitsSummary).replace(/\n/g, "<br>")]);
 
-  const deadline = d.acceptanceDeadline
-    ? emailText(`Please let us know your decision by <strong style="color: #0b0b0f;">${formatDate(d.acceptanceDeadline)}</strong>. You can simply reply to this email.`)
-    : emailText("You can reply to this email with your decision or any questions.");
+  const portalUrl = `${(process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001").replace(/\/$/, "")}/portal`;
+  const deadline = `${
+    d.acceptanceDeadline
+      ? emailText(`Please let us know your decision by <strong style="color: #0b0b0f;">${formatDate(d.acceptanceDeadline)}</strong>. Accept or decline in your candidate portal, or reply to this email with any questions.`)
+      : emailText("Accept or decline in your candidate portal, or reply to this email with any questions.")
+  }${emailButton("Answer in your portal", portalUrl)}`;
 
   const notes = d.additionalNotes ? emailText(escapeHtml(d.additionalNotes).replace(/\n/g, "<br>")) : "";
 
@@ -80,14 +83,8 @@ export async function deliverOfferEmail(params: {
   subject: string;
   html: string;
 }): Promise<{ via: "microsoft" | "system"; messageId?: string }> {
-  const viaMicrosoft = await sendMicrosoftEmail(params.userId, {
-    to: params.to,
-    subject: params.subject,
-    htmlBody: params.html,
-  });
-  if (viaMicrosoft.success) return { via: "microsoft", messageId: viaMicrosoft.messageId };
-
-  // Not connected to Microsoft: fall back to the system address
-  await sendSystemEmail({ to: params.to, subject: params.subject, html: params.html });
-  return { via: "system" };
+  // System email goes under the recruiter's name with replies to them, so "reply to this email" works
+  const result = await sendCandidateEmail(params.userId, { to: params.to, subject: params.subject, htmlBody: params.html });
+  if (!result.success || !result.via) throw new Error(result.error || "Offer email failed");
+  return { via: result.via, messageId: result.messageId };
 }

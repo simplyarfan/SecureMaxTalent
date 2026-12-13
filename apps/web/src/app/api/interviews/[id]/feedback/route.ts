@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { recommendationScore, validateScorecardInput, type Scorecard } from "@/lib/scorecard";
+import { canGiveInterviewFeedback, recommendationScore, validateScorecardInput, type Scorecard } from "@/lib/scorecard";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
-// POST /api/interviews/[id]/feedback - The interviewer (or an admin) submits the scorecard
+// POST /api/interviews/[id]/feedback - The interviewer, a hiring manager or an admin submits the scorecard
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     const user = await getCurrentUser();
@@ -27,9 +27,9 @@ export async function POST(request: Request, { params }: RouteParams) {
     if (!interview || interview.application.job.companyId !== user.companyId) {
       return NextResponse.json({ success: false, error: "Interview not found" }, { status: 404 });
     }
-    if (interview.interviewerId !== user.id && user.role !== "ADMIN") {
+    if (!canGiveInterviewFeedback(user, interview.interviewerId)) {
       return NextResponse.json(
-        { success: false, error: "Only the interviewer can submit this feedback" },
+        { success: false, error: "Only the interviewer, a hiring manager or an admin can submit this feedback" },
         { status: 403 }
       );
     }

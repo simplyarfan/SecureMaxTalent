@@ -22,12 +22,32 @@ export * from "./layout";
 // Types
 // ============================================
 
+export interface SendEmailAttachment {
+  name: string;
+  contentType: string;
+  /** Base64 encoded */
+  contentBytes: string;
+}
+
 export interface SendEmailOptions {
-  to: string;
+  to: string | string[];
   subject: string;
   html: string;
   text?: string;
   from?: string;
+  /** Shown as the sender's name, keeping the system address (e.g. "Omar Saleh, SecureMax") */
+  fromName?: string;
+  /** Where replies go, e.g. the recruiter who sent it */
+  replyTo?: string;
+  cc?: string[];
+  bcc?: string[];
+  attachments?: SendEmailAttachment[];
+}
+
+/** The bare address from a "Name <address>" or plain address value */
+function addressOf(from: string): string {
+  const match = from.match(/<([^>]+)>/);
+  return (match?.[1] ?? from).trim();
 }
 
 export interface EmailConfig {
@@ -142,12 +162,24 @@ export async function sendEmail(options: SendEmailOptions): Promise<void> {
   const transport = createEmailTransporter();
   const config = getEmailConfig();
 
+  const from = options.from
+    || (options.fromName ? { name: options.fromName, address: addressOf(config.from ?? config.user) } : config.from);
+
   await transport.sendMail({
-    from: options.from || config.from,
+    from,
     to: options.to,
+    cc: options.cc?.length ? options.cc : undefined,
+    bcc: options.bcc?.length ? options.bcc : undefined,
+    replyTo: options.replyTo,
     subject: options.subject,
     html: options.html,
     text: options.text || emailToText(options.html),
+    attachments: options.attachments?.map((a) => ({
+      filename: a.name,
+      contentType: a.contentType,
+      content: a.contentBytes,
+      encoding: "base64",
+    })),
   });
 
 }

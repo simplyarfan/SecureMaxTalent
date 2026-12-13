@@ -33,10 +33,6 @@ interface Sender {
 }
 
 export async function sendBookingInvite(interviewId: string, sender: Sender): Promise<BookingInviteResult> {
-  if (!sender.microsoftConnected) {
-    return { ok: false, status: 400, error: "Connect your Microsoft mailbox in Settings to send invites" };
-  }
-
   const interview = await prisma.interview.findUnique({
     where: { id: interviewId },
     include: {
@@ -64,6 +60,11 @@ export async function sendBookingInvite(interviewId: string, sender: Sender): Pr
   const end = new Date(interview.scheduledAt.getTime() + interview.durationMinutes * MINUTE_MS);
 
   let meetingUrl = interview.meetingUrl;
+  // Only a video call with no link yet needs Microsoft, to make the Teams meeting.
+  // Everything else is emailed with an .ics, from the system address if need be.
+  if (interview.type === "VIDEO" && !meetingUrl && !sender.microsoftConnected) {
+    return { ok: false, status: 400, error: "Connect Microsoft in Settings to make the Teams link, or add a meeting link to the interview first." };
+  }
   if (interview.type === "VIDEO" && !meetingUrl) {
     const result = await createTeamsMeeting(sender.id, {
       subject: `Interview: ${applicant.name} - ${application.job.title}`,

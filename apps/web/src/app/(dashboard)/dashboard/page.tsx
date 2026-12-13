@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { clsx } from "clsx";
-import { Check, Plus, UserPlus, Briefcase, ArrowRight } from "lucide-react";
+import { Check, Plus, UserPlus, Briefcase, ArrowRight, Flag } from "lucide-react";
 import { TaskCreateModal } from "@/components/modals";
 import { useUser } from "@/contexts/UserContext";
 import { useTasks, filterTasksByOwnership, canUserToggleTask } from "@/hooks/useTasks";
@@ -119,7 +119,8 @@ export default function DashboardHome() {
 
   const { myTasks } = filterTasksByOwnership(allTasks, user?.id || "");
   const openTasks = myTasks.filter((t) => t.status !== "COMPLETED" && t.status !== "CANCELLED");
-  const shownTasks = openTasks.slice(0, MAX_TASKS_SHOWN);
+  // Flagged (important) tasks come first, so they are never pushed out of the short list
+  const shownTasks = [...openTasks].sort((a, b) => Number(b.flagged) - Number(a.flagged)).slice(0, MAX_TASKS_SHOWN);
 
   const attention = dashboard?.todaysFocus.items ?? [];
 
@@ -368,9 +369,14 @@ export default function DashboardHome() {
                           <Check className="h-3 w-3 text-transparent" />
                         </span>
                         <span className="flex min-w-0 flex-col">
-                          <span className="text-[14px] text-ink">{task.title}</span>
+                          <span className="flex items-center gap-1.5 text-[14px] text-ink">
+                            {task.flagged && (
+                              <Flag className="h-3.5 w-3.5 shrink-0 fill-primary text-primary" aria-label="Important" />
+                            )}
+                            <span className="min-w-0">{task.title}</span>
+                          </span>
                           {due && (
-                            <span className={clsx("text-[12.5px]", due.isOverdue ? "font-medium text-ink" : "text-ink-muted")}>
+                            <span className={clsx("text-[12.5px]", due.isOverdue ? "font-medium text-primary" : "text-ink-muted")}>
                               {due.isOverdue ? due.label : `Due ${due.label.toLowerCase()}`}
                             </span>
                           )}

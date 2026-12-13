@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     });
     if (duplicate) {
       return NextResponse.json(
-        { success: false, error: "You have already applied for this position" },
+        { success: false, error: "You have already applied for this position", code: "ALREADY_APPLIED" },
         { status: 409 }
       );
     }

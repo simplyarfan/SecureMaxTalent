@@ -47,6 +47,20 @@ export async function GET() {
             status: true,
             withdrawnAtStage: true,
             createdAt: true,
+            // Only offers the team has sent; drafts stay private
+            offer: {
+              select: {
+                status: true,
+                salary: true,
+                currency: true,
+                startDate: true,
+                acceptanceDeadline: true,
+                workLocation: true,
+                benefitsSummary: true,
+                additionalNotes: true,
+                sentAt: true,
+              },
+            },
             job: {
               select: {
                 id: true,
@@ -89,6 +103,7 @@ export async function GET() {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .map((app) => ({
         ...app,
+        offer: app.offer && app.offer.status !== "DRAFT" ? { ...app.offer, salary: app.offer.salary?.toString() ?? null } : null,
         appliedAt: app.createdAt,
       }));
 
