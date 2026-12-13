@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { clsx } from "clsx";
 import { AlertCircle, CheckCircle2, FileText, Loader2, Trash2, Upload } from "lucide-react";
 import { PortalLayout } from "@/components/PortalLayout";
+import { ProfileDetailsCard, type ProfileDetails } from "@/components/portal/ProfileDetailsCard";
 
 const ACCEPTED_EXTENSIONS = ["pdf", "doc", "docx"];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -25,7 +26,7 @@ interface DocumentsResponse {
 
 interface ProfileResponse {
   success: boolean;
-  data: { resumeFileName?: string | null };
+  data: { resumeFileName?: string | null } & ProfileDetails;
 }
 
 interface MutationResult {
@@ -144,7 +145,7 @@ export default function MyProfilePage() {
           <p className="eyebrow mb-3">Profile</p>
           <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tightest text-ink sm:text-[40px]">My profile</h1>
           <p className="mt-2 text-[15px] text-ink-muted">
-            Keep your CV and any other useful documents here, like certificates, a portfolio or references. Up to {maxFiles} files.
+            Your contact details, your CV and any other useful documents, like certificates, a portfolio or references. Everything here is used for your applications, so you only fill it in once.
           </p>
         </div>
 
@@ -176,6 +177,8 @@ export default function MyProfilePage() {
           </div>
         ) : (
           <div className="space-y-6">
+            <ProfileDetailsCard details={profile.data?.data} onSaved={() => profile.mutate()} />
+
             {/* CV */}
             <section className="rounded-2xl border border-line bg-white p-6">
               <div className="mb-4">
