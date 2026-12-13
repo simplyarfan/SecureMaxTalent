@@ -5,12 +5,28 @@ import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("auth");
 
+/**
+ * A whole office often shares one internet address, so the strict limit is per
+ * person (email + address). The looser per-address limit still stops one machine
+ * from guessing passwords across many accounts.
+ */
+const LOGIN_ADDRESS_LIMIT = { limit: 30, windowMs: 15 * 60 * 1000 };
+
 export async function POST(request: Request) {
   let email: string | undefined;
   try {
+    const body = await request.json();
+    const password = body.password;
+    const remember = body.remember === true;
+    email = body.email;
+
     // Rate limiting - prevent brute force attacks
     const clientIP = getClientIP(request);
-    const rateLimitResult = await checkSharedRateLimit(`login:${clientIP}`, RATE_LIMIT_PRESETS.auth);
+    const emailKey = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const addressLimit = await checkSharedRateLimit(`login:${clientIP}`, LOGIN_ADDRESS_LIMIT);
+    const rateLimitResult = addressLimit.success && emailKey
+      ? await checkSharedRateLimit(`login:${clientIP}:${emailKey}`, RATE_LIMIT_PRESETS.auth)
+      : addressLimit;
 
     if (!rateLimitResult.success) {
       const retryAfter = Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000);
@@ -31,11 +47,6 @@ export async function POST(request: Request) {
         }
       );
     }
-
-    const body = await request.json();
-    const password = body.password;
-    const remember = body.remember === true;
-    email = body.email;
 
     if (!email || !password) {
       return NextResponse.json(

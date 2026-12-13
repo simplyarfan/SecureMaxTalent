@@ -99,9 +99,6 @@ export async function PUT(request: Request, { params }: RouteParams) {
   try {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    if (user.role === "HIRING_MANAGER") {
-      return NextResponse.json({ success: false, error: "Only recruiters and admins can make offers" }, { status: 403 });
-    }
 
     const { id } = await params;
     const application = await findApplication(id, user.companyId);
@@ -153,9 +150,6 @@ export async function POST(_request: Request, { params }: RouteParams) {
   try {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    if (user.role === "HIRING_MANAGER") {
-      return NextResponse.json({ success: false, error: "Only recruiters and admins can send offers" }, { status: 403 });
-    }
 
     const { id } = await params;
     const application = await findApplication(id, user.companyId);
@@ -193,7 +187,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
       return NextResponse.json(
         {
           success: false,
-          error: "The offer email couldn't be sent. Connect your Microsoft account in Settings, or ask an admin to set up system email.",
+          error: "The offer email couldn't be sent. Please try again.",
         },
         { status: 502 }
       );

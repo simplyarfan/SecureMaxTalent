@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { resolveInterviewer } from "@/lib/interviewer";
 import { createCandidateNotification } from "@/lib/notifications";
 import {
   INVITE_SENT_ACTION,
@@ -119,13 +120,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const parsed = validateProposalInput(body);
   if (!parsed.ok) return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
   const input = parsed.value;
+  const interviewer = await resolveInterviewer((body as Record<string, unknown>).interviewerId, user);
+  if (!interviewer) {
+    return NextResponse.json({ success: false, error: "Pick someone on your team to run the interview" }, { status: 400 });
+  }
 
   // Don't offer times that clash with the interviewer's own booked interviews
   const first = new Date(input.slots[0]);
   const last = new Date(input.slots[input.slots.length - 1]);
   const existing = await prisma.interview.findMany({
     where: {
-      interviewerId: user.id,
+      interviewerId: interviewer.id,
       status: "SCHEDULED",
       scheduledAt: { gte: new Date(first.getTime() - DAY_MS), lte: new Date(last.getTime() + DAY_MS) },
     },
@@ -136,7 +141,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   );
   if (clash) {
     const when = new Date(clash).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" });
-    return NextResponse.json({ success: false, error: `You already have an interview at ${when}. Pick another time.` }, { status: 409 });
+    return NextResponse.json({ success: false, error: `${interviewer.id === user.id ? "You already have" : `${interviewer.fullName} already has`} an interview at ${when}. Pick another time.` }, { status: 409 });
   }
 
   const proposal = await prisma.$transaction(async (tx) => {
@@ -148,7 +153,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const created = await tx.interviewProposal.create({
       data: {
         applicationId: id,
-        interviewerId: user.id,
+        interviewerId: interviewer.id,
         createdById: user.id,
         type: input.type,
         durationMinutes: input.durationMinutes,

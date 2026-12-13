@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { cacheDelete, invalidateJobCaches, CACHE_KEYS } from "@/lib/redis";
 import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
 import { notifyJobAlerts } from "@/lib/job-alerts";
+import { refreshCareersSite } from "@/lib/careers-refresh";
 import type { Job, Prisma } from "@prisma/client";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -121,6 +122,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       invalidateJobCaches(user.companyId, id).catch(() => {});
       if (published) {
         cacheDelete(CACHE_KEYS.careerJobs(user.companyId), "career:jobs:all").catch(() => {});
+        refreshCareersSite(id);
       }
     };
 
@@ -150,6 +152,7 @@ export async function POST(request: Request, { params }: RouteParams) {
           companyId: user.companyId,
           excludeUserId: user.id,
           jobId: id,
+          jobTitle: job.title,
           title: "New job pending approval",
           message: `"${job.title}" was submitted for approval by ${user.fullName}.`,
         });
@@ -269,6 +272,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         companyId: user.companyId,
         excludeUserId: user.id,
         jobId: id,
+        jobTitle: job.title,
         title: "Job revision submitted",
         message: `${user.fullName} updated "${job.title}" for approval.`,
       });

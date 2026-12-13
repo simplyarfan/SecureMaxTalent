@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import Link from "next/link";
 import { AlertCircle, FileText, Loader2, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
 import {
@@ -57,6 +58,25 @@ export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: Gue
   const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Set when this email already applied for the job or already has an account
+  const [signInReason, setSignInReason] = useState<"applied" | "account" | null>(null);
+
+  const checkEmail = async () => {
+    const value = email.trim().toLowerCase();
+    if (!EMAIL_PATTERN.test(value)) return;
+    try {
+      const res = await fetch("/api/careers/apply/guest/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId, email: value }),
+      });
+      const json = (await res.json()) as { success: boolean; data?: { status: "ok" | "applied" | "account" } };
+      const status = json.data?.status;
+      setSignInReason(status === "applied" || status === "account" ? status : null);
+    } catch {
+      // The check only saves time; the server checks again on submit
+    }
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const selectFile = (file: File | undefined) => {
@@ -124,6 +144,8 @@ export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: Gue
       const response = await fetch("/api/careers/apply/guest", { method: "POST", body });
       const result = await response.json();
       if (!response.ok || !result.success) {
+        if (result.code === "ALREADY_APPLIED") setSignInReason("applied");
+        if (result.code === "ACCOUNT_EXISTS") setSignInReason("account");
         throw new Error(result.error || "Failed to submit application");
       }
 
@@ -167,13 +189,31 @@ export function GuestApplicationForm({ jobId, source, onSuccess, onCancel }: Gue
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setSignInReason(null);
+            }}
+            onBlur={checkEmail}
             aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "guest-email-error" : undefined}
             className="input"
           />
         </Field>
       </div>
+
+      {signInReason && (
+        <div role="status" className="rounded-xl border border-line bg-surface p-3.5 text-sm text-ink">
+          {signInReason === "applied"
+            ? "You've already applied for this job with this email. "
+            : "You already have an account with this email. "}
+          <Link
+            href={`/portal/login?returnUrl=${encodeURIComponent(signInReason === "applied" ? "/portal" : `/jobs/${jobId}`)}`}
+            className="font-medium underline underline-offset-2"
+          >
+            {signInReason === "applied" ? "Sign in to see it" : "Sign in to apply"}
+          </Link>
+        </div>
+      )}
 
       <ApplicantDetailsFields
         idPrefix="guest"

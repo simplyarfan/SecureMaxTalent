@@ -282,8 +282,8 @@ input:-webkit-autofill:focus {
 @keyframes m-menu-in { from { opacity: 0; scale: 0.9; } }
 @keyframes m-rise-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes m-page-in { from { opacity: 0; transform: translateY(14px); } }
-@keyframes m-toast-in { from { opacity: 0; transform: translateY(24px) scale(0.92); } }
-@keyframes m-toast-out { to { opacity: 0; transform: translateX(40px) scale(0.96); } }
+@keyframes m-toast-in { from { opacity: 0; transform: translateY(-24px) scale(0.92); } }
+@keyframes m-toast-out { to { opacity: 0; transform: translateY(-16px) scale(0.96); } }
 
 /* Dialogs. Two shapes exist in the app:
    1. overlay[aria-modal] > backdrop.absolute + panel.relative

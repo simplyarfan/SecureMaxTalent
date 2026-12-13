@@ -419,6 +419,14 @@ export async function PATCH(
         },
       });
 
+      // Once hired, interviews still ahead for this job are no longer needed
+      if (nextStatus === "HIRED" && application.status !== "HIRED") {
+        await tx.interview.updateMany({
+          where: { applicationId: id, status: "SCHEDULED", scheduledAt: { gt: new Date() } },
+          data: { status: "CANCELLED" },
+        });
+      }
+
       // Hiring someone closes their other open applications and marks them hired
       if (nextStatus === "HIRED" && application.status !== "HIRED" && application.candidateId) {
         const now = new Date();

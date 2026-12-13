@@ -19,6 +19,8 @@ import {
 import { JobDetailSkeleton } from "@/components/ui/Skeleton";
 import AddExistingCandidateModal from "@/components/modals/AddExistingCandidateModal";
 import { useToast } from "@/contexts/ToastContext";
+import { useUser } from "@/contexts/UserContext";
+import { canApproveJobs } from "@/lib/job-approval-roles";
 import { PipelineBoard } from "./PipelineBoard";
 import { JobDetailsTab } from "./JobDetailsTab";
 import { JobInterviewsTab } from "./JobInterviewsTab";
@@ -38,7 +40,7 @@ interface ApprovalResponse {
   data: {
     status: string;
     createdAt: string;
-    requestedBy?: { fullName: string } | null;
+    requestedBy?: { id: string; fullName: string } | null;
   } | null;
 }
 
@@ -146,6 +148,8 @@ export default function JobPage() {
   const params = useParams();
   const jobId = params?.id as string;
   const toast = useToast();
+  const { user } = useUser();
+  const [approving, setApproving] = useState(false);
 
   const [tab, setTabState] = useState<Tab>("pipeline");
   // Keep the open tab in the URL (?tab=details) so it survives refresh and can be shared
@@ -164,7 +168,7 @@ export default function JobPage() {
   const [copied, setCopied] = useState(false);
 
   const { data: jobData, mutate } = useSWR<JobResponse>(jobId ? `/api/jobs/${jobId}` : null);
-  const { data: approvalData } = useSWR<ApprovalResponse>(jobId ? `/api/jobs/${jobId}/approval` : null);
+  const { data: approvalData, mutate: mutateApproval } = useSWR<ApprovalResponse>(jobId ? `/api/jobs/${jobId}/approval` : null);
   const { data: interviewsData } = useSWR<{ success: boolean; data: unknown[] }>(
     jobId ? `/api/jobs/${jobId}/interviews` : null
   );
@@ -188,6 +192,26 @@ export default function JobPage() {
     } else {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       toast.error(data.error || "That didn't save. Try again.");
+    }
+  };
+
+  const approveHere = async () => {
+    setApproving(true);
+    try {
+      const res = await fetch(`/api/jobs/${jobId}/approval`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve" }),
+      });
+      const json = (await res.json()) as { success: boolean; error?: string };
+      if (!json.success) throw new Error(json.error);
+      toast.success("Approved and published");
+      mutate();
+      mutateApproval();
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "Couldn't approve the job. Try again.");
+    } finally {
+      setApproving(false);
     }
   };
 
@@ -241,9 +265,21 @@ export default function JobPage() {
               Sent by {approval?.requestedBy?.fullName || "a recruiter"} on {formatDate(approval!.createdAt)}. Editing is
               paused until it&apos;s approved or sent back.
             </span>
-            <Link href="/dashboard/jobs/approvals" className="font-medium underline underline-offset-2">
-              Open approvals
-            </Link>
+            {user && canApproveJobs(user.role) && approval?.requestedBy?.id !== user.id ? (
+              <span className="ml-auto flex items-center gap-2">
+                <Link href="/dashboard/jobs/approvals" className="btn btn-secondary btn-sm">
+                  Send back with a note
+                </Link>
+                <button type="button" onClick={approveHere} disabled={approving} className="btn btn-primary btn-sm">
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  {approving ? "Approving..." : "Approve and publish"}
+                </button>
+              </span>
+            ) : (
+              <Link href="/dashboard/jobs/approvals" className="font-medium underline underline-offset-2">
+                Open approvals
+              </Link>
+            )}
           </div>
         </div>
       )}

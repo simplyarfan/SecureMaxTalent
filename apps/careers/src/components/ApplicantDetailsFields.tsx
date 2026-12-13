@@ -37,7 +37,7 @@ export function ApplicantDetailsFields({ idPrefix, value, onChange, errors }: Ap
   const linkedinId = `${idPrefix}-linkedin`;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div>
         <label htmlFor={phoneId} className="mb-1.5 flex text-sm font-medium text-ink">
           Phone <span className="ml-1 text-primary-600">*</span>

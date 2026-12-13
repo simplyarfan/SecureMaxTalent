@@ -9,6 +9,7 @@ import {
 import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
 import { canApproveJobs, notifyJobApprovers } from "@/lib/job-approvals";
 import { notifyJobAlerts } from "@/lib/job-alerts";
+import { refreshCareersSite } from "@/lib/careers-refresh";
 import type { JobStatus } from "@prisma/client";
 
 const JOB_STATUSES = new Set<string>(["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"]);
@@ -281,6 +282,7 @@ export async function POST(request: Request) {
         companyId,
         excludeUserId: authUser.id,
         jobId: job.id,
+        jobTitle: job.title,
         title: "New job pending approval",
         message: `"${job.title}" was submitted for approval by ${authUser.fullName}.`,
       });
@@ -288,6 +290,7 @@ export async function POST(request: Request) {
 
     // Invalidate jobs cache
     invalidateJobCaches(companyId).catch(() => {});
+    refreshCareersSite(job.id);
 
     // Invalidate career jobs cache when a job is published
     if (canPublishDirectly) {

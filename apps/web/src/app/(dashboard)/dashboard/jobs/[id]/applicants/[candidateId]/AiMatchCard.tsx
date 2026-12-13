@@ -79,6 +79,9 @@ export function AiMatchCard({ applicationId, onChanged }: AiMatchCardProps) {
   const strengths = match?.scoringBreakdown?.strengths ?? [];
   const gaps = match?.scoringBreakdown?.gaps ?? [];
 
+  // Nothing to show until an admin turns AI matching on
+  if (!configured && !match) return null;
+
   return (
     <section className="rounded-2xl border border-line bg-white p-5" aria-label="AI match">
       <div className="flex items-center justify-between gap-3">
@@ -103,10 +106,6 @@ export function AiMatchCard({ applicationId, onChanged }: AiMatchCardProps) {
           </button>
         )}
       </div>
-
-      {!configured && !match && (
-        <p className="mt-2 text-sm text-ink-muted">AI matching isn&apos;t set up yet. An admin can turn it on in Settings.</p>
-      )}
 
       {configured && !match && !running && (
         <p className="mt-2 text-sm text-ink-muted">Reads the CV against this job and gives a short summary.</p>

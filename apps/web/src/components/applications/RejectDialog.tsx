@@ -371,7 +371,7 @@ export function RejectDialog({
                   )}
 
                   <div className="flex items-center justify-between gap-3 border-t border-line bg-surface/60 px-4 py-2.5 text-[12.5px] text-ink-muted">
-                    <span>Sent from your Outlook. Your logo and contact details are added.</span>
+                    <span>Sent under your name, and replies come back to you. Your logo and contact details are added.</span>
                     {isEdited && (
                       <button type="button" onClick={resetDraft} className="flex shrink-0 items-center gap-1 font-medium hover:text-ink">
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Use standard text

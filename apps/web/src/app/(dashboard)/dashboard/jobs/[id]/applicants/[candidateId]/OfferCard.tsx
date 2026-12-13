@@ -149,7 +149,7 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
             <>
               <dt className="text-ink-muted">Salary</dt>
               <dd className="text-ink">
-                {offer.currency} {Number(offer.salary).toLocaleString("en-US")}
+                {offer.currency} {Number(offer.salary).toLocaleString("en-US")} a month
               </dd>
             </>
           )}

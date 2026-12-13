@@ -7,6 +7,7 @@ import {
   getCompanyRecruitersAndManagers,
 } from "@/lib/notifications";
 import { cacheAside, cacheDelete, invalidateJobCaches, CACHE_KEYS, CACHE_TTL } from "@/lib/redis";
+import { refreshCareersSite } from "@/lib/careers-refresh";
 import { canApproveJobs } from "@/lib/job-approvals";
 import { STAGE_CHANGE_ACTION_PREFIX, stageEnteredAt } from "@/lib/stage-targets";
 import { notifyJobAlerts } from "@/lib/job-alerts";
@@ -262,6 +263,7 @@ export async function PATCH(
       cacheDelete(CACHE_KEYS.careerJobs(existingJob.companyId)),
       cacheDelete("career:jobs:all"),
     ]).catch(() => {});
+    refreshCareersSite(id);
 
     // Send notifications for status changes
     if (body.status && body.status !== previousStatus) {
@@ -376,6 +378,7 @@ export async function DELETE(
       cacheDelete(CACHE_KEYS.careerJobs(job.companyId)),
       cacheDelete("career:jobs:all"),
     ]).catch(() => {});
+    refreshCareersSite(id);
 
     return NextResponse.json({
       success: true,

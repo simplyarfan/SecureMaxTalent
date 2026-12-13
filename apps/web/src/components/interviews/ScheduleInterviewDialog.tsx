@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import useSWR from "swr";
 import { clsx } from "clsx";
 import { ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, Check, Loader2, MapPin, Paperclip, Phone, Plus, Trash2, Video, X } from "lucide-react";
 
@@ -15,6 +16,19 @@ import type { LucideIcon } from "lucide-react";
 import type { LocalSlot } from "@/components/ui/SlotPicker";
 
 type InterviewKind = "VIDEO" | "PHONE_SCREEN" | "ONSITE";
+
+interface TeamMember {
+  id: string;
+  fullName: string;
+  role: string;
+}
+
+interface TeamMembersResponse {
+  success: boolean;
+  data: TeamMember[];
+}
+
+const ROLE_NAMES: Record<string, string> = { ADMIN: "Admin", RECRUITER: "Recruiter", HIRING_MANAGER: "Hiring manager" };
 type Mode = "pick" | "offer";
 type Step = 0 | 1 | 2;
 
@@ -112,6 +126,10 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Who runs the interview; empty means the person scheduling it
+  const [interviewerId, setInterviewerId] = useState("");
+  const { data: teamData } = useSWR<TeamMembersResponse>("/api/team-members");
+  const team = teamData?.success ? teamData.data : [];
 
   /** Checks the current step; returns a message when it can't move on. */
   const problemWithStep = (s: Step): string | null => {
@@ -182,6 +200,7 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
                 location: kind === "ONSITE" ? location.trim() || undefined : undefined,
                 makeTeams: autoTeams,
                 meetingUrl: ownLink || undefined,
+                interviewerId: interviewerId || undefined,
                 ccEmails: parseEmails(cc),
                 bccEmails: parseEmails(bcc),
                 extraAttachments: attachments.map((a) => ({ name: a.name, contentType: a.contentType, contentBytes: a.base64 })),
@@ -201,6 +220,7 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
                 // No link means a Teams meeting is made when they book
                 meetingUrl: kind === "VIDEO" ? ownLink : "",
                 message: note,
+                interviewerId: interviewerId || undefined,
               }),
             });
       const json: { success: boolean; error?: string } = await res.json();
@@ -445,6 +465,26 @@ export function ScheduleInterviewDialog({ applicationId, candidateName, jobTitle
                 <label className={labelClass}>
                   Where
                   <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="SecureMax office, Riyadh" className={clsx(fieldClass, "font-normal")} />
+                </label>
+              )}
+
+              {team.length > 1 && (
+                <label className={labelClass}>
+                  Who runs it
+                  <select
+                    value={interviewerId}
+                    onChange={(e) => setInterviewerId(e.target.value)}
+                    className={clsx(fieldClass, "font-normal")}
+                  >
+                    <option value="">You</option>
+                    {team
+                      .filter((m) => m.id !== user?.id)
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.fullName} ({ROLE_NAMES[m.role] ?? m.role})
+                        </option>
+                      ))}
+                  </select>
                 </label>
               )}
 

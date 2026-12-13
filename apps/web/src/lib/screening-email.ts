@@ -1,13 +1,13 @@
 import prisma from "@/lib/db";
 import { isSelfApplied } from "@/lib/application-source";
 import { generateGeneralEmail } from "@/lib/email-templates";
-import { sendEmail } from "@/lib/microsoft-graph";
+import { sendCandidateEmail } from "@/lib/candidate-mail";
 import type { AuthUser } from "@/lib/auth";
 
 const LOGO_PATH = "/brand/securemax-logo.png";
 const COMPANY_FALLBACK = "SecureMax";
 
-export type ScreeningEmailResult = "sent" | "added-by-team" | "no-mailbox" | "already-sent" | "failed";
+export type ScreeningEmailResult = "sent" | "added-by-team" | "already-sent" | "failed";
 
 /**
  * Tells a candidate their application is being reviewed, when they move from New to Screening.
@@ -28,7 +28,6 @@ export async function sendScreeningEmail(applicationId: string, user: AuthUser, 
   });
   if (!app || app.job.companyId !== user.companyId) return "failed";
   if (!isSelfApplied(app.source)) return "added-by-team";
-  if (!user.microsoftConnected) return "no-mailbox";
 
   const person = app.candidate ?? app.guestApplicant;
   if (!person?.email) return "failed";
@@ -50,7 +49,7 @@ export async function sendScreeningEmail(applicationId: string, user: AuthUser, 
     messageBody: `Thank you for applying for the ${app.job.title} role. Our team is now reviewing your application, and we'll be in touch with the next steps soon.\n\nYou can follow your application in your candidate portal at any time.`,
   });
 
-  const result = await sendEmail(user.id, { to: person.email, subject, htmlBody: html });
+  const result = await sendCandidateEmail(user.id, { to: person.email, subject, htmlBody: html });
   if (!result.success) {
     console.error("Screening email failed:", result.error);
     return "failed";

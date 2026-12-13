@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { getCurrentUser, hashPassword } from "@/lib/auth";
+import { getCurrentUser, createInviteToken, isStaffEmail } from "@/lib/auth";
 import { sendTeamInvitationEmail } from "@/lib/smtp-email";
-import crypto from "crypto";
 
 // POST /api/admin/team/invite - Invite a new team member
 export async function POST(request: Request) {
@@ -33,6 +32,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Invalid role" }, { status: 400 });
     }
 
+    // Same rule as self sign-up: only work email addresses join the hiring team
+    if (!isStaffEmail(email)) {
+      return NextResponse.json(
+        { success: false, error: "Invite people with their SecureMax work email." },
+        { status: 400 }
+      );
+    }
+
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
       where: { email: email.toLowerCase() },
@@ -45,10 +52,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Generate temporary password
-    const tempPassword = crypto.randomBytes(16).toString("hex");
-    const passwordHash = await hashPassword(tempPassword);
-
     // Create user in transaction
     const result = await prisma.$transaction(async (tx) => {
       const newUser = await tx.user.create({
@@ -56,7 +59,7 @@ export async function POST(request: Request) {
           email: email.toLowerCase(),
           fullName,
           role,
-          passwordHash,
+          // No password yet: they choose one from the invite link
           companyId: user.companyId,
           isActive: true,
           emailVerified: false,
@@ -89,27 +92,26 @@ export async function POST(request: Request) {
       return newUser;
     });
 
-    // Send invitation email with temporary password
+    // Send the invite with a one-time "set your password" link
     const company = await prisma.company.findUnique({
       where: { id: user.companyId },
       select: { name: true },
     });
 
+    let emailSent = true;
     try {
-      await sendTeamInvitationEmail(
-        email.toLowerCase(),
-        fullName,
-        tempPassword,
-        company?.name || "SecureMax"
-      );
+      const token = await createInviteToken(result.id);
+      await sendTeamInvitationEmail(email.toLowerCase(), fullName, token, company?.name || "SecureMax");
     } catch (emailError) {
       console.error("Failed to send invitation email:", emailError);
-      // Don't fail the invite if email fails - user was already created
+      // The account exists; they can still get in with Forgot password
+      emailSent = false;
     }
 
     return NextResponse.json({
       success: true,
       data: result,
+      emailSent,
     });
   } catch (error) {
     console.error("Error inviting team member:", error);

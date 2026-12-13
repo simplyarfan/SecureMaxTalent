@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { cacheDelete } from "@/lib/redis";
 
 // PATCH /api/admin/team/[id]/role - Update a team member's role
 export async function PATCH(
@@ -79,6 +80,9 @@ export async function PATCH(
 
       return updatedUser;
     });
+
+    // The Performance tab caches people with their role; show the new one straight away
+    await cacheDelete(`metrics:recruiters:${user.companyId}:all:now:all`);
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {

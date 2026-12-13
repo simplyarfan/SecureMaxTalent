@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { parseScorecard } from "@/lib/scorecard";
+import { parseScorecard, canGiveInterviewFeedback } from "@/lib/scorecard";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -56,6 +56,8 @@ export async function GET(_req: Request, { params }: RouteParams) {
       interviewerName: iv.interviewer?.fullName ?? null,
       // Only whether a scorecard exists; the scores themselves are blind (see /api/applications/[id]/feedback)
       isMine: iv.interviewerId === user.id,
+      // The interviewer, a hiring manager or an admin can score it
+      canScore: canGiveInterviewFeedback(user, iv.interviewerId),
       hasFeedback: parseScorecard(iv.feedback) !== null,
       candidateName: person?.fullName ?? "Candidate",
       // Where "Open" goes: guests have an application page, candidates a profile

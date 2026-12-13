@@ -19,6 +19,7 @@ interface JobInterview {
   candidateName: string;
   profilePath: string;
   isMine: boolean;
+  canScore: boolean;
   hasFeedback: boolean;
 }
 
@@ -64,7 +65,7 @@ function Row({ iv, onFeedback }: { iv: JobInterview; onFeedback: (iv: JobIntervi
       ) : (
         <span className={clsx("rounded-full px-2.5 py-0.5 text-xs font-medium", status.className)}>{status.label}</span>
       )}
-      {iv.isMine && !iv.hasFeedback && iv.status !== "CANCELLED" && when.getTime() <= Date.now() && (
+      {iv.canScore && !iv.hasFeedback && iv.status !== "CANCELLED" && when.getTime() <= Date.now() && (
         <button type="button" onClick={() => onFeedback(iv)} className="btn btn-primary btn-sm">
           Give feedback
         </button>

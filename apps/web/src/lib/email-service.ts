@@ -7,7 +7,8 @@ import {
   defaultRejectionLetter,
 } from "./email-templates";
 import { buildCalendarLinks } from "./calendar-links";
-import { sendEmail as sendMicrosoftEmail, EmailOptions } from "./microsoft-graph";
+import { sendCandidateEmail } from "./candidate-mail";
+import type { EmailOptions } from "./microsoft-graph";
 import prisma from "./db";
 import { EmailTemplateType } from "@prisma/client";
 import type { CalendarLinks } from "./calendar-links";
@@ -254,8 +255,8 @@ async function sendTemplatedEmail(
       attachments,
     };
 
-    // Candidate emails go out from the recruiter's own Microsoft 365 mailbox
-    const result = await sendMicrosoftEmail(userId, emailOptions);
+    // From the recruiter's Microsoft mailbox, or the system address with replies to them
+    const result = await sendCandidateEmail(userId, emailOptions);
 
     if (!result.success) {
       return { success: false, error: result.error };

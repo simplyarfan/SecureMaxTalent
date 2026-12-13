@@ -120,6 +120,11 @@ interface MutationResponse {
   error?: string;
 }
 
+interface InviteResponse extends MutationResponse {
+  /** false when the account was made but the invite email didn't go out */
+  emailSent?: boolean;
+}
+
 const INPUT =
   "h-10 w-full rounded-lg border border-line bg-white px-3 text-[14px] text-ink placeholder:text-ink-soft focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-ink/10";
 
@@ -265,7 +270,7 @@ export default function AdminPage() {
     refreshInterval: TEAM_REFRESH_MS,
   });
   const { data: overviewData } = useSWR<OverviewResponse>(hasAccess ? "/api/admin/metrics/overview" : null);
-  const { data: recruitersData } = useSWR<RecruitersResponse>(hasAccess ? "/api/admin/metrics/recruiters" : null);
+  const { data: recruitersData, mutate: mutateRecruiters } = useSWR<RecruitersResponse>(hasAccess ? "/api/admin/metrics/recruiters" : null);
   const { data: funnelData } = useSWR<FunnelResponse>(hasAccess ? "/api/admin/metrics/funnel" : null);
 
   const team = useMemo(() => (teamData?.success ? teamData.data : []), [teamData]);
@@ -321,9 +326,13 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(invite),
       });
-      const json: MutationResponse = await res.json();
+      const json: InviteResponse = await res.json();
       if (!json.success) throw new Error(json.error);
-      toast.success(`Invite sent to ${invite.email}`);
+      if (json.emailSent === false) {
+        toast.error(`Added ${invite.fullName}, but the invite email didn't send. Ask them to use Forgot password on the sign-in page.`);
+      } else {
+        toast.success(`Invite sent to ${invite.email}`);
+      }
       setInviteOpen(false);
       setInvite({ fullName: "", email: "", role: "RECRUITER" });
       mutateTeam();
@@ -347,6 +356,7 @@ export default function AdminPage() {
       if (!json.success) throw new Error(json.error);
       toast.success(`${member.fullName} is now ${roleLabel(role).toLowerCase() === "admin" ? "an admin" : `a ${roleLabel(role).toLowerCase()}`}`);
       mutateTeam();
+      mutateRecruiters();
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : "Couldn't change the role.");
     } finally {
@@ -794,7 +804,7 @@ export default function AdminPage() {
               <span className="text-[13px] font-medium text-ink">What they can do</span>
               <RolePicker value={invite.role} onChange={(role) => setInvite({ ...invite, role })} />
             </div>
-            <p className="text-[12.5px] text-ink-muted">They&apos;ll get an email with a temporary password to sign in.</p>
+            <p className="text-[12.5px] text-ink-muted">They&apos;ll get an email with a link to choose their password. Use their work email.</p>
             <div className="flex justify-end gap-2 pt-1">
               <button type="button" onClick={() => setInviteOpen(false)} className="btn btn-ghost">
                 Cancel

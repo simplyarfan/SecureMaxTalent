@@ -12,6 +12,7 @@ import {
   CheckSquare,
   Settings,
   BarChart3,
+  ClipboardCheck,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -32,6 +33,12 @@ interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { name: "Home", href: "/dashboard", icon: Home },
   { name: "Jobs", href: "/dashboard/jobs", icon: Briefcase },
+  {
+    name: "Approvals",
+    href: "/dashboard/jobs/approvals",
+    icon: ClipboardCheck,
+    show: ({ isAdmin, isHiringManager }) => isAdmin || isHiringManager,
+  },
   { name: "Candidates", href: "/dashboard/candidates", icon: Users },
   { name: "Talent pools", href: "/dashboard/communities", icon: Target },
   { name: "Tasks", href: "/dashboard/tasks", icon: CheckSquare },
@@ -44,8 +51,13 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 /** Matches a link against the current path ("/dashboard" only matches itself). */
+/** Pages with their own nav item, so their parent item doesn't light up too */
+const OWN_NAV_PATHS = ["/dashboard/jobs/approvals"];
+
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === "/dashboard";
+  const ownPath = OWN_NAV_PATHS.find((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (ownPath && ownPath !== href) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

@@ -248,11 +248,11 @@ export function PortalJobClient({ jobId, source }: PortalJobClientProps) {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
+          <div className="min-w-0 space-y-6 lg:col-span-2">
             <JobSections job={job} applyingTitle="One click" applyingHint="Your saved CV and documents are sent for you." />
           </div>
 
-          <aside className="lg:col-span-1">
+          <aside className="min-w-0 lg:col-span-1">
             <div className="sticky top-24 rounded-2xl border border-line bg-white p-6">
               {appliedOn ? (
                 <div role="status">

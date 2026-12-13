@@ -8,8 +8,11 @@ import { Building2, Loader2, Search, Mail, X, Video, MapPin, Phone, ArrowUpRight
 import { clsx } from "clsx";
 import { PortalLayout } from "@/components/PortalLayout";
 import { PickTimeCards } from "@/components/portal/PickTimeCard";
+import { OfferPanel } from "@/components/portal/OfferPanel";
 import { useDialog } from "@/hooks/useDialog";
 import { WITHDRAWAL_REASONS } from "@/lib/withdrawal-reasons";
+
+import type { PortalOffer } from "@/components/portal/OfferPanel";
 
 interface Interview {
   id: string;
@@ -34,6 +37,7 @@ interface Application {
     company: { id: string; name: string; logoUrl?: string };
   };
   interviews?: Interview[];
+  offer?: PortalOffer | null;
 }
 
 interface UserData {
@@ -295,6 +299,7 @@ export default function PortalDashboardClient() {
   const nextInterview = interviews[0];
 
   const list = tab === "open" ? openApps : closedApps;
+  const hiredApps = applications.filter((a) => a.status === "HIRED");
 
   const summary = [
     `${openApps.length} in progress`,
@@ -346,6 +351,21 @@ export default function PortalDashboardClient() {
             </button>
           </div>
         )}
+
+        {/* Hired: the best news gets its own place at the top */}
+        {hiredApps.map((app) => (
+          <div key={app.id} className="mt-6 flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-emerald-600">
+              <Check className="h-5 w-5 text-white" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-emerald-900">You&apos;re hired as {app.job.title}</p>
+              <p className="text-[14px] text-emerald-800">
+                Congratulations from the {app.job.company.name} team. They&apos;ll be in touch about your first day.
+              </p>
+            </div>
+          </div>
+        ))}
 
         {/* Times offered by a recruiter */}
         <PickTimeCards highlightId={bookId} onBooked={() => mutate()} />
@@ -469,7 +489,11 @@ export default function PortalDashboardClient() {
                 )
               ) : list.length === 0 ? (
                 <p className="px-6 py-12 text-center text-[15px] text-ink-muted">
-                  {tab === "open" ? "Nothing in progress right now." : "No closed applications."}
+                  {tab === "open"
+                    ? hiredApps.length > 0
+                      ? "Nothing else in progress. Your hire is under Closed."
+                      : "Nothing in progress right now."
+                    : "No closed applications."}
                 </p>
               ) : (
                 <ul className="divide-y divide-line">
@@ -503,7 +527,7 @@ export default function PortalDashboardClient() {
                             {statusLabel(app)}
                             {upcoming && (
                               <span className="font-normal text-ink-muted">
-                                {" "}· {formatInterviewDate(upcoming.scheduledAt)}, {formatInterviewTime(upcoming.scheduledAt)}
+                                {" "}· Interview {formatInterviewDate(upcoming.scheduledAt)}, {formatInterviewTime(upcoming.scheduledAt)}
                               </span>
                             )}
                           </p>
@@ -511,12 +535,16 @@ export default function PortalDashboardClient() {
                         </div>
 
                         <div className="relative z-10 -ml-4 flex md:ml-0 md:justify-end">
-                          {tab === "open" && (
+                          {tab === "open" && app.offer?.status !== "ACCEPTED" && (
                             <button onClick={() => openWithdraw(app)} className="btn-ghost btn-sm">
                               Withdraw
                             </button>
                           )}
                         </div>
+
+                        {app.status === "OFFER" && app.offer && (
+                          <OfferPanel applicationId={app.id} jobTitle={app.job.title} offer={app.offer} onAnswered={() => mutate()} />
+                        )}
                       </li>
                     );
                   })}

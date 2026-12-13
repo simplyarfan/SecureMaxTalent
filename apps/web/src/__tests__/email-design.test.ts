@@ -59,7 +59,7 @@ async function renderAll(): Promise<{ name: string; subject: string; html: strin
   await sendVerificationEmail("new.recruiter@example.com", "Layla Haddad", "token123");
   await sendPasswordResetEmail("new.recruiter@example.com", "Layla Haddad", "token123");
   await sendWelcomeEmail("new.recruiter@example.com", "Layla Haddad");
-  await sendTeamInvitationEmail("new.recruiter@example.com", "Layla Haddad", "Temp-4829-Kq", "SecureMax");
+  await sendTeamInvitationEmail("new.recruiter@example.com", "Layla Haddad", "invite-token-123", "SecureMax");
   await sendNewUserRegistrationNotification(["admin@example.com"], "Omar Haddad", "omar@example.com", new Date("2026-12-13T08:00:00Z"));
   const account = sent.map((m, i) => ({
     name: ["talent-confirm-email", "talent-reset-password", "talent-welcome", "talent-team-invite", "talent-new-signup"][i],
