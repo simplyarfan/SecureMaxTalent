@@ -239,3 +239,16 @@ input:-webkit-autofill:focus {
     scale: 1;
   }
 }
+
+/* Portal mobile drawer: slides in on the iOS sheet curve, out a little faster */
+@keyframes drawer-slide-in { from { transform: translateX(-100%); } }
+@keyframes drawer-slide-out { to { transform: translateX(-100%); } }
+@keyframes drawer-fade-in { from { opacity: 0; } }
+@keyframes drawer-fade-out { to { opacity: 0; } }
+.drawer-slide-in { animation: drawer-slide-in 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.drawer-slide-out { animation: drawer-slide-out 260ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
+.drawer-fade-in { animation: drawer-fade-in 300ms ease-out backwards; }
+.drawer-fade-out { animation: drawer-fade-out 260ms ease-in forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer-slide-in, .drawer-slide-out, .drawer-fade-in, .drawer-fade-out { animation-duration: 1ms; }
+}

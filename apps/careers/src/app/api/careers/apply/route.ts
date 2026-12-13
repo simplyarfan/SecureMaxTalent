@@ -11,6 +11,7 @@ import { sendApplicationReceivedEmail } from "@/lib/smtp-email";
 import {
   CV_STORAGE_ERROR,
   copySavedCvToApplication,
+  copySavedDocumentToApplication,
   cvViewPath,
   readCvUpload,
   storeApplicationCv,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/application-cv";
 import { cacheDelete } from "@/lib/redis";
 import { readApplicantDetails } from "@/lib/applicant-details";
+import { MAX_PROFILE_FILES, readAccountDocuments } from "@/lib/account-documents";
 
 const MAX_COVER_LETTER_LENGTH = 5000;
 
@@ -29,7 +31,8 @@ const MAX_COVER_LETTER_LENGTH = 5000;
  * extracted from it) and the application gets its own copy, so it always
  * shows the CV it was sent with.
  *
- * Body (FormData): jobId, phone, location, linkedinUrl?, cv? (File), coverLetter?, source?
+ * Body (FormData): jobId, phone, location, linkedinUrl?, cv? (File), coverLetter?, source?,
+ * documentIds? (repeated: ids of extra documents saved on their profile to send along)
  *
  * Phone and location are required, as in Talent. They are saved back to the
  * candidate's profile so the next application is already filled in.
@@ -54,6 +57,7 @@ export async function POST(request: Request) {
     const coverLetter = (formData.get("coverLetter") as string | null)?.trim() || null;
     const source = (formData.get("source") as string | null)?.trim() || null;
     const cv = formData.get("cv");
+    const documentIds = [...new Set(formData.getAll("documentIds").filter((v): v is string => typeof v === "string" && v.length > 0))];
 
     if (!jobId) return badRequest("Job ID is required");
     const details = readApplicantDetails(formData);
@@ -67,6 +71,17 @@ export async function POST(request: Request) {
     if (upload && "error" in upload) return badRequest(upload.error);
     if (!upload && !account.resumeStoragePath) {
       return badRequest("Please attach your CV");
+    }
+
+    // Only documents that are really on this candidate's profile can be sent.
+    let savedDocuments: Awaited<ReturnType<typeof readAccountDocuments>>["documents"] = [];
+    if (documentIds.length > 0) {
+      if (documentIds.length > MAX_PROFILE_FILES) return badRequest("Too many documents selected");
+      const { documents } = await readAccountDocuments(account.id);
+      savedDocuments = documents.filter((d) => documentIds.includes(d.id));
+      if (savedDocuments.length !== documentIds.length) {
+        return badRequest("One of the selected documents is no longer on your profile. Please refresh and try again.");
+      }
     }
 
     const job = await prisma.job.findUnique({
@@ -92,6 +107,7 @@ export async function POST(request: Request) {
 
     // Store this application's CV before creating anything.
     let storedCv: StoredCv;
+    const extraDocumentIds: string[] = [];
     try {
       storedCv = upload
         ? await storeApplicationCv({ ...upload, jobId, candidateId: existingCandidate?.id })
@@ -101,6 +117,16 @@ export async function POST(request: Request) {
             jobId,
             candidateId: existingCandidate?.id,
           });
+      for (const doc of savedDocuments) {
+        const copied = await copySavedDocumentToApplication({
+          storagePath: doc.storagePath,
+          fileName: doc.name,
+          mimeType: doc.mimeType,
+          jobId,
+          candidateId: existingCandidate?.id,
+        });
+        extraDocumentIds.push(copied.documentId);
+      }
     } catch (error) {
       console.error("[Portal Apply] CV storage failed:", error instanceof Error ? error.message : error);
       return NextResponse.json({ success: false, error: CV_STORAGE_ERROR }, { status: 503 });
@@ -161,12 +187,12 @@ export async function POST(request: Request) {
           source: ApplicationSource.DIRECT,
           sourceDetail: source || "Careers portal",
           appliedViaPortal: true,
-          documents: { connect: { id: storedCv.documentId } },
+          documents: { connect: [storedCv.documentId, ...extraDocumentIds].map((id) => ({ id })) },
         },
       });
 
-      await tx.document.update({
-        where: { id: storedCv.documentId },
+      await tx.document.updateMany({
+        where: { id: { in: [storedCv.documentId, ...extraDocumentIds] } },
         data: { candidateId: candidate.id },
       });
 
@@ -182,6 +208,7 @@ export async function POST(request: Request) {
             applicantEmail: candidate.email,
             jobTitle: job.title,
             appliedViaPortal: true,
+            documentsSent: 1 + extraDocumentIds.length,
           },
         },
       });
