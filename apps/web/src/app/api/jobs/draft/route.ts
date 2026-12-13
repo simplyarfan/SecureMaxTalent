@@ -4,6 +4,7 @@ import { extractText } from "unpdf";
 import { getCurrentUser } from "@/lib/auth";
 import { AiNotConfiguredError, isAiConfigured } from "@/lib/ai-match";
 import { draftJob, MIN_JD_CHARS } from "@/lib/ai-job-draft";
+import { limitAiRequests } from "@/lib/rate-limit";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -39,6 +40,8 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return fail("Unauthorized", 401);
   if (!isAiConfigured()) return fail(new AiNotConfiguredError().message, 503);
+  const limited = await limitAiRequests(user.id);
+  if (limited) return limited;
 
   let form: FormData;
   try {

@@ -362,30 +362,13 @@ export async function DELETE(
       );
     }
 
-    // Delete in correct order to handle foreign key constraints
-    // 1. Delete approval comments first
-    await prisma.jobApprovalComment.deleteMany({
-      where: {
-        publishRequest: {
-          jobId: id,
-        },
-      },
-    });
-
-    // 2. Delete publish requests
-    await prisma.jobPublishRequest.deleteMany({
-      where: { jobId: id },
-    });
-
-    // 3. Delete related applications
-    await prisma.application.deleteMany({
-      where: { jobId: id },
-    });
-
-    // 4. Delete the job
-    await prisma.job.delete({
-      where: { id },
-    });
+    // Delete in one transaction, children first, so a failure never leaves half a job behind
+    await prisma.$transaction([
+      prisma.jobApprovalComment.deleteMany({ where: { publishRequest: { jobId: id } } }),
+      prisma.jobPublishRequest.deleteMany({ where: { jobId: id } }),
+      prisma.application.deleteMany({ where: { jobId: id } }),
+      prisma.job.delete({ where: { id } }),
+    ]);
 
     // Invalidate job caches (fire and forget)
     Promise.all([

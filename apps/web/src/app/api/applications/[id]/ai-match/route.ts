@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { invalidateJobCaches } from "@/lib/redis";
 import { AiNotConfiguredError, isAiConfigured, runMatch } from "@/lib/ai-match";
+import { limitAiRequests } from "@/lib/rate-limit";
 import type { Prisma } from "@prisma/client";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -109,6 +110,9 @@ export async function POST(_req: Request, { params }: RouteParams) {
   const { id } = await params;
   const application = await findApplication(id, user.companyId);
   if (!application) return notFound();
+
+  const limited = await limitAiRequests(user.id);
+  if (limited) return limited;
 
   const profile = buildProfile(application.candidate, application.guestApplicant?.parsedData ?? null, application.coverLetter);
   if (!profile.trim()) {
