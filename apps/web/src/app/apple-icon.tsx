@@ -1,36 +1,34 @@
 import { ImageResponse } from "next/og";
 
-// Image metadata
+import { BrandMark } from "@/components/brand/BrandMark";
+
 export const size = {
   width: 180,
   height: 180,
 };
 export const contentType = "image/png";
 
-// Image generation
+/**
+ * Home screen icon for iPhone and iPad. Link previews and Vercel's project
+ * avatar also pick this up, so it carries the SecureMax mark on white.
+ * iOS rounds the corners itself, so the square stays square.
+ */
 export default function AppleIcon() {
   return new ImageResponse(
     (
       <div
         style={{
-          fontSize: 120,
-          background: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
           width: "100%",
           height: "100%",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "white",
-          borderRadius: "24px",
-          fontWeight: 700,
-          fontFamily: "system-ui, sans-serif",
+          background: "#ffffff",
         }}
       >
-        A
+        <BrandMark size={128} />
       </div>
     ),
-    {
-      ...size,
-    }
+    { ...size }
   );
 }
