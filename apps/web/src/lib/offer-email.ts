@@ -12,6 +12,7 @@ import {
 } from "@apex-talent/utils/email";
 import { sendCandidateEmail } from "./candidate-mail";
 import { escapeHtml } from "./email-templates";
+import { formatWorkingHours } from "./working-hours";
 
 export interface OfferEmailDetails {
   candidateName: string;
@@ -23,9 +24,14 @@ export interface OfferEmailDetails {
   startDate: Date | null;
   acceptanceDeadline: Date | null;
   workLocation: string | null;
+  workingHours: string | null;
   benefitsSummary: string | null;
   additionalNotes: string | null;
 }
+
+/** Makes clear that accepting here is a first yes, with the signed paperwork still to come. */
+export const FIRST_CHECK_NOTE =
+  "This is a first check that you're happy with these terms. Once you accept, we'll follow up with the formal offer letter to sign and the other joining steps.";
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -47,6 +53,7 @@ export function renderOfferEmail(d: OfferEmailDetails): string {
   if (d.salary) rows.push(["Monthly salary", `${escapeHtml(formatSalary(d.salary, d.currency))} per month`]);
   if (d.startDate) rows.push(["Start date", formatDate(d.startDate)]);
   if (d.workLocation) rows.push(["Location", escapeHtml(d.workLocation)]);
+  if (d.workingHours) rows.push(["Working hours", escapeHtml(formatWorkingHours(d.workingHours))]);
   if (d.benefitsSummary) rows.push(["Benefits", escapeHtml(d.benefitsSummary).replace(/\n/g, "<br>")]);
 
   const portalUrl = `${(process.env.NEXT_PUBLIC_CAREERS_URL || "http://localhost:3001").replace(/\/$/, "")}/portal`;
@@ -63,6 +70,7 @@ export function renderOfferEmail(d: OfferEmailDetails): string {
     ${emailText(`Dear ${escapeHtml(d.candidateName)},`)}
     ${emailText(`We're delighted to offer you the position of <strong style="color: #0b0b0f;">${escapeHtml(d.jobTitle)}</strong> at ${escapeHtml(d.companyName)}. Here are the details:`)}
     ${emailDetails(rows, { title: "Your offer" })}
+    ${emailText(FIRST_CHECK_NOTE)}
     ${notes}
     ${deadline}
     ${emailSignature(escapeHtml(d.senderName), escapeHtml(d.companyName))}

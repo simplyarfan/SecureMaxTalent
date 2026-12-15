@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useSWRConfig } from "swr";
 import { clsx } from "clsx";
 import { CalendarPlus, Check, ExternalLink, Loader2, MapPin, Video } from "lucide-react";
+import { ScorecardDialog } from "@/components/interviews/ScorecardDialog";
 import { useToast } from "@/contexts/ToastContext";
+import { useUser } from "@/contexts/UserContext";
 import type { Interview } from "./types";
 
 const TYPE_LABEL: Record<string, string> = {
@@ -34,7 +37,11 @@ interface ApplicantInterviewsProps {
 
 export function ApplicantInterviews({ interviews, candidateName, canSchedule, onSchedule, onReschedule, onChanged }: ApplicantInterviewsProps) {
   const toast = useToast();
+  const { user, isAdmin, isHiringManager } = useUser();
+  const { mutate: revalidate } = useSWRConfig();
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Marking an interview done goes straight on to its scorecard
+  const [scoring, setScoring] = useState<Interview | null>(null);
   const [cancelling, setCancelling] = useState<Interview | null>(null);
   const [notify, setNotify] = useState(true);
   const firstName = candidateName.split(" ")[0] || candidateName;
@@ -50,8 +57,14 @@ export function ApplicantInterviews({ interviews, candidateName, canSchedule, on
         body: JSON.stringify({ status: "COMPLETED" }),
       });
       if (!res.ok) throw new Error();
-      toast.success("Marked as done");
       await onChanged();
+      const canScore = iv.interviewer?.id === user?.id || isAdmin || isHiringManager;
+      if (canScore) {
+        toast.success("Marked as done. Add your scorecard while it's fresh.");
+        setScoring(iv);
+      } else {
+        toast.success(`Marked as done. ${iv.interviewer?.fullName ?? "The interviewer"} can now add their scorecard.`);
+      }
     } catch {
       toast.error("Couldn't update the interview");
     } finally {
@@ -170,6 +183,19 @@ export function ApplicantInterviews({ interviews, candidateName, canSchedule, on
             );
           })}
         </ul>
+      )}
+
+      {scoring && (
+        <ScorecardDialog
+          interviewId={scoring.id}
+          candidateName={candidateName}
+          interviewLabel={`${TYPE_LABEL[scoring.type] ?? scoring.type}, ${new Date(scoring.scheduledAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
+          onClose={() => setScoring(null)}
+          onSubmitted={async () => {
+            await revalidate((key) => typeof key === "string" && key.endsWith("/feedback"));
+            await onChanged();
+          }}
+        />
       )}
 
       {cancelling && (

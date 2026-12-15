@@ -133,6 +133,14 @@ export function visibleScorecards(
 const FEEDBACK_ANY_INTERVIEW_ROLES = ["ADMIN", "HIRING_MANAGER"];
 
 /** The interviewer can always give feedback; hiring managers and admins can for any interview */
+/**
+ * An interview can be scored once its time has passed, or earlier if someone
+ * marked it as done (or the candidate as a no-show) by hand.
+ */
+export function interviewHasBeenHeld(interview: { status: string; scheduledAt: Date }): boolean {
+  return interview.status === "COMPLETED" || interview.status === "NO_SHOW" || interview.scheduledAt.getTime() <= Date.now();
+}
+
 export function canGiveInterviewFeedback(user: { id: string; role: string }, interviewerId: string | null): boolean {
   return interviewerId === user.id || FEEDBACK_ANY_INTERVIEW_ROLES.includes(user.role);
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Info, Loader2 } from "lucide-react";
+import { formatWorkingHours } from "@/lib/working-hours";
 
 export interface PortalOffer {
   status: "SENT" | "ACCEPTED" | "DECLINED" | "WITHDRAWN" | "EXPIRED" | string;
@@ -10,6 +11,7 @@ export interface PortalOffer {
   startDate: string | null;
   acceptanceDeadline: string | null;
   workLocation: string | null;
+  workingHours?: string | null;
   benefitsSummary: string | null;
   additionalNotes: string | null;
 }
@@ -57,6 +59,7 @@ export function OfferPanel({ applicationId, jobTitle, offer, onAnswered }: Offer
   if (offer.salary) rows.push(["Monthly salary", `${offer.currency} ${Number(offer.salary).toLocaleString("en-US")} a month`]);
   if (offer.startDate) rows.push(["Start date", formatDate(offer.startDate)]);
   if (offer.workLocation) rows.push(["Location", offer.workLocation]);
+  if (offer.workingHours) rows.push(["Working hours", formatWorkingHours(offer.workingHours)]);
   if (offer.benefitsSummary) rows.push(["Benefits", offer.benefitsSummary]);
 
   return (
@@ -82,6 +85,13 @@ export function OfferPanel({ applicationId, jobTitle, offer, onAnswered }: Offer
 
       {offer.status === "SENT" && (
         <>
+          <p className="mt-3 flex items-start gap-2 rounded-lg bg-white px-3 py-2.5 text-[13px] text-ink-muted ring-1 ring-inset ring-line">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              This is a first check that you&apos;re happy with these terms. Once you accept, the hiring team will follow up with the
+              formal offer letter to sign and the other joining steps.
+            </span>
+          </p>
           {offer.acceptanceDeadline && (
             <p className="mt-3 text-[13px] text-ink-muted">Please answer by {formatDate(offer.acceptanceDeadline)}.</p>
           )}
@@ -121,7 +131,7 @@ export function OfferPanel({ applicationId, jobTitle, offer, onAnswered }: Offer
         </>
       )}
       {offer.status === "ACCEPTED" && (
-        <p className="mt-3 text-[13.5px] text-ink-muted">The hiring team has your answer and will be in touch about next steps.</p>
+        <p className="mt-3 text-[13.5px] text-ink-muted">The hiring team has your answer and will follow up with the formal offer letter to sign and the other joining steps.</p>
       )}
     </div>
   );

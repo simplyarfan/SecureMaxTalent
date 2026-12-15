@@ -125,6 +125,20 @@ export async function GET(request: Request) {
             })
           : [];
 
+        // Who was hired on each job, so closed jobs can name them
+        const hires = jobIds.length > 0
+          ? await prisma.application.findMany({
+              where: { jobId: { in: jobIds }, status: "HIRED" },
+              select: { jobId: true, candidate: { select: { fullName: true } } },
+              orderBy: { updatedAt: "asc" },
+            })
+          : [];
+        const hiredNamesByJob = new Map<string, string[]>();
+        for (const hire of hires) {
+          if (!hire.candidate) continue;
+          hiredNamesByJob.set(hire.jobId, [...(hiredNamesByJob.get(hire.jobId) ?? []), hire.candidate.fullName]);
+        }
+
         // Build a lookup map: jobId -> { status: count }
         const pipelineMap = new Map<string, Record<string, number>>();
         for (const row of pipelineCounts) {
@@ -156,6 +170,7 @@ export async function GET(request: Request) {
           return {
             ...job,
             pipeline,
+            hiredNames: hiredNamesByJob.get(job.id) ?? [],
             totalApplications: job._count.applications,
             approvedBy: approvedByInfo,
           };

@@ -56,6 +56,7 @@ export async function GET() {
                 startDate: true,
                 acceptanceDeadline: true,
                 workLocation: true,
+                workingHours: true,
                 benefitsSummary: true,
                 additionalNotes: true,
                 sentAt: true,
@@ -77,8 +78,9 @@ export async function GET() {
               },
             },
             interviews: {
+              // Upcoming and finished ones: the portal lists both under Interviews
               where: {
-                status: "SCHEDULED",
+                status: { in: ["SCHEDULED", "COMPLETED"] },
               },
               select: {
                 id: true,

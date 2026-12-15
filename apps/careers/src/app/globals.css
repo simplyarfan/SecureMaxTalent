@@ -252,3 +252,30 @@ input:-webkit-autofill:focus {
 @media (prefers-reduced-motion: reduce) {
   .drawer-slide-in, .drawer-slide-out, .drawer-fade-in, .drawer-fade-out { animation-duration: 1ms; }
 }
+
+/* Portal apply: the "Application submitted" moment. The badge pops in, its
+   ring pulses once, the circle and tick draw themselves, then the text and
+   buttons rise in one after another. */
+@keyframes success-pop {
+  0% { opacity: 0; transform: scale(0.4); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes success-ring {
+  from { opacity: 0.55; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+@keyframes success-draw { to { stroke-dashoffset: 0; } }
+@keyframes success-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.success-pop { animation: success-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.success-ring { animation: success-ring 900ms cubic-bezier(0.22, 1, 0.36, 1) 250ms backwards; opacity: 0; }
+.success-draw-circle { stroke-dasharray: 63; stroke-dashoffset: 63; animation: success-draw 520ms ease-out 180ms forwards; }
+.success-draw-tick { stroke-dasharray: 12; stroke-dashoffset: 12; animation: success-draw 320ms ease-out 620ms forwards; }
+.success-rise { animation: success-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .success-pop, .success-ring, .success-rise { animation: none; }
+  .success-draw-circle, .success-draw-tick { animation: none; stroke-dashoffset: 0; }
+}

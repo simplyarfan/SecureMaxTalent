@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canGiveInterviewFeedback, owesFeedback, visibleScorecards } from "@/lib/scorecard";
+import { canGiveInterviewFeedback, interviewHasBeenHeld, owesFeedback, visibleScorecards } from "@/lib/scorecard";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -42,7 +42,8 @@ export async function GET(_req: Request, { params }: RouteParams) {
       scheduledAt: iv.scheduledAt,
       interviewer: iv.interviewer,
       isMine: iv.interviewerId === user.id,
-      canSubmit: canGiveInterviewFeedback(user, iv.interviewerId) && iv.scheduledAt.getTime() <= Date.now(),
+      held: interviewHasBeenHeld(iv),
+      canSubmit: canGiveInterviewFeedback(user, iv.interviewerId) && interviewHasBeenHeld(iv),
       scorecard: visible[i].scorecard,
       hidden: visible[i].hidden,
     }));

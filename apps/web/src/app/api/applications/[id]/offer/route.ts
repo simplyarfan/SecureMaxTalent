@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { invalidateCandidateLists, invalidateJobCaches } from "@/lib/redis";
 import { deliverOfferEmail, offerSubject, renderOfferEmail } from "@/lib/offer-email";
+import { WORKING_HOURS_PATTERN } from "@/lib/working-hours";
 import type { OfferStatus, Prisma } from "@prisma/client";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -24,6 +25,7 @@ const OFFER_SELECT = {
   acceptanceDeadline: true,
   benefitsSummary: true,
   workLocation: true,
+  workingHours: true,
   additionalNotes: true,
   status: true,
   sentAt: true,
@@ -56,6 +58,12 @@ function notFound() {
 
 function badRequest(error: string) {
   return NextResponse.json({ success: false, error }, { status: 400 });
+}
+
+function workingHours(value: unknown): string | null | undefined {
+  const hours = text(value, MAX_SHORT_TEXT);
+  if (hours && !WORKING_HOURS_PATTERN.test(hours)) throw new Error("Working hours need a start and end time");
+  return hours;
 }
 
 function text(value: unknown, max: number): string | null | undefined {
@@ -118,6 +126,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
         startDate: date(body.startDate),
         acceptanceDeadline: date(body.acceptanceDeadline),
         workLocation: text(body.workLocation, MAX_SHORT_TEXT),
+        workingHours: workingHours(body.workingHours),
         benefitsSummary: text(body.benefitsSummary, MAX_TEXT),
         additionalNotes: text(body.additionalNotes, MAX_TEXT),
       };
@@ -173,6 +182,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
       startDate: offer.startDate,
       acceptanceDeadline: offer.acceptanceDeadline,
       workLocation: offer.workLocation,
+      workingHours: offer.workingHours,
       benefitsSummary: offer.benefitsSummary,
       additionalNotes: offer.additionalNotes,
     };

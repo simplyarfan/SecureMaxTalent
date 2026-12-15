@@ -25,6 +25,7 @@ import {
   UserX,
 } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
+import { canApproveJobs } from "@/lib/job-approval-roles";
 import { useToast } from "@/contexts/ToastContext";
 import { formatSource } from "@/lib/source-label";
 import { screeningEmailNote } from "@/lib/application-source";
@@ -44,6 +45,7 @@ import { ApplicantInterviews } from "./ApplicantInterviews";
 import { ApplicantActivity, ApplicantNotes } from "./ApplicantNotes";
 
 import { LinkedInButton } from "@/components/ui/LinkedInButton";
+import { FileTypeIcon, fileTypeLabel } from "@/components/files/FileTypeIcon";
 import { FeedbackPanel } from "@/components/interviews/FeedbackPanel";
 import EditCandidateModal from "@/components/modals/EditCandidateModal";
 import type { LucideIcon } from "lucide-react";
@@ -151,6 +153,24 @@ export default function ApplicantPage() {
   // After a hire, offer to close the job so it stops taking applications
   const [askCloseJob, setAskCloseJob] = useState(false);
   const [closingJob, setClosingJob] = useState(false);
+
+  // Closing a job is for hiring managers and admins; a recruiter asks them instead
+  const canCloseJob = !!user && canApproveJobs(user.role);
+  const remindToCloseJob = async () => {
+    if (!application) return;
+    setClosingJob(true);
+    try {
+      const res = await fetch(`/api/jobs/${application.job.id}/close-reminder`, { method: "POST" });
+      const body: { success: boolean; error?: string } = await res.json();
+      if (!res.ok || !body.success) throw new Error(body.error || "Couldn't send the reminder");
+      toast.success("Reminder sent to your hiring managers and admins");
+      setAskCloseJob(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't send the reminder");
+    } finally {
+      setClosingJob(false);
+    }
+  };
 
   const closeJob = async () => {
     if (!application) return;
@@ -571,12 +591,13 @@ export default function ApplicantPage() {
             ) : (
               <ul className="flex flex-col gap-1">
                 {hasResume && (
-                  <FileLine name={candidate.resumeFileName || "CV"} href={getResumeDownloadUrl(candidate)} download={candidate.resumeFileName || "cv"} />
+                  <FileLine name={candidate.resumeFileName || "CV"} meta="CV" href={getResumeDownloadUrl(candidate)} download={candidate.resumeFileName || "cv"} />
                 )}
                 {sentDocuments.map((d) => (
                   <FileLine
                     key={d.id}
                     name={d.fileName}
+                    meta="Sent with application"
                     viewHref={`/api/files/${encodeURIComponent(d.id)}?view=true`}
                     href={`/api/files/${encodeURIComponent(d.id)}?download=true`}
                     download={d.fileName}
@@ -586,6 +607,7 @@ export default function ApplicantPage() {
                   <FileLine
                     key={a.id}
                     name={a.displayName}
+                    meta="Added by your team"
                     viewHref={getAttachmentUrl(a, "view")}
                     href={getAttachmentUrl(a, "download")}
                     download={a.fileName}
@@ -622,7 +644,7 @@ export default function ApplicantPage() {
       </div>
 
       {/* Dialogs */}
-      {askCloseJob && application && (
+      {askCloseJob && application && canCloseJob && (
         <Dialog title={`Close ${application.job.title}?`} onClose={() => setAskCloseJob(false)}>
           <p className="text-[14px] text-ink-muted">
             {application.candidate.fullName.split(" ")[0]} is hired. Close the job so it comes off the careers site and stops taking
@@ -634,6 +656,22 @@ export default function ApplicantPage() {
             </button>
             <button type="button" onClick={closeJob} disabled={closingJob} className="btn btn-dark">
               {closingJob ? "Closing..." : "Close job"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {askCloseJob && application && !canCloseJob && (
+        <Dialog title={`Ask to close ${application.job.title}?`} onClose={() => setAskCloseJob(false)}>
+          <p className="text-[14px] text-ink-muted">
+            {application.candidate.fullName.split(" ")[0]} is hired. Hiring managers and admins decide whether the job closes. Send them
+            a reminder to close it so it comes off the careers site?
+          </p>
+          <div className="mt-6 flex justify-end gap-2">
+            <button type="button" onClick={() => setAskCloseJob(false)} className="btn btn-secondary">
+              Not now
+            </button>
+            <button type="button" onClick={remindToCloseJob} disabled={closingJob} className="btn btn-dark">
+              {closingJob ? "Sending..." : "Send reminder"}
             </button>
           </div>
         </Dialog>
@@ -766,6 +804,7 @@ function SideCard({ title, meta, action, children }: { title: string; meta?: str
 
 function FileLine({
   name,
+  meta,
   viewHref,
   href,
   download,
@@ -773,6 +812,8 @@ function FileLine({
   onDelete,
 }: {
   name: string;
+  /** What the file is, shown under its name, e.g. "CV" */
+  meta?: string;
   /** Opens the file in a new tab to read it */
   viewHref?: string;
   href: string;
@@ -782,14 +823,18 @@ function FileLine({
 }) {
   const [confirm, setConfirm] = useState(false);
   return (
-    <li className={clsx("-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-surface", deleting && "opacity-50")}>
-      {viewHref ? (
-        <a href={viewHref} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[13.5px] text-ink hover:underline">
-          {name}
-        </a>
-      ) : (
-        <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">{name}</span>
-      )}
+    <li className={clsx("-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface", deleting && "opacity-50")}>
+      <FileTypeIcon fileName={download || name} />
+      <span className="min-w-0 flex-1">
+        {viewHref ? (
+          <a href={viewHref} target="_blank" rel="noopener noreferrer" className="block truncate text-[13.5px] font-medium text-ink hover:underline">
+            {name}
+          </a>
+        ) : (
+          <span className="block truncate text-[13.5px] font-medium text-ink">{name}</span>
+        )}
+        <span className="block text-[12px] text-ink-muted">{[fileTypeLabel(download || name), meta].filter(Boolean).join(" · ")}</span>
+      </span>
       {confirm ? (
         <span className="flex items-center gap-1">
           <button type="button" onClick={() => setConfirm(false)} className="btn btn-ghost btn-sm">

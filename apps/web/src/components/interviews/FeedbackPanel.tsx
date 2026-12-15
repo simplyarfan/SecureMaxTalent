@@ -14,6 +14,7 @@ interface FeedbackItem {
   scheduledAt: string;
   interviewer: { id: string; fullName: string; avatarUrl: string | null } | null;
   isMine: boolean;
+  held: boolean;
   canSubmit: boolean;
   scorecard: Scorecard | null;
   hidden: boolean;
@@ -125,7 +126,7 @@ export function FeedbackPanel({ applicationId, candidateName }: { applicationId:
                 </button>
               ) : (
                 <span className="text-[13px] text-ink-soft">
-                  {new Date(item.scheduledAt).getTime() > Date.now() ? "Not yet held" : "Waiting for feedback"}
+                  {item.held ? "Waiting for feedback" : "Not yet held"}
                 </span>
               )}
             </div>
