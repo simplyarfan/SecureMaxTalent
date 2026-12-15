@@ -225,9 +225,30 @@ export async function ensureFolder(folderPath: string): Promise<string> {
 const SIMPLE_UPLOAD_MAX_SIZE = 4 * 1024 * 1024; // 4MB
 const CHUNK_SIZE = 10 * 1024 * 1024; // 10MB
 
+type UploadedItem = {
+  id: string;
+  name: string;
+  size: number;
+  webUrl: string;
+  file?: { mimeType: string };
+  "@microsoft.graph.downloadUrl"?: string;
+};
+
+/** Folders this server instance has already made, so they aren't checked again. */
+const knownFolders = new Set<string>();
+
+function isNotFound(error: unknown): boolean {
+  const e = error as { statusCode?: number; code?: string } | null;
+  return e?.statusCode === 404 || e?.code === "itemNotFound";
+}
+
 /**
  * Upload a file to OneDrive
  * For files > 4MB, uses resumable upload session
+ *
+ * Uploading by path makes any missing folders on the way, so the upload is
+ * tried first and the folders are only walked if OneDrive says one is missing.
+ * Each extra round trip to Microsoft Graph adds noticeable time to a submit.
  */
 export async function uploadFile(
   buffer: Buffer,
@@ -239,23 +260,26 @@ export async function uploadFile(
   if (localDir) return localUpload(localDir, buffer, fileName, folderPath, mimeType);
 
   const client = getGraphClient();
-
-  await ensureFolder(folderPath);
-
   const fullPath = `${ONEDRIVE_ROOT_FOLDER}${folderPath}/${fileName}`;
   const fileSize = buffer.length;
 
-  let uploadResult;
+  const send = (): Promise<UploadedItem> =>
+    fileSize <= SIMPLE_UPLOAD_MAX_SIZE
+      ? client.api(`/users/${ONEDRIVE_USER_ID}/drive/root:/${fullPath}:/content`).putStream(buffer)
+      : uploadLargeFile(client, fullPath, buffer, mimeType);
 
-  if (fileSize <= SIMPLE_UPLOAD_MAX_SIZE) {
-    uploadResult = await client
-      .api(`/users/${ONEDRIVE_USER_ID}/drive/root:/${fullPath}:/content`)
-      .putStream(buffer);
-  } else {
-    uploadResult = await uploadLargeFile(client, fullPath, buffer, mimeType);
+  let uploadResult: UploadedItem;
+  try {
+    uploadResult = await send();
+  } catch (error) {
+    if (!isNotFound(error) || knownFolders.has(folderPath)) throw error;
+    await ensureFolder(folderPath);
+    knownFolders.add(folderPath);
+    uploadResult = await send();
   }
 
-  const downloadUrl = await getDownloadUrl(uploadResult.id);
+  // The upload reply usually carries a download link already; only ask for one if not.
+  const downloadUrl = uploadResult["@microsoft.graph.downloadUrl"] ?? (await getDownloadUrl(uploadResult.id));
 
   return {
     fileId: uploadResult.id,
@@ -273,7 +297,7 @@ async function uploadLargeFile(
   fullPath: string,
   buffer: Buffer,
   mimeType: string
-): Promise<{ id: string; name: string; size: number; webUrl: string; file?: { mimeType: string } }> {
+): Promise<UploadedItem> {
   const uploadSession = await client
     .api(`/users/${ONEDRIVE_USER_ID}/drive/root:/${fullPath}:/createUploadSession`)
     .post({
@@ -283,7 +307,7 @@ async function uploadLargeFile(
       },
     });
 
-  type FileResult = { id: string; name: string; size: number; webUrl: string; file?: { mimeType: string } };
+  type FileResult = UploadedItem;
 
   const uploadUrl = uploadSession.uploadUrl;
   const fileSize = buffer.length;

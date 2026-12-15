@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Clock,
   FileText,
+  LayoutDashboard,
   Loader2,
   MapPin,
   Send,
@@ -147,6 +148,7 @@ export function PortalJobClient({ jobId, source }: PortalJobClientProps) {
     if ("errors" in checked) {
       setDetailErrors(checked.errors);
       setEditingDetails(true);
+      setError("Please complete your details below, then apply.");
       return;
     }
     setDetailErrors({});
@@ -255,18 +257,24 @@ export function PortalJobClient({ jobId, source }: PortalJobClientProps) {
           <aside className="min-w-0 lg:col-span-1">
             <div className="sticky top-24 rounded-2xl border border-line bg-white p-6">
               {appliedOn ? (
-                <div role="status">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-green-50">
-                    <CheckCircle2 className="h-5 w-5 text-green-700" aria-hidden="true" />
+                <div role="status" aria-live="polite" className="text-center">
+                  <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-green-50">
+                    <CheckCircle2 className="h-7 w-7 text-green-700" aria-hidden="true" />
                   </span>
-                  <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-ink">
-                    {sentAt ? "Application sent" : "You've applied"}
+                  <h2 className="mt-4 text-[19px] font-semibold tracking-[-0.01em] text-ink">
+                    {sentAt ? "Application submitted" : "You've applied"}
                   </h2>
-                  <p className="mt-1 text-[14px] text-ink-muted">
-                    {sentAt ? "The hiring team has your CV and documents. We'll email you with any news." : `You applied on ${formatDate(appliedOn)}.`}
+                  <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">
+                    {sentAt
+                      ? `Your application for ${job.title} was submitted successfully. You can follow its progress in the Applications tab.`
+                      : `You applied on ${formatDate(appliedOn)}. You can follow its progress in the Applications tab.`}
                   </p>
                   <Link href="/portal" className="btn-primary mt-5 w-full">
-                    Track your application
+                    <LayoutDashboard className="h-[18px] w-[18px]" aria-hidden="true" />
+                    Go to Applications
+                  </Link>
+                  <Link href="/portal/jobs" className="btn-ghost mt-2 w-full">
+                    Browse more jobs
                   </Link>
                 </div>
               ) : !open ? (
@@ -290,6 +298,29 @@ export function PortalJobClient({ jobId, source }: PortalJobClientProps) {
                   <p className="mt-1 text-[13.5px] text-ink-muted">
                     {fileCount > 0 ? `${fileCount} ${fileCount === 1 ? "file" : "files"} from your profile will be sent.` : "Add your CV to apply."}
                   </p>
+
+                  <button type="button" onClick={apply} disabled={submitting} className="btn-accent mt-4 w-full">
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
+                        Sending…
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-[18px] w-[18px]" aria-hidden="true" />
+                        Apply now
+                      </>
+                    )}
+                  </button>
+                  {error && (
+                    <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-[13.5px] text-red-700">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  {/* What gets sent: check it here, the button above sends it */}
+                  <div className="mt-5 border-t border-line" />
 
                   {/* CV */}
                   <p className="mb-2 mt-5 text-[12.5px] font-medium uppercase tracking-[0.06em] text-ink-soft">CV</p>
@@ -411,26 +442,6 @@ export function PortalJobClient({ jobId, source }: PortalJobClientProps) {
                     </button>
                   )}
 
-                  {error && (
-                    <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-[13.5px] text-red-700">
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{error}</span>
-                    </div>
-                  )}
-
-                  <button type="button" onClick={apply} disabled={submitting} className="btn-accent mt-5 w-full">
-                    {submitting ? (
-                      <>
-                        <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
-                        Sending…
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-[18px] w-[18px]" aria-hidden="true" />
-                        Apply now
-                      </>
-                    )}
-                  </button>
                 </div>
               )}
             </div>
