@@ -292,10 +292,16 @@ export default function PortalDashboardClient() {
   const closedApps = applications.filter((a) => CLOSED_STATUSES.includes(a.status));
 
   const now = Date.now();
-  const interviews = applications
-    .flatMap((app) => (app.interviews || []).map((iv) => ({ ...iv, app })))
-    .filter((iv) => new Date(iv.scheduledAt).getTime() >= now)
+  const allInterviews = applications.flatMap((app) => (app.interviews || []).map((iv) => ({ ...iv, app })));
+  // Still to come: booked and not yet started
+  const interviews = allInterviews
+    .filter((iv) => iv.status === "SCHEDULED" && new Date(iv.scheduledAt).getTime() >= now)
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+  // Already held, newest first
+  const pastInterviews = allInterviews
+    .filter((iv) => !interviews.includes(iv))
+    .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
+  const interviewCount = interviews.length + pastInterviews.length;
   const nextInterview = interviews[0];
 
   const list = tab === "open" ? openApps : closedApps;
@@ -429,7 +435,7 @@ export default function PortalDashboardClient() {
                   [
                     ["open", `In progress (${openApps.length})`],
                     ["closed", `Closed (${closedApps.length})`],
-                    ["interviews", `Interviews (${interviews.length})`],
+                    ["interviews", `Interviews (${interviewCount})`],
                   ] as const
                 ).map(([key, label]) => (
                   <button
@@ -447,9 +453,9 @@ export default function PortalDashboardClient() {
 
             <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
               {tab === "interviews" ? (
-                interviews.length === 0 ? (
+                interviewCount === 0 ? (
                   <p className="px-6 py-12 text-center text-[15px] text-ink-muted">
-                    No interviews scheduled. When the hiring team books one, it will show here.
+                    No interviews yet. When the hiring team books one, it will show here.
                   </p>
                 ) : (
                   <ul className="divide-y divide-line">
@@ -460,7 +466,10 @@ export default function PortalDashboardClient() {
                           <p className="text-[13px] text-ink-muted">{formatInterviewTime(iv.scheduledAt)}</p>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-medium text-ink">{iv.app.job.title}</p>
+                          <p className="flex items-center gap-2">
+                            <span className="truncate text-[15px] font-medium text-ink">{iv.app.job.title}</span>
+                            <span className="rounded-full bg-ink px-2 py-0.5 text-[11.5px] font-medium text-white">Upcoming</span>
+                          </p>
                           <p className="flex items-center gap-1.5 text-[13px] text-ink-muted">
                             <InterviewIcon type={iv.type} />
                             {INTERVIEW_TYPES[iv.type] ?? iv.type} · {iv.durationMinutes} min
@@ -485,6 +494,32 @@ export default function PortalDashboardClient() {
                         </div>
                       </li>
                     ))}
+                    {pastInterviews.map((iv) => (
+                      <li key={iv.id} className="flex flex-wrap items-center gap-4 p-5">
+                        <div className="w-28 flex-shrink-0">
+                          <p className="text-[14px] font-medium text-ink-muted">{formatInterviewDate(iv.scheduledAt)}</p>
+                          <p className="text-[13px] text-ink-soft">{formatInterviewTime(iv.scheduledAt)}</p>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="flex items-center gap-2">
+                            <span className="truncate text-[15px] font-medium text-ink">{iv.app.job.title}</span>
+                            {iv.status === "COMPLETED" ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[11.5px] font-medium text-green-700">
+                                <Check className="h-3 w-3" aria-hidden="true" />
+                                Done
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-surface px-2 py-0.5 text-[11.5px] font-medium text-ink-muted">Past</span>
+                            )}
+                          </p>
+                          <p className="flex items-center gap-1.5 text-[13px] text-ink-muted">
+                            <InterviewIcon type={iv.type} />
+                            {INTERVIEW_TYPES[iv.type] ?? iv.type} · {iv.durationMinutes} min
+                            {iv.location ? ` · ${iv.location}` : ""}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
                   </ul>
                 )
               ) : list.length === 0 ? (
@@ -498,7 +533,7 @@ export default function PortalDashboardClient() {
               ) : (
                 <ul className="divide-y divide-line">
                   {list.map((app) => {
-                    const upcoming = (app.interviews || []).find((iv) => new Date(iv.scheduledAt).getTime() >= now);
+                    const upcoming = (app.interviews || []).find((iv) => iv.status === "SCHEDULED" && new Date(iv.scheduledAt).getTime() >= now);
                     return (
                       <li
                         key={app.id}

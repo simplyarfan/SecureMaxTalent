@@ -23,6 +23,8 @@ interface Job {
   publishedAt: string | null;
   createdBy: { id: string; fullName: string } | null;
   pipeline: PipelineCounts & { rejected: number };
+  /** Names of the people hired, oldest hire first */
+  hiredNames?: string[];
   totalApplications: number;
 }
 
@@ -365,7 +367,17 @@ export default function JobsPage() {
                         </Link>
                       ) : (
                         <span className="text-[13px] text-ink-muted">
-                          {job.pipeline.hired ? `${job.pipeline.hired} hired` : "No applicants yet"}
+                          {job.pipeline.hired ? (
+                            job.hiredNames && job.hiredNames.length > 0 ? (
+                              <>
+                                Hired <span className="font-medium text-ink">{formatHiredNames(job.hiredNames)}</span>
+                              </>
+                            ) : (
+                              `${job.pipeline.hired} hired`
+                            )
+                          ) : (
+                            "No applicants yet"
+                          )}
                         </span>
                       )}
                     </td>
@@ -511,4 +523,11 @@ export default function JobsPage() {
       />
     </div>
   );
+}
+
+/** "Sara", "Sara and Omar", or "Sara, Omar and 2 more" */
+const MAX_HIRED_NAMES_SHOWN = 2;
+function formatHiredNames(names: string[]): string {
+  if (names.length <= MAX_HIRED_NAMES_SHOWN) return names.join(" and ");
+  return `${names.slice(0, MAX_HIRED_NAMES_SHOWN).join(", ")} and ${names.length - MAX_HIRED_NAMES_SHOWN} more`;
 }

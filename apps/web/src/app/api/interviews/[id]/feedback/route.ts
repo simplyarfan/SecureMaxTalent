@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canGiveInterviewFeedback, recommendationScore, validateScorecardInput, type Scorecard } from "@/lib/scorecard";
+import { canGiveInterviewFeedback, interviewHasBeenHeld, recommendationScore, validateScorecardInput, type Scorecard } from "@/lib/scorecard";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -36,7 +36,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     if (interview.status === "CANCELLED") {
       return NextResponse.json({ success: false, error: "This interview was cancelled" }, { status: 400 });
     }
-    if (interview.scheduledAt.getTime() > Date.now()) {
+    if (!interviewHasBeenHeld(interview)) {
       return NextResponse.json(
         { success: false, error: "Feedback opens once the interview has started" },
         { status: 400 }

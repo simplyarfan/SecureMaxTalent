@@ -9,7 +9,6 @@ import {
   ArrowLeft,
   Briefcase,
   Check,
-  CheckCircle2,
   ChevronRight,
   Clock,
   FileText,
@@ -258,24 +257,31 @@ export function PortalJobClient({ jobId, source }: PortalJobClientProps) {
             <div className="sticky top-24 rounded-2xl border border-line bg-white p-6">
               {appliedOn ? (
                 <div role="status" aria-live="polite" className="text-center">
-                  <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-green-50">
-                    <CheckCircle2 className="h-7 w-7 text-green-700" aria-hidden="true" />
-                  </span>
-                  <h2 className="mt-4 text-[19px] font-semibold tracking-[-0.01em] text-ink">
+                  {/* Animate only right after sending, not when coming back to a job already applied to */}
+                  <SuccessBadge animate={Boolean(sentAt)} />
+                  <h2
+                    className={clsx("mt-4 text-[19px] font-semibold tracking-[-0.01em] text-ink", sentAt && "success-rise")}
+                    style={sentAt ? { animationDelay: "380ms" } : undefined}
+                  >
                     {sentAt ? "Application submitted" : "You've applied"}
                   </h2>
-                  <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">
+                  <p
+                    className={clsx("mt-1.5 text-[14px] leading-relaxed text-ink-muted", sentAt && "success-rise")}
+                    style={sentAt ? { animationDelay: "480ms" } : undefined}
+                  >
                     {sentAt
                       ? `Your application for ${job.title} was submitted successfully. You can follow its progress in the Applications tab.`
                       : `You applied on ${formatDate(appliedOn)}. You can follow its progress in the Applications tab.`}
                   </p>
-                  <Link href="/portal" className="btn-primary mt-5 w-full">
-                    <LayoutDashboard className="h-[18px] w-[18px]" aria-hidden="true" />
-                    Go to Applications
-                  </Link>
-                  <Link href="/portal/jobs" className="btn-ghost mt-2 w-full">
-                    Browse more jobs
-                  </Link>
+                  <div className={clsx(sentAt && "success-rise")} style={sentAt ? { animationDelay: "580ms" } : undefined}>
+                    <Link href="/portal" className="btn-primary mt-5 w-full">
+                      <LayoutDashboard className="h-[18px] w-[18px]" aria-hidden="true" />
+                      Go to Applications
+                    </Link>
+                    <Link href="/portal/jobs" className="btn-ghost mt-2 w-full">
+                      Browse more jobs
+                    </Link>
+                  </div>
                 </div>
               ) : !open ? (
                 <div>
@@ -470,5 +476,18 @@ function FileChip({ name, detail, href, action }: { name: string; detail: string
       </span>
       {action}
     </div>
+  );
+}
+
+/** Green tick badge. When animate is on it pops in, pulses once and draws its tick. */
+function SuccessBadge({ animate }: { animate: boolean }) {
+  return (
+    <span className={clsx("relative mx-auto grid h-14 w-14 place-items-center rounded-full bg-green-50", animate && "success-pop")}>
+      {animate && <span aria-hidden="true" className="success-ring absolute inset-0 rounded-full bg-green-100" />}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="relative h-7 w-7 text-green-700" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" className={clsx(animate && "success-draw-circle")} />
+        <path d="m9 12 2 2 4-4" className={clsx(animate && "success-draw-tick")} />
+      </svg>
+    </span>
   );
 }

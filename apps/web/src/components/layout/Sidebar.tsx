@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import {
@@ -62,6 +63,8 @@ export function isActivePath(pathname: string, href: string): boolean {
 }
 
 const COLLAPSED_KEY = "sidebar:collapsed";
+/** Space between the collapsed sidebar and its account menu */
+const MENU_GAP_PX = 12;
 
 /** Whether the desktop sidebar is shrunk to icons. Remembered per browser.
  *  `ready` turns true one frame after the saved choice is applied, so the page
@@ -233,11 +236,34 @@ function AccountMenu({ compact, pushDown, onNavigate }: { compact: boolean; push
   const { user, logout } = useUser();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // In the collapsed rail the menu would be cut off by the sidebar, so it opens beside it instead
+  const [beside, setBeside] = useState<{ left: number; bottom: number } | null>(null);
+
+  useEffect(() => {
+    if (!open || !compact || !ref.current) {
+      setBeside(null);
+      return;
+    }
+    const place = () => {
+      const rect = ref.current?.getBoundingClientRect();
+      if (!rect) return;
+      // Sit beside the sidebar panel itself, not just the avatar button
+      const panel = ref.current?.closest("aside")?.getBoundingClientRect();
+      const edge = Math.max(rect.right, panel?.right ?? 0);
+      setBeside({ left: edge + MENU_GAP_PX, bottom: window.innerHeight - rect.bottom });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, compact]);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (ref.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDown);
@@ -254,37 +280,14 @@ function AccountMenu({ compact, pushDown, onNavigate }: { compact: boolean; push
     </span>
   );
 
-  return (
-    <div ref={ref} className={clsx("relative border-t border-white/10 pt-3", pushDown && "mt-auto")}>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Account menu"
-        title={compact && user ? `${user.fullName}, ${formatRole(user.role)}` : undefined}
-        className={clsx(
-          "flex w-full items-center rounded-lg text-left transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
-          "gap-2.5 px-[6px] py-1.5",
-          open && "bg-white/[0.06]"
-        )}
-      >
-        {avatar}
-        <span className={clsx("flex min-w-0 flex-1 items-center gap-2.5", fadeLabel(compact))}>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-medium text-white">{user?.fullName ?? "Loading…"}</span>
-              <span className="block truncate text-[12px] text-[#9a9aa3]">{formatRole(user?.role)}</span>
-            </span>
-            <ChevronsUpDown className="h-4 w-4 shrink-0 text-[#9a9aa3]" aria-hidden="true" />
-        </span>
-      </button>
-
-      {open && (
+  const menu = (
         <div
+          ref={menuRef}
           role="menu"
+          style={beside ? { left: beside.left, bottom: beside.bottom } : undefined}
           className={clsx(
-            "absolute bottom-full z-50 mb-2 w-[220px] rounded-xl border border-white/10 bg-[#1c1c21]/95 p-1 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl",
-            compact ? "left-0" : "left-0 right-0 w-auto"
+            "z-50 w-[220px] rounded-xl border border-white/10 bg-[#1c1c21]/95 p-1 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl",
+            beside ? "fixed" : "absolute bottom-full left-0 right-0 mb-2 w-auto"
           )}
         >
           <div className="px-3 pb-2 pt-2.5">
@@ -312,7 +315,35 @@ function AccountMenu({ compact, pushDown, onNavigate }: { compact: boolean; push
             <LogOut className="h-4 w-4 text-[#9a9aa3]" aria-hidden="true" /> Log out
           </button>
         </div>
-      )}
+  );
+
+  return (
+    <div ref={ref} className={clsx("relative border-t border-white/10 pt-3", pushDown && "mt-auto")}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Account menu"
+        title={compact && user ? `${user.fullName}, ${formatRole(user.role)}` : undefined}
+        className={clsx(
+          "flex w-full items-center rounded-lg text-left transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+          "gap-2.5 px-[6px] py-1.5",
+          open && "bg-white/[0.06]"
+        )}
+      >
+        {avatar}
+        <span className={clsx("flex min-w-0 flex-1 items-center gap-2.5", fadeLabel(compact))}>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-medium text-white">{user?.fullName ?? "Loading…"}</span>
+              <span className="block truncate text-[12px] text-[#9a9aa3]">{formatRole(user?.role)}</span>
+            </span>
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-[#9a9aa3]" aria-hidden="true" />
+        </span>
+      </button>
+
+      {open && !compact && menu}
+      {open && compact && beside && createPortal(menu, document.body)}
     </div>
   );
 }

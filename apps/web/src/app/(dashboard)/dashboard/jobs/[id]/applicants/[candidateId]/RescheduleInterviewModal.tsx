@@ -147,6 +147,20 @@ export default function RescheduleInterviewModal({
             </div>
           )}
 
+          {/* What happens when you reschedule, up front so it's read before picking a time */}
+          <div className="space-y-2">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-700 flex items-center gap-2">
+              <Mail className="h-4 w-4 flex-shrink-0" />
+              <span>A notification email will be sent to the candidate with the updated schedule.</span>
+            </div>
+            {interview.type === "VIDEO" && (
+              <div className="flex items-center gap-3 p-3 bg-surface border border-line rounded-lg text-sm text-ink">
+                <TeamsLogo className="h-5 w-5 shrink-0" />
+                The existing Microsoft Teams meeting will be updated with the new time.
+              </div>
+            )}
+          </div>
+
           <div>
             <p className="block text-sm font-medium text-ink mb-2">
               New day and time <span className="text-red-500">*</span>
@@ -196,11 +210,6 @@ export default function RescheduleInterviewModal({
             />
           </div>
 
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-700 flex items-center gap-2">
-            <Mail className="h-4 w-4 flex-shrink-0" />
-            <span>A notification email will be sent to the candidate with the updated schedule.</span>
-          </div>
-
           <div className="space-y-3">
             <button
               type="button"
@@ -240,12 +249,6 @@ export default function RescheduleInterviewModal({
             )}
           </div>
 
-          {interview.type === "VIDEO" && (
-            <div className="flex items-center gap-3 p-3 bg-surface border border-line rounded-lg text-sm text-ink">
-              <TeamsLogo className="h-5 w-5 shrink-0" />
-              The existing Microsoft Teams meeting will be updated with the new time.
-            </div>
-          )}
         </div>
 
         <div className="flex justify-end gap-3 px-6 py-4 border-t border-line bg-surface rounded-b-lg flex-shrink-0">

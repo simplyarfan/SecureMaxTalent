@@ -761,6 +761,7 @@ model Offer {
   acceptanceDeadline DateTime?   @map("acceptance_deadline")
   benefitsSummary    String?     @map("benefits_summary")
   workLocation       String?     @map("work_location")
+  workingHours       String?     @map("working_hours")
   additionalNotes    String?     @map("additional_notes")
   status             OfferStatus @default(DRAFT)
   sentAt             DateTime?   @map("sent_at")

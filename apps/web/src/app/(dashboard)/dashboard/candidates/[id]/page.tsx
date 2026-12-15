@@ -27,6 +27,7 @@ import EditCandidateModal from "@/components/modals/EditCandidateModal";
 import { CandidateDetailSkeleton } from "@/components/ui/Skeleton";
 import { LinkedInButton } from "@/components/ui/LinkedInButton";
 import { DocumentViewer } from "@/components/DocumentViewer";
+import { FileTypeIcon, fileTypeLabel } from "@/components/files/FileTypeIcon";
 import { FeedbackPanel } from "@/components/interviews/FeedbackPanel";
 import { getInitials } from "@/lib/shared-utils";
 import { useToast } from "@/contexts/ToastContext";
@@ -606,11 +607,11 @@ function FileLine({
 }) {
   const [confirm, setConfirm] = useState(false);
   return (
-    <li className={clsx("-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-surface", deleting && "opacity-50")}>
-      <FileText className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
+    <li className={clsx("-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface", deleting && "opacity-50")}>
+      <FileTypeIcon fileName={name} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13.5px] text-ink">{name}</span>
-        {meta && <span className="block text-[12px] text-ink-muted">{meta}</span>}
+        <span className="block truncate text-[13.5px] font-medium text-ink">{name}</span>
+        <span className="block text-[12px] text-ink-muted">{[fileTypeLabel(name), meta].filter(Boolean).join(" · ")}</span>
       </span>
       {confirm ? (
         <span className="flex items-center gap-1">

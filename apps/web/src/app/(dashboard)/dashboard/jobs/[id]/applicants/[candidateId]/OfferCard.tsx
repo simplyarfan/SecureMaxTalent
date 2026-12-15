@@ -3,8 +3,9 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { clsx } from "clsx";
-import { FileSignature, Loader2, Send, X } from "lucide-react";
+import { FileSignature, Info, Loader2, Send, X } from "lucide-react";
 import { useToast } from "@/contexts/ToastContext";
+import { formatWorkingHours, splitWorkingHours } from "@/lib/working-hours";
 
 interface Offer {
   id: string;
@@ -14,6 +15,7 @@ interface Offer {
   acceptanceDeadline: string | null;
   benefitsSummary: string | null;
   workLocation: string | null;
+  workingHours: string | null;
   additionalNotes: string | null;
   status: "DRAFT" | "PENDING" | "SENT" | "ACCEPTED" | "DECLINED" | "EXPIRED";
   sentAt: string | null;
@@ -37,6 +39,9 @@ const STATUS_LABEL: Record<Offer["status"], { text: string; className: string }>
   DECLINED: { text: "Declined", className: "bg-red-50 text-red-700" },
   EXPIRED: { text: "Expired", className: "bg-surface text-ink-muted" },
 };
+
+/** Where a new offer says the job is, until someone changes it */
+const DEFAULT_OFFICE_LOCATION = "SecureMax Head Office, Riyadh, Saudi Arabia";
 
 // The offer card appears once the candidate is moved to the Offer stage (or an offer already exists)
 const OFFERABLE = ["OFFER"];
@@ -64,6 +69,8 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
     startDate: "",
     acceptanceDeadline: "",
     workLocation: "",
+    workStart: "",
+    workEnd: "",
     benefitsSummary: "",
     additionalNotes: "",
   });
@@ -72,12 +79,17 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
   if (!offer && !OFFERABLE.includes(applicationStatus)) return null;
 
   const openForm = () => {
+    // An offer saved without hours keeps them empty; a new one starts with the defaults
+    const hours = offer && !offer.workingHours ? { start: "", end: "" } : splitWorkingHours(offer?.workingHours);
     setForm({
       salary: offer?.salary ? String(Number(offer.salary)) : "",
       currency: offer?.currency ?? "SAR",
       startDate: toInputDate(offer?.startDate ?? null),
       acceptanceDeadline: toInputDate(offer?.acceptanceDeadline ?? null),
-      workLocation: offer?.workLocation ?? "",
+      // A new offer starts at the head office, 9 to 5; both can be changed
+      workLocation: offer ? offer.workLocation ?? "" : DEFAULT_OFFICE_LOCATION,
+      workStart: hours.start,
+      workEnd: hours.end,
       benefitsSummary: offer?.benefitsSummary ?? "",
       additionalNotes: offer?.additionalNotes ?? "",
     });
@@ -92,7 +104,16 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
       const res = await fetch(url, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          salary: form.salary,
+          currency: form.currency,
+          startDate: form.startDate,
+          acceptanceDeadline: form.acceptanceDeadline,
+          workLocation: form.workLocation,
+          workingHours: form.workStart && form.workEnd ? `${form.workStart}-${form.workEnd}` : "",
+          benefitsSummary: form.benefitsSummary,
+          additionalNotes: form.additionalNotes,
+        }),
       });
       const saved = await res.json();
       if (!saved.success) throw new Error(saved.error);
@@ -159,6 +180,12 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
               <dd className="text-ink">{formatDate(offer.startDate)}</dd>
             </>
           )}
+          {offer.workingHours && (
+            <>
+              <dt className="text-ink-muted">Hours</dt>
+              <dd className="text-ink">{formatWorkingHours(offer.workingHours)}</dd>
+            </>
+          )}
           {offer.sentAt && (
             <>
               <dt className="text-ink-muted">Sent</dt>
@@ -214,6 +241,15 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
               </button>
             </div>
 
+            <p className="mb-5 flex items-start gap-2.5 rounded-xl bg-surface px-3.5 py-3 text-[13px] leading-relaxed text-ink-muted">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden="true" />
+              <span>
+                <span className="font-medium text-ink">This is a first check.</span> {candidateName.split(" ")[0]} only says whether
+                they&apos;d accept these terms. If they accept, you follow up with the formal offer letter to sign and the joining
+                paperwork. The email and their portal say the same.
+              </span>
+            </p>
+
             <div className="grid gap-4">
               <div className="grid grid-cols-[1fr_96px] gap-2">
                 <label className="flex flex-col gap-1.5 text-[13.5px] font-medium text-ink">
@@ -239,6 +275,17 @@ export function OfferCard({ applicationId, applicationStatus, candidateName, can
                 Location
                 <input className={field} value={form.workLocation} onChange={(e) => setForm({ ...form, workLocation: e.target.value })} placeholder="Riyadh office" />
               </label>
+              <fieldset className="grid gap-2 sm:grid-cols-2">
+                <legend className="mb-1.5 text-[13.5px] font-medium text-ink">Working hours</legend>
+                <label className="flex flex-col gap-1 text-[12.5px] text-ink-muted">
+                  From
+                  <input type="time" className={field} value={form.workStart} onChange={(e) => setForm({ ...form, workStart: e.target.value })} />
+                </label>
+                <label className="flex flex-col gap-1 text-[12.5px] text-ink-muted">
+                  To
+                  <input type="time" className={field} value={form.workEnd} onChange={(e) => setForm({ ...form, workEnd: e.target.value })} />
+                </label>
+              </fieldset>
               <label className="flex flex-col gap-1.5 text-[13.5px] font-medium text-ink">
                 Benefits
                 <textarea rows={3} className={clsx(field, "h-auto py-2")} value={form.benefitsSummary} onChange={(e) => setForm({ ...form, benefitsSummary: e.target.value })} placeholder="Housing and transport allowance, medical insurance" />
