@@ -105,28 +105,31 @@ export async function POST(request: Request) {
       );
     }
 
-    // Store this application's CV before creating anything.
+    // Store this application's CV and documents before creating anything.
+    // The copies go to OneDrive at the same time rather than one after another.
     let storedCv: StoredCv;
-    const extraDocumentIds: string[] = [];
+    let extraDocumentIds: string[];
     try {
-      storedCv = upload
-        ? await storeApplicationCv({ ...upload, jobId, candidateId: existingCandidate?.id })
-        : await copySavedCvToApplication({
+      const cvCopy = upload
+        ? storeApplicationCv({ ...upload, jobId, candidateId: existingCandidate?.id })
+        : copySavedCvToApplication({
             storagePath: account.resumeStoragePath as string,
             fileName: account.resumeFileName || "CV.pdf",
             jobId,
             candidateId: existingCandidate?.id,
           });
-      for (const doc of savedDocuments) {
-        const copied = await copySavedDocumentToApplication({
+      const documentCopies = savedDocuments.map((doc) =>
+        copySavedDocumentToApplication({
           storagePath: doc.storagePath,
           fileName: doc.name,
           mimeType: doc.mimeType,
           jobId,
           candidateId: existingCandidate?.id,
-        });
-        extraDocumentIds.push(copied.documentId);
-      }
+        })
+      );
+      const [cvResult, documentResults] = await Promise.all([cvCopy, Promise.all(documentCopies)]);
+      storedCv = cvResult;
+      extraDocumentIds = documentResults.map((d) => d.documentId);
     } catch (error) {
       console.error("[Portal Apply] CV storage failed:", error instanceof Error ? error.message : error);
       return NextResponse.json({ success: false, error: CV_STORAGE_ERROR }, { status: 503 });
